@@ -1,0 +1,48 @@
+# Binaries
+bin/
+dist/
+*.test
+*.out
+*.exe
+
+# Go workspace
+go.work
+go.work.sum
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Environment & certificates
+.env
+.env.local
+.env.*.local
+*.key
+*.pem
+*.crt
+*.csr
+*.priv
+*.srl
+certs/
+
+# Gateway runtime state
+*.db
+*.db-wal
+*.db-shm
+outbox/
+tmp/
+temp/
+
+# Logs
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Coverage
+coverage.out
+coverage.html

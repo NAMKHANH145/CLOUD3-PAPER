@@ -1,0 +1,26 @@
+# Repo-level ignores. CLOUD-3-GATEWAY/.gitignore covers Go/build/runtime artifacts.
+
+# Local history archives / backups
+.old-git-history-*.tar.gz
+*.tar.gz
+*.zip
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editors
+.idea/
+.vscode/
+*.swp
+*~
+
+# Go workspace at repo root
+go.work
+go.work.sum
+*.test
+*.out
+
+# Local notes / scratch
+*.local.md
+scratch/

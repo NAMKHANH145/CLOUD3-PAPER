@@ -1,0 +1,1984 @@
+# CLOUD-3 — Điều phối CPU đa lớp trên gateway IoT
+
+**Tên công trình (đề xuất):** Cấp phát CPU theo lớp công việc trên một gateway IoT có năng lực xử lý hữu hạn: thuật toán hai lớp, hoãn tại nguồn như một hành động, và giới hạn của việc gom mẫu.
+
+**Luận điểm trung tâm.** Nút thắt của một gateway công nghiệp không phải SQLite, không phải thẻ SD, không phải giao thức, không phải ngôn ngữ lập trình. Đó là **năng lực xử lý CPU hữu hạn, và cách năng lực đó được chia giữa các lớp công việc chạy đồng thời**. Lưu trữ là **tài nguyên hữu hạn hỗ trợ buffering** — được phép giả định đủ *trong một miền tải, thời lượng và outage khai báo rõ*, không phải một giả định phổ quát.
+
+**Nguyên tắc:** mọi con số chưa đo ghi rõ là *mục tiêu*; mọi con số đã đo ghi rõ thiết bị, điều kiện và phương pháp đo. Không có tuyên bố "chưa ai làm" nếu chưa đối chiếu văn liệu ở §4.
+
+---
+
+## 0. Cách đọc tài liệu này
+
+Tài liệu đi theo thứ tự: bối cảnh → phạm vi và đóng góp → mô hình bài toán → công trình liên quan → kiến trúc → thuật toán hai lớp → bảo đảm → đánh giá.
+
+**Quy ước từ ngữ.** "Lớp" viết hoa (Lớp 1, Lớp 2) chỉ **mức thuật toán**. "Lớp công việc" chỉ **T / E / Q / C**. Hai thứ này khác nhau và không được dùng lẫn.
+
+**Trạng thái của tài liệu.** Đây là **research design**, không phải bản thảo hoàn chỉnh. Ba loại nội dung được đánh dấu và không được trộn:
+
+| Loại | Dấu hiệu | Ở đâu |
+|---|---|---|
+| **Đã đo** | số liệu lịch sử có thiết bị/điều kiện/phương pháp ghi nhận; trạng thái xác minh lại được nêu tại §9 | §9.1–§9.2 |
+| **Đã kiểm thử** | có lệnh, cấu hình và đầu ra; phạm vi kết luận bị giới hạn theo mức test | §9.8.1 (M0–M2) |
+| **Giả thuyết** | ghi "giả thuyết", kèm điều kiện bác bỏ | §1.6, đóng góp 2 và 3 ở §2.3, §8.4 |
+| **Kế hoạch chưa chạy** | ghi rõ chưa chạy; không được xem là kết quả | §9.3–§9.8 (các mức M3–M5), §14 |
+
+Các câu dạng "bài phải…", "cần đo…" trong tài liệu là **yêu cầu lên chính bài**, không phải kết quả. §9.8.1 ghi một số kiểm thử M0–M2 đã chạy; chúng không thay thế đánh giá chính sách. Trước khi gửi đi, các checklist phải được chuyển thành limitations/research plan hoặc được thay bằng kết quả có thể tái lập; §9.3–§9.7 và M3–M5 ở §9.8 vẫn cần kết quả thực nghiệm.
+
+Bốn chương quyết định:
+
+- **§3** chốt mô hình: job theo lớp, ngân sách CPU theo lớp, bốn trạng thái tồn đọng, điểm thành công, miền tải, horizon của objective.
+- **§6** là **Lớp 1**: ước lượng cầu, `allocate_cpu()` — một chương trình con thuần trả về `(f_k, infeasible)` — đặt batch, chống starvation, ngưỡng chuyển lớp.
+- **§7** là **Lớp 2**: vòng epoch hợp nhất, tập hành động theo lớp, chi phí hoàn trả, máy trạng thái, và bốn quyết định mô hình có lập luận.
+- **§4** và **§9** đặt bài vào văn liệu và vào phép đo, theo đúng các lớp đã chốt.
+
+---
+
+## 1. Bối cảnh và câu hỏi nghiên cứu
+
+### 1.1 Thiết bị
+
+Gateway công nghiệp là một máy 10 W, 4 nhân, không nâng cấp được, nằm giữa cảm biến và cloud:
+
+```
+        CLOUD   (tiêu thụ dữ liệu, phát lệnh, truy vấn)
+          ↑ uplink: băng thông R_up cố định
+          ↓ downlink: command, query response
+    ┌──────────────────────────────────┐
+    │      GATEWAY  10 W               │   4×A57 @1.48 GHz
+    │  1 writer SQLite · 2 NIC         │   3.9 GB unified
+    │  không container runtime         │   thẻ SD 13 MB/s
+    └──────────────────────────────────┘
+       ↑ fan-in                    ↔ fan-out
+   40 node × 5 kênh               người vận hành, HMI
+   = 200 kênh, 10–20k mẫu/s       (subscription thưa)
+```
+
+Bốn nhân là toàn bộ năng lực tính toán. Không có nhân dự phòng, không có máy thứ hai, không có autoscaling. Mọi công việc — nhận gói, parse, xác thực, khử trùng lặp, ghi bền, đọc lại để gửi, phục vụ truy vấn, nhận và chuyển tiếp lệnh — đều tiêu cùng một ngân sách đó.
+
+### 1.2 Năm luồng, ba vai
+
+Bài toán không phải "làm sao xử lý nhiều mẫu hơn". Bài toán là **chia một ngân sách CPU cố định giữa các lớp công việc có chi phí, hạn chót và giá trị khác nhau**. Năm luồng vật lý được phân vào **ba vai trò lập lịch**, và vai trò quyết định lớp đó xuất hiện trong hàm mục tiêu hay chỉ trong ràng buộc:
+
+| Lớp | Luồng | Vai trò lập lịch | Vì sao |
+|---|---|---|---|
+| **T** | F1 telemetry, node → gateway | **được tối ưu** | chiếm phần lớn CPU; có utility và deadline |
+| **E** | F4 data/ACK/state, gateway → cloud | **được tối ưu** | tiêu CPU egress **và** uplink; hai tài nguyên khác nhau |
+| **Q** | F2 query, cloud → gateway | **được tối ưu** | tranh CPU với T trên cùng ledger; chi phí biến thiên mạnh |
+| **C** | F3 command, cloud → gateway → node | **được bảo vệ** | không thể quy đổi với utility telemetry; có hạn riêng |
+| **X** | F5 control/backpressure, gateway ↔ node | **overhead** | không phải job; là chi phí của chính scheduler |
+
+Ba quyết định định vị, phải nói rõ vì chúng chặn ba hiểu nhầm:
+
+1. **Query được đưa vào hàm mục tiêu, không chỉ là metric.** Lý do: query chạy trên cùng ledger và cùng nhân với ingest. Một query quét rộng có thể ăn một phần đáng kể epoch; nếu mô hình bỏ qua nó, mô hình sẽ dự đoán sai năng lực ingest. Query thưa không có nghĩa là query rẻ.
+2. **Command được bảo vệ bằng đặt trước + hạn, không đưa vào utility.** Lý do: không có hàm utility hợp lý nào để "đánh đổi" một lệnh điều khiển lấy vài trăm mẫu telemetry. Command nhận một suất CPU đặt trước `R_cmd`; nếu cầu command vượt suất đó, xử lý là **giới hạn tần suất ở phía cloud**, không phải bỏ ở gateway. Đây là **cô lập**, không phải bảo đảm timing cứng.
+3. **Control/backpressure là overhead, không phải job.** Nó tiêu CPU (`c_ctl`) và được trừ khỏi ngân sách trước khi chia, nhưng không có utility riêng. Gọi nó là "luồng được tối ưu" sẽ là sai.
+
+Vì vậy câu đúng là: **bài tối ưu ba lớp T, E, Q; bảo vệ lớp C; trả chi phí cho X.** Không phải "tối ưu năm luồng".
+
+### 1.3 Câu hỏi nghiên cứu
+
+> Làm thế nào để một gateway IoT có CPU cố định điều phối công việc của nhiều lớp node–gateway–cloud nhằm tối đa hoá công việc hữu ích được hoàn thành, và khi cầu CPU vượt năng lực thì chọn công việc nào xử lý ngay, công việc nào hoãn tại nguồn hoặc trong gateway?
+
+Hai vế tách rời, và bài giữ chúng tách rời:
+
+- **Vế năng lực** — trước khi quá tải, có thể làm cho mỗi giây CPU sinh ra nhiều công việc hữu ích hơn không? Theo số liệu thành phần lịch sử ở §9.2, câu trả lời bị chặn bởi một trần được ước lượng từ chi phí đo; trần đó **không** phải trần của batching và chưa được xác minh lại trong lượt này.
+- **Vế phân bổ** — khi cầu vượt cung, chia CPU cho lớp nào, và trong từng lớp thì xử lý/hoãn/bỏ job nào. Câu trả lời là một thuật toán cấp phát (§6.4) cộng một tập hành động (§7.2), không phải một hàng đợi ưu tiên.
+
+### 1.4 Chế độ tranh chấp CPU — nơi bài toán thực sự xảy ra
+
+Đây là mục quan trọng nhất để đọc đúng toàn bộ phần đánh giá.
+
+Theo phép đo lịch sử trên thiết bị tham chiếu (xem caveat xác minh lại ở §9), tải danh nghĩa 10–20k mẫu/s **thấp hơn** năng lực ingest eager được báo cáo (30 875 mẫu/s). Nếu số đo đó chính xác, **trung bình** gateway không bão hoà CPU; bài **không** lập luận rằng nó bão hoà.
+
+Bài nhắm **chế độ tranh chấp tạm thời**: những epoch mà tổng cầu CPU của các lớp vượt ngân sách khả dụng:
+
+```
+Σ_{k ∈ {T,E,Q}} W_k(t)  >  P_opt · T_epoch          (định nghĩa ở §3.2, ngưỡng ở §6.6)
+```
+
+Chế độ này xảy ra vì ba lý do, và cả ba đều phổ biến trên gateway thật:
+
+- **Burst telemetry** — nhiều node cùng gửi trong vài epoch.
+- **Một query đắt** — quét một khoảng thời gian rộng trên ledger trong khi ingest vẫn chạy.
+- **Xả backlog sau outage** — egress phải gửi bù một lượng lớn byte trong khi telemetry vẫn đến.
+
+Ở chế độ đó, quyết định chia CPU mới có hậu quả, và đó là nơi một scheduler khác baseline. Ngoài chế độ đó, mọi chính sách hợp lý đều cho kết quả như nhau — và bài phải nói như vậy thay vì tạo cảm giác luôn có vấn đề để giải.
+
+**Vị trí của writer.** Theo số liệu lịch sử §9.2 (chưa xác minh lại trong lượt này), writer chặn ở khoảng 72 300 mẫu/s trên thiết bị tham chiếu — thấp hơn năng lực CPU ở batch lớn. Vì vậy writer không phải nút thắt nghiên cứu theo mô hình đó, nhưng cũng **không** được giả định là vô hạn:
+
+- Objective và thuật toán của bài là về **CPU**.
+- Writer vào mô hình như **ràng buộc cứng mỗi epoch** `s_f + s_m·Σx_i ≤ T_epoch` (§3.6), và nó cắt `x_i`, **không** cắt `f_k`.
+- Bài **báo cáo** hệ số slack `κ` tại p50/p95/p99 (§3.5). Nếu `κ_95 < 0` — nghĩa là ở đuôi, writer chặn trước CPU — bài phát biểu thẳng: CPU là tài nguyên được nghiên cứu, writer là ràng buộc cạnh tranh.
+
+Nói cách khác: đây là bài toán **CPU-first, với writer như ràng buộc cạnh tranh được mô hình hoá** — không phải một bài toán bị cắt bớt cho vừa khung CPU. Không có chỗ nào trong bài được nói "lưu trữ luôn đủ".
+
+### 1.5 Ba cách hiểu sai thường gặp
+
+**(a) "Chỉ cần batch lớn hơn."** Gom mẫu làm giảm chi phí **cố định trên mỗi gói**; nó không làm giảm chi phí **trên mỗi mẫu**. Nếu số liệu lịch sử `c_m ≈ 10.8 µs/mẫu` còn đúng thì dù batch lớn đến đâu, mỗi mẫu vẫn tiêu khoảng 10.8 µs CPU. Trần khuếch đại mô hình vì thế hữu hạn và bằng `1 + c_f/(β_0·c_m)` — trần tính từ số liệu lịch sử là 15.6×, tỉ lệ đo được báo cáo là 9.97× (§9.2); cả hai chưa được xác minh lại trong lượt này. Theo cùng số liệu lịch sử, trên thiết bị tham chiếu hiệu quả còn thấp hơn vì writer được báo cáo chặn trước.
+
+**(b) "Chỉ cần nâng cấp lưu trữ / đổi giao thức nhị phân / viết lại bằng C."** Những thay đổi đó **dịch hằng số**, không xoá bài toán. Nếu writer không còn chặn, CPU ingest thành nhánh chặn; nếu cả hai đều dư, uplink thành nhánh chặn. Bản đồ nút thắt dịch chuyển, câu hỏi phân bổ vẫn còn. Đây là lý do §6.2 vẽ bản đồ thay vì tối ưu một nhánh.
+
+**(c) "Chỉ cần ưu tiên command."** Ưu tiên là **một** hành động trong tập hành động, và command đã có suất đặt trước. Phần còn lại của bài toán — chia CPU giữa T, E, Q — không được giải bởi bất kỳ mức ưu tiên nào. Nếu chỉ có ưu tiên, các lớp thấp bị bỏ đói mà không có cơ chế nào ghi nhận; §3.8 vì thế có metric công bằng và starvation.
+
+### 1.6 Luận điểm trung tâm, và điều gì sẽ bác bỏ nó
+
+Câu hỏi ở §1.3 có thể trả lời theo nhiều cách. Bài chọn **một** luận điểm, và luận điểm này là **giả thuyết**, không phải kết quả:
+
+> Trên một gateway có CPU cố định, khi công việc không tái sinh được và đệm hữu hạn, **hoãn không phải là "không làm"** mà là **dịch công việc sang một epoch có cấu trúc chi phí khác**: batch lớn hơn làm `c_f` biên giảm, nhưng hạn gần hơn, SRAM cao hơn, và đợt trả về có thể vượt `β_max` nên phải mở nhiều commit. Vì vậy quyết định **chia CPU theo lớp** và quyết định **hoãn/trả về** không tách được: một scheduler chỉ chia CPU mà không mô hình chi phí hoàn trả sẽ chọn lease dài hơn mức tối ưu, rồi tự làm phình đúng hàng đợi mà nó đang lập lịch.
+
+Ba mệnh đề con, kiểm được riêng:
+
+1. **Tương tác có thật.** Trên workload có `D_j`, `r_i` hoặc `L_max` không đồng nhất, chính sách biết `g_i` hoàn thành nhiều utility hơn chính sách cùng ngân sách nhưng đặt `g_i = 0`.
+2. **Tương tác có điều kiện.** Chênh lệch đó thu về trong nhiễu khi mọi node đồng nhất — đúng như phân tích ở §6.4: khi đó batch tĩnh chọn đúng hằng số là đủ, và bài phải nói như vậy thay vì nhận công.
+3. **Tương tác không thay được bằng thành phần.** Không baseline đơn lẻ nào ở §9.3 đạt ≥95% `X*` trên **cả bốn** workload.
+
+Điều **không** phải luận điểm: batching, max-min, backpressure, hysteresis, admission control. Bài dùng chúng, không nhận chúng là mới (§2.4).
+
+**Bác bỏ.** Nếu (3) sai — một baseline đơn giản đạt ≥95% — luận điểm không đứng, và bài rút về kết quả đo đạc ở §9.2 cộng mô hình hoá. Đó là kết cục chấp nhận được, đã đăng ký trước ở §9.7, không phải thất bại cần tránh. Nếu (1) sai nhưng (3) đúng, bài vẫn còn một kết quả yếu hơn: phân rã và giao diện hai lớp là cần, còn `g_i` thì không — và phải viết đúng như vậy.
+
+---
+
+## 2. Phạm vi và đóng góp
+
+### 2.1 Phạm vi
+
+**Được tối ưu (objective):** T (telemetry ingest), E (egress history + twin), Q (query). Ba lớp này có utility, deadline và chi phí CPU; hàm mục tiêu ở §3.7 cộng utility của cả ba.
+
+**Được bảo vệ (ràng buộc):** C (command). Suất CPU đặt trước `R_cmd`, hạn `D_c`; không có utility, không bị shed bởi scheduler. Cầu vượt suất → giới hạn tần suất ở cloud.
+
+**Chỉ là chi phí:** X (control/backpressure). Trừ `c_ctl` khỏi ngân sách trước khi chia; không có utility, không có hàng đợi riêng.
+
+**Ngoài phạm vi:** cloud là hộp đen; node sinh dữ liệu và giữ buffer hữu hạn, **không** thay gateway làm parse/xác thực/mã hoá. Không có replica, không có máy chủ thứ hai, không có autoscaling. Không có bảo đảm timing cứng cho bất kỳ lớp nào.
+
+### 2.2 Hai lớp giải pháp
+
+| | Lớp 1 — tăng và chia năng lực hữu ích | Lớp 2 — chính sách khi cầu vượt cung |
+|---|---|---|
+| Khi nào | `Σ W_k ≤ P_opt·T_epoch` | `Σ W_k > P_opt·T_epoch` kéo dài, hoặc dự báo có job miss hạn |
+| Công cụ | ước lượng cầu, cấp phát theo lớp, đặt batch, chống starvation | tập hành động theo lớp, hoãn tại nguồn, hoãn egress, giáng cấp, bỏ có ghi lý do |
+| Câu hỏi | mỗi epoch chia `P_opt` cho T/E/Q thế nào để utility lớn nhất? | job nào làm ngay, job nào hoãn, hoãn ở đâu? |
+| Giới hạn | trần `1 + c_f/(β_0 c_m)`, nhánh chặn kế tiếp, và ngân sách CPU | không vượt được năng lực; chỉ quyết định ai chịu thiệt |
+
+Hai lớp **không thay thế nhau**. Lớp 1 không cứu được khi cầu vượt cung kéo dài; Lớp 2 không tạo thêm năng lực. Một bài chỉ có Lớp 1 thì không có gì để nói khi quá tải; một bài chỉ có Lớp 2 thì bỏ phí phần năng lực có thể tạo ra trước khi quá tải.
+
+Lease xuất hiện ở cả hai lớp với hai mục đích khác nhau: ở Lớp 1 nó là cách giảm `c_f` trên mỗi mẫu; ở Lớp 2 nó là hành động A2 để dời công việc sang epoch sau. Cùng một cơ chế, hai lý do — và một lease cấp vì lý do này có thể bị thu hồi vì lý do kia. §7.7 vì thế tính `g_j` (chi phí hoàn trả) trước khi chốt `x_i`.
+
+### 2.3 Ba đóng góp, kèm điều kiện phản bác
+
+Mỗi đóng góp ghi rõ nó **được kiểm chứng bằng gì** và **điều gì sẽ bác bỏ nó**. Đóng góp chưa có bằng chứng được ghi là *giả thuyết*, không ghi là kết quả.
+
+#### Đóng góp 1 — Bản đồ chế độ nút thắt, dựa trên chi phí thành phần đã đo
+
+Một mô hình chi phí tách đôi `c(β) = c_f + β·c_m` (CPU) và `s_epoch = s_f + n_total·s_m` (thời gian writer), kèm **bản đồ cho biết tài nguyên nào chặn trong vùng tải nào**. Bản đồ trả lời câu hỏi mà mô hình một nhánh không trả lời được: *gom mẫu cải thiện được bao nhiêu, và khi nào cải thiện đó vô nghĩa vì nhánh khác đã chặn*.
+
+Theo số liệu lịch sử ghi tại §9.2 (chưa xác minh lại trong lượt rà soát này): `c_f = 158.25 µs`, `c_m = 10.81 µs` (R² = 0.9997); `s_f = 3.491 ms`, `s_m = 13.79 µs` (R² = 0.9335). Các số đó cho mô hình CPU chặn ở `β = 1` (30 875 mẫu/s), writer chặn từ `β = 5` (72 300 mẫu/s) và khuếch đại hiệu dụng suy ra **2.34×**, không phải 15.6×; raw log Jetson chưa được đối chiếu lại trong lượt này.
+
+**Giá trị không nằm ở con số 2.34×.** Nó nằm ở chỗ: (i) trần lý thuyết và trần hiệu dụng khác nhau gần 7 lần, và biết điều đó **trước khi** xây hệ thống là điều kiện để không xây sai; (ii) bản đồ chỉ ra rằng khi writer đã chặn, câu hỏi "gom thêm được không" trở nên vô nghĩa — và đó là lý do bài chuyển sang câu hỏi phân bổ thay vì tiếp tục đẩy batching.
+
+**Phản bác nếu:** trên cấu hình khác, writer không bao giờ chặn trong dải `β` khả dụng, hoặc `c_m` không hằng theo `β` (ví dụ cache effect làm `c_m` giảm).
+
+#### Đóng góp 2 — Thuật toán cấp phát CPU theo lớp, có chi phí hoàn trả *(giả thuyết)*
+
+Một thuật toán hai mức (Lớp 1 và Lớp 2) trong đó: (i) mỗi epoch chia `P_opt` cho T/E/Q bằng weighted max-min có sàn theo hạn chót và sàn chống starvation, và kết quả là **quota cứng theo lớp** `f_k` — lớp không tiêu quá phần mình kể cả khi lớp khác còn dư (§3.6); (ii) khi cầu vượt cung, mỗi job có tập hành động hợp lệ **theo lớp**, và quyết định tính cả **chi phí hoàn trả** — công việc bị hoãn quay lại epoch sau với kích thước lớn hơn và hạn gần hơn; (iii) hai mức chạy trong **một** vòng epoch: Lớp 1 là chương trình con thuần trả về `(f_k, infeasible)`, Lớp 2 là phần còn lại của vòng, nên không tồn tại hai bộ quyết định song song có thể mâu thuẫn (§6.7, §7.7).
+
+**Giả thuyết cần kiểm:** trên workload mà ba lớp cùng tranh CPU trong các burst, thuật toán này hoàn thành nhiều công việc hữu ích hơn (a) FIFO, (b) fixed-priority, (c) fair queue không deadline, (d) batching-only, (e) credit-only, dưới cùng ngân sách CPU và cùng buffer. Nếu §9 không cho thấy điều đó, đóng góp này **chỉ là đóng góp mô hình hoá** và phải viết đúng như vậy.
+
+**Phản bác nếu:** baseline đơn giản nhất đạt ≥ 95% kết quả của thuật toán trên mọi workload.
+
+#### Đóng góp 3 — Máy trạng thái quá tải có điều kiện khả thi *(giả thuyết)*
+
+Một máy trạng thái ba trạng thái loại trừ lẫn nhau (Normal / Absorb / Throttle) với điều kiện **ra khỏi miền** tường minh, ngưỡng chuyển dựa trên **cầu/cung CPU** chứ không dựa vào cảm giác "quá tải", và hysteresis hai chiều để tránh bật/tắt liên tục. Trong miền cam kết, Throttle **không** được bật; mất mát trong miền được báo là vi phạm, không phải là chính sách.
+
+**Phản bác nếu:** trên workload có outage, chi phí của admit-rồi-hết-hạn không lớn hơn chi phí của từ chối sớm — khi đó ranh giới pha không cần thiết.
+
+### 2.4 Cái không nhận là đóng góp
+
+- **Gom mẫu tại nguồn** — Nagle [13], Kafka producer [15]. Không mới ở tầng cơ chế.
+- **Knapsack, greedy theo tỉ lệ** — Dantzig [2]. Là công cụ, không phải kết quả.
+- **Hàng đợi ưu tiên, fair queue, max-min** — nền tảng đã biết [16]–[19]; bài dùng, không phát minh.
+- **AoI của lớp ưu tiên không phụ thuộc backlog lớp thấp** — Kaul & Yates [10]. Bài chỉ áp dụng.
+- **Có một gateway thật, có số đo thật** — điều kiện để bài đáng tin, không phải đóng góp khoa học.
+- **Ghép các thuật toán cũ** — nếu kết quả chỉ là ghép, phải nói là ghép.
+
+---
+
+## 3. Mô hình bài toán
+
+Chương này chốt mô hình. Mọi ký hiệu dùng ở §6–§9 được định nghĩa ở đây, và không có ký hiệu nào mang hai nghĩa.
+
+### 3.1 Job theo lớp
+
+Một **job** là đơn vị công việc mà scheduler nhìn thấy. Đơn vị khác nhau theo lớp — và đây là lý do phải có bảng, không thể dùng một công thức chung:
+
+| Lớp | Job là gì | Chi phí CPU `c_j` | Hạn `D_j` | Utility `u_j` | Thành công khi |
+|---|---|---|---|---|---|
+| **T** | một batch `β` mẫu từ node `i` | `c_f + β·c_m` | `D_T` | `u_T·β` | cloud commit |
+| **E** | một prefix byte của history, hoặc một state update | `c_E^f + b·c_E^m` | `D_E` | `u_E` | cloud commit / version được nhận |
+| **Q** | một query | `ĉ_q` (phụ thuộc plan) | `D_q` | `u_q` | trả lời xong trong `D_q` |
+| **C** | một command | `c_c` | `D_c` | — (ràng buộc) | node ACK trong `D_c` |
+| **X** | — (không phải job) | `c_ctl` mỗi epoch | — | — | — |
+
+Ba ghi chú bắt buộc:
+
+- **`ĉ_q` là ước lượng, không phải hằng số.** Chi phí query phụ thuộc plan và khoảng thời gian quét. Đây là **giới hạn của mô hình**, và §6.4 xử lý nó bằng cách ước lượng trước khi cấp phát rồi hiệu chỉnh sau khi chạy.
+- **`u_j` khác đơn vị giữa các lớp.** `u_T` tính trên mẫu, `u_E` trên byte, `u_q` trên query. Trước khi cộng, phải quy về một đơn vị chung (ví dụ: giá trị kinh tế của một mẫu đúng hạn, của một byte đúng hạn, của một query đúng hạn). Cách quy đổi là **giả định của workload**, phải khai ở §9.4, không được giấu trong công thức.
+- **Command không có utility.** Nó có suất đặt trước và hạn. Không đưa nó vào tổng utility, vì làm vậy sẽ ngụ ý rằng có một mức giá hợp lý để bỏ một lệnh.
+
+### 3.2 Ngân sách CPU mỗi epoch
+
+```
+C_cpu · T_epoch  =  R_cmd·T_epoch  +  c_ctl·T_epoch  +  P_opt·T_epoch
+                   └─ đặt trước ─┘   └─ overhead ─┘   └─ chia cho T/E/Q ─┘
+
+C_cpu   [core]     tổng số nhân
+R_cmd   [core]     suất đặt trước cho command
+c_ctl   [core]     overhead của scheduler và control traffic
+P_opt   [core]     phần còn lại, chia cho T/E/Q:  P_opt = C_cpu − R_cmd − c_ctl
+```
+
+Phần chia cho T/E/Q là `f_T + f_E + f_Q ≤ P_opt`, với `f_k` là **số nhân** cấp cho lớp `k` trong epoch. Đơn vị của `f_k` là `core`, và công mà lớp `k` làm được trong epoch là `f_k·T_epoch` **core·s**.
+
+Chỉ số `k` trong `Σ_k` là **biến buộc của tổng** (chạy trên `{T,E,Q}`), khác `k_i` ở §6.4 là **độ dài lease** của node `i`. Hai thứ không bao giờ xuất hiện trong cùng một biểu thức; khi cần nói về lease, bài luôn viết `k_i`, `k_i^max`, `k_i^dead`, `k_i^sram`.
+
+Hai đại lượng dễ bị lẫn và không được lẫn:
+
+- `f_k` — **công suất** cấp cho lớp (core).
+- `W_k(t)` — **cầu** của lớp trong epoch (core·s).
+
+Tỉ số `W_k(t)/(P_opt·T_epoch)` là mức sử dụng cầu; nó là biến của ngưỡng chuyển lớp (§6.6), không phải biến quyết định.
+
+Ngân sách công của epoch, dùng xuyên suốt §6–§8:
+
+```
+B_opt = P_opt · T_epoch          [core·s]
+```
+
+`B_opt` là **công**, `P_opt` là **công suất**; hai ký hiệu không thay thế nhau. Mọi so sánh với `W_k` (core·s) dùng `B_opt`; mọi phép chia cấp phát (core) dùng `P_opt`.
+
+Hai năng lực dùng ở §3.5(6) và §6.2 — `X_cpu` [mẫu/s] và `X_writer` [mẫu/s] — được định nghĩa từ mô hình chi phí ở §6.1, không định nghĩa lại ở đây. Chúng là **tốc độ**, không phải công suất CPU, và không được cộng với `f_k`.
+
+### 3.3 Bốn trạng thái tồn đọng, và bốn sự kiện trên đường ra
+
+Trên đường ra có **bốn sự kiện khác nhau**, và mô hình phải tách chúng vì mỗi cái làm thay đổi một trạng thái khác:
+
+1. `y_i(t)` — byte **vào hàng đợi mạng**. Chưa truyền, chưa commit.
+2. `tx_i(t)` — byte **truyền xong**. Rời hàng đợi, sang in-flight. Vẫn chưa commit.
+3. `ack_i(t)` — byte **cloud đã commit**. Chỉ lúc này ledger mới được xoá, và chỉ lúc này job mới đạt điểm thành công (§3.4).
+4. `lost_i(t)` — byte in-flight bị bỏ vì vượt retention hoặc mất hẳn. Rời in-flight mà **không** commit.
+
+```
+node i:    B_i(t+1)   = B_i(t) + a_i(t) − x_i(t) − d_i^node(t)              [mẫu]
+ledger:    Q_i(t+1)   = Q_i(t) + b_sample·x_i(t) − ack_i(t)                 [byte]
+uplink:    U_i(t+1)   = U_i(t) + y_i(t) − tx_i(t)                           [byte]
+in-flight: F_i(t+1)   = F_i(t) + tx_i(t) − ack_i(t) − lost_i(t)             [byte]
+
+ràng buộc: y_i(t)  ≤ Q_i(t) − F_i(t) − U_i(t)   chỉ đưa vào hàng đợi phần chưa gửi, chưa bay
+           tx_i(t) ≤ U_i(t)                    không truyền nhiều hơn đang chờ
+           ack_i(t) ≤ F_i(t)                   không ACK nhiều hơn đã truyền
+           Σ_i tx_i(t) ≤ R_up·T_epoch          trần tốc độ của shaper
+```
+
+`b_sample` là hệ số chuyển mẫu → byte; **mọi** phương trình trộn hai đơn vị phải đi qua nó. `Q_ledger(t) = Σ_i Q_i(t)` là tổng ledger, tính bằng byte, và **bao gồm** cả phần đang chờ trong `U_i` lẫn phần đang bay trong `F_i` — vì outbox chỉ xoá sau commit ACK (§12). Bất biến cấu trúc:
+
+```
+Q_i(t) ≥ U_i(t) + F_i(t)          phần chênh là byte đã bền nhưng scheduler chưa cho vào hàng đợi
+Q_up(t) = Σ_i U_i(t)              biến tổng, chỉ dùng cho ràng buộc dung lượng (§3.6)
+```
+
+| Trạng thái | Đơn vị | Bị chặn bởi | Được xả bởi | Ai quyết định |
+|---|---|---|---|---|
+| `B_i` — backlog tại node | mẫu | `B_node,i` (SRAM node) | F1, qua lease | node, theo lease gateway cấp |
+| `Q_i` — ledger bền, gồm cả đang chờ và đang bay | byte | `Q_ledger^max` (đĩa) | commit ACK | gateway (admit) + cloud (ACK) |
+| `U_i` — hàng đợi uplink của node `i` | byte | `Q_up^max` (buffer qdisc) | `tx_i`, bị chặn bởi `R_up` | gateway (thứ tự) + shaper |
+| `F_i` — đã truyền, chưa ACK | byte | `Q_i − U_i` | ACK hoặc `lost_i` | transport, không phải scheduler |
+
+**Vì sao `Q_i` không giảm theo `y_i` hay `tx_i`.** Nếu ledger giảm khi byte rời gateway, thì một byte đã truyền nhưng chưa ACK sẽ không còn chỗ nào trong mô hình — trong khi hệ thật vẫn phải giữ nó để retry. Mô hình khi đó sẽ báo "đã xả" cho dữ liệu chưa bền ở cloud, tức đúng loại lỗi mà §3.4 tách ra để tránh. Vì vậy `Q_i` chỉ giảm khi có `ack_i`.
+
+**Vì sao `U_i` tách khỏi `F_i`.** `U_i` là byte đang chờ trong shaper, mất khi truyền xong. `F_i` là byte đã truyền xong nhưng chưa được xác nhận, tồn tại cho tới ACK hoặc tới khi bị bỏ vì vượt retention. Hai thứ có thang thời gian khác nhau: `U_i` cỡ `T_epoch`, `F_i` cỡ RTT + timeout retry. Gộp chúng làm mô hình không phân biệt được "nghẽn shaper" với "chậm ACK" — hai nguyên nhân cần hai cách sửa khác nhau.
+
+**Retransmission không tính lại vào `y_i`.** `y_i` chỉ tính byte **lần đầu** được đưa vào mạng; gửi lại do transport tự làm và không cộng vào `y_i`. Nếu cộng, `Σ_i y_i` sẽ vượt số byte thực và ràng buộc `y_i ≤ Q_i − F_i − U_i` sẽ sai. Hệ quả phải khai: mô hình **không** tính công CPU của retransmission; đó là giả định, và nếu tải retry lớn thì `c_E` bị đánh giá thấp.
+
+**Điểm thành công không nằm ở `y_i` hay `tx_i`.** Cả hai đều là sự kiện **nội bộ** của gateway. Một job chỉ thành công khi byte của nó được `ack_i`, và chỉ số đó mới được cộng vào `X*`. Đây là quy tắc kiểm được: nếu bộ mô phỏng cộng công khi `y_i` hoặc `tx_i`, nó sẽ báo năng lực cao hơn năng lực thật — và đó là lỗi phải có test bắt (§9.8).
+
+Bốn trạng thái này **không được cộng thành một**. Chúng bị chặn bởi bốn tài nguyên khác nhau, xả bởi bốn cơ chế khác nhau, và có bốn thang thời gian khác nhau. Gộp chúng là mất đúng phần thông tin mà bài cần — cụ thể là mất khả năng phân biệt "hoãn tại nguồn" với "hoãn tại gateway", và mất khả năng phân biệt "đã gửi" với "đã commit".
+
+### 3.4 Trạng thái job và điểm thành công
+
+| Trạng thái | Định nghĩa | Tính là thành công? |
+|---|---|---|
+| **Received** | byte đã tới NIC gateway; chưa parse | không |
+| **Admitted** | scheduler đã quyết định tiêu CPU và buffer cho job | không |
+| **Durably stored** | group commit đã trả về; sống qua crash | không |
+| **In-flight** | đã gửi lên mạng, chưa được cloud ACK | không |
+| **Cloud-committed** | cloud đã ACK | **có** — với T và E |
+| **Answered** | response đã tới cloud trong `D_q` | **có** — với Q |
+| **Acked** | node đã ACK command trong `D_c` | **có** — với C |
+| **Deferred** | còn sống, chưa đạt điểm thành công, chưa quá hạn | không |
+| **Rejected** | bị từ chối **có ngữ nghĩa** (A7, chỉ Q) | không — mất utility, có ghi lý do |
+| **Expired** | quá hạn mà chưa đạt điểm thành công | không — mất utility |
+| **Shed** | bị bỏ bởi A6 (chỉ T, chỉ ngoài miền cam kết) | không |
+| **Lost** | mất do tràn SRAM node, tràn ledger, hoặc vượt retention | không |
+
+Năm cách không thành công, năm nguyên nhân, năm chỗ sửa khác nhau:
+
+- **Deferred** — chưa mất gì; còn có thể thành công. Không được tính là thành công, và cũng không được tính là mất.
+- **Rejected** — quyết định **có chủ ý**, chỉ hợp lệ với Q. Query bị từ chối phải trả lỗi có ngữ nghĩa, không im lặng.
+- **Expired** — job đã được nhận và có thể đã bền, nhưng quá hạn. Sửa bằng cách cấp CPU sớm hơn, không phải bằng cách nhận ít hơn.
+- **Shed** — bỏ trước khi nhận, chỉ hợp lệ **ngoài** miền cam kết (§3.5). Trong miền, shed là vi phạm cam kết và phải xuất hiện trong metric như một thất bại.
+- **Lost** — mất do **dung lượng**, không do quyết định. Trong miền, (3) và (4) của §3.5 làm nó không xảy ra; ngoài miền, đây là mode mất mát chính.
+
+Ba khoảng hở phải khai, vì chúng là nơi mất mát thật xảy ra:
+
+- `admitted → durably stored`: crash window. Đã nhận, chưa bền.
+- `durably stored → cloud-committed`: **hai** chặng, không phải một — `stored → in-flight` (chờ uplink) và `in-flight → committed` (chờ ACK). Gộp hai chặng này là lý do nhiều mô hình báo "đã gửi" như "đã xong". **Deferred không phải thành công**, và **in-flight cũng không**.
+- `received → admitted`: bỏ trước khi admit. Với gateway là "chưa nhận"; với node **là mất**, vì mẫu đã sinh và có thể đã bị node xoá.
+
+### 3.5 Miền tải, burst, outage, buffer
+
+Các điều kiện dưới đây là miền tải dự kiến của mô hình, không phải miền đã xác minh bằng đánh giá tích hợp. Cho tới khi arrival/service envelopes và dung lượng được lượng hóa, không tuyên bố zero-loss; ngoài miền đã xác định bằng phép đo, báo đường cong mất mát.
+
+Trước hết, các đại lượng phải cùng đơn vị **công CPU** thì bất đẳng thức mới kiểm được:
+
+```
+ν_k     [job/s]        tốc độ job đến của lớp k   (ν, không dùng λ — λ là giá đối ngẫu §7.3)
+c̄_k     [core·s/job]   chi phí trung bình một job lớp k
+ρ_k     [core]         = ν_k·c̄_k        cầu bền vững của lớp k, tính bằng công suất
+σ_k     [core·s]       biên burst của lớp k, tính bằng công
+W_buf^{T,E} [core·s]   supremum CPU-work còn lại của mọi trạng thái backlog T/E
+                       khả thi dưới toàn bộ giới hạn node SRAM, ledger và uplink;
+                       tính theo job mix/batch và đầy đủ chi phí fixed + variable ở §3.1/§6.1
+                       (định nghĩa mô hình; chưa có giá trị số cho tới khi capacities/profile được chốt)
+```
+
+```
+(1) Cầu trung bình khả thi:   Σ_{k∈{T,E,Q}} ρ_k < P_opt                       [core]
+(2) Burst T/E:                 Σ_{k∈{T,E}} (σ_k + ρ_k·τ) ≤ S_TE(τ) + W_buf^{T,E},
+                               ∀τ ≤ T_burst                                     [core·s]
+(3) SRAM node đủ:              B_node,i ≥ a_i^max + r_i·T_epoch                 [mẫu]
+(4) Ledger đủ:                 Q_ledger^max ≥ b_sample·Σ_i r_i·T_out + margin   [byte]
+(5) Outage hữu hạn:            T_out ≤ T_out^max
+(6) Writer có slack báo cáo:   κ_q = X_writer^(q)/X_cpu − 1,  q ∈ {50, 95, 99}
+```
+
+`S_TE(τ)` [core·s] là service CPU-work **được bảo đảm cho T và E trong mọi cửa sổ dài τ** dưới policy cấp phát thực tế, sau khi tính cạnh tranh của Q, suất C, overhead X và writer. Chưa có service curve/giá trị này; vì vậy (2) là điều kiện khung để kiểm sau khi mô hình service hoàn chỉnh, không phải bất đẳng thức đã xác nhận.
+
+`a_i^max` là số mẫu tối đa node `i` gửi trong một epoch; nó là đại lượng **mẫu**, không phải công, nên không được dùng lẫn với `σ_k`. Điều kiện (3) nói SRAM node chịu được đợt đến lớn nhất cộng một epoch dự phòng — đây là điều kiện để `x_i` không bị chặn bởi dung lượng trong epoch xấu nhất.
+
+Định nghĩa khái niệm `W_buf^{T,E}` là supremum CPU-work còn lại trên mọi trạng thái T/E khả thi:
+
+```text
+W_buf^{T,E} = sup_{s ∈ S_feasible} Σ_{j ∈ pending_T/E(s)} c_j^remaining
+```
+
+`S_feasible` phải bao gồm mọi giới hạn dung lượng SRAM node, ledger, uplink và ngữ nghĩa batching; `c_j^remaining` gồm chi phí cố định mỗi batch/job lẫn chi phí biến đổi theo §3.1 và §6.1. Vì vậy không thể thay bằng một phép nhân đơn giản giữa dung lượng byte với chi phí trung bình telemetry hoặc egress. Miền trạng thái khả thi, job mix và phân hoạch dung lượng hiện chưa được chốt đủ để tính giá trị số; cho tới lúc đó (2) chỉ là **điều kiện ký hiệu chưa được kiểm chứng**, không phải chứng minh zero-loss hay cận hiệu năng.
+
+`S_TE(τ)` phải được suy ra từ service thật sự dành cho T/E theo quota từng epoch và các ràng buộc cạnh tranh; không được mặc định bằng `P_opt·τ`, vì Q cũng dùng ngân sách `P_opt`. Backlog T có thể còn ở SRAM node trước khi admit; E có thể còn trong ledger, uplink queue hoặc in-flight. Nếu trạng thái backlog nào không nằm trong `S_feasible`, không dùng (2) để khẳng định nó bị chặn. Q không nằm trong `W_buf^{T,E}` vì không được giữ qua epoch trong mô hình hiện tại; burst Q cần kiểm riêng bằng admission/quota mức job. Cho tới khi `S_TE`, miền trạng thái và phân bổ buffer được định nghĩa đầy đủ, không dùng (1)–(2) như bảo đảm đã chứng minh về miền tải an toàn.
+
+Điều kiện (6) **không phải** bộ lọc để loại cấu hình. Nó là một đại lượng phải **báo cáo**, vì nó quyết định người đọc có tin được kết luận "CPU là tài nguyên đang tranh chấp" hay không.
+
+Lý do phải viết lại như vậy: `κ` phụ thuộc đuôi của `fsync` trên thẻ SD, và đuôi đó không do scheduler kiểm soát (p99 = 220.8 ms ở `β = 50`, §9.2). Đặt ngưỡng `κ > 0` rồi loại mọi cấu hình không đạt là **chọn miền cho vừa kết luận** — nếu trên thiết bị này không cấu hình nào đạt, miền rỗng và bài không còn dữ liệu. Cách đúng là:
+
+- Báo cáo `κ` tại **ba** phân vị, không chỉ p50. `κ_50 > 0` mà `κ_99 < 0` là trạng thái bình thường trên thẻ SD, và nó nói rằng writer đủ nhanh trung bình nhưng không đủ nhanh ở đuôi.
+- Writer tham gia mô hình như **ràng buộc cứng mỗi epoch** (`s_epoch ≤ T_epoch`, áp ở §7.7 bước 4 và kiểm lại ở bước 5), không bị giả định là vô hạn.
+- Nếu `κ_95 < 0`, bài phát biểu đúng một câu: **CPU là tài nguyên được nghiên cứu; writer là ràng buộc cạnh tranh, được mô hình hoá nhưng không bị loại bỏ**. Kết luận vẫn đọc được, vì writer đã nằm trong ràng buộc chứ không nằm ngoài mô hình.
+
+Hệ quả trực tiếp, phải khai ngay: cấu hình `β = 100` ở §9.2 có `κ_50 = 72 300/307 692 − 1 ≈ −0.77`. Ngay ở p50, writer **đã** là nhánh chặn, không phải slack. Vì vậy cấu hình đó chỉ dùng để **đo `c_f, c_m, s_f, s_m`**, không dùng để so sánh scheduler — không phải vì nó "ngoài miền" theo một ngưỡng `κ` do bài tự đặt, mà vì ở đó câu hỏi "chia CPU thế nào" không còn là câu hỏi chặn. Các thí nghiệm scheduler ở §9.4 chạy ở `β` nhỏ, nơi CPU thật sự là nhánh chặn, và báo cáo cả ba phân vị `κ`.
+
+### 3.6 Ràng buộc mỗi epoch
+
+```
+Ngân sách:    Σ_k f_k·T_epoch                        ≤ P_opt·T_epoch
+Dịch vụ k:    Σ_{j∈k, phục vụ} c_j                   ≤ f_k·T_epoch      ∀k ∈ {T,E,Q}
+Writer:       s_f·1[∃ job ghi] + s_m·Σ_i x_i(t)      ≤ T_epoch
+SRAM node:    B_i(t) + a_i(t) − x_i(t)               ≤ B_node,i
+Ledger:       Q_ledger(t) + b_sample·Σ_i x_i(t)      ≤ Q_ledger^max
+Uplink:       Σ_i U_i(t) + Σ_i y_i(t)                ≤ Q_up^max
+Hàng đợi:     y_i ≤ Q_i − F_i − U_i ;   tx_i ≤ U_i ;   ack_i ≤ F_i
+              Σ_i tx_i(t) ≤ R_up·T_epoch
+              x_i(t) ∈ [0, B_i(t) + a_i(t)]
+Nhân quả:     success ⇒ committed ⇒ in-flight ⇒ stored ⇒ admitted ⇒ received
+```
+
+**`f_k` là quota cứng theo lớp, không phải trọng số.** Đây là lựa chọn mô hình của bài, và nó phải nhất quán ở bốn chỗ: objective, ràng buộc khả thi, `allocate_cpu()`, và quyết định job.
+
+- Ràng buộc "Dịch vụ k" là ràng buộc **ràng buộc thật**: job của lớp T không được tiêu quá `f_T·T_epoch`, kể cả khi lớp khác còn dư. Tổng `Σ_k Σ_{j∈k} c_j ≤ P_opt·T_epoch` chỉ là **hệ quả**, không phải ràng buộc độc lập.
+- Nhờ vậy `f_k` không thể là "trọng số mục tiêu": nếu nó chỉ là trọng số, một lớp có thể vượt phần mình và con số `f_k` không còn nghĩa vận hành.
+- Nếu quota không đủ cho job bắt buộc phải chạy, đó là **bất khả thi**, được báo bằng cờ `infeasible` của `allocate_cpu()` — không được tự động vay từ lớp khác. Vay ngầm sẽ làm quota mất nghĩa và làm kết quả không tái lập được.
+
+Lớp C nằm ngoài hệ quota này: nó có suất riêng `R_cmd` đã trừ ở §3.2, và `Σ_{j∈C} c_j ≤ R_cmd·T_epoch` là ràng buộc riêng, không tranh với `f_T, f_E, f_Q`.
+
+**Biến thể work-conserving, để đo giá của quota cứng.** Trong policy chính, phần chưa dùng của `f_k` không được vay bởi lớp khác trong epoch. Baseline `WC` theo đặc tả thay đúng điều này: sau khi lớp nào đó hoàn tất việc khả thi hoặc không còn job đủ điều kiện, phần CPU chưa dùng trong ngân sách T/E/Q được cấp lại cho các job T/E/Q còn chờ theo cùng thứ tự/job-ranking đã khai ở §7.3; lớp C không tham gia bước này vì suất C đã tách khỏi `P_opt` ở §3.2. Cấp lại dừng khi hết CPU khả dụng hoặc hết job hợp lệ, đồng thời vẫn giữ writer/ledger/uplink constraints.
+
+**Sai khác implementation cần giữ trong research record.** Trong checkout được kiểm tra, `Quota{WorkConserving:true}` gọi `redistribute()` và hàm này cộng thêm yêu cầu vào `Decision.X`, `ServeQ` hoặc `Enqueue`, nhưng không cập nhật `Decision.Quota`. `ApplyEpoch()` vẫn áp quota T/Q/E ban đầu khi thi hành yêu cầu. Do đó bản hiện tại **không thực thi việc chuyển phần quota chưa dùng sang quota lớp khác** như đặc tả `WC`; nó có thể đổi cách phân bố yêu cầu trong cùng quota T (và các yêu cầu Q/E vẫn bị giới hạn bởi quota ban đầu), nhưng không phải một đối chứng WC nhân quả thuần. Kết quả `quota_wc` lịch sử vẫn phải giữ, nhưng không được diễn giải như phép đo giá của idle quota cho tới khi implementation được sửa và kiểm thử riêng.
+
+`WC` là baseline, không phải mô hình chính. `X*` của quota so với một implementation `WC` **không tự nó đo quota CPU rỗi**: hai chính sách có thể hoàn thành các lớp/job khác nhau và chịu tác động deadline/queue/writer. Muốn quy nguyên nhân cho idle quota, cần implementation tuân đúng đặc tả, test chứng minh cấp lại thực sự vượt quota lớp ban đầu nhưng không vượt tổng ngân sách, và log CPU-work được cấp/thực tiêu theo lớp, phần dư theo epoch, job hoàn tất/miss theo lớp, cùng queue state. Kết quả `quota_wc` hiện có ở §9.8.1 chưa chứng minh quan hệ nhân quả; nguyên nhân utility thấp hơn vẫn chưa xác định.
+
+Sáu điểm về đơn vị, vì đây là chỗ dễ sai nhất:
+
+- `C_cpu`, `R_cmd`, `c_ctl`, `P_opt`, `f_k` là **core**; `c_f`, `c_m`, `c_j` là **core·s**. Mọi ràng buộc CPU phải có `T_epoch` ở một vế. Viết `C_cpu − R_cmd` trực tiếp là sai thứ nguyên.
+- `s_f` là **wall-clock chờ I/O**, không phải CPU. Nó tính **một lần mỗi epoch** (group commit), không tính mỗi batch. Đây là lý do lease không cải thiện nhánh writer.
+- `s_m` nhân với **số mẫu thực sự ghi** `Σ_i x_i(t)`, không nhân với `B_i` (tổng buffer đang giữ).
+- `b_sample` là byte/mẫu; `β` là số mẫu trong một batch. Hai ký hiệu khác nhau, không dùng lẫn.
+- Ràng buộc ledger ở trên là dạng **bảo thủ**: nó bỏ `− Σ_i ack_i(t)` khỏi vế trái, vì ACK đến sau thời điểm quyết định và chính sách là nhân quả (§3.7). Dùng dạng chặt `Q_ledger(t) + b_sample·Σx_i − Σack_i ≤ Q_ledger^max` sẽ cần biết trước ACK, tức là một chính sách không cài được. Bảo thủ ở đây chỉ làm chặt thêm, không làm mô hình lỏng đi.
+- `U_i` là **hàng đợi**, không phải tốc độ. Ràng buộc là `Σ_i U_i + Σ_i y_i ≤ Q_up^max`; `R_up` chỉ xuất hiện trong trần truyền `Σ_i tx_i ≤ R_up·T_epoch`, không phải trong ràng buộc nhận. Viết `Σy ≤ R_up·T_epoch` là cấm cả burst hợp lệ mà shaper sinh ra để chứa.
+- `y_i`, `tx_i`, `ack_i` là **ba sự kiện khác nhau**, không được dùng thay nhau. `y_i` vào hàng đợi, `tx_i` rời hàng đợi sang in-flight, `ack_i` xoá ledger. Chỉ `ack_i` mới là thành công (§3.4).
+
+### 3.7 Định nghĩa định lượng của "tải tối đa"
+
+Một **chính sách** `π` là một ánh xạ **nhân quả** từ lịch sử tới epoch `t` — gồm `B_i`, `Q_i`, `U_i`, `F_i`, `a_j` và tập job đã đến — sang bộ biến quyết định của §3.9. Nhân quả nghĩa là ba thứ **không** được biết tại thời điểm quyết định: job chưa đến, ACK chưa về, và utility của job chưa đến. Mọi chính sách so sánh ở §9 đều causal. Ngoại lệ duy nhất là **oracle joint** ở §9.3, được phép biết trước, và phải được dán nhãn rõ là không causal — nếu không, khoảng cách tới oracle là khoảng cách tới một thứ không cài được.
+
+**Horizon.** Tổng utility trên dòng job vô hạn phân kỳ, nên nó không phải objective. Bài dùng hai đại lượng, và báo cáo cả hai:
+
+```
+X*_H(π) = Σ_{k∈{T,E,Q}} Σ_{j∈k, a_j ∈ [t_0, t_0+H)} u_j · 1[ điểm thành công ≤ t_0+H+D_drain ]
+
+X̄(π)   = lim_{T→∞} (1/T) · X*_T(π)            cho workload dừng
+```
+
+`H` là cửa sổ quan sát, `D_drain` là giai đoạn xả sau đó. Ba quy tắc để `X*_H` so sánh được giữa các chính sách:
+
+1. **Cùng `H`, cùng `D_drain`, cùng offered load.** Khác một trong ba là khác bài toán.
+2. **Job đến trong `D_drain` chỉ được tính nếu được admit trước `t_0+H`.** Nếu không, một chính sách nhận thêm việc trong lúc xả sẽ được thưởng mà không phải chịu hạn.
+3. **Chỉ tính job có `a_j ≥ t_0`.** Job đến trước cửa sổ là trạng thái ban đầu, không phải kết quả.
+
+`X̄` dùng cho workload dừng (arrival ổn định); `X*_H` dùng cho workload có burst/outage xác định. Không trộn hai loại trong cùng một bảng so sánh.
+
+Trong phần còn lại của bài, **`X*` là viết tắt của `X*_H`** với `H` và `D_drain` khai ở từng thí nghiệm. Không có chỗ nào `X*` nghĩa là tổng utility trên dòng vô hạn.
+
+```
+X*_H  = max_{π ∈ Π} X*_H(π)
+        s.t.  π tuân thủ ràng buộc §3.6 ở mọi epoch
+              π nhân quả
+```
+
+Chỉ báo `1[·]` **không phải** một biến quyết định độc lập. Nó là hệ quả của cả một quỹ đạo: `x_i(t)` quyết định mẫu nào vào ledger, `y_i(t)` quyết định byte nào vào mạng, `ack_i(t)` quyết định byte nào thật sự commit. Vì vậy `X*_H` chỉ tính được sau khi mô phỏng hoặc chạy xong một chính sách — nó là **thước đo để so sánh chính sách**, không phải một biến của bài toán tối ưu từng epoch.
+
+Tải bền vững tối đa, với `U_off(r)` là tổng utility của các job đến ở tốc độ `r` trên cùng horizon:
+
+```
+r*(θ) = sup { r : ∃π causal,  X̄(π) ≥ θ·U_off(r),  với shed = 0 và expired = 0 }
+```
+
+`θ` là tỉ lệ utility yêu cầu. Định nghĩa này **không** giả định zero-loss ngoài miền: nếu không tồn tại `π` nào đạt `θ` với `shed = 0`, thì `r* < r` và bài báo cáo `X̄` như hàm của `r`.
+
+Điểm quan trọng: `X*_H` **không** phải "số mẫu xử lý được". Nó là tổng utility có trọng số của ba lớp. Một chính sách xử lý ít mẫu hơn nhưng không bỏ query và không trễ hạn có thể có `X*_H` cao hơn — và đó chính là điều bài muốn chỉ ra.
+
+### 3.8 Metric công bằng và starvation
+
+```
+F_k     = completed_k / offered_k                tỉ lệ phục vụ của lớp k
+F_min   = min_k F_k                              tỉ lệ phục vụ lớp tệ nhất
+Starv_k = max số epoch liên tiếp lớp k nhận 0 service
+J       = (Σ_k F_k)² / (K · Σ_k F_k²)            chỉ số Jain trên `F_k`
+```
+
+Tỉ lệ phục vụ được ký hiệu `F_k`, **không** phải `s_k`: `s_f` và `s_m` ở §6.1 đã là thời gian writer, và một ký hiệu hai nghĩa là lỗi mô hình chứ không phải lỗi trình bày.
+
+Ba metric này vào §9.5 cùng với `X*`. Một chính sách chỉ được coi là tốt nếu `F_min` không sụp trong khi `X*` tăng — nếu không, nó chỉ là ưu tiên trá hình.
+
+### 3.9 Ba nhóm quyết định, và tại sao chúng **không** độc lập
+
+Ba nhóm quyết định trong một epoch:
+
+| # | Nhóm | Biến | Chặng |
+|---|---|---|---|
+| G1 | node → gateway | `x_i(t)` (mẫu xả), `k_i(t)` (lease), `credit_i(t)` | F1 + F5 |
+| G2 | nội bộ gateway | `f_T, f_E, f_Q` (core), `β_i` (batch), `ĉ_q` chấp nhận/tách | — |
+| G3 | gateway → cloud | `y_i(t)` (byte prefix), `z_i(t)` (state), thứ tự | F4 |
+
+**Chúng không độc lập.** Chúng dùng chung `P_opt`, và chúng làm thay đổi trạng thái của nhau: `x_i` tăng làm tăng `Q_ledger`, làm tăng cầu của E ở epoch sau; `y_i` tăng làm tăng `U_i` (và do đó `Q_up = Σ_i U_i`) và tiêu CPU egress; `tx_i` tăng làm tăng `F_i`; không cái nào trong hai làm giảm `Q_ledger` — ledger chỉ giảm khi có `ack_i` (§3.3); một query đắt lấy CPU của T trong epoch hiện tại và làm `B_i` tăng.
+
+Vì vậy bài **không** giải đồng thời ba nhóm. Bài giải **tuần tự trong một epoch** theo thứ tự G2 → G1 → G3, và ghi rõ đây là **phân rã heuristic**, không phải phân rã chính xác:
+
+```
+1. G2 trước:  ước lượng cầu W_T, W_E, W_Q; chia P_opt → f_T, f_E, f_Q
+2. G1 sau:   với ngân sách f_T·T_epoch, chọn x_i và k_i
+3. G3 cuối:  với ngân sách f_E·T_epoch và R_up, chọn y_i, z_i
+```
+
+Lý do thứ tự này: G2 là quyết định duy nhất biết toàn bộ cầu, nên nó phải đi trước; G1 và G3 tiêu ngân sách đã được chia. Thứ tự cũng xếp theo **tính khả nghịch** — G2 khó đảo nhất (`f_k` ảnh hưởng epoch sau qua EWMA), G1 cam kết mẫu, G3 đảo được trong một epoch — và lập luận đầy đủ ở §7.8(4). Cái giá của phân rã là: nếu G1 chọn `x_i` làm `Q_ledger` phình nhanh hơn dự kiến, `f_E` của epoch sau sẽ thiếu — và bài **đo** sai lệch đó ở §9.5 (mục "overhead và sai lệch của phân rã"), thay vì giả vờ nó không tồn tại.
+
+---
+
+## 4. Công trình liên quan
+
+### 4.1 Nền toán học (trích dẫn, không nhận là đóng góp)
+
+- **Network calculus** — Le Boudec và Thiran [1]. Dùng cho backlog/delay bound ở §8.3.
+- **Knapsack** — Dantzig [2]. Dùng cho bài toán phân bổ ở §8.6; xem §7.4 về giới hạn.
+- **Backpressure** — Tassiulas và Ephremides [3]. Nền của buffer-aware scheduling.
+- **Value-based scheduling** — Haritsa, Carey, Livny [4]. Nền của việc gán utility cho job.
+- **Drift-plus-penalty** — Neely [5]. Dùng cho phiên bản ngẫu nhiên ở §8.3.
+- **Service curve phân cấp, fair queue** — Parekh & Gallager [16][17], Bennett & Zhang [19], Stoica, Zhang, Ng [18]. Nền của việc chia `P_opt` theo lớp và của hai làn ở §5.3.
+- **AoI** — Kaul, Yates, Gruteser [20]; Yates & Kaul [21]; Yates et al. [22]. Kết quả "tuổi lớp ưu tiên tách khỏi backlog lớp thấp" lấy từ Kaul & Yates [10].
+- **Restless bandit** — Whittle [23], Weber & Weiss [24]; Kadota et al. [25]. Nền của câu hỏi "gửi cái gì trước", bài **không** nhận là đóng góp.
+- **SRPT** — Schrage [27]; Bansal & Harchol-Balter [28]. Dùng khi bàn thứ tự phục vụ trong một lớp.
+- **Lập lịch thời gian thực** — Jensen, Locke, Tokuda [26]. Nền của cách đặt hạn cho job.
+
+### 4.2 Hệ thống và cơ chế — bảng theo trục so sánh
+
+| Công trình | Tầng phối hợp | Lớp / tài nguyên | Cơ chế quá tải | Hoãn tại nguồn? | Chia CPU theo lớp? | Xử lý việc hoãn quay lại? | Bảo đảm / giới hạn |
+|---|---|---|---|---|---|---|---|
+| Nagle, RFC 896, 1984 [13] | một host | một luồng TCP | không | có (chờ ACK) | không | không | giảm gói nhỏ; không deadline |
+| Kafka producer [15] | một client | một producer | backpressure qua `buffer.memory` | có (`linger.ms`) | không | không | trễ đổi lấy batching |
+| BatchIT, NOMS 2024 [32] | trong pipeline edge | một pipeline | không | không | không | không | batch thích ứng theo SLO phi chức năng |
+| SEDA, SOSP 2001 [6] | một service | nhiều stage | admission + shed theo stage | không | có (theo stage) | không | service co giãn được |
+| WeChat overload, SoCC 2018 [7] | cụm service | nhiều service | điều khiển tập trung theo dependency | không | không | không | cụm có replica |
+| Domański et al., AMCS 2021 [8] | gateway | hàng đợi gói | AQM, phân lớp gói | không | không | không | mức gói, không mức job |
+| Rajomon, NSDI 2025 [29] | cụm microservice | nhiều service | rate-limit phân tán + giá | không | không | không | microservice, đơn vị là request |
+| TopFull, SIGCOMM 2024 [30] | cụm microservice | nhiều service | điều khiển top-down theo SLO | không | không | không | microservice, đơn vị là request |
+| Bouncer, SIGMOD 2024 [31] | hệ query | query | admission theo percentile | không | không | không | chỉ query, không ingest |
+| Hsu, ISIT 2018 [9] | một nguồn | một luồng update | — | — | không | không | last-value, bản cũ bị thay là đúng |
+| Kaul & Yates, ISIT 2018 [10] | hai lớp ưu tiên | hai luồng | ưu tiên | không | không | không | tuổi lớp cao tách khỏi backlog lớp thấp |
+| Tran & Pompili, TVT 2019 [11] | edge–cloud | nhiều task | — | không | có (MILP) | không | đẩy việc **lên**, trọng số cố định |
+| ApproxIoT, ICDCS 2018 [12] | edge | query | — | không | không | không | chỉ query, có sai số bound |
+| **Bài này** | **gateway + node + cloud** | **T/E/Q tối ưu, C bảo vệ** | **máy trạng thái + tập hành động** | **có (lease/credit)** | **có (max-min + hạn)** | **có (chi phí hoàn trả)** | **chỉ trong miền khai báo** |
+
+Hai ghi chú về cách đọc bảng:
+
+1. Cột "hoãn tại nguồn?" chỉ ghi cơ chế **có** hay **không**, không ghi rằng công trình đó giả định dữ liệu mất được hay không. Bài không gán cho [29]–[31] giả định nào về tính tái sinh của công việc; nó chỉ ghi rằng đơn vị công việc của họ là request microservice, còn ở đây là mẫu cảm biến đã sinh và không tái sinh được. Đó là khác biệt **của bài toán**, không phải sai sót của họ.
+2. Cột "xử lý việc hoãn quay lại?" là trục bài cho là quan trọng nhất và cũng ít công trình chạm tới. Khi một job bị hoãn, nó không biến mất: nó quay lại epoch sau, lớn hơn (vì gộp thêm mẫu), gần hạn hơn, và chiếm nhiều SRAM hơn. Một bộ lập lịch bỏ qua điều này sẽ liên tục quyết định trên một hàng đợi mà nó đã làm phình ra.
+
+### 4.3 Khoảng trống — viết hẹp và có thể kiểm
+
+**Điểm 1 — gom tại nguồn không mới.** Nagle [13] và Kafka producer [15] đã làm đúng việc này. Bài **không** nhận novelty ở tầng đó. Phần khác biệt phải nêu chính xác: (i) cửa sổ là **hợp đồng do gateway cấp**, không phải hằng số cấu hình cục bộ; (ii) độ dài cửa sổ được **phân bổ trên nhiều node** dưới một ngân sách SRAM và một ràng buộc hạn chung (§8.6). Đó là bài toán điều phối, không phải bài toán batching.
+
+**Điểm 2 — AoI tách khỏi backlog là kết quả đã biết.** Kaul và Yates [10] đã chứng minh cho hàng đợi ưu tiên. §8.4 là **áp dụng**, không phải phát hiện mới.
+
+**Điểm 3 — chỗ còn hẹp, phát biểu dưới dạng giả thuyết.** Bài **không** tuyên bố "chưa ai làm". Bài đặt giả thuyết: *một scheduler biết chi phí CPU theo lớp, có hành động liên tầng (hoãn tại nguồn, hoãn egress, giáng cấp), và tính chi phí hoàn trả của công việc bị hoãn, sẽ hoàn thành nhiều công việc hữu ích hơn các baseline mạnh dưới cùng ngân sách.* Giả thuyết này kiểm được bằng §9, và bị bác bỏ nếu baseline đơn giản đạt ≥ 95%.
+
+Điều **duy nhất** bài cho là chưa thấy trong 13 công trình ở §4.2 là sự kết hợp của ba thứ: (i) chia CPU theo lớp trên gateway; (ii) một lớp có thể giảm chi phí của lớp khác **chỉ bằng cách hoãn sang thiết bị khác**; (iii) công việc bị hoãn **quay lại** với kích thước và độ khẩn cấp khác. Đây là quan sát từ bảng, không phải kết luận từ "đã tìm kỹ". Nếu có công trình khác làm được, bảng sai và tuyên bố phải rút.
+
+---
+
+## 5. Kiến trúc hệ thống
+
+### 5.1 Thực thể
+
+Node = thiết bị lá có SRAM hữu hạn và hàng đợi cục bộ. Gateway = Jetson trung tâm, chạy scheduler và giữ ledger. Cloud = hộp đen, commit dữ liệu, phát lệnh và query. Sensor/Twin định danh bằng cặp `gateway_id`, `sensor_id`.
+
+### 5.2 Hợp đồng lease/credit (F5, control plane)
+
+```
+Topic:   gateways/{gateway_id}/ctrl/{node_id}
+Payload: { "epoch": 18452,
+           "lease": [ {"sensor_id":"s7", "k":4, "from_seq":9100} ],
+           "credit_bytes": 24576,
+           "witness_due": 1 }
+```
+
+- `k` — số epoch node được giữ trước khi gửi batch gộp.
+- `credit_bytes` — trần SRAM node được phép dùng cho các lease đang mở.
+- `witness_due` — yêu cầu gửi ngay một state tối thiểu nếu chưa đạt `A_max`.
+
+Node **có quyền từ chối** một lease vi phạm ràng buộc cục bộ (SRAM, năng lượng, retention). Đây không phải chi tiết lịch sự: nếu gateway áp đặt tuyệt đối, nó sẽ cấp lease vượt SRAM node và gây tràn — đúng loại lỗi cơ chế này sinh ra để tránh. Quyền từ chối làm F5 thành **thương lượng**, và làm `B_node,i` thành ràng buộc thật.
+
+Khi gửi lại, node gộp cửa sổ bị hoãn với dữ liệu mới thành **một** batch; `first_sequence` trỏ mẫu cũ nhất. Chế độ drain thành nhiều batch nhỏ được giữ làm ablation.
+
+### 5.3 Phân loại luồng bên trong lớp E
+
+Lớp E gồm hai loại job có ngữ nghĩa khác nhau, và chúng dùng hai làn uplink khác nhau:
+
+- **History** — prefix byte, cần đầy đủ, thứ tự, chịu `R_hist`. **Không** được coalesce.
+- **Twin/state** — bản mới nhất, được supersede, chịu `R_twin`.
+
+`R_twin` chở state, ưu tiên tuyệt đối; `R_hist` chở prefix từ ledger. Hai làn là **hai TCP connection riêng** ở mức gateway (`conn_twin` QoS 0, `conn_hist` QoS 1), và `R_twin` thi hành bằng một class HTB strict-priority có `rate = ceil = R_twin`; lý do và cái giá ở §8.4.
+
+Đây là **một instance** của bài toán phân bổ, không phải toàn bộ: `R_twin` lấy từ `R_up`, nên mỗi byte twin là một byte history không gửi được. Bài phải báo cáo cả hai vế.
+
+### 5.4 Command (lớp C) — bảo vệ bằng đặt trước
+
+Command vào hàng đợi riêng, không qua queue telemetry, không qua shaper telemetry, không ghi đĩa trên đường tới hạn. Nó tiêu `R_cmd` core đặt trước, và hạn `D_c` được kiểm ở cloud.
+
+Đây là **cô lập**, không phải bảo đảm timing cứng: Linux + MQTT/TCP không có timing model cho functional safety, và bài không được viết như thể có. Nếu cầu command vượt `R_cmd`, xử lý là giới hạn tần suất ở cloud — không phải bỏ command ở gateway, và cũng không phải lấy thêm CPU của T/E/Q một cách âm thầm.
+
+Receipt có crash window: node đã thực hiện, gateway crash trước khi lưu receipt, command replay. Cần idempotency/versioning phía node. Supersede chỉ áp cho command dạng setpoint.
+
+### 5.5 Query (lớp Q) — được tối ưu, có kiểm soát chi phí
+
+Query chạy trên ledger và tiêu CPU thật. Nó vào hàm mục tiêu với utility `u_q` và hạn `D_q`, nhưng có hai đặc điểm phải xử lý riêng:
+
+- **Chi phí biến thiên mạnh.** `ĉ_q` phụ thuộc plan và khoảng quét. Scheduler ước lượng trước khi cấp phát; nếu ước lượng sai, hiệu chỉnh ở epoch sau.
+- **Có thể tách hoặc từ chối.** Một query quét quá rộng bị tách thành nhiều phần (nếu ngữ nghĩa cho phép) hoặc bị từ chối với lý do rõ ràng (A7, §7.2). Từ chối query là **hành động hợp lệ**, khác với bỏ mẫu telemetry.
+
+Định vị này phải nhất quán: query không được xuất hiện như mục tiêu tối ưu ở chỗ này và như metric thuần tuý ở chỗ khác.
+
+---
+
+## 6. Lớp 1 — Thuật toán cấp phát
+
+Đây là chương trung tâm của bài. Nó trả lời: mỗi epoch, chia `P_opt` cho T/E/Q thế nào, đặt batch bao nhiêu, và khi nào chuyển sang Lớp 2.
+
+Chương kết thúc ở **một chương trình con thuần** `allocate_cpu()` (§6.7). Nó không chứa vòng lặp và không ra quyết định mức job; vòng epoch duy nhất gọi nó ở §7.7. Cách tách này là điều kiện để Lớp 1 và Lớp 2 không đưa ra hai câu trả lời khác nhau cho cùng một epoch.
+
+### 6.1 Mô hình chi phí, và cái gì gộp mẫu **không** làm giảm
+
+```
+CPU work (mỗi batch):        c(β) = c_f + β·c_m                    [core·s/batch]
+Writer occupancy (mỗi epoch): s_epoch = s_f + n_total·s_m          [s/epoch]
+
+X_cpu(β)     = f / (c_f/β + c_m)                                   [mẫu/s]
+X_writer     = (1 − s_f/T_epoch) / s_m                             [mẫu/s]
+X(β)         = min(X_cpu(β), X_writer)
+```
+
+`f` là số nhân cấp cho lớp đang xét (core); `β` là số mẫu trong một batch; `n_total` là tổng số mẫu ghi trong epoch.
+
+`c_f` gồm nhận gói, parse header/topic, xác thực, khử trùng lặp, cấp phát frame, mở row outbox. `c_m` gồm parse mẫu, validate, mã hoá, bind tham số.
+
+**Điều quan trọng nhất trong chương này là cái KHÔNG giảm.** Gom mẫu làm `c_f/β → 0`, nhưng `c_m` **không đổi**. Mỗi mẫu vẫn tiêu `c_m` CPU, bất kể batch lớn đến đâu:
+
+```
+trần khuếch đại = 1 + c_f/(β_0·c_m)          khi β → ∞
+sàn CPU        = c_m · r                     không thể giảm bằng batching
+```
+
+Sàn này là lý do bài không được nói "gom mẫu làm gateway xử lý được nhiều hơn" mà không kèm điều kiện. Nó chỉ đúng khi `c_f` chiếm phần lớn chi phí — tức khi gói nhỏ và `β_0` nhỏ.
+
+**Vì sao writer không có dạng `s_f + n·s_m` trên mỗi batch.** §3.6 quy định **một group commit cho cả epoch**, nên `s_f` là chi phí cố định của epoch và không phụ thuộc số batch, số node, hay độ dài lease `k`. Hệ quả trực tiếp: **lease không làm tăng năng lực writer**. Nó chỉ làm giảm `c_f` phía CPU. Mọi tuyên bố "`μ` tăng ở cả hai nhánh" là sai; chỉ nhánh CPU tăng.
+
+Mô hình `s_f + n·s_m` trên mỗi batch chỉ đúng nếu hệ thống commit từng batch riêng, và §3.6 đã loại trường hợp đó. Nếu về sau đo được rằng group commit bị chia nhỏ, phải sửa §3.6 trước rồi mới sửa §6.1.
+
+### 6.2 Bản đồ chế độ nút thắt
+
+| Vùng | Điều kiện | Nhánh chặn | Gom mẫu có ích? |
+|---|---|---|---|
+| I | `X_cpu(β) < X_writer` và `X_cpu(β) < R_up/b_sample` | CPU ingest | **có**, cho tới khi chạm II |
+| II | `X_writer < X_cpu(β)` và `X_writer < R_up/b_sample` | writer | **không** — `k` không đổi `X_writer` |
+| III | `R_up/b_sample < min(X_cpu, X_writer)` | uplink | **không** — cần nén hoặc giảm tần số, ngoài phạm vi |
+| IV | `k_i^max < 1` với `k_i^max = min(k_i^dead, k_i^sram, k_max)` (§6.4 bước 4) | SRAM node hoặc retention | **không** — lease không cấp được dù `k = 1` |
+
+Theo số liệu lịch sử ở §9.2, trên Jetson Nano `β = 1` thuộc vùng I (30 875 mẫu/s), `β ≥ 5` thuộc vùng II (72 300 mẫu/s). Các số này chưa được xác minh lại trong lượt rà soát hiện tại. Không có cấu hình nào trong dải đo được báo cáo rơi vào vùng III hay IV, nhưng cả hai đều có thể xảy ra khi uplink bị bóp (§9.4) hoặc khi node ít RAM.
+
+Bản đồ này trả lời vế năng lực của §1.3: **trần của Lớp 1 là trần của nhánh chặn kế tiếp, không phải trần của batching.** Nó cũng là lý do §3.5 có điều kiện (6): khi cấu hình rơi vào vùng II, câu hỏi "chia CPU thế nào" không còn là câu hỏi chặn, nên bài phải báo cáo `κ` ở ba phân vị để người đọc biết kết luận áp dụng ở đâu.
+
+### 6.3 Ước lượng cầu
+
+Mỗi epoch, scheduler cần `W_T, W_E, W_Q` (core·s). Đây là chỗ dễ sai nhất, nên phải nói rõ cách làm:
+
+```
+W_T(t) = Σ_i [ c_f·1[x_i(t)>0] + c_m·x_i(t) ]      cầu để xả hết node trong epoch
+W_E(t) = c_E^f·1[∃i: y_i(t)>0] + c_E^m·Σ_i y_i(t)  cầu để gửi hết ledger trong hạn
+W_Q(t) = Σ_{q∈Q(t)} ĉ_q                            tổng chi phí ước lượng query đến
+```
+
+Ba nguồn sai số, phải khai:
+
+- `W_T` phụ thuộc chính quyết định `x_i` — đây là bài toán con tự tham chiếu. Bài dùng giá trị epoch trước làm ước lượng, và chặn trên bởi `B_i(t) + a_i(t)`.
+- `W_Q` dựa trên `ĉ_q` ước lượng từ plan; sai số hiệu chỉnh ở epoch sau bằng một hệ số nhân EWMA.
+- `W_E` phụ thuộc `Q_ledger`, là trạng thái chứ không phải cầu mới. Nếu `Q_ledger` lớn, `W_E` lớn — và đó là dấu hiệu đúng để tăng `f_E`.
+
+Sai số ước lượng là **giả định của thuật toán**, không phải chi tiết cài đặt: nếu `W_k` bị ước lượng thấp, lớp đó bị cấp thiếu và miss hạn. §9.5 đo độ nhạy theo sai số ước lượng.
+
+### 6.4 Cấp phát CPU theo lớp
+
+Đây là thuật toán trung tâm của Lớp 1. Nó gồm các bước sau, theo thứ tự.
+
+**Bước 0 — trừ phần đặt trước.**
+
+```
+B_opt = (C_cpu − R_cmd − c_ctl) · T_epoch          [core·s]
+```
+
+**Bước 1 — nếu cầu không vượt cung, cấp đủ.**
+
+```
+nếu  Σ_k W_k(t) ≤ B_opt:
+     f_k = W_k(t) / T_epoch        với mọi k ∈ {T,E,Q}
+     trả về ngay (bỏ qua Bước 2, 3, 5; Bước 4 chạy sau, ở §7.7)
+```
+
+Đây là trường hợp phổ biến ở tải danh nghĩa (§1.4). Không có gì để tối ưu, và thuật toán phải nhận ra điều đó thay vì tạo ra tranh chấp giả.
+
+**Bước 2 — nếu cầu vượt cung, chia theo weighted max-min.**
+
+```
+còn_lại ← P_opt;   U ← {T, E, Q}
+lặp:
+    với mọi k ∈ U:   f_k ← w_k · còn_lại / Σ_{j∈U} w_j          [core]
+    nếu tồn tại k ∈ U có W_k/T_epoch < f_k:                     lớp không dùng hết phần mình
+        f_k ← W_k/T_epoch;   còn_lại ← còn_lại − f_k;   U ← U \ {k}
+    ngược lại: dừng
+```
+
+Đây là max-min có trọng số chuẩn [16]–[19]: lớp cầu thấp không bị phạt, **phần dư chảy sang các lớp chưa bị đóng băng** theo đúng trọng số `w_j` của chúng. Kết quả `f_k` là **công suất** (core), không phải công (core·s).
+
+**Max-min có trọng số không tự tối đa hoá `X*`.** Nó là một quy tắc chia công bằng theo trọng số, có tính chất max-min (không lớp nào bị đối xử tệ hơn mức cần thiết), nhưng không có bảo đảm tối ưu utility khi có deadline. Bài dùng nó vì nó **ổn định, dễ cài, và không đòi hỏi mô hình utility chính xác** — không phải vì nó tối ưu.
+
+Trọng số `w_k` lấy từ mật độ utility ước lượng:
+
+```
+w_k = EWMA_τ ( ū_k / c̄_k )        chuẩn hoá Σ w_k = 1
+ū_k  utility trung bình một job lớp k, đã quy về đơn vị chung (§3.1)
+c̄_k  chi phí trung bình một job lớp k                                    [core·s]
+     ⇒  ū_k/c̄_k có đơn vị utility/core·s, cùng đơn vị với λ_cpu (§7.3)
+```
+
+và bị chặn dưới bởi `w_min` để không lớp nào bị đẩy về 0 (xem Bước 5).
+
+`w_k` là trọng số **chia công suất**, không phải giá đối ngẫu. Nó không được dùng để so sánh với `λ_cpu`; hai đại lượng cùng đơn vị nhưng khác vai: `w_k` quyết định chia bao nhiêu, `λ_cpu` quyết định nhận job nào.
+
+**Bước 3 — sàn theo hạn chót.**
+
+Max-min theo trọng số không biết gì về hạn. Một lớp có utility cao nhưng hạn xa sẽ lấn một lớp có hạn gần. Vì vậy sau Bước 2, áp một sàn:
+
+```
+f_k^min = W_k^urgent(t) / T_epoch
+```
+
+trong đó `W_k^urgent` là công cần để phục vụ những job của lớp `k` mà **nếu không phục vụ trong epoch này thì chắc chắn miss hạn**. Nếu `f_k < f_k^min`, nâng lên `f_k^min` và lấy phần đó **chỉ từ các lớp còn dư** (`f_j > f_j^min`), không lấy từ lớp đang ở sàn. Tổng không đổi, nên nếu trước đó `Σ_k f_k ≤ P_opt` thì sau bước này vẫn vậy.
+
+**Khi tổng các sàn đã vượt `P_opt`.** Trường hợp này xảy ra khi nhiều lớp cùng có job sắp hết hạn — nghĩa là **không tồn tại** cách chia nào thoả mọi hạn. Thuật toán không được giả vờ ngược lại. Hành vi chốt:
+
+```
+nếu  Σ_k f_k^min > P_opt:
+     f_k ← f_k^min · P_opt / Σ_j f_j^min        thu nhỏ đều theo tỉ lệ
+     đánh dấu epoch là INFEASIBLE_DEADLINE  (⇒ infeasible = 1)
+```
+
+Theo đặc tả, epoch bất khả thi hạn **không** tự động thành Throttle: bất khả thi hạn là chuyện **trong** miền, còn Throttle được dành cho trạng thái **ngoài** miền (§7.6). Implementation tích hợp hiện chưa có vòng epoch này. Khi được triển khai, Lớp 2 phải chọn hành động hợp lệ theo lớp ở bước 5 của §7.7 — hoãn T, tách hoặc từ chối Q, hoãn E — và nếu không còn hành động nào thì báo `VIOLATION(k, constraint)`. Gán thẳng epoch thành Throttle sẽ che mất đúng loại vi phạm mà §7.6 yêu cầu phải lộ ra.
+
+Đặc tả yêu cầu ghi tỉ lệ thu nhỏ cùng danh sách lớp bị ảnh hưởng, vì đó là dữ liệu để biết **lớp nào đang bị đặt hạn quá chặt so với ngân sách** — một tham số thiết kế, không phải lỗi runtime. Chưa xác nhận có log này trong runtime gateway hiện tại.
+
+Đây là ý đồ thuật toán khác fair queue thuần; điều kiện này hiện là đặc tả cần được kiểm chứng trên implementation tích hợp. Nó không công bằng theo cầu, mà phân bổ sau khi xét sàn hạn; nếu không thể bảo đảm, mô hình ghi nhận infeasibility thay vì tuyên bố thành công.
+
+**Bước 4 — trong từng lớp, chọn tham số.**
+
+```
+Lớp T:  k_i^dead = ⌊(D_T − a_i − L_max) / T_sample⌋              trần hạn
+        k_i^sram = ⌊credit_bytes / (b_sample·r_i·T_epoch)⌋       trần SRAM node
+        k_i      = min(k_max, k_i^dead, k_i^sram)
+        β_i      = min(β_max, k_i·β_0)
+Lớp E:  y_i theo prefix, ưu tiên theo hạn D_E;  z_i theo ngưỡng δ hoặc A_max
+Lớp Q:  nếu ĉ_q > f_Q·T_epoch còn lại → tách query, hoặc từ chối (A7) với lý do
+```
+
+Hai trần `k_i^dead` và `k_i^sram` là **hai ràng buộc khác nhau** và không được gộp: cái thứ nhất đến từ hạn, cái thứ hai từ `credit_bytes` của node. Lease hợp lệ khi nằm dưới **cả hai**; §7.3 và §8.2 đều dẫn lại hai trần này.
+
+`L_max` là **độ trễ tối đa cho phép của mẫu đầu tiên trong batch**. Batch `β` mẫu làm mẫu đầu tiên chờ tới `β·T_sample`; nếu chỉ ràng buộc theo `D_T` thì mẫu đầu tiên có thể trễ gần bằng cả cửa sổ. Vì vậy trần là `k_i^dead = ⌊(D_T − a_i − L_max)/T_sample⌋` — **một** biểu thức chứa cả hai đại lượng, không phải hai trần nhân với nhau. Chọn `L_max = D_T` cho phép batch dài nhất; chọn `L_max << D_T` giữ độ trễ thấp nhưng mất phần lớn lợi ích `c_f`.
+
+Điểm quan trọng ở lớp T: **batch bị chặn bởi hạn, không bởi cung.** Nếu còn cung, `β` vẫn không được tăng quá `(D_T − a_i − L_max)/T_sample`, vì làm vậy sẽ miss hạn.
+
+Hệ quả trung thực: nếu deadline và tốc độ đến **đồng nhất** trên mọi node, `β_i` tính ra gần như hằng số, và một baseline batch tĩnh chọn đúng hằng số đó sẽ **ngang bằng**, không thua. Bài chỉ có chỗ đứng khi deadline, tốc độ đến hoặc `L_max` **khác nhau theo node hoặc theo thời gian**, và §9.3 phải kiểm đúng điều kiện đó thay vì giả định.
+
+**Bước 5 — chống starvation.**
+
+```
+nếu lớp k nhận 0 service trong S_max epoch liên tiếp:
+     f_k ← max(f_k, ε·P_opt)                    ε khai báo, ví dụ 0.02
+     lấy phần tăng từ lớp có (f_j − f_j^min) lớn nhất
+     nếu không còn lớp nào dư:  infeasible ← 1  (không phá Σ f_k ≤ P_opt)
+```
+
+Bước này được thiết kế như **bảo hiểm**, không phải cơ chế chính: max-min có trọng số với `w_min > 0` dự kiến cấp phần dương cho mỗi lớp có cầu. Đây là tính chất cần chứng minh/kiểm trên miền đầu vào hợp lệ; implementation tích hợp và kiểm chứng thuộc §9.8 M5, chưa thực hiện. Bước 5 xử lý trường hợp `w_k` bị ước lượng sai về 0 trong một khoảng dài.
+
+**Độ phức tạp.** Trong pseudocode, Bước 2 là max-min trên `K = 3` lớp, `O(K²)`; Bước 3 là một lần sắp theo `W^urgent`, `O(K log K)`. Đây là độ phức tạp của đặc tả; chưa benchmark trên runtime gateway. So sánh với `T_epoch` cỡ 100 ms–1 s là kỳ vọng cần đo, không phải kết quả thời gian thực đã xác nhận.
+
+**Cái thuật toán này không làm.** Nó không giải đồng thời ba nhóm quyết định (§3.9), không tối ưu thứ tự trong lớp, và không biết `g_j` (chi phí hoàn trả) — đó là việc của Lớp 2. Nó là **heuristic có cấu trúc**, và §9.3 (oracle) cùng §9.7 (điều kiện phản bác) là chỗ kiểm nó.
+
+### 6.5 Batching như một primitive, không phải thuật toán
+
+Batching là **một** tham số trong Bước 4 của §6.4 — bước chạy trong vòng epoch (§7.7), không nằm trong `allocate_cpu()` — và không phải toàn bộ Lớp 1. Nó giảm đúng một thứ và không giảm ba thứ:
+
+| Giảm | Không giảm |
+|---|---|
+| `c_f` trên mỗi mẫu (nhận gói, parse header, auth, dedup, mở row) | `c_m` trên mỗi mẫu (parse mẫu, validate, mã hoá, bind) |
+| số transaction mỗi epoch (đã là một, nên không giảm thêm) | byte ghi thực tế `b_sample·n` |
+| — | độ trễ của mẫu đầu tiên trong batch |
+
+Dòng cuối là cái giá: batch `β` mẫu làm mẫu đầu tiên trễ thêm tới `β·T_sample`. Vì vậy `β` bị chặn bởi `D_T`, và đó là toàn bộ lý do lease phải **thích ứng** thay vì cố định lớn.
+
+### 6.6 Ngưỡng kích hoạt Lớp 2 và hysteresis
+
+Ngưỡng phải dựa trên **cầu/cung CPU**, không dựa vào cảm giác "quá tải". Ngưỡng này chỉ quyết định **có bật Lớp 2 hay không**; khi đã bật, trạng thái cụ thể (Normal / Absorb / Throttle) do máy trạng thái ở §7.6 quyết định theo `ngoài_miền(t)` và outage, **không** theo `U`. Hai cơ chế này không được trộn.
+
+```
+U(t) = Σ_k W_k(t) / B_opt                            mức sử dụng cầu, không thứ nguyên
+M(t) = số job dự báo miss hạn trong H_ahead epoch tới
+
+vào Lớp 2  khi  U(t) > 1 − m_up   liên tiếp H_up epoch
+            hoặc M(t) > 0
+ra Lớp 2   khi  U(t) < 1 − m_dn   liên tiếp H_dn epoch
+            và   M(t) = 0
+            với  m_dn > m_up                       (hysteresis)
+```
+
+Ba tham số `m_up`, `m_dn`, `H_up` phải khai và phân tích độ nhạy ở §9. Giá trị khởi điểm: `m_up = 0.1`, `m_dn = 0.2`, `H_up = 3`, `H_dn = 10`.
+
+Hysteresis hai chiều là bắt buộc, không phải tinh chỉnh: nếu dùng một ngưỡng, hệ thống sẽ bật/tắt Lớp 2 mỗi epoch quanh `U = 1`, và chi phí chuyển trạng thái (đổi lease, đổi thứ tự) sẽ lớn hơn lợi ích. Đây là lỗi đã gặp trong các hệ thống admission control, và §9.5 đo số lần chuyển trạng thái mỗi phút.
+
+### 6.7 `allocate_cpu()` — chương trình con thuần
+
+Lớp 1 không có vòng lặp riêng. Nó là **một hàm thuần**: nhận cầu và ngân sách, trả về vector công suất. Nó không chọn job, không chọn lease, không đọc trạng thái, không ghi gì.
+
+```
+allocate_cpu( W_T, W_E, W_Q ;  W_T^urgent, W_E^urgent, W_Q^urgent ;
+               P_opt, T_epoch, w_k, Starv_k, ε, S_max )
+    → (f_T, f_E, f_Q, infeasible)
+
+  vào:  W_k            [core·s/epoch]   ước lượng §6.3
+        W_k^urgent     [core·s/epoch]   công của job chắc chắn miss nếu không phục vụ
+        P_opt          [core]           = C_cpu − R_cmd − c_ctl
+        T_epoch        [s]              độ dài epoch — bắt buộc: W_k là công, f_k là công suất
+        w_k            [—]              trọng số chia, Σ w_k = 1 (§6.4)
+        Starv_k        [epoch]          số epoch liên tiếp lớp k nhận 0 service
+  ra:   f_k            [core]
+        infeasible ∈ {0,1}
+
+  1. nếu  Σ_k W_k / T_epoch ≤ P_opt:
+         f_k ← W_k / T_epoch ;  trả về (f, 0)
+
+  2. f ← weighted_max_min( W_k / T_epoch, w_k, P_opt )        # §6.4 bước 2
+
+  3. f_k^min ← W_k^urgent / T_epoch                           # sàn hạn chót
+     với mọi k có f_k < f_k^min, theo thứ tự giảm dần của phần thiếu:
+         tăng f_k lên f_k^min, lấy phần tăng từ các lớp có (f_j − f_j^min) > 0
+     # tổng không đổi; nếu phần dư không đủ thì bước 4 bắt trường hợp đó
+
+  4. nếu  Σ_k f_k^min > P_opt:                                # sàn vượt ngân sách
+         f_k ← f_k^min · P_opt / Σ_j f_j^min                  # thu nhỏ đều theo tỉ lệ
+         infeasible ← 1
+
+  5. nếu  Starv_k ≥ S_max:                                    # chống đói
+         f_k ← max( f_k, ε·P_opt )
+         lấy phần tăng từ lớp có (f_j − f_j^min) lớn nhất;
+         nếu không còn phần lấy được:  infeasible ← 1
+
+  6. trả về (f, infeasible)
+```
+
+Bốn tính chất của chương trình con này là điều kiện để vòng epoch ở §7.7 nhất quán:
+
+- **Toàn phần.** Nó luôn trả về một vector, kể cả khi bất khả thi. Không có nhánh "thoát ra ngoài".
+- **Bất biến.** `Σ_k f_k ≤ P_opt` sau bước 3, 4 và 5. Bước 3 và bước 5 chỉ **chuyển** phần giữa các lớp nên không làm tăng tổng; bước 4 chỉ chạy khi chính các sàn đã vượt ngân sách, và khi đó nó thu nhỏ **theo tỉ lệ từ `f_k^min`** chứ không thu nhỏ một vector đã trộn sàn với phần chia. Nếu không lấy được phần dư ở bước 3 hay 5, hàm bật cờ chứ không phá bất biến.
+- **Đơn điệu theo `W`.** Nếu `W_k` tăng và các lớp khác giữ nguyên, `f_k` không giảm. Đây là điều kiện để EWMA của `w_k` không dao động.
+- **Không phụ thuộc lịch sử** ngoài `Starv_k` và `w_k`, cả hai đều là đầu vào tường minh. Gọi hai lần với cùng đầu vào cho cùng đầu ra.
+- **Không có biến ngầm.** `T_epoch` là tham số, không phải hằng số đọc từ cấu hình toàn cục. Đây là điều kiện để harness ở §9.8 gọi được hàm này với `T_epoch` khác mà không phải sửa code, và để test tính thuần bằng cách gọi hai lần với cùng bộ tham số.
+
+Bước 4 của §6.4 — chọn `β_i`, thứ tự prefix, tách query — **không** nằm trong chương trình con này, vì `β_i` phụ thuộc `a_i` của từng node chứ không phải của lớp. Nó chạy ở bước 4 của vòng epoch (§7.7), sau khi `f_k` đã có. Đây là lý do `allocate_cpu()` không cần biết node nào tồn tại.
+
+Cái Lớp 1 **không** làm: không biết `g_j`, không sắp thứ tự trong lớp, không quyết định shed. Ba việc đó ở Lớp 2. `allocate_cpu()` chỉ trả lời một câu: mỗi lớp được bao nhiêu core trong epoch này, và liệu chia như vậy có thoả mọi hạn hay không.
+
+---
+
+## 7. Lớp 2 — Chính sách khi cầu vượt cung
+
+Lớp 1 chia CPU. Lớp 2 quyết định, khi chia xong vẫn không đủ, thì **job nào chịu thiệt** và **chịu thiệt theo cách nào**.
+
+### 7.1 Thuộc tính của một job
+
+```
+u_j        utility nếu đạt điểm thành công trước hạn              [utility]
+c_j        CPU cost (§3.1)                                        [core·s]
+D_j        hạn
+a_j(t)     tuổi hiện tại
+ℓ_j        lớp của job: T / E / Q / C   (dùng ℓ, không dùng κ — κ là hệ số slack writer §3.5)
+h_j        chi phí giữ thêm một epoch (retention + rủi ro hết hạn) [utility/epoch]
+g_j        chi phí hoàn trả nếu hoãn (§7.1 dưới)                   [utility/lease]
+```
+
+`g_j` là thuộc tính mà §4.2 chỉ ra là ít được mô hình hoá nhất, và là chỗ bài có thể đứng. Nó phải được viết cụ thể, không để làm ký hiệu hình thức:
+
+Ba ký hiệu dễ lẫn, phân biệt bằng chữ hoa/thường và không được dùng lẫn: `g_j` (thường) là **chi phí hoàn trả**; `G_i^admit`, `G_i^lease` (hoa, có chỉ số trên) là **điểm số hai phương án**; `G1/G2/G3` là **nhóm quyết định** ở §3.9.
+
+```
+n_i'  = n_i + r_i·k·T_epoch                       số mẫu node giữ sau k epoch hoãn
+n_b(k) = ⌈k·β_0/β_max⌉                            số batch phải mở khi trả về đợt k·β_0 mẫu
+                                                  (β_0 = r_i·T_epoch, định nghĩa ở §7.3)
+
+g_i(k) = λ_D·[ P_miss(a_i + k·T_epoch) − P_miss(a_i) ]     rủi ro hạn tăng
+       + λ_cpu·max( 0, c_f·n_b(k) + k·β_0·c_m − f_T·T_epoch )   công vượt quota ở epoch trả về
+                                                                  [utility TRÊN CẢ lease]
+```
+
+Số hạng thứ hai dùng **đúng** số batch `n_b(k)` mà `S_i(k)` ở §7.3 đã dùng, không dùng `c(k·β_0)`: khi `k·β_0 > β_max` thì một đợt trả về phải mở nhiều batch, và viết `c(k·β_0)` sẽ ngầm giả định `c_f` chỉ trả một lần cho cả đợt — đánh giá thấp đúng khoản mà số hạng này định giá.
+
+**Chỉ hai số hạng, vì phần còn lại đã nằm trong `S_i(k)`.** Đây là chỗ dễ đếm hai lần nhất, nên phải nói rõ: chi phí mở thêm batch và công ghi thêm của đợt trả về **đã được trừ** trong `S_i(k)` ở §7.3, nơi cả baseline và lease đều ghi đúng `k·β_0` mẫu và `S_i` đã tính `⌈k·β_0/β_max⌉`. Nếu cộng lại ở `g_i`, scheduler sẽ bị phạt hai lần cho cùng một chi phí và sẽ hoãn ít hơn mức tối ưu.
+
+Hai số hạng của `g_i` là phần **không** nằm trong `S_i`:
+
+1. **Rủi ro hạn** — mẫu bị giữ lâu hơn nên xác suất trễ hạn tăng. Cần `P_miss(·)`, phân bố tuổi–hạn theo lớp; bài **ước lượng** nó và khai `λ_D` [utility / đơn vị xác suất].
+2. **Công vượt quota ở epoch trả về** — `S_i` là giá trị **trung bình trên lease**, nhưng đợt trả về dồn công vào một epoch. Nếu `c_f·n_b(k) + k·β_0·c_m > f_T·T_epoch`, phần vượt phải trả bằng cách hoãn job khác hoặc vi phạm quota; số hạng này định giá đúng phần đó.
+
+`g_i(k)` tính bằng **utility**, không phải core·s, vì số hạng 1 vốn đã là utility và số hạng 2 đã nhân `λ_cpu`. Vì vậy trong `G^lease` nó được trừ trực tiếp (`− g_i(k)/k`), không nhân thêm `λ_cpu`.
+
+**Đây là chỗ phải khai giới hạn, không được giả vờ chính xác.** Số hạng **rủi ro hạn** là ước lượng, không phải đại lượng đo trực tiếp; §14 mục 3 là thí nghiệm đo nó. Nếu chưa ước lượng được tốt hơn một hằng số, bài đặt nó bằng 0 và nói rõ:
+
+- `g_i(k)` khi đó là **cận dưới** của chi phí hoãn.
+- Hệ quả có hướng xác định: scheduler **hoãn lâu hơn mức tối ưu** (lease dài hơn), vì nó đánh giá thấp cái giá của việc hoãn.
+- Thiệt hại bị chặn bởi `ΔΨ_i^lease(k)` trong `G^lease` (§7.3): khi SRAM node gần đầy, chênh lệch thế năng tăng vọt và lease bị loại bất kể `g_i` bị đánh giá thấp bao nhiêu.
+
+Nói cách khác: bỏ số hạng rủi ro không làm thuật toán sai không biên, nó làm thuật toán **bảo thủ theo một hướng đã biết**, và hướng đó được kiểm bằng `B_i` chứ không bằng một giả định. Nếu bỏ cả `g_i`, bộ lập lịch sẽ luôn thấy "hoãn rẻ hơn làm" và chọn lease dài nhất mà `ΔΨ_i^lease` cho phép — đó mới là lỗi không chấp nhận được.
+
+### 7.2 Tập hành động, theo lớp
+
+Không phải mọi hành động đều hợp lệ cho mọi lớp. Bảng dưới là ràng buộc cứng của thuật toán:
+
+| # | Hành động | T | E | Q | C | Ghi chú |
+|---|---|---|---|---|---|---|
+| A1 | Xử lý ngay | ✓ | ✓ | ✓ | ✓ | C dùng suất đặt trước |
+| A2 | Hoãn tại nguồn (lease/credit) | ✓ | — | — | — | chỉ T có buffer ở nguồn |
+| A3 | Đệm tại gateway | ✓ | ✓ | — | — | cần `Q_ledger` còn chỗ |
+| A4 | Hoãn egress, giữ thứ tự | — | ✓ | — | — | history phải giữ thứ tự |
+| A5 | Coalesce / giáng cấp | — | ✓ (twin) | — | — | **không** cho history cần đủ mẫu |
+| A6 | Shed, có ghi lý do | ✓ | — | — | — | chỉ **ngoài** miền cam kết (§3.5) |
+| A7 | Tách hoặc từ chối | — | — | ✓ | — | query là lớp duy nhất được từ chối có ngữ nghĩa |
+
+Ba ràng buộc về tính hợp lệ:
+
+1. **A5 không áp cho history.** Nếu workload khai báo "mọi mẫu history phải commit", A5 bị loại khỏi lớp E cho loại job đó. Chỉ twin được coalesce, vì bản cũ bị supersede là đúng ngữ nghĩa.
+2. **A6 chỉ hợp lệ ngoài miền cam kết.** Trong miền (§3.5), A6 là vi phạm cam kết và phải xuất hiện trong metric như một thất bại, không phải một hành động bình thường; ngoài miền, bài báo cáo đường cong mất mát và A6 là hành động hợp lệ duy nhất còn lại cho lớp T.
+3. **C không có A2, A4, A5, A6.** Command không được hoãn tại nguồn (node không có hàng đợi command), không được coalesce, không được shed. Nếu `R_cmd` không đủ, đó là lỗi cấu hình ở cloud, không phải quyết định của scheduler.
+
+### 7.3 Utility, cost, chi phí hoãn và chi phí hoàn trả
+
+Lợi ích biên của việc phục vụ ngay một đơn vị công việc thay vì để thêm một epoch:
+
+```
+Δu_j = [U_j(a_j) − U_j(a_j + 1)] + h_j(a_j + 1)      [utility/đơn vị]
+ΔU_j = Δu_j · φ_j(t)                                 [utility/epoch]
+```
+
+`φ_j(t) ∈ [0,1]` là **phần** của job được phục vụ trong epoch. Ở mức mẫu, đại lượng tương ứng là `x_i(t)` ở §3.9. Hai ký hiệu khác nhau vì hai đơn vị khác nhau.
+
+`h_j` là chi phí giữ thêm một epoch; phục vụ ngay **tránh** khoản phạt này nên nó được **cộng**. Viết `ΔU_j` theo `φ_j` là bắt buộc để hai vế cùng horizon: `Δu_j` là lợi ích **trên từng đơn vị**, còn `S_i(k)` là tiết kiệm **trên cả lease**, nên trong `G^lease` phải dùng `S_i(k)/k`.
+
+```
+β_0 = r_i·T_epoch                          số mẫu node i gửi trong một epoch, baseline
+m_i = ⌈β_0/β_max⌉                          số batch mỗi epoch ở baseline
+
+S_i(k) = c_f·( k·m_i − ⌈k·β_0/β_max⌉ )     [core·s TRÊN CẢ lease k epoch]
+```
+
+Dẫn xuất, viết rõ để không phải tin vào diễn giải bằng chữ. Baseline gửi từng epoch: `k` epoch tốn `k·m_i·c_f + k·β_0·c_m`. Lease `k` epoch: một đợt `k·β_0` mẫu, tốn `⌈k·β_0/β_max⌉·c_f + k·β_0·c_m`. Hiệu là `S_i(k)` ở trên — **toàn bộ lease**, không phải mỗi epoch.
+
+Vì `G^lease` viết theo mỗi epoch, mọi số hạng của nó phải cùng horizon. Quy tắc: **`S_i(k)` và `g_i(k)` là tổng trên lease, nên cả hai chia cho `k`**; `h_i`, `χ_i`, `C_witness`, `ΔU_i` đã là mỗi epoch nên không chia. Đơn vị khác nhau — `S_i` là core·s nên cần `λ_cpu`, `g_i` đã là utility nên không — nhưng **horizon thì phải giống nhau**. Khi `β_0 ≤ β_max` và `k·β_0 ≤ β_max`, `S_i(k)/k = c_f·(1 − 1/k)`, khớp với dạng quen thuộc; ngoài điều kiện đó phải dùng công thức đầy đủ.
+
+Áp lực SRAM node, viết dưới dạng **thế năng** của lượng backlog mà node đang giữ:
+
+```
+Ψ_i(B_i) = π_i · B_i / (B_node,i − B_i + ε)          [utility]
+```
+
+`Ψ_i` là **chi phí** của việc đang giữ `B_i` mẫu, không phải "điểm thưởng". Vì vậy nó chỉ được vào điểm số qua **chênh lệch thế năng do hành động gây ra**, không phải qua giá trị tuyệt đối:
+
+```
+ΔΨ_i^admit(x_i) = Ψ_i(B_i) − Ψ_i(B_i − x_i)                      xả node: lợi
+ΔΨ_i^lease(k)   = Ψ_i(B_i + r_i·k·T_epoch) − Ψ_i(B_i)            hoãn: phí
+```
+
+Cả hai đều **dương** khi `B_i > 0`, và cả hai bằng 0 khi `B_i = 0`. Đây là dạng marginal đúng: `admit` làm giảm backlog nên được cộng phần giảm; `lease` làm tăng backlog nên bị trừ phần tăng. Bản trước cộng `+Π_i(B_i)` ở `admit` và trừ `−Π_i(B_i)` ở `lease`, rồi ghi nhận "hiệu chứa `+2Π_i`" và giải thích hệ số 2 là "do cách viết". Cách đó sai: nó tính **hai lần** cùng một mức backlog, và hệ số 2 không có diễn giải nào — nó phụ thuộc `x_i` và `k` thế nào thì không ai nói được. Dạng chênh lệch ở trên bỏ hệ số đó và trả lời được câu "hành động này đổi thế năng bao nhiêu".
+
+**Quy ước chỉ số.** `j` là chỉ số job tổng quát. `i` là chỉ số **job của lớp T gắn với node `i`** — một batch từ node đó. Hai chỉ số gặp nhau ở lớp T, nơi một job *là* một batch của một node; ở lớp E và Q chỉ dùng `j`. Các công thức dưới viết cho `i` vì chúng áp cho lớp T, nơi `x_i`, `B_i`, `r_i`, `k_i` đều đã có nghĩa.
+
+Điểm số hai phương án, mọi số hạng quy về **mỗi epoch**. Hai đại lượng khác đơn vị (công và byte) không bao giờ được cộng trực tiếp — mỗi cái có giá riêng:
+
+```
+C_witness(k) = λ_cpu·CPU_wit(k)/k + λ_up·Byte_wit(k)/k        [utility/epoch]
+
+G_i^admit = Δu_i·x_i − λ_cpu·(c_f·1[x_i>0] + c_m·x_i) − λ_ledger·b_sample·x_i
+            + ΔΨ_i^admit(x_i)
+G_i^lease = λ_cpu·S_i(k)/k − h_i − C_witness(k) − g_i(k)/k
+            − χ_i(D_T − a_i − k·T_epoch)
+            − ΔΨ_i^lease(k)
+```
+
+Bảng đơn vị, vì đây là chỗ dễ sai nhất của chương:
+
+| Ký hiệu | Đơn vị | Nguồn |
+|---|---|---|
+| `Δu_i`, `h_i` | utility / đơn vị, utility / epoch | giả định workload §9.4 |
+| `c_j`, `CPU_wit(k)` | core·s / epoch | đo §9.2 |
+| `S_i(k)` | core·s **trên cả lease** | dẫn xuất §7.3; chia `k` khi vào score |
+| `g_i(k)` | utility **trên cả lease** | §7.1; chia `k` khi vào score, không nhân `λ_cpu` |
+| `b_sample·x_i`, `Byte_wit` | byte | quy đổi §3.1 |
+| `λ_cpu` | utility / core·s | giá đối ngẫu của ngân sách CPU |
+| `λ_ledger`, `λ_up` | utility / byte | giá đối ngẫu của ledger và uplink |
+| `Ψ_i`, `ΔΨ_i` | utility | thế năng backlog và chênh lệch thế năng, không phải giá |
+| `χ_i` | utility | hàm phạt vượt hạn, không phải giá |
+
+`CPU_wit(k)` và `Byte_wit(k)` là công và byte để gửi witness trong `k` epoch, lấy từ làn twin ở §5.3 — **không** phải toàn bộ lưu lượng egress.
+
+**`λ_cpu` không phải tham số tự do.** Nó là giá đối ngẫu của ngân sách CPU: utility mà một core·s biên tạo ra ở chỗ khác. Trong epoch mà ngân sách bị ràng buộc, nó bằng đúng mật độ utility của job cuối được nhận:
+
+```
+λ_cpu(t) = ΔU_(j cuối được nhận) / c_(j cuối được nhận)        [utility/core·s]
+```
+
+Nhờ vậy hiệu `G^admit − G^lease` quy về so sánh **mật độ utility trên mỗi core·s**; thứ tự greedy bên dưới là cách thực thi tiêu chí đó, không phải một quy tắc rời rạc thứ hai đặt cạnh các giá. Khi ngân sách không bị ràng buộc, `λ_cpu = 0` và mọi job đều đáng nhận, đúng như §6.4 bước 1.
+
+`λ_ledger` và `λ_up` dùng cùng dạng rào chắn như `Ψ_i`, vì chúng cũng là ràng buộc dung lượng chứ không phải giá thị trường:
+
+```
+λ_ledger(t) = λ_0 · ( 1 + Q_ledger(t)/(Q_ledger^max − Q_ledger(t) + ε) )
+λ_up(t)     = λ_0 · ( 1 + Q_up(t)/(Q_up^max − Q_up(t) + ε) )
+```
+
+`λ_0` [utility/byte] là **một** hằng số khai báo dùng chung cho cả hai rào chắn, và `π_i` [utility] là biên độ của rào chắn SRAM. Cả hai là **tham số thiết kế**, không phải kết quả: chúng chỉ định giá trị của một byte (hoặc một mẫu trong SRAM) khi tài nguyên tương ứng sắp đầy. Phân tích độ nhạy của `λ_0` và `π_i` nằm ở §14 mục 7; bài không được trình bày chúng như đại lượng đo được.
+
+Ba rào chắn dùng cùng một dạng `x/(X_max − x + ε)` là có chủ ý: dạng này bằng 0 khi rỗng, bằng `x/X_max` khi còn nhiều chỗ, và tiến tới vô cùng khi đầy — đúng ba tính chất cần, không thêm tham số hình dạng nào để phải tinh chỉnh.
+
+**Thứ tự job trong một lớp.** Sắp giảm dần theo mật độ `ΔU_j / c_j` [utility per core·s]. Ba khoá phụ, theo thứ tự: hạn sớm hơn trước, rồi mức bảo vệ `C > Q > T > E`, rồi `j` nhỏ hơn (ổn định). Thứ tự bảo vệ này trùng thứ tự thực thi ở §7.7 bước 4, và nó xếp theo **tính khả nghịch**: command không hoãn được, query làm người dùng chờ, telemetry hoãn được tại nguồn, egress hoãn được một epoch với giá gần 0. Nhận job theo thứ tự cho tới khi `Σ c_j > f_k·T_epoch`.
+
+**Không được nhảy cóc.** Job đầu tiên không vừa ngân sách thì **tách** (nếu lớp cho phép, A7) hoặc **từ chối**, không bỏ qua để nhận job sau rẻ hơn. Bỏ qua phá tính prefix-greedy, và đó chính là điều kiện để bảo đảm một-nửa của **cặp** (prefix-greedy, item đơn lớn nhất) ở §7.4 còn áp dụng được. Đây là ràng buộc của thuật toán, không phải lựa chọn cài đặt.
+
+`χ_i(·)` là hàm phạt: bằng 0 khi đối số dương, tăng vọt khi âm — nó chặn lease vượt hạn. Còn `Ψ_i`: vì cả hai vế đều dùng **chênh lệch** thế năng, hiệu `G^admit − G^lease` chứa `ΔΨ_i^admit(x_i) + ΔΨ_i^lease(k)`, tức tổng hai mức tăng thế năng do hai hành động gây ra — không có hệ số nhân tạo. Khi `B_i → B_node,i`, cả hai số hạng đều lớn và đẩy quyết định về phía `admit`, đúng như mong đợi.
+
+Chọn lease khi `G_i^lease > G_i^admit` **và** `k` nằm dưới cả hai trần §6.4 bước 4.
+
+### 7.4 Knapsack: nó cho gì và không cho gì
+
+Cám dỗ là phát biểu bài toán thành knapsack, giải bằng greedy theo `u_j/c_j`, và gọi đó là tối ưu. Điều đó **sai** trong cấu hình của bài.
+
+**Knapsack cho kết quả đúng khi:** một tài nguyên, item chia được, không có deadline, không có phụ thuộc giữa các epoch. Khi đó greedy theo tỉ lệ giải LP relaxation chính xác [2]. Với bản 0-1, greedy theo tỉ lệ **một mình không có bảo đảm hằng số** — bỏ qua item lớn để nhận nhiều item nhỏ có thể cho `G/OPT = 0.4`. Bảo đảm `1/2` là của **cặp** "greedy hoặc item đơn lớn nhất": `OPT ≤ G + v_{i*}`; nếu `v_{i*} ≤ G` thì `OPT ≤ 2G`, ngược lại `OPT ≤ 2v_{i*}`. Bài phải phát biểu đúng như vậy, không gán bảo đảm của cặp cho greedy.
+
+**Cấu hình của bài vi phạm cả bốn điều kiện:**
+
+- Nhiều tài nguyên (CPU, writer, SRAM, uplink) — knapsack một chiều không mô tả được.
+- Deadline biến bài toán thành lập lịch, không phải chọn tập con.
+- Item không chia được ở mức job (một batch, một query là đơn vị).
+- Có phụ thuộc giữa các epoch qua `g_j`.
+
+Vì vậy bài dùng knapsack **như nguồn cảm hứng cho cấu trúc**, không như lời giải:
+
+- **Giữ** cách viết utility trên chi phí, vì nó làm rõ đánh đổi.
+- **Giữ** greedy theo tỉ lệ như **heuristic**, và ghi rõ nó là heuristic.
+- **Không** phát biểu "greedy là tối ưu" ở bất kỳ chỗ nào có deadline.
+- **Không** dùng biến nhị phân cho phần backlog cần xả — đó là lý do `x_i` liên tục.
+
+Bảo đảm duy nhất bài phát biểu được là bảo đảm **một nửa** của **cặp** (prefix-greedy, item đơn lớn nhất) cho bài toán con **không deadline, một tài nguyên**; bài phải nói rõ đó là bài toán con, và phải nói rõ bảo đảm thuộc về cặp chứ không thuộc về greedy. Nếu §9 cho thấy greedy kém xa oracle, bài báo cáo khoảng cách đó.
+
+### 7.5 Ba chặng và cách chúng ghép
+
+| | G1 — node → gateway | G2 — nội bộ gateway | G3 — gateway → cloud |
+|---|---|---|---|
+| Câu hỏi | có tiêu CPU ngay cho job này? | chia `P_opt` thế nào? | có tiêu uplink ngay? |
+| Tài nguyên | CPU, writer, SRAM node | CPU | CPU egress, uplink, ledger |
+| Hành động | A1, A2, A3, A6 | cấp `f_k`, đặt `β`, A7 | A3, A4, A5 |
+| Nhìn thấy | `B_i`, `a_i`, `c_j` | toàn bộ `W_T, W_E, W_Q` | `Q_ledger`, `Q_up`, `R_up` |
+| Không nhìn thấy | backlog uplink | — | SRAM node |
+
+**Chúng ghép với nhau, không độc lập.** Cụ thể:
+
+```
+Q_ledger(t+1) = Q_ledger(t) + b_sample·Σ_i x_i(t) − Σ_i ack_i(t)  ← G1 và commit ghép qua đây
+F(t+1)        = F(t) + Σ_i tx_i(t) − Σ_i ack_i(t) − Σ_i lost_i(t)  ← tx là quyết định của G3, y chỉ vào U
+f_E(t+1)      phụ thuộc Q_ledger(t) và F(t)                       ← G3 ảnh hưởng G2 epoch sau
+W_T(t+1)      phụ thuộc B_i(t) và lease k_i(t)                    ← G1 ảnh hưởng G1 epoch sau
+```
+
+Chú ý chỗ ghép: `y_i` **không** làm giảm ledger — nó chỉ chuyển byte từ "chờ gửi" sang "đang bay". Ledger chỉ giảm khi có `ack_i`. Nếu mô hình cho `y_i` xoá ledger, G3 sẽ được thưởng vì đã *gửi* chứ không phải vì đã *commit*, và bài sẽ báo cáo một năng lực cao hơn năng lực thật.
+
+Bài giải tuần tự G2 → G1 → G3 trong một epoch (§3.9), tương ứng bước 3 rồi bước 4 của vòng epoch §7.7; lý do chọn thứ tự này ở §7.8(4). Cái giá của phân rã được **đo**, không suy ra. Một bộ lập lịch gộp cả ba sẽ phải chọn giữa "admit dù uplink nghẽn" và "từ chối dù ledger còn chỗ", và luôn sai ở một trong hai trường hợp.
+
+### 7.6 Máy trạng thái: Normal / Absorb / Throttle
+
+Máy trạng thái này chỉ được đánh giá khi Lớp 2 đang bật (§6.6). Khi Lớp 2 tắt, trạng thái là NORMAL theo định nghĩa và không cần kiểm gì thêm.
+
+Ba trạng thái trả lời ba câu khác nhau: **NORMAL** = còn trong miền và không có outage; **ABSORB** = trong miền, có outage, và ledger còn đủ thời gian xả; **THROTTLE** = đã ra ngoài miền, mất mát không tránh được nên phải chọn mất ít nhất. Không trạng thái nào trong ba trạng thái này được phép bỏ command, và không trạng thái nào được phép bỏ history khi còn trong miền.
+
+Ba trạng thái **loại trừ lẫn nhau**, kiểm theo thứ tự, dừng ở trạng thái đầu tiên thoả:
+
+```
+nếu  ngoài_miền(t):                                       → THROTTLE
+     (một trong (1)–(4) của §3.5 bị vi phạm, hoặc ledger/SRAM
+      không đủ ngay cả khi xả hết — tức mất mát là không tránh được)
+
+ngược lại nếu  outage(t)  và  τ_Q ≤ τ_D  và  B_i > 0:     → ABSORB
+
+ngược lại:                                                → NORMAL
+```
+
+`ngoài_miền(t)` chỉ kiểm được khi các điều kiện tải/capacity liên quan đã được lượng hóa cho runtime. Hiện tại, `W_buf^{T,E}` và `S_TE(τ)` ở §3.5 còn là ký hiệu chưa có service curve, miền backlog khả thi hay buffer partition đủ để tính; **không** dùng chúng như predicate runtime đã cài. Các kiểm tra trực tiếp như `B_i + a_i > B_node,i` hoặc `Q_ledger + b_sample·Σx_i > Q_ledger^max` sau khi đã dùng hết hành động hợp lệ vẫn kiểm được, nhưng không thay thế điều kiện burst tổng quát. Vì vậy điều kiện Throttle trong mô hình là đặc tả có điều kiện, chưa phải runtime test đã xác nhận. Nó khác `VIOLATION` ở bước 5 của §7.7: `VIOLATION` là trong miền mà vẫn không phục vụ được (bất khả thi hạn), còn `ngoài_miền` là đã ra khỏi miền cam kết. **Trong miền, trạng thái không được là THROTTLE** — nếu nó bật, đó là dấu hiệu miền bị khai sai hoặc ước lượng sai, và phải ghi log như bất thường.
+
+`B_i > 0` là điều kiện để Absorb **có nghĩa**: nếu node không còn backlog thì không có gì để hấp thụ, và trạng thái đúng là NORMAL dù uplink đang outage. Viết `Π_i(B_i) > 0` ở đây là sai về mặt kiểm được — nó đúng với mọi `B_i > 0` nên không lọc gì, và che mất việc điều kiện thật là "có backlog".
+
+với:
+
+```
+τ_Q = T_out + Q_ledger(t) / R_hist^post      thời gian xả dự kiến sau hồi phục
+τ_D = D_T − a_i                              thời gian còn lại tới hạn
+```
+
+`R_hist^post` là tốc độ **sau khi uplink hồi phục**, không phải tốc độ hiện tại. Dùng tốc độ hiện tại (bằng 0 trong outage) cho `τ_Q = ∞`, khiến Throttle bắn ngay cả khi ledger thừa sức chứa — mâu thuẫn với chính điều kiện Absorb.
+
+Vì kiểm theo thứ tự và dừng ở trạng thái đầu tiên, **Absorb và Throttle không bao giờ cùng bật**. Đây là điều kiện cấu trúc, không phải quy ước.
+
+- **Absorb** — trong outage hữu hạn, gateway vẫn admit miễn ledger và thời gian xả cho phép. Đây là dùng ledger bền để chống tràn SRAM node.
+- **Throttle** — từ chối sớm tại nguồn các kênh có `Δu_i/b_i` thấp nhất. Item sẽ hết hạn trong ledger nên utility bằng 0; từ chối sớm tiết kiệm CPU ingest và chu kỳ ghi flash.
+
+**Throttle là mode ngoài miền cam kết theo đặc tả.** Nó dùng A6 (shed), nên mọi mất mát do nó gây ra phải được báo là **loss**, không được tính là kết quả bình thường. Tuy nhiên, vì điều kiện §3.5 và predicate burst chưa được lượng hóa đầy đủ, hiện chưa chứng minh được một miền runtime trong đó điều kiện (3) và (4) bảo đảm Throttle không cần thiết. Chỉ khi arrival envelope, service và buffer partition được chốt thì mới kiểm được tuyên bố đó; không coi nó là invariant M0 hay kết quả đã chạy.
+
+### 7.7 Một epoch, từ đầu đến cuối
+
+Toàn bộ quyết định của một epoch nằm trong **một** vòng. Lớp 1 không có vòng riêng — nó là lời gọi `allocate_cpu()` ở bước 3. Nhờ vậy không tồn tại hai chỗ cùng đặt `f_k`, cùng chọn `β`, hay cùng quyết định từ chối.
+
+```
+EPOCH(t):
+
+ 1. ĐO VÀ ƯỚC LƯỢNG
+    c_f, c_m, s_f, s_m      ← đo hoặc EWMA (§6.1)
+    X_cpu, X_writer         ← §6.2;  nếu X_writer < X_cpu: epoch là WRITER_LIMITED
+    W_T, W_E, W_Q           ← §6.3                          [core·s/epoch]
+    W_k^urgent              ← công của job chắc chắn miss nếu không phục vụ epoch này
+    U ← Σ_k W_k / B_opt ;   M ← số job dự báo miss hạn trong H_ahead epoch
+
+ 2. NGÂN SÁCH
+    C_cmd ← R_cmd · T_epoch ;   C_ctl ← c_ctl · T_epoch      [core·s]
+    B_opt ← C_cpu·T_epoch − C_cmd − C_ctl
+    nếu  C_cmd + C_ctl > C_cpu·T_epoch:
+         epoch ← INFEASIBLE_CONFIG;  bỏ qua bước 3–5, ghi metric, không shed command
+
+ 3. CẤP PHÁT THEO LỚP
+    (f_T, f_E, f_Q, infeasible) ← allocate_cpu(W_k, W_k^urgent, P_opt, T_epoch, w_k, Starv_k)   # §6.7
+
+ 4. CHỌN JOB VÀ HÀNH ĐỘNG
+    tính g_i(k) cho mọi i có thể bị hoãn (§7.1)   ← TRƯỚC mọi so sánh
+    theo thứ tự C → Q → T → E:
+      C: A1 trong suất R_cmd;  không bao giờ bị cắt bởi bất kỳ bước nào sau đây
+      Q: A1 nếu ĉ_q ≤ phần ngân sách Q còn lại, ngược lại A7 (tách nếu ngữ nghĩa cho phép)
+      T: so G^admit và G^lease (§7.3) → A1 / A2 / A3;  β_i theo §6.4 bước 4
+         trần writer áp ngay tại đây:  Σ_i x_i ≤ (T_epoch − s_f)/s_m
+      E: A3 / A4 / A5 theo ngữ nghĩa (§7.2);  thứ tự prefix theo D_E
+
+ 5. KIỂM TRA VÀ CẬP NHẬT HÀNG ĐỢI
+    kiểm "Dịch vụ k" (§3.6):  Σ_{j∈k, phục vụ} c_j ≤ f_k·T_epoch   ∀k ∈ {T,E,Q}
+    nếu  vi phạm  hoặc  infeasible = 1:
+         lặp: chọn hành động HỢP LỆ THEO LỚP (§7.2) giảm công nhiều nhất
+              trên mỗi đơn vị utility mất
+           Q: A7 — tách, hoặc từ chối có lý do            (luôn hợp lệ)
+           T: A2 — hoãn tại nguồn                          (hợp lệ trong miền)
+              A6 — shed                                    (chỉ NGOÀI miền; ghi loss)
+           E: A4 — hoãn egress ;  A5 — coalesce twin       (hợp lệ)
+           C: không có hành động nào
+         nếu không còn hành động hợp lệ:
+              VIOLATION(k, constraint) — ghi rõ lớp và ràng buộc bị vi phạm
+              KHÔNG drop command;  KHÔNG drop history trong miền cam kết
+              epoch kết thúc với vi phạm được báo, không bị che
+    B_i, Q_i, U_i, F_i ← §3.3 với x_i, y_i, tx_i, ack_i đã chọn
+    kiểm  B_i ≤ B_node,i ,  Q_ledger ≤ Q_ledger^max ,  s_epoch ≤ T_epoch
+    nếu  s_epoch > T_epoch:  ESTIMATION_ERROR — bước 4 lẽ ra đã chặn;
+                             giảm x_i của E trước, T sau, ghi log (không cắt f_k)
+
+ 6. TRẠNG THÁI
+    trạng thái ← NORMAL / ABSORB / THROTTLE theo §7.6
+    chỉ đánh giá khi Lớp 2 đang bật (§6.6);  kết quả khả thi ở bước 5 là đầu vào
+    đây là nơi **duy nhất** trạng thái được ghi
+
+ 7. GHI VÀ HỌC
+    một group commit + một fsync cho mọi x_i của epoch
+    cập nhật w_k (EWMA theo mức miss hạn), ĉ_q, bộ đếm vào/ra Lớp 2 (so với H_up, H_dn)
+```
+
+Bốn ràng buộc về thứ tự, mỗi cái đều là điều kiện đúng đắn chứ không phải phong cách:
+
+1. **Bước 2 trước bước 3.** `allocate_cpu()` nhận `P_opt` đã trừ command và control. Nếu trừ sau, nó sẽ chia cả phần đã hứa cho command và lớp C sẽ bị đói một cách có hệ thống.
+2. **Bước 4 tính `g_i` trước khi so `G^lease`.** Nếu tính sau, quyết định hoãn được đưa ra mà không có chi phí hoàn trả, và vòng lặp tự khuyếch đại lease qua các epoch (§7.1).
+3. **Bước 5 sau bước 4, trước bước 6.** Khả thi là thuộc tính của tập job đã chọn, không phải của `f_k`. Kiểm trước khi chọn job là kiểm một tập chưa tồn tại.
+
+**Vì sao bước 5 không được "bỏ job có `Δu_j/c_j` thấp nhất" trên mọi lớp.** Một quy tắc chung như vậy sẽ bỏ command hoặc history, tức vi phạm đúng hai cam kết mà §7.2 và §3.5 đã tuyên bố. Trong miền cam kết, bất khả thi **dung lượng** không xảy ra (điều kiện (3) và (4) của §3.5 bảo đảm), nên bất khả thi chỉ có thể là bất khả thi **hạn**. Khi đó tập hành động hợp lệ bị giới hạn: Q được tách hoặc từ chối, T được hoãn, E được hoãn; C và history **không có** hành động hợp lệ nào. Nếu đến đó vẫn không khả thi thì đó là **vi phạm**, và việc đúng là báo nó kèm lớp và ràng buộc — không phải lặng lẽ bỏ dữ liệu rồi báo cáo một epoch "thành công".
+4. **Bước 6 không đổi `f_k` hay tập job.** Trạng thái chỉ chọn *cách* phản ứng ở epoch sau (Absorb giữ nguyên lease, Throttle hạ lease); nó không sửa quyết định đã thực hiện. Nếu trạng thái sửa được quyết định, hai cơ chế sẽ tranh nhau và không cái nào kiểm được.
+
+**Hai tỉ lệ khác nhau, vì hai ràng buộc khác nhau.** Throttle ở §7.6 bị kích hoạt bởi ràng buộc **dung lượng** (ledger, SRAM node) nên chọn kênh theo `Δu_i/b_i` — byte là thứ đang thiếu. Việc bỏ job ở bước 5 bị kích hoạt bởi ràng buộc **CPU** nên chọn job theo `Δu_j/c_j`. Dùng lẫn hai tỉ lệ là tối ưu theo tài nguyên này để giải bài toán của tài nguyên kia.
+
+Chỗ duy nhất Lớp 1 và Lớp 2 gặp nhau là `infeasible` ở bước 3 và kết quả kiểm "Dịch vụ" ở bước 5. Cả hai đều là tín hiệu **một chiều**: Lớp 1 nói "không chia được", Lớp 2 phản ứng bằng một hành động **hợp lệ theo lớp** — hoặc, nếu không còn hành động nào, bằng `VIOLATION` được báo rõ. Lớp 2 không bao giờ yêu cầu Lớp 1 chia lại, và cũng không bao giờ tự bỏ command hay history để làm vừa số — nếu có, vòng lặp sẽ không hội tụ trong một epoch và kết quả sẽ không tái lập được.
+
+### 7.8 Bốn quyết định mô hình, và lý do
+
+Bốn chỗ dưới đây có thể chọn theo nhiều cách. Mỗi chỗ được chốt bằng lập luận, và mỗi chốt kèm điều kiện để đổi — để sau khi đo, việc đổi là một quyết định có tiêu chí chứ không phải sửa cho vừa số liệu.
+
+**(1) Query Q — nằm trong hàm mục tiêu, hay có suất đặt trước?**
+
+Chốt: **trong hàm mục tiêu, với chặn ở mức job.**
+
+Hai lựa chọn đơn giản sai theo hai hướng ngược nhau. Đặt trước `r_Q·P_opt` cố định thì ở tải danh nghĩa — nơi query chỉ vài lần mỗi phút — suất đó bị bỏ không gần như toàn bộ thời gian, và bài tự tạo ra đúng khoản lãng phí mà nó muốn loại bỏ; tệ hơn, phần đó bị lấy khỏi T và E nên `X*` giảm có hệ thống. Đưa vào max-min mà không chặn thì sai ở chỗ khác: một query đắt là **một item không chia được**, còn max-min chia theo **lớp** và không biết lớp Q đang chỉ có một job chiếm hết phần của lớp. Quyết định mức lớp khi đó đúng, quyết định mức job sai, và các lớp khác mất hạn ngay giữa epoch.
+
+Vì vậy Q tham gia max-min như T và E, còn tính không chia được xử lý ở mức job bằng A7: tách theo cửa sổ thời gian nếu ngữ nghĩa cho phép, từ chối kèm lý do nếu không. Hai tầng, hai loại quyết định, không trộn.
+
+Điều kiện đổi sang suất đặt trước: nếu `p99(ĉ_q) > γ·f_Q·T_epoch` ở phần lớn epoch, giá trị trung bình của lớp không còn mô tả lớp — phân bố bị đuôi chi phối và max-min đang chia một đại lượng vô nghĩa. Khi đó đặt `r_Q` cố định và đối xử Q như C. Ngưỡng `γ` và nghĩa của "phần lớn" lấy từ §9.4, không chọn trước. Ba đại lượng, ba quyết định khác nhau: **mean quyết định `w_Q`, p95 quyết định có cần tách, p99 quyết định có cần suất đặt trước.**
+
+**(2) Writer — `κ` là bộ lọc, hay là số phải báo cáo?**
+
+Chốt: **số phải báo cáo, tại p50/p95/p99; writer vào mô hình như ràng buộc cứng.**
+
+Lập luận đầy đủ ở §3.5. Hệ quả cho chương này: `G^lease` không được giả định writer rảnh, và `s_epoch ≤ T_epoch` là ràng buộc ở bước 4 và kiểm lại ở bước 5 của vòng epoch — nó cắt `x_i`, **không** cắt `f_k`. Cắt `f_k` sẽ phá bất biến "chia theo lớp phản ánh cầu"; cắt `x_i` là từ chối công việc cụ thể, đúng chỗ và đúng dấu vết.
+
+**(3) Cấu hình tranh chấp — bóp nhân, hay bóp workload?**
+
+Chốt: **bóp workload.**
+
+Giảm số nhân làm `X_cpu` nhỏ đi và đẩy cấu hình vào vùng I của bản đồ §6.2 **theo thiết kế**. Khi đó "CPU là nhánh chặn" đúng vì ta vừa làm nó đúng, và mọi so sánh scheduler trở thành kiểm chứng một tiền đề do chính thí nghiệm dựng nên. Tranh chấp thật phải đến từ nhiều nguồn tiêu CPU cùng lúc — query đắt, burst telemetry, CPU egress, xả backlog — đúng như §1.4 mô tả và đúng điều kiện để Lớp 2 có việc làm. Giảm nhân chỉ dùng làm ablation (§9.4).
+
+**(4) Phân rã G2→G1→G3 — giữ, hay giải đồng thời?**
+
+Chốt: **giữ phân rã, và đo khoảng cách.**
+
+Ba phần của lập luận. Thứ nhất, giải đồng thời là bài toán nhiều tài nguyên có hạn; không có thuật toán online đúng trong ngân sách vài ms mỗi epoch trên thiết bị này, và oracle vét cạn chỉ chạy được ngoài tuyến trên instance nhỏ. Thứ hai, thứ tự được chọn theo **tính khả nghịch**, không theo tầm quan trọng: G2 khó đảo nhất vì `f_k` ảnh hưởng epoch sau qua EWMA của `w_k`; G1 cam kết mẫu, đảo được bằng cách trả lại node nhưng đã mất thời gian; G3 đảo được trong một epoch với giá gần 0. Quyết định khó đảo làm trước, dễ đảo làm sau. Thứ ba, cái giá của phân rã phải **đo** chứ không suy ra: §9.5 so `X*` của phân rã với oracle joint trên instance nhỏ, §9.7 là điều kiện bác bỏ.
+
+Phân rã **không** được gọi là tối ưu và không thừa hưởng bảo đảm xấp xỉ nào: ba bài toán con đều là heuristic, hợp của ba heuristic không có bảo đảm của bài toán con.
+
+Bốn quyết định trên là quyết định của tác giả, không phải kết quả đo. Chúng được ghi thành việc phải làm ở §14 để không bị đọc như phát hiện.
+
+---
+
+## 8. Bảo đảm
+
+Chương này tách ba loại phát biểu và không trộn chúng: **bổ đề** (trích dẫn), **mệnh đề** (chứng minh được từ giả thiết đã nêu), **giả thuyết/mục tiêu** (chưa chứng minh, có kế hoạch kiểm). Một phát biểu không chứng minh được thì không được gọi là định lý. Chương này **không** thêm kết quả mới so với mô hình ở §3.
+
+### 8.1 Bổ đề nền (trích dẫn)
+
+**Bổ đề A (Network calculus).** Với arrival `(σ,r)` và service `(μ,T)`, `r < μ`: backlog ≤ `σ + rT`, delay ≤ `T + σ/μ` [1].
+
+**Bổ đề B (Knapsack).** Với một tài nguyên và item chia được, greedy theo tỉ lệ tối ưu cho LP relaxation [2]. Với bản 0-1, greedy theo tỉ lệ **một mình không có bảo đảm hằng số** (phản ví dụ: `w = (3,8,8)`, `v = (3,7.5,7.5)`, `W = 10` cho `G/OPT = 0.4`). Cặp "greedy **hoặc** item đơn giá trị lớn nhất" mới có bảo đảm `1/2`: `OPT ≤ G + v_{i*}`, nên nếu `v_{i*} ≤ G` thì `OPT ≤ 2G`, ngược lại `OPT ≤ 2v_{i*}`.
+
+**Bổ đề C (Ưu tiên và tuổi).** Với hai lớp ưu tiên, tuổi của lớp cao bị chặn bởi biểu thức chỉ chứa tham số của lớp cao, không chứa backlog lớp thấp [10].
+
+### 8.2 Mệnh đề 1 — Năng lực của lớp T theo phần CPU được cấp
+
+Cho lớp T một phần `f_T` (core). Khi mọi batch có kích thước `β_0`:
+
+```
+μ_T(f_T) = min( f_T / (c_f/β_0 + c_m),   (1 − s_f/T_epoch)/s_m )
+```
+
+Khi node `i` được cấp lease `k_i ≥ 1`, kích thước batch hiệu dụng là `k_i·β_0`. Gọi `w_i = r_i / Σ_j r_j` và `1/k̄ = Σ_i w_i/k_i`. Số hạng writer là `s_f/T_epoch + X·s_m` — **không chứa `k̄`** — nên:
+
+```
+μ_T*(f_T) = min( f_T / (c_f/(β_0·k̄) + c_m),   (1 − s_f/T_epoch)/s_m )
+```
+
+**Phát biểu.**
+
+1. `μ_T* ≥ μ_T`. Đẳng thức khi mọi `k_i = 1`, **hoặc** khi nhánh writer chặn ở cả hai vế.
+2. **Chỉ nhánh CPU khuếch đại.** Nếu writer là nhánh chặn thì `μ_T*/μ_T = 1` bất kể lease.
+3. `μ_T` tăng tuyến tính theo `f_T` ở nhánh CPU và **không tăng** ở nhánh writer. Đây là lý do chia CPU theo lớp có ích ở vùng I và vô ích ở vùng II.
+
+**Phạm vi.** Đây là **biểu thức năng lực**, không phải kết quả tối ưu: `f_T` và `k̄` là đầu vào. Việc chọn `f_T` là §6.4; việc chọn `k_i` dưới ngân sách SRAM là §8.6.
+
+**Chứng minh.** Chỉ `c_f/(β_0 k) + c_m` giảm đơn điệu theo `k`; số hạng writer là hằng số theo `k`. Nhánh CPU tỉ lệ thuận với `f_T`, nhánh writer không phụ thuộc `f_T`. Lấy min với hai trần `k_i^dead`, `k_i^sram` ở §6.4 bước 4. □
+
+### 8.3 Mệnh đề 2 — Bất biến headroom SRAM node
+
+**Giả thiết.** (i) `a_i(t)` biết trước khi chốt `x_i(t)`; (ii) `B_node,i ≥ a_i^max + r_i·T_epoch` (điều kiện (3) §3.5); (iii) ở đầu epoch `t`, `B_i(t) ≤ B_node,i − a_i^max`; (iv) `x_i(t) ≥ a_i(t)`.
+
+**Kết luận.** `B_i(t+1) = B_i(t) + a_i(t) − x_i(t) ≤ B_i(t) ≤ B_node,i − a_i^max`. □
+
+Ba điều phải nói rõ, vì bản trước bỏ qua chúng và kết luận khi đó không suy ra được:
+
+1. **Ràng buộc §3.6 một mình chỉ cho `B_i(t+1) ≤ B_node,i`.** Nó là ràng buộc của epoch, không phải bất biến headroom. Headroom cần thêm (iii) và (iv); thiếu một trong hai thì bước suy diễn trên sai.
+2. **(iv) không miễn phí.** `x_i(t) ≥ a_i(t)` là một phát biểu về **năng lực phục vụ**, tức phụ thuộc `f_T` và §8.2. Nếu CPU không đủ để xả hết `a_i(t)`, backlog tăng và headroom mất — đúng như mong đợi, không phải lỗi mô hình. Vì vậy mệnh đề này **không** nói "không bao giờ tràn"; nó nói "nếu mỗi epoch xả ít nhất bằng lượng đến, thì headroom được giữ".
+3. **Đây là bất biến kiểm lúc chạy, không phải bảo đảm vô điều kiện.** Harness và daemon phải assert `B_i(t) ≤ B_node,i` mỗi epoch, đếm số lần (iii) bị vi phạm, và báo cáo con số đó (§9.8). Một bài nói "không tràn theo cấu trúc" mà không có phép đếm này là một tuyên bố không kiểm được.
+
+Nếu (iii) hoặc (iv) không giữ, kết luận còn lại đúng chỉ là: epoch kết thúc với `B_i ≤ B_node,i` **nếu** ràng buộc §3.6 được thi hành. Nếu ngay cả ràng buộc đó không thi hành được, epoch ra ngoài miền và §7.6 cho trạng thái THROTTLE.
+
+**Mục tiêu (chưa chứng minh) — phiên bản ngẫu nhiên.** Nếu `a_i(t)` chỉ biết qua envelope `(a_i^max, r_i)` [mẫu], hạ trần làm việc xuống `B̃_i = B_node,i − a_i^max − r_i·T_epoch`, đặt `V_i(t) = max(0, B_i(t) − B̃_i)`, `L_i(t) = ½V_i(t)²`. Khi `V_i(t) > 0`, dùng drift-plus-penalty [5] với `x_i ≥ a_i + η` cho `ΔL_i ≤ −ηV_i + C`, nên `V_i` bị chặn bởi `C/η`.
+
+**Vì sao đây là mục tiêu, không phải định lý.** Lập luận giả định `ΔΨ_i^admit` đủ lớn để áp đảo mọi số hạng khác trong `G_i^admit`, và bài **chưa** chứng minh được điều đó với các `λ` hữu hạn. Phát biểu đúng: *mục tiêu thiết kế là `B_i ≤ B_node,i`; mệnh đề tất định chỉ suy ra khi đủ cả bốn giả thiết nêu trên và ràng buộc được thi hành. `CheckInvariants()` kiểm backlog cap trên các epoch được chạy, không kiểm giả thiết envelope/headroom hay chứng minh tính đúng cho mọi trạng thái. Phiên bản ngẫu nhiên là mục tiêu có lập luận, chưa chứng minh đầy đủ.*
+
+### 8.4 Giả thuyết — Tuổi của lớp twin không phụ thuộc backlog history
+
+Với `R_twin ≥ λ_state + margin`, witness gửi khi `|x − x_last| > δ` hoặc tuổi ≥ `A_max − margin`, và history bị chặn không vượt `R_hist`:
+
+```
+A_twin ≤ T_twin + σ_twin/R_twin + T_epoch + margin
+```
+
+Biểu thức **không chứa `Q_ledger`**. Đây là Bổ đề C [10] áp dụng vào hệ thống có coalescing tại nguồn, không phải kết quả mới. Giá trị nằm ở chỗ chỉ ra cơ chế lease **không phá** tính chất đó, vì witness đi trên `R_twin` chứ không qua cửa sổ gom batch.
+
+Ba điều kiện thi hành — nếu để dạng giả thiết thì phát biểu trên vô nghĩa:
+
+1. **Hai TCP connection riêng.** Trên một connection, TCP head-of-line blocking làm hai làn chia sẻ một hàng đợi truyền, nên không tồn tại service curve độc lập. Hai connection ở mức **gateway**, không phải mức node.
+2. **HTB strict-priority thi hành `R_twin`.** Class `1:1` cho twin với `rate = ceil = R_twin`; class `1:2` cho history. Khi đó `R_hist ≤ R_up − R_twin − margin` đúng theo cấu trúc qdisc, đo bằng `tc -s`.
+3. **`T_twin` [s] và `σ_twin` [byte] lấy từ cấu hình shaper**, không giả định.
+
+**Cái giá phải khai.** Khi `R_up` bị bóp còn 20%: nếu `0.2·R_up < R_twin`, HTB vẫn cấp đủ `R_twin` cho twin và **history nhận 0**. §9.6 phải vẽ cả hai panel.
+
+### 8.5 Mục tiêu thiết kế — Ranh giới pha
+
+Quy tắc ở §7.6 là **quy tắc thiết kế có điều kiện**, không phải định lý. Lập luận: nếu `τ_Q ≤ τ_D` và `B_i > 0`, admit chuyển rủi ro từ SRAM node sang ledger; nếu `τ_Q > τ_D`, item admit chắc chắn hết hạn và từ chối sớm tiết kiệm CPU mà không mất utility.
+
+Cái **thiếu** để thành định lý: chứng minh không tồn tại chính sách nào tốt hơn trong cả hai nhánh dưới cùng arrival. Bài chưa có, và không nên giả vờ có. Đây là quy tắc mà §9.4 kiểm bằng thực nghiệm.
+
+### 8.6 Bài toán phân bổ lease dưới ngân sách SRAM
+
+**Bài toán con của lớp T**, cho trước `f_T`:
+
+```
+giả thiết của bài toán con:  β_0,i = r_i·T_epoch ≤ β_max   (một batch mỗi epoch mỗi node)
+                             ⇒ S̃_i(k_i) = c_f·(1 − 1/k_i)          [core·s/epoch]
+M_i(k_i) = r_i·k_i·T_epoch·b_sample                                 [byte]
+           byte phải giữ trong SRAM node khi lease k_i epoch
+           (ký hiệu hoa `M`, khác `m_i` ở §7.3 là số batch mỗi epoch,
+            và khác `M(t)` ở §6.6 là số job dự báo miss)
+
+max Σ_i S̃_i(k_i)   s.t.  Σ_i M_i(k_i) ≤ B_total,   1 ≤ k_i ≤ k_i^max
+
+k_i^max = min(k_i^dead, k_i^sram, k_max)        hai trần hạn và SRAM ở §6.4 bước 4
+```
+
+**Nghiệm không phải "san bằng `k_i`".** Tỉ lệ biên:
+
+```
+(dS̃_i/dk_i) / (dM_i/dk_i) = (c_f/k_i²) / (r_i·T_epoch·b_sample)
+```
+
+Nó **phụ thuộc `i`** qua `r_i`: node có tốc độ cao nhận ít byte hơn trên mỗi epoch lease, nên mỗi đơn vị `k` đắt hơn về dung lượng. Cân bằng tỉ lệ biên cho mọi node (điều kiện của nghiệm relaxation, Bổ đề B) cho:
+
+```
+k_i* = min( k_i^max,  A / √r_i )        với A > 0 chọn sao cho
+Σ_i r_i · min(k_i^max, A/√r_i) · T_epoch · b_sample = B_total
+```
+
+`A` đơn điệu theo vế trái nên giải bằng bisection. Hệ quả định tính: **node chậm được lease dài hơn node nhanh** — ngược với trực giác "chia đều", và là điều phải kiểm bằng thực nghiệm chứ không chỉ tin công thức.
+
+Ba điều phải nói rõ:
+
+1. **Đây là nghiệm của relaxation liên tục, không phải bài toán nguyên.** Làm tròn **xuống** (`k_i ← ⌊k_i*⌋`) giữ được `Σ_i M_i(k_i) ≤ B_total`, nên luôn khả thi. Phần ngân sách còn dư phân bổ tham lam theo **tỉ lệ** `ΔS̃_i/ΔM_i` (không phải theo `ΔS̃_i` tuyệt đối), vì các node tiêu byte khác nhau cho cùng một đơn vị `k`. Khoảng cách utility vì làm tròn bị chặn bởi `Σ_i [S̃_i(k_i+1) − S̃_i(k_i)]`, một đại lượng **tính được tại runtime** và phải **báo cáo**, không được gọi là "không đáng kể" khi chưa đo.
+2. **Bài toán này bỏ qua `h_i` và `g_i`.** Nó chỉ cực đại tiết kiệm CPU dưới ngân sách SRAM. §7.3 là bài toán đầy đủ; §8.6 là bài toán con có nghiệm đẹp — và "đẹp" ở đây là đẹp của **relaxation**, không phải của bài toán gốc.
+3. **Tính không đồng nhất của SRAM chỉ làm giảm năng lực.** Khuếch đại đến từ `c_f/(β_0 c_m)`, không từ việc các node có SRAM khác nhau.
+
+**Về tính duy nhất.** Không có. Với deadline cứng, `h_i` là hàm bậc thang, không lồi; duyệt toàn bộ `k_i^max` bước là hợp lệ và rẻ.
+
+**Về `C_witness(k)`.** Chi phí witness tỉ lệ với tốc độ thay đổi trạng thái, không với `k`, nên gần như **phẳng theo `k`**. Hệ quả: `k*` thường nằm tại trần. Phải kiểm bằng số đo, không giả định.
+
+### 8.7 Cái không tuyên bố
+
+- **Không** zero-loss ngoài miền §3.5.
+- **Không** `X*` là tối ưu toàn cục; nó là giá trị của một chính sách.
+- **Không** greedy tối ưu khi có deadline.
+- **Không** AoI tách backlog là phát hiện của bài.
+- **Không** F3 là bảo đảm timing cứng.
+- **Không** mô hình ngẫu nhiên §8.3 đã chứng minh.
+- **Không** CPU luôn là nút thắt; §6.2 nói nó phụ thuộc vùng tải.
+- **Không** phân rã G2→G1→G3 là tối ưu hay có bảo đảm xấp xỉ; nó là heuristic có khoảng cách được đo (§7.8).
+- **Không** `κ` được dùng để loại cấu hình; nó là đại lượng phải báo cáo tại ba phân vị (§3.5).
+- **Không** có chỗ nào bỏ command hoặc bỏ history trong miền cam kết; nếu bất khả thi, đó là `VIOLATION` được báo, không phải một hành động của scheduler (§7.7).
+- **Không** `f_k` là trọng số mục tiêu; nó là quota cứng theo lớp (§3.6).
+
+---
+
+## 9. Đánh giá
+
+**Trạng thái: một phần đã đo, một phần đã kiểm thử, phần lớn chưa chạy.** §9.1–§9.2 là **chi phí thành phần** của một pipeline ingest cụ thể — chúng không phải bằng chứng rằng scheduler đa lớp có lợi. §9.3–§9.7 là **kế hoạch**: baseline, workload, metric, hero figure, điều kiện bác bỏ. §9.8 ghi **cái đã thực sự chạy** trong vòng kiểm thử đầu tiên (invariant trên test/config đã nêu, simulator + oracle trên các instance cụ thể, integration có broker thật và ACK stub) và phân định sáu mức bằng chứng M0–M5. Không có kết quả **đánh giá** scheduler tích hợp trên testbed trong tài liệu này, và không được viết như thể có.
+
+Ba loại bằng chứng phải tách tuyệt đối:
+
+- **Chi phí** (`c_f, c_m, s_f, s_m`) — các số đo lịch sử được ghi ở §9.1–§9.2, dùng để *xây* mô hình và *chọn* cấu hình; trong lượt rà soát này không có raw log/artifact Jetson truy cập được để xác minh lại.
+- **Kiểm thử logic và đường dẫn dữ liệu** (§9.8) — đã chạy; chỉ nói mã đúng với mô hình và chạy được, không nói chính sách có lợi.
+- **Hiệu quả chính sách trên hiện trường** (`X*`, deadline miss, fairness trên trace thật) — **chưa đo**. Đây mới là thứ quyết định đóng góp 2 và 3.
+
+### 9.1 Số liệu đo lịch sử — chưa xác minh lại trong lượt này
+
+Các số dưới đây được giữ như số liệu đo đã ghi trong hồ sơ hiện có, không phải kết quả chạy lại trong lượt rà soát này. Raw log/artifact tương ứng không có trong workspace được kiểm tra; do đó cần lưu artifact gốc, lệnh và digest trước khi dùng làm kết quả tái lập.
+
+| Đại lượng | Giá trị | Điều kiện |
+|---|---|---|
+| `fsync` 4 KiB trước tuning | p50 5.19 / p95 26.31 / p99 389.24 ms | SC64G, `cfq`, dirty 20%, swapfile trên SD |
+| `fsync` 4 KiB sau tuning | p50 3.68 / p95 5.67 / p99 7.68 ms | `noop`, dirty 32/8 MiB, expire 5 s, swappiness 1 |
+| Group commit `β=100`, WAL + `synchronous=FULL` | p50 4.808 / p95 6.833 / p99 27.533 ms | Jetson Nano 4×A57@1479 MHz, `jetson_clocks`, Go 1.27.4, SD, 120 commit |
+| Ghi tuần tự | 13.4 MB/s | `dd` 128 MiB `conv=fsync` |
+| `GOARM64=v8.2` trên A57 | SIGILL, exit 132 | chạy thật |
+| RSS sàn | 11 008 kB | binary thật |
+
+Hai phép tính dưới đây **khác percentile** và không được so trực tiếp: `10 commit/s` ở p95 là `10 × 5.67 = 56.7 ms/s = 5.67%`; `200 commit/s` ở p50 là `200 × 3.68 = 736 ms/s = 73.6%`. Ở cùng p95, `200 × 5.67 = 1134 ms/s > 100%`, tức cấu hình đó bất khả thi. Quy tắc: khi **so sánh hai cấu hình**, dùng cùng một phân vị; khi **báo cáo `κ`**, báo cả ba phân vị (§3.5), vì ba số đó trả lời ba câu khác nhau.
+
+Điểm nối với §6.1: lease **không** làm giảm số commit mỗi giây — vẫn một group commit mỗi epoch — nên ngân sách `fsync` là ràng buộc cứng mà cơ chế không cải thiện được.
+
+### 9.2 Microbenchmark chi phí — số liệu lịch sử, chưa xác minh lại trong lượt này
+
+Các kết quả, hồi quy và phép suy ra năng lực bên dưới được giữ nguyên như số liệu lịch sử trong bản thảo. Lượt rà soát hiện tại không chạy lại microbenchmark trên Jetson và không truy cập được raw log/artifact trong workspace; vì vậy chúng không được gọi là phép đo mới hay kết quả được tái lập độc lập ở lượt này.
+
+**Thiết bị và phương pháp đã ghi trong hồ sơ.** Jetson Nano, 4× Cortex-A57 @ 1479 MHz (`jetson_clocks`, cả 4 nhân khoá ở tần số max), kernel 4.9.337-tegra, Go 1.27.4 + `mattn/go-sqlite3`, SQLite WAL. Đường ingest: TCP loopback → đọc fixed header → đọc remaining length (varint) → đọc body → parse topic → xác thực → khử trùng lặp (bảng hash mở địa chỉ) → cấp phát frame → decode/validate từng mẫu → một transaction cho cả batch. Producer là **process con riêng**, consumer pin core 0, producer pin core 1, nên `RUSAGE_SELF` của consumer chỉ tính công của chính nó. Đại lượng đo là **CPU time** (`getrusage`), không phải wall-clock.
+
+**Kết quả (CPU, `synchronous=OFF`, 30 000 mẫu mỗi cấu hình):**
+
+| `β` | µs/batch | ns/mẫu | CPU capacity (4 nhân) |
+|---|---|---|---|
+| 1 | 129.55 | 129 553 | 30 875 mẫu/s |
+| 5 | 185.95 | 37 191 | 107 554 mẫu/s |
+| 20 | 391.89 | 19 595 | 204 138 mẫu/s |
+| 100 | 1300.00 | 13 000 | 307 692 mẫu/s |
+| 500 | 5550.00 | 11 100 | 360 360 mẫu/s |
+
+Hồi quy bình phương tối thiểu:
+
+```
+c_f = 158.25 µs        c_m = 10.81 µs        R² = 0.9997
+```
+
+Mô hình `c(β) = c_f + β·c_m` **khớp tốt** trên toàn dải đo, với một sai khớp ở đầu nhỏ ghi ngay dưới. Tỉ lệ then chốt:
+
+```
+c(1)/1  ÷  c(100)/100  =  129.55 / 13.00  =  9.97×
+```
+
+**Một sai khớp phải khai, vì nó ảnh hưởng tới con số được trích.** Đường hồi quy cho `c(1) = 158.25 + 10.81 = 169.06 µs`, nhưng đo trực tiếp ở `β = 1` là **129.55 µs**. Hồi quy bị chi phối bởi các `β` lớn (dải 129 µs–5.55 ms), nên `R² = 0.9997` không phát hiện sai khớp 30% ở điểm nhỏ nhất. Hệ quả, phải viết đúng:
+
+- `c_f = 158.25 µs` là giá trị **khớp toàn dải**, không phải chi phí cố định đo riêng ở `β = 1`.
+- `1 + c_f/(β_0·c_m) = 15.6×` là **cận trên của mô hình tuyến tính**, không phải tỉ lệ đo được.
+- Theo số liệu lịch sử chưa xác minh lại trong lượt này, `9.97×` là tỉ lệ **đo được** giữa `β = 1` và `β = 100`; `15.6×` là trần mô hình. Khi dùng các số đó, cần giữ rõ đây là báo cáo lịch sử, không phải kết quả chạy lại.
+
+Trần lý thuyết nếu chỉ có CPU chặn:
+
+```
+1 + c_f/(β_0·c_m) = 1 + 158.25/10.81 = 15.6×   (β_0 = 1)
+```
+
+**Nhưng trần đó không đạt được.** Quét `β ∈ {10, 25, 50, 100, 200, 400}` với `synchronous=FULL`, 120 commit mỗi cấu hình:
+
+| `β` | p50 | p95 | p99 |
+|---|---|---|---|
+| 10 | 2.990 | 4.953 | 5.482 |
+| 25 | 3.523 | 5.366 | 6.118 |
+| 50 | 5.077 | 29.157 | 220.818 |
+| 100 | 4.808 | 6.833 | 27.533 |
+| 200 | 6.604 | 7.829 | 9.644 |
+| 400 | 8.767 | 9.984 | 10.780 |
+
+Hồi quy trên **p50**:
+
+```
+s_f = 3.491 ms        s_m = 13.79 µs        R² = 0.9335
+```
+
+Dòng `β=50` có p99 = 220.8 ms và p95 = 29.2 ms — một stall của thẻ SD. Nếu hồi quy trên **mean**, `R²` sụp còn **0.0106** và cho `s_m = 3.12 µs`, vô nghĩa. Kết quả phụ: **p99 của `fsync` trên thẻ SD không dùng được làm ràng buộc thiết kế**; writer model phải dựa trên p50 và hệ thống phải chịu được stall. Mọi con số writer trong bài dùng p50.
+
+Năng lực writer với `T_epoch = 1 s`:
+
+```
+(1 − s_f/T_epoch)/s_m = (1 − 0.003491)/13.79e-6 ≈ 72 300 mẫu/s   — KHÔNG phụ thuộc k
+```
+
+Ghép hai nhánh:
+
+| | CPU | writer | `μ = min` | nhánh chặn |
+|---|---|---|---|---|
+| eager `β=1` | 30 875 | 72 300 | **30 875** | CPU |
+| `β=5` | 107 554 | 72 300 | **72 300** | writer |
+| `β=100` | 307 692 | 72 300 | **72 300** | writer |
+| `β=500` | 360 360 | 72 300 | **72 300** | writer |
+
+```
+μ*/μ_eager = 72 300 / 30 875 = 2.34×
+```
+
+Độ nhạy theo `T_epoch`: 2.27× (100 ms), 2.32× (250 ms), 2.34× (1 s).
+
+**Đọc kết quả này cho đúng.** Cơ chế **có** giải phóng CPU thật: `c_f` biến mất khỏi đường tới hạn đúng như §6.1 nói. Nhưng writer trở thành nhánh chặn **ngay từ `β=5`**, nên khuếch đại bị chặn ở **2.34×**, không phải 15.6×. Điều này không làm đóng góp 1 yếu đi; nó **đổi câu hỏi**. Khi writer đã chặn ở 72 300 mẫu/s, việc gom thêm không còn tăng năng lực, và bài toán trở thành: chia ngân sách CPU đó cho các lớp thế nào. Đó là câu hỏi ở §1.3, và là lý do bài có Lớp 1 với thuật toán cấp phát.
+
+**Caveat phải khai.** Đây là đường Go + `database/sql`, chưa tối ưu: `c_m` 10.8 µs/mẫu là **cận trên** (reflect + interface conversion). Một bản dùng trực tiếp C API của SQLite sẽ hạ cả `c_f` và `c_m`; tỉ lệ `c_f/c_m` mới là đại lượng có ý nghĩa. TCP loopback cũng rẻ hơn NIC thật, nên `c_f` ngoài hiện trường sẽ **cao hơn** 158 µs — tỉ lệ thực tế có thể tốt hơn, nhưng trần writer vẫn giữ nguyên.
+
+**Điều kiện áp dụng, nhắc lại vì nó quyết định giá trị của đóng góp.** Tải danh nghĩa 10–20k mẫu/s thấp hơn năng lực eager 30 875 mẫu/s. Trên thiết bị này, ở tải danh nghĩa, gateway **không** bão hoà. Bài nhắm chế độ tranh chấp tạm thời (§1.4), không nhắm bão hoà trung bình.
+
+**Phạm vi sử dụng của phép đo này.** §9.2 đo **chi phí**, không đo **chính sách**. Cấu hình ở đây có `κ_50 ≈ −0.77`: writer đã là nhánh chặn ngay ở p50, nên nó không dùng để so sánh scheduler. Các thí nghiệm chính sách ở §9.4 chạy ở `β` nhỏ hơn và báo cáo `κ` tại p50/p95/p99.
+
+### 9.3 Bộ baseline — kế hoạch, **chưa chạy đầy đủ**
+
+Bảng có **chín dòng baseline nhân quả**; một số dòng là họ biến thể cần được tách cấu hình trước khi chạy (DRR/WFQ; batch tĩnh với `β_0` khác nhau). Oracle joint là đối chứng bổ sung non-causal, không tính vào chín baseline. `quota` là policy đề xuất cần so sánh, không tính là baseline. M1 đã chạy năm policy trong harness (`fifo`, `fixed_priority`, `edf`, `quota`, `quota_wc`), nhưng **chưa chạy đủ chín baseline trên workload suite**; bảng này là thiết kế thí nghiệm, không phải kết quả đánh giá đầy đủ.
+
+| Baseline | Câu hỏi | Được cấp tín hiệu gì |
+|---|---|---|
+| FIFO | chính sách theo thứ tự đến đạt được bao nhiêu? | không cần gì thêm |
+| Fixed-priority | mức ưu tiên tĩnh đạt được bao nhiêu, và lớp nào bị đói? | thứ tự ưu tiên được khai báo trước |
+| Fair queue (DRR/WFQ) + command lane | công bằng thuần có đủ, hay cần deadline? | trọng số theo lớp, cùng tổng |
+| Batch tĩnh lớn (`β_0` = 5, 20, 100; không lease, không control plane) | chỉ cần tăng `β_0` có lấy được phần lớn lợi ích? | `D_T`, `T_sample`, `c_f`, `c_m` để **chọn** `β_0` |
+| Adaptive batching cùng pipeline | đóng góp batching tách riêng được bao nhiêu? | như trên, cộng `a_i` |
+| Credit backpressure đồng phục (`Receive Maximum` [14]) | credit mù có thua lease theo node? | `B_node,i`, `r_i` |
+| EDF / deadline-aware | deadline có phải là toàn bộ bài toán? | `D_j` của mọi job |
+| Greedy `u/c` trên một tài nguyên | chia theo lớp có thắng greedy đơn giản? | `u_j`, `c_j` |
+| Work-conserving `WC` (§3.6) | quota cứng mất bao nhiêu vì phần rỗi không chảy sang lớp khác? | cùng `f_k`, cùng thứ tự ưu tiên; chỉ khác ở bước cấp lại phần dư |
+| Oracle joint (instance nhỏ, vét cạn) | khoảng cách tới tối ưu | **toàn bộ trace, kể cả tương lai** |
+
+**Ba quy tắc công bằng, phải khai vì nếu không thì mọi so sánh đều vô nghĩa:**
+
+1. **Cùng đầu vào.** Cùng trace, cùng `P_opt`, cùng `B_node,i`, cùng `Q_ledger^max`, cùng `R_up`, cùng điểm thành công (§3.4), cùng `H` và `D_drain` (§3.7). Không baseline nào chạy trên trace khác hay ngân sách khác.
+2. **Cùng công sức tinh chỉnh.** Tham số của mỗi baseline được chọn trên một workload **validation** riêng, không chọn trên workload test. Nếu bài tự tune trên test còn baseline thì không, đó là ưu tiên giả tạo.
+3. **Không cấp ít thông tin hơn một cách không cần thiết.** Batch tĩnh **được** biết `D_T` và `T_sample` để chọn `β_0` — nếu không, nó là bù nhìn. Cái nó **không** được làm là đổi `β` theo node hoặc theo thời gian; đó chính là điều bài muốn kiểm. Mọi chỗ cấp ít hơn phải ghi rõ và phải biện luận rằng thông tin đó đắt hoặc không có.
+
+**Oracle là baseline không causal.** Nó biết trước trace và được phép quyết định với thông tin tương lai, nên khoảng cách tới nó là **cận dưới** của cái bài còn thiếu, không phải mục tiêu cài được. Nó chỉ chạy trên instance nhỏ (vài node, vài chục epoch) vì phải vét cạn. Mọi bảng có oracle phải ghi "non-causal" ngay cạnh số.
+
+Baseline "batch tĩnh lớn" là baseline mạnh nhất và dễ bị bỏ sót nhất: nếu chỉ cần tăng `β_0` là lấy được phần lớn lợi ích, toàn bộ control plane không đáng tồn tại. Bài chỉ đứng được nếu chứng minh `β_0` bị **ghim bởi deadline độ trễ**, nên phải nới theo **thời gian** chứ không theo **số mẫu**.
+
+### 9.4 Workload
+
+Bốn kịch bản, mỗi kịch bản nhắm một vùng của bản đồ §6.2 và một nhánh của §7.6:
+
+1. **Nhiều lớp, tải gần ngân sách** — `U ∈ {0.7, 0.9}`, kỳ vọng zero loss. Kiểm Lớp 1 ở nhánh không tranh chấp.
+2. **Burst đồng thời** — telemetry burst + một query đắt + egress backlog, `U > 1` trong vài chục epoch. Kiểm Lớp 1 nhánh chia, và Lớp 2 nhánh Absorb.
+3. **Vượt ngân sách kéo dài** — `U > 1` trong hàng trăm epoch. Báo đường cong mất mát, không hứa zero loss. Kiểm Throttle.
+4. **Outage uplink** — `R_up` bóp còn 20% trong 30 s. Kiểm §8.4 và cái giá của nó.
+
+Mỗi kịch bản chạy đủ dài để thấy WAL checkpoint, thermal throttling, ACK loss/duplicate, reboot recovery, node buffer exhaustion.
+
+**Cấu hình đánh giá — tranh chấp đến từ workload, không từ việc bóp phần cứng.** Bốn kịch bản chạy trên **đủ** số nhân của thiết bị. Tranh chấp CPU được tạo bằng thành phần công việc: một query đắt (đuôi `ĉ_q`), burst telemetry, CPU egress (mã hoá/nén), và xả backlog sau outage — bốn nguồn tiêu CPU độc lập cùng tồn tại. Không hạ số nhân, không ghim tần số thấp: cả hai đều làm `X_cpu` nhỏ đi và biến "CPU là nhánh chặn" thành điều đúng **theo thiết kế thí nghiệm**, tức tiền đề của bài được chứng minh bằng cách bóp tham số.
+
+Hai lần chạy **giảm nhân** (1 nhân, 2 nhân) chỉ dùng làm **ablation**: kiểm thuật toán suy giảm mềm hay sụp, và cho thấy nó không cần nhiều nhân để chạy. Chúng không dùng để chứng minh đóng góp.
+
+`β` được chọn nhỏ để writer chưa chặn ở p50, tức câu hỏi "chia CPU thế nào" là câu hỏi chặn. `κ` báo cáo ở cả ba phân vị. Nếu `κ_95 < 0` — rất có thể, vì đuôi `fsync` trên thẻ SD — bài dùng cách phát biểu ở §3.5: CPU là tài nguyên được nghiên cứu, writer là ràng buộc cạnh tranh. Không loại cấu hình, không đổi ngưỡng cho vừa kết luận.
+
+Đánh đổi phải khai: hạ `β` làm `c_f` chiếm phần lớn chi phí hơn, nên phần "tăng năng lực" của Lớp 1 yếu đi — nhưng phần **chia CPU** vẫn kiểm được đầy đủ, và đó mới là đóng góp 2. Hai thứ được đo ở hai cấu hình khác nhau, và bài không được trộn chúng.
+
+**Workload phải khai ba thứ, nếu không kết quả không đọc được:**
+
+- **Quy đổi utility giữa các lớp** — một mẫu telemetry đúng hạn, một byte history đúng hạn, một query đúng hạn đáng bao nhiêu. Đây là giả định, không phải kết quả.
+- **Lớp nào cần đầy đủ** — history cần đủ mẫu; twin được coalesce; query được tách.
+- **Tỉ lệ query và command** — bao nhiêu query/phút, bao nhiêu command/phút, và phân bố chi phí query (đa số rẻ, đuôi đắt).
+
+**Ba đầu vào chưa có số đo, và bài không được giả vờ đã có:**
+
+| Đại lượng | Trạng thái | Ảnh hưởng nếu sai |
+|---|---|---|
+| `ĉ_q` (phân bố chi phí query) | **chưa đo** — mới có ước lượng từ plan | quyết định Q1 ở §7.8 và toàn bộ lớp Q |
+| `c_E` (CPU egress: mã hoá, nén, đọc ledger) | **chưa đo** | nếu egress rẻ, lớp E không tranh CPU đáng kể, và "bốn nguồn tranh chấp" ở trên là sai |
+| `c_ctl` (overhead control/backpressure) | **chưa đo** | nếu lớn, `P_opt` bị ăn mòn và ngưỡng Lớp 2 lệch |
+
+Cho tới khi ba số này có, chúng là **tham số chưa xác định** trong mọi bảng kết quả. Cách xử lý trung thực: quét chúng trên một dải, báo kết luận như hàm của chúng, và nói rõ dải nào là giả định. Không được chọn một giá trị tiện cho kết luận.
+
+### 9.5 Đo cái gì
+
+| Nhóm | Đại lượng | Vì sao |
+|---|---|---|
+| Năng lực | CPU work đã tiêu, **useful completed jobs** `X*` | phân biệt bận với hữu ích |
+| Theo lớp | throughput, latency, **deadline miss** của T, E, Q riêng | không gộp lớp |
+| Công bằng | `F_min`, `Starv_k`, Jain | phát hiện bỏ đói |
+| Tồn đọng | số mẫu và **thời gian** tồn ở `B_i`, `Q_i`, `U_i`, `F_i` | bốn trạng thái, bốn số |
+| Trạng thái job | deferred / rejected / expired / shed / lost, **tách riêng**, kèm lý do | năm cách không thành công khác nhau |
+| Vi phạm | số epoch `VIOLATION(k, constraint)`, theo lớp và theo ràng buộc | vi phạm phải đếm được, không được nuốt |
+| Bền vững | tốc độ commit tại cloud **sau khi xả hết** | đo sau drain |
+| F2, F3 | độ trễ query, độ trễ command | đây là lớp được tối ưu/bảo vệ, không phải metric phụ |
+| Uplink | throughput `R_hist`, `R_twin`, thời gian history đứng yên | cái giá của ưu tiên |
+| Scheduler | CPU và độ trễ của chính thuật toán; **sai lệch của phân rã G2→G1→G3** | nếu đắt hơn lợi ích thì vô nghĩa |
+| Chuyển trạng thái | số lần vào/ra Lớp 2 mỗi phút | hysteresis có hiệu quả không |
+
+Bốn quy tắc báo cáo:
+
+1. **Deferred không bao giờ được tính là thành công.** Mọi tỉ lệ thành công tính tại điểm thành công của lớp (§3.4).
+2. **Mọi con số mất mát phải kèm lý do.** "Mất 2%" vô nghĩa nếu không biết mất vì tràn SRAM hay vì hết hạn.
+3. **Mọi con số năng lực phải kèm nhánh chặn.** "72 300 mẫu/s" chỉ có nghĩa khi nói nó bị chặn bởi writer.
+4. **Mọi so sánh scheduler phải kèm `κ` ở ba phân vị.** `κ_50 > 0` không đủ: nếu `κ_95 < 0` thì ở đuôi writer mới là nhánh chặn, và bài phải nói rõ kết luận là về CPU với writer như ràng buộc cạnh tranh (§3.5).
+
+### 9.6 Hero figure
+
+Hai panel, đặt trang 1–2: uplink bị bóp xuống 20% trong 30 s.
+
+- **Panel trên:** history backlog trong ledger tăng rồi xả hết; ghi rõ **khoảng thời gian history đứng yên** khi `0.2·R_up < R_twin`.
+- **Panel dưới:** tuổi twin p99 phẳng dưới `A_max`, trong khi FIFO outbox vọt lên hàng chục giây.
+
+Panel dưới chỉ có nghĩa khi panel trên ghi rõ history đứng yên bao lâu. Nếu không vẽ, reviewer sẽ coi là che giấu đánh đổi — và đúng.
+
+### 9.7 Điều kiện bác bỏ — đăng ký trước
+
+| Đóng góp | Kết quả sẽ bác bỏ |
+|---|---|
+| 1 — bản đồ nút thắt | writer không bao giờ chặn trong dải `β` khả dụng, hoặc `c_m` không hằng theo `β` |
+| 2 — cấp phát theo lớp | baseline đơn giản nhất đạt ≥ 95% `X*` trên mọi workload |
+| 3 — máy trạng thái | admit-rồi-hết-hạn không đắt hơn từ chối sớm |
+
+Bảng này là cam kết: nếu kết quả rơi vào cột phải, bài phải viết lại đóng góp tương ứng.
+
+**Ngưỡng đăng ký trước cho phân rã G2→G1→G3.** Phân rã không phải một đóng góp, nên nó không có dòng riêng, nhưng nó cần một ngưỡng để không bị báo cáo tuỳ hứng: nếu `X*` của phân rã thấp hơn oracle joint quá **10%** trên instance nhỏ, bài phải báo cáo khoảng cách đó như một **điểm yếu của thiết kế**, không phải một chi tiết triển khai. Ngưỡng 10% được đăng ký ở đây, trước khi đo.
+
+---
+
+### 9.8 Phương pháp kiểm thử sáu mức — cái đã chạy và cái còn là kế hoạch
+
+Một con số chỉ được phép trả lời câu hỏi của **mức tạo ra nó**. Lỗi phổ biến trong dòng công trình này là lấy kết quả simulator (M1) hoặc integration (M2) rồi viết như thể đó là đánh giá chính sách đầy đủ (M5). Bảng dưới đây là hàng rào chặn lỗi đó. Có sáu mức, M0–M5. Quy ước ghi nhãn: **"đã chạy"** chỉ dùng khi §9.8.1 có lệnh và đầu ra tương ứng; mọi cái còn lại ghi **"kế hoạch, chưa chạy"**.
+
+| Mức | Câu hỏi | Đối tượng | Kết luận **được phép** | Kết luận **bị cấm** | Trạng thái |
+|---|---|---|---|---|---|
+| **M0 — Đặc tả & invariant** | Mô hình có tự mâu thuẫn không? | §3–§7 dạng mã thuần (`internal/schedsim`) | invariant được cài kiểm không vi phạm trên đúng test/config/policy/trace đã chạy; cùng cấu hình cho cùng kết quả (seed=7 hiện không tham gia sinh arrivals) | khẳng định mọi state đều đúng; "chính sách tốt hơn", "năng lực thiết bị" | **đã chạy** |
+| **M1 — Simulator & oracle nhỏ** | Trên cùng một mô hình, chính sách nào thắng và cách tối ưu bao xa? | Mô phỏng rời rạc theo epoch; oracle vét cạn instance nhỏ, non-causal | so sánh *trên các cấu hình/trace tổng hợp cụ thể đã chạy*; gap tới oracle **của đúng instance đó**; phát hiện lỗi chiến lược | khái quát hóa sang workload khác hoặc gateway thật; gọi đây là đánh giá hệ thống | **đã chạy** |
+| **M2 — Integration phần mềm** | Đường dẫn dữ liệu có chạy trọn vẹn không? | SQLite thật, MQTT/TLS thật, Mosquitto broker thật, application-level ACK từ `cmd/ackstub` | trong lần chạy đã mô tả: outbox → publish → stub ACK → xóa pending row; kiểm đường dẫn và hợp đồng dây §5 | cloud persistence/commit thật; CPU time, độ trễ dưới tải, số node tối đa; khái quát hóa từ 20 batch | **đã chạy** |
+| **M3 — Hardware-in-the-loop** | Có chạy với node thật và gateway thật không? | 3 ESP32 ↔ Jetson Nano ↔ backend | độ trễ/RTT theo phương pháp đo đã nêu; seq/duplicate/idempotency trên node thật; nếu claim cloud commit thì xác minh ACK chỉ phát sau durable commit phía backend | suy ra `N_supported` cho tải lớn; gọi ACK từ stub là cloud commit | kế hoạch, **chưa chạy** |
+| **M4 — Scale bằng logical node** | Bao nhiêu luồng logic trước khi SLO gãy? | Máy phát tải riêng sinh nhiều source logic vào cùng gateway | đường cong `N ↦` metric; `N_supported^tested(P,S,E,R)` chỉ cho tập profile/SLO/môi trường/N/repetition đã khai | gọi logical sources là ESP32 vật lý; suy ra cực đại toàn cục | kế hoạch, **chưa chạy** |
+| **M5 — Đánh giá chính sách đầy đủ** | Đóng góp 2 và 3 có đứng không? | Bốn workload §9.4 × chín baseline nhân quả §9.3 (các biến thể được cấu hình/tách rõ) + policy `quota` × nhánh §7.6 phù hợp, trên M3/M4 | bảng `X*`, `F_min`, `Starv_k`, gap oracle; κ tại ba phân vị; điều kiện bác bỏ §9.7 | dùng số M0–M2 để thay thế bảng này | kế hoạch, **chưa chạy** |
+
+**Topology dự kiến cho M3–M5 (kế hoạch, chưa dựng):**
+
+```
+3 × ESP32 (node thật)  ──MQTT──▶  Jetson Nano (gateway)  ──MQTT/TLS──▶  backend server
+                                          ▲
+máy phát tải riêng  ── logical sources ────┘
+```
+
+Ba ESP32 dùng để kiểm testbed thật ở quy mô nhỏ — đúng ba luồng vật lý, seq/idempotency/lease trên firmware thật. Máy phát tải riêng dùng để mở rộng **số luồng logic** mà không mua thêm phần cứng; nó không được gọi là node và không thay thế ESP32 ở M3. Trận chạy M4 chỉ có nghĩa khi **profile tải và ngưỡng SLO được chốt trước khi đo**, nên số node tối đa không phải hằng số của thiết bị:
+
+```
+N_supported^tested(P, S, E, R) = max { n ∈ N_test : ∀r ∈ R, m_{P,n,E,r} ⊨ S }
+```
+
+Trong đó `P` là profile tải (tỉ lệ mẫu, burst, tỉ lệ query/command, phân bố chi phí query), `S` là tập SLO đăng ký trước (deadline, mất mát, công bằng, độ trễ, giới hạn backlog và quy tắc drain), `E` là môi trường đo (phần cứng, tần số, OS, `β`, `κ_50/95/99`), `N_test` là tập quy mô đã thử, `R` là tập repetition/run đăng ký trước, và `m` là vector metric. Nếu không có `n ∈ N_test` đạt `S`, phải báo “không có mức đạt trong tập đã thử”, không áp dụng phép `max`. Nếu có, đây chỉ là **mức lớn nhất trong tập quy mô đã thử đạt SLO trên mọi lần lặp**, không phải cực đại toàn cục hay bằng chứng cho mọi `n` chưa đo. Không được dừng ở vi phạm đầu tiên rồi giả định SLO đơn điệu theo `n`, trừ khi đơn điệu được chứng minh/kiểm tra riêng. Mọi báo cáo phải nêu `N_test`, thời lượng steady/burst, số lần lặp, uncertainty, và điều kiện drain; nếu thiếu thì không gọi đây là "số node tối đa".
+
+**Tiêu chí chấp nhận — đăng ký trước khi đo từng mức.** Đây không phải kết quả; đây là cái sẽ được đối chiếu.
+
+| Mức | Tiêu chí chấp nhận |
+|---|---|
+| M0 | 0 vi phạm các invariant đã cài kiểm trên đúng test/config/policy/epoch đã chạy; cùng cấu hình xác định → cùng hash; cross-ISA chỉ cho artifact đã so sánh; `go vet` sạch. Không suy rộng thành duyệt mọi trạng thái/workload |
+| M1 | trên instance nhỏ đã chạy, oracle exhaustive không thấp hơn các policy được so trong đúng `Config`/feasible set; mọi policy dùng cùng workload cụ thể; gap được báo non-causal. Điều này không chứng minh oracle ≥ mọi policy trên workload khác, cũng chưa đo gap G2→G1→G3 trên evaluation suite §9.7 |
+| M2 | trong run chức năng đã khai: mọi batch trong số đã phát nhận application-level ACK từ stub; `pending_rows = 0`, `quarantined_rows = 0`; exit code 0. Chỉ tuyên bố chạy được trên arm64 khi có log runtime trên thiết bị/ISA đó. Không hàm ý cloud đã lưu bền/commit |
+| M3 | 3 node thật chạy đủ khoảng đo; không seq gap hay duplicate trong miền cam kết; mọi `VIOLATION` được đếm; ACK do backend thật phát, không phải stub |
+| M4 | `P`, `S`, `E`, `N_test`, thời lượng, repetitions và drain chốt trước; báo `N_supported^tested` cùng đường cong và uncertainty; chỉ kết luận trên tập quy mô/môi trường đã thử |
+| M5 | Toàn bộ baseline suite §9.3 trên workload §9.4 phù hợp; bảng §9.5 đầy đủ; bác bỏ theo §9.7 nếu rơi vào cột phải |
+
+#### 9.8.1 Đã thực thi trong vòng này
+
+Repo được đổi tên thành `CLOUD-3-GATEWAY` và cấu hình lại thành kho **chỉ gateway**. Checkout hiện trỏ HEAD `297d046ef8b0c7db377cc1f1e4ae24a55ef907b1` (merge upstream ngày 2026-10-21), nhưng working tree **không sạch**: có các sửa đổi, xóa và tệp mới gateway-only; các số chạy lại dưới đây thuộc working tree đó, không thể tái tạo chỉ từ HEAD. Hồ sơ tách repo ban đầu ghi 380 tệp `.go`, 145 308 dòng, 19 package trước khi tách và 47 tệp, 15 064 dòng, 7 package sau khi tách. Kiểm kê checkout hiện tại trong lượt rà soát này cho **48 tệp `.go`, 15 174 dòng và 7 package**; chưa có artifact/revision trung gian đủ để quy chính xác chênh lệch 1 tệp/110 dòng vào thay đổi nào, vì vậy không coi số đếm lịch sử là số đếm của checkout hiện tại. Đã xoá các phần chỉ dành cho cloud từ upstream `TVTIT/project1_iot_server`: `httpserver`, `httpapi`, `auth`, `usermanagement`, `digitaltwin`, `mqttcredential`, `mqttingress`, `mosquittoreload`, `database`, `cmd/server`, `cmd/mosquitto-*`, `migrations/`, `config/`, phần lớn `scripts/`, `docker-compose.yml`, và tài liệu backend/client/dynsec. Giữ `docs/protocols/mqtt-v1.md` vì đó là hợp đồng dây. `internal/gateway` thu còn định danh; `internal/telemetry` thu còn parse topic, decode/validate batch và ACK commit — không còn dòng nào chạm PostgreSQL. Module đổi `iot-platform` → `cloud3gateway`; dependency trực tiếp còn paho MQTT, `google/uuid`, `modernc.org/sqlite`. Thêm `cmd/ackstub` (cloud stand-in tối thiểu cho M2) và `testbed/` (kịch bản broker TLS cục bộ).
+
+**Kiểm đóng gói (M0, đã chạy trên laptop).** Trong lượt rà soát hiện tại, `go build ./...`, `go vet ./...`, hai lượt `go test ./... -count=1` và `go test -race ./... -count=1` đều PASS. Một lượt suite có test timeout `TestRunSignalShutdownPreservesPendingAndReopens` (5 s); chưa đủ bằng chứng để quy nguyên nhân cho tranh chấp tài nguyên hay lỗi ổn định. Test chạy riêng PASS, sau đó hai lượt suite đầy đủ PASS (một lượt chạy đồng thời với các kiểm tra build/vet/race, một lượt độc lập). Ghi nhận lần timeout thay vì bỏ qua. Test JSON đếm 164 tên test cấp cao nhất (343 sự kiện `run`, tính cả subtest) trong 5 package có test; 2 package còn lại không có test. Đây là phạm vi test của checkout hiện tại, không phải chứng minh mọi state/configuration.
+
+```bash
+cd CLOUD-3-GATEWAY/src
+export PATH=$HOME/sdk/go1.27.4/bin:$PATH
+go build ./... && go vet ./...
+go test ./... -count=1            # chạy lại độc lập: 7 package, PASS
+go test -race ./... -count=1      # PASS
+CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -o /dev/null ./cmd/gateway
+CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -o /dev/null ./cmd/schedsim
+CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -o /dev/null ./cmd/ackstub
+```
+
+Trong lượt rà soát hiện tại, ba lệnh cross-build `CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build` cho `gateway`, `schedsim` và `ackstub` đều PASS. Output được gửi tới `/dev/null`, nên lượt này chỉ xác nhận build thành công, **không** kiểm tra lại artifact hay linkage; claim static linking và lần chạy binary trên Jetson vẫn dựa trên log cũ, chưa được xác minh lại.
+
+**Invariant và simulator (M0–M1).** Trong lượt rà soát này, lệnh dưới đây được chạy lại trên checkout hiện tại; JSON được đọc từ stdout, không giữ file artifact:
+
+```bash
+go run ./cmd/schedsim -policy all -seed 7 -rate 3000 -cpu 0.4 \
+  -horizon 20 -check
+```
+
+`-check` chạy `CheckRunInvariants()` từng epoch cho năm policy được chọn (`fifo`, `fixed_priority`, `edf`, `quota`, `quota_wc`) và lệnh kết thúc thành công. Bộ kiểm tra xác nhận các quan hệ ledger/job, giới hạn backlog node, ledger/uplink, `Q_i ≥ U_i + F_i`, cùng quan hệ ACK/enqueue/commit; nó **không** duyệt mọi trạng thái hay mọi workload. Test quota theo lớp riêng hiện kiểm `Quota{}` (strict quota), không chứng minh `quota_wc` có phép vay quota đúng. Trong JSON hiện tại `violations` là `null` khi không có mục nào; cột `violation=0` dưới đây là số violation policy được ghi vào `Result`, còn structural invariants được kiểm riêng bằng exit status của `-check`.
+
+| policy | `X*` | job hoàn thành | T job hoàn thành | mẫu node bị drop (xem phân rã nguyên nhân bên dưới) | violation |
+|---|---:|---:|---:|---:|---:|
+| edf | 393 876.8 | 117 | 87 | 19 000 | 0 |
+| fifo | 394 368.3 | 120 | 87 | 19 000 | 0 |
+| fixed_priority | 393 385.3 | 114 | 87 | 19 000 | 0 |
+| `quota` | 391 532.2 | 73 | 39 | 4 000 (overflow buffer node) | 0 |
+| `quota_wc` | 388 514.2 | 86 | 52 | 4 000 (overflow buffer node) | 0 |
+
+**Đây là kết quả thăm dò bất lợi và phải được giữ nguyên.** Chạy lại trên đúng cấu hình tổng hợp được ghi (`rate=3000`, `cpu=0.4`, `horizon=20`) cho cùng các số trong bảng. Mỗi policy được `Run()` khởi tạo từ `initialState(cfg)` với cùng `Config`, cùng horizon và cùng drain; do đó chúng được so trên cùng workload xác định và cùng objective/constraints của harness. `seed=7` được lưu trong `Config`, nhưng code workload hiện tại không dùng seed để sinh arrivals (không có lời gọi RNG trong đường chạy); vì vậy đây là **một instance xác định duy nhất theo cấu hình**, không phải repetition ngẫu nhiên hay bằng chứng về xu hướng qua nhiều trace. `quota` thấp hơn `X*` của FIFO, EDF và fixed-priority lần lượt `2 836.16`, `2 344.64`, `1 853.12`. Tỉ lệ thấp hơn được tính bằng `(X*_baseline − X*_quota)/X*_baseline`: lần lượt **0.72%**, **0.60%**, **0.47%** (mẫu số là `X*` của baseline tương ứng). `quota` rơi 4 000 mẫu node, các baseline này mỗi policy rơi 19 000; đó là **giảm 78.95% so với 19 000**, không phải “21.1% ít hơn”. `NodeDropped` là node-side loss do vượt giới hạn buffer SRAM hoặc hết retention. Đếm chẩn đoán theo đúng arrival/retention transitions của cùng trace xác nhận cả 19 000 mẫu ở EDF/FIFO/fixed-priority và 4 000 mẫu ở quota/quota_wc đều do **overflow buffer node**; retention drop bằng 0 trong run này. Các job chưa hoàn tất còn pending/deferred (EDF 10, FIFO 7, fixed-priority 13, quota 4, quota_wc 6); không có terminal job outcome `expired`, `rejected`, `shed` hoặc `lost` trong JSON burst này. Vì vậy các mẫu `NodeDropped` là node-side overflow, không phải job outcome khác. Kết quả vẫn chỉ áp dụng cho cấu hình này, không khái quát thành đánh giá scheduler. Không tune seed/workload để xóa kết quả.
+
+Kiểm tra JSON theo lớp cho `quota` và `quota_wc`: C giống nhau (6 hoàn thành), Q giống nhau (4 hoàn thành, utility 1 600), E giống nhau (24/26 job, utility 3 932.16); cả hai không có job Expired/Rejected/Shed/Lost trong summary. Chênh lệch `X*` **toàn bộ** nằm ở T: `quota` có 39/41 job T hoàn thành, utility 386 000; `quota_wc` có 52/56 job T hoàn thành nhưng utility 382 982. Ở đây “job” T là batch/job object, không phải số mẫu; số job hoàn thành nhiều hơn không đồng nghĩa utility T lớn hơn. T work tích lũy lần lượt là 4.37372825 và 4.39773281 core·s. `quota_wc` thấp hơn `quota` **3 018.00 `X*` (0.77%, với mẫu số là `X*` của quota)**. `quota_wc` có ledger cuối 2 318 284 byte, uplink queue 212 940 byte, in-flight 2 097 152 byte, 6 job pending; `quota` tương ứng 1 816 384, 0, 1 808 192 byte và 4 pending job. Các metric hiện có vì vậy cho thấy trạng thái và mix công việc khác nhau, nhưng không chỉ ra nguyên nhân cuối cùng của utility T thấp hơn.
+
+**Audit implementation giải thích vì sao không thể xem đây là phép đo quota rỗi.** `redistribute()` cộng yêu cầu phục vụ vào `Decision`, nhưng `ApplyEpoch()` tiếp tục áp quota T/Q/E ban đầu; test invariant tổng quát không kiểm quota, còn test quota theo lớp chỉ exercise `Quota{}`. Do đó `quota_wc` trong kết quả này **không thực hiện đúng** baseline cấp lại quota theo đặc tả §3.6. Phần tổng kết không cung cấp quota/work idle từng epoch, writer time, số mẫu T admit riêng, hay drop theo lý do. Giữ nguyên cả kết quả lịch sử và kết quả chạy lại; nguyên nhân utility thấp hơn vẫn **chưa xác định**, và hai số `quota`/`quota_wc` hiện không phải so sánh nhân quả về giá idle quota.
+
+Oracle chạy lại trên instance nhỏ có tranh chấp (2 node, tốc độ `{4,1}`, `β_max = 100`, chi phí phóng đại để ngân sách CPU bind); trong lượt này JSON cũng được đọc từ stdout, không giữ file artifact:
+
+```
+go run ./cmd/schedsim -small -oracle -check
+```
+
+`-check` kiểm năm policy causal trong harness; nhánh exhaustive oracle tự chạy cùng `Config`, nhưng CLI không gọi `CheckRunInvariants()` riêng trên quỹ đạo oracle. Kết quả objective của oracle dưới đây vì thế được tái lập, còn “0 invariant violation” chỉ áp dụng cho các policy được `-check` kiểm.
+
+| policy | `X*` |
+|---|---:|
+| edf | 414 |
+| fifo | 410 |
+| fixed_priority | 414 |
+| `quota` | 413 |
+| `quota_wc` | 413 |
+| oracle (**non-causal**, instance này) | 414 |
+
+Gap tới oracle là **1/414 ≈ 0.24%** cho `quota` và **4/414 ≈ 0.97%** cho `fifo`. Con số này nhỏ và chỉ đúng cho instance vét cạn được; nó **không** được dùng làm bằng chứng cho workload lớn. Instance trước đó dùng cờ `-small` không tạo tranh chấp (mọi policy đều 807), nên đã đổi `-small` để dùng chung cấu hình `OracleDemoConfig()` với test — CLI và test giờ cùng một instance.
+
+**Tái lập đa kiến trúc (M0–M1; phạm vi kiểm chứng hiện tại giới hạn).** Trong lượt này, burst được chạy lặp hai lần trên laptop x86-64; SHA-256 của JSON stdout bằng `cea293e7394281de66aea66dd2535cb737c9c93b76769061d7d3f2266bd43985` ở cả hai lần. Oracle nhỏ trên laptop cho `35d9a7986a6c844170358f3bd373461d9c28aac749b5c4c762a5a9c6354ed34c`. Ba lệnh cross-build arm64 đều PASS, nhưng chưa có artifact binary/JSON Jetson để đối chiếu trong lượt này. Log lịch sử chỉ ghi SHA rút gọn trên Jetson (`cea293e7…85`, `35d9a798…34c`); do đó việc hai ISA từng cho digest bằng nhau hiện chỉ là **bằng chứng theo log cũ**, chưa xác minh độc lập và chưa phải hồ sơ tái lập đầy đủ. SSH tới thiết bị thành công, nhưng checkout theo vị trí dự kiến và binary `/tmp/schedsim-arm64` không có ở đó; không truy tìm đường dẫn khác. Artifact JSON lịch sử trong `/tmp` cũng chưa xác minh được. Để hoàn tất hồ sơ cần revision, lệnh build/copy/run, digest đầy đủ và JSON thô trên cả hai ISA.
+
+| artifact | laptop x86-64 (chạy lại) | Jetson arm64 (log cũ, digest rút gọn) | trạng thái |
+|---|---|---|---|
+| burst `seed 7` | `cea293e7394281de66aea66dd2535cb737c9c93b76769061d7d3f2266bd43985` | `cea293e7…85` | laptop lặp lại cùng hash; Jetson chưa xác minh lại |
+| oracle nhỏ | `35d9a7986a6c844170358f3bd373461d9c28aac749b5c4c762a5a9c6354ed34c` | `35d9a798…34c` | laptop chạy lại; Jetson chưa xác minh lại |
+
+Đây là bằng chứng tái lập của mã mô phỏng trên laptop; nếu log cũ chính xác thì đối chiếu khác ISA chỉ chứng minh tính nhất quán đầu ra của mô hình, **không** chứng minh năng lực phần cứng hay hiệu quả scheduler.
+
+**Integration với broker thật và ACK stub (M2).** Trong lượt rà soát này, `testbed/run-level2.sh` chạy lại trên laptop và trả exit 0: gateway exit 0, `ackstub` exit 0, stub phát 20 ACK, gateway báo 20/20 publish/application ACK, `pending_rows=0`, `pending_bytes=0`, `quarantined_rows=0`, `completed=true`; lệnh `gateway count` sau drain cũng báo 0 pending/quarantined. Script sinh CA/certificate tạm, chạy Mosquitto 2 TLS trên loopback, SQLite/outbox thật, rồi chạy `cmd/ackstub` và `cmd/gateway` với 20 batch, 100 mẫu/batch, 1000 Hz; cleanup xóa container và thư mục tạm. Broker testbed đặt `allow_anonymous true`, không có credential store/persistence, nên TLS chỉ kiểm tra kênh và xác thực chứng thư máy chủ; đây không phải kiểm tra xác thực broker. `ackstub` phát ACK vô điều kiện và không lưu dữ liệu. Vì vậy phép thử chỉ xác nhận đường MQTT/TLS → publish → application-level ACK từ stub → xóa pending row; không có backend/cloud durable commit. Bằng chứng M2 trên Jetson chỉ được báo cáo trong log cũ, chưa chạy lại do checkout/binary không có tại vị trí đã kiểm tra.
+
+```
+gateway run: enqueued=20 publish_attempts=20 app_acknowledged=20
+             pending_rows=0 pending_bytes=0 quarantined_rows=0 completed=true
+gateway count (sau chạy): pending_rows=0 quarantined_rows=0
+LEVEL 2 PASS
+```
+
+Theo log cũ (chưa xác minh lại trong lượt này), phép thử cũng được báo cáo chạy trên Jetson bằng binary arm64, với broker trên laptop qua kết nối overlay; địa chỉ endpoint/hostname được lược bỏ. Log ghi CA tự ký có SAN khớp endpoint.
+
+```
+jetson gateway=0 ackstub=0
+served 20 acks
+run summary: enqueued=20 publish_attempts=20 app_acknowledged=20
+             pending_rows=0 pending_bytes=0 quarantined_rows=0 completed=true
+```
+
+ACK ở đây do **stub** phát, không phải backend thật. Kết quả laptop vừa chạy lại chỉ xác nhận đường publish → application-level ACK → xóa pending row với broker TLS; nó **không** chứng minh cloud đã lưu bền hoặc commit payload. M2 đạt trong phạm vi functional integration trên laptop; lần chạy Jetson trong log cũ chưa được xác minh lại; M3 chưa đạt. `ackstub` không lưu dữ liệu; nó là công cụ kiểm đường đi, không phải cloud/backend.
+
+**Chưa làm/chưa xác minh trong lượt này, và không được suy diễn từ các số trên:** chưa xác nhận/truy cập được ESP32 trong lượt rà soát này, chưa đo qua NIC thật (M2 chạy lại trên laptop dùng loopback; lần Jetson cũ được báo qua kết nối overlay nhưng chưa tái kiểm), chưa chạy đủ baseline suite × workload suite, chưa có `N_supported^tested`, chưa có hero figure, chưa đo lại `ĉ_q`, `c_E`, `c_ctl` hay κ trên cấu hình §9.4. Không có hồ sơ artifact JSON cũ được xác minh trong lượt này. Mọi mục đó vẫn là kế hoạch hoặc hồ sơ chưa lưu đầy đủ; M0–M2 không thay thế đánh giá chính sách M5.
+
+---
+
+## 10. Triển khai
+
+Code nằm trong `CLOUD-3-GATEWAY/src/` (xem §9.8.1 về việc tách khỏi kho cloud gốc).
+
+| Thành phần | Code hiện tại | Cần thêm |
+|---|---|---|
+| Durable outbox | `outbox.go` (772 dòng) | — |
+| Scheduler/runtime | `internal/gatewaysim/scheduler.go` (899 dòng): sinh batch theo nhịp, replay/publish outbox và theo dõi ACK; `internal/schedsim` là harness mô phỏng policy offline | tích hợp một vòng epoch (§7.7) và cấp phát theo lớp (§6.4) vào đường chạy gateway; thiết kế hiện tại chưa được tích hợp/đánh giá như policy runtime |
+| Transport / ack | `transport.go`, `ack.go` | — |
+| Batching | `batch.go` | `β` động theo hạn và lease |
+| MQTT v1 | `docs/protocols/mqtt-v1.md` | control topic `ctrl/{node_id}` |
+| `outbox_streams(gateway_id, sensor_id, boot_id)` | hợp đồng có sẵn trong `outbox.go`; bản migration nằm trong phần cloud đã bỏ | viết lại migration SQLite/phía gateway khi cần persistence ngoài outbox hiện tại |
+| Đo `c_f`, `c_m`, `s_f`, `s_m` tại runtime | — | mới — cần cho bước 1 §7.7 |
+| Ước lượng `W_T, W_E, W_Q` | — | mới |
+| Cấp phát `f_T, f_E, f_Q` + sàn hạn + chống đói | — | mới |
+| Làn twin / witness | — | mới |
+| Máy trạng thái + hysteresis | — | mới |
+| Idempotency phía node | — | mới |
+
+`ORDER BY id ASC` trong `Outbox.Pending{,After}` chỉ giữ thứ tự enqueue khi scheduler replay các hàng pending; nó không phải chính sách ưu tiên hay scheduler CPU theo lớp. Điểm tích hợp còn thiếu là một vòng epoch có ước lượng cầu, cấp phát theo lớp, barrier, tập hành động và máy trạng thái, được nối với đường chạy gateway rồi kiểm thử end-to-end.
+
+---
+
+## 11. Phản biện dự kiến
+
+| Phản biện | Trả lời |
+|---|---|
+| "Hoãn chỉ đẩy việc" | Không: `c_f/β` giảm khi gộp tại nguồn, nên năng lực tăng — nhưng chỉ ở nhánh CPU, và chỉ tới trần của nhánh kế tiếp (§6.2, §8.2). |
+| "Đây là Nagle / Kafka `linger.ms`" | Ở tầng cơ chế thì đúng, bài **không** nhận novelty ở đó. Khác biệt: cửa sổ do gateway cấp, phân bổ trên nhiều node dưới ngân sách SRAM chung (§4.3, §8.6). |
+| "Sao không gọi là tối ưu năm luồng?" | Vì không phải. Ba lớp tối ưu, một lớp bảo vệ, một luồng là overhead (§1.2). |
+| "Sao query lại vào objective?" | Vì nó tiêu cùng CPU và cùng ledger với ingest; bỏ nó ra thì mô hình dự đoán sai năng lực ingest (§1.2). |
+| "Sao không đặt suất cố định cho query?" | Vì ở tải danh nghĩa query thưa, suất đó bị bỏ không gần như toàn bộ thời gian; chặn ở mức job bằng A7 rẻ hơn và đúng chỗ. Đổi sang suất đặt trước khi `p99(ĉ_q)` chi phối (§7.8(1)). |
+| "Sao không giải đồng thời ba nhóm quyết định?" | Vì không có thuật toán online đúng trong vài ms mỗi epoch trên thiết bị này. Phân rã theo **tính khả nghịch**, và khoảng cách tới oracle joint được đo chứ không giả định (§7.8(4), §9.5). |
+| "Sao không hạ số nhân để tạo tranh chấp?" | Vì làm vậy là chứng minh tiền đề bằng cách bóp tham số. Tranh chấp lấy từ workload; giảm nhân chỉ là ablation (§7.8(3), §9.4). |
+| "Sao command không vào objective?" | Vì không có hàm utility hợp lý để đánh đổi một lệnh lấy vài trăm mẫu. Nó có suất đặt trước và hạn (§5.4). |
+| "Rajomon/TopFull/Bouncer đã làm overload control" | Đơn vị công việc của họ là request microservice; của bài là mẫu cảm biến không tái sinh được. Bài không gán cho họ giả định nào về tính tái sinh (§4.2). |
+| "Sao không nhận rồi gom ở gateway?" | Vẫn trả `c_f` cho từng gói ở tầng mạng/parse; baseline §9.3 đo riêng. |
+| "Sao không chỉ tăng `β_0`?" | Vì `β_0` bị ghim bởi deadline; phải nới theo **thời gian** (§6.4 Bước 4). Baseline tĩnh ở §9.3. |
+| "AoI phải đánh đổi history chứ?" | Không đánh đổi **qua backlog**, theo [10]. Vẫn đánh đổi **băng thông**; §8.4 và §9.6 báo cáo cả hai vế. |
+| "Backpressure có sẵn rồi" | Credit đồng phục không dùng SRAM từng node để tính lease, và không có chi phí hoàn trả. |
+| "Max-min có sẵn rồi" | Đúng, bài không nhận novelty ở đó. Cái thêm là sàn theo hạn và chi phí hoàn trả. |
+| "Quota cứng theo lớp thì lãng phí khi một lớp không dùng hết phần mình?" | Có, và đây là cái giá đã khai, không phải sơ suất. Dư **trong** epoch không tự chảy sang lớp khác, vì nếu chảy thì `f_k` chỉ còn là trọng số và con số cấp phát không còn nghĩa vận hành (§3.6). Phần lớn rủi ro này được chặn **trước** khi chốt quota: bước 2 của §6.4 đã để dư chảy sang lớp chưa bị đóng băng, và bước 1 bỏ hẳn chia khi cầu dưới ngân sách. Dư còn lại sau đó là do ước lượng `W_k` cao hơn thực tế, và nó xuất hiện trong metric "CPU work đã tiêu" ở §9.5 như chênh lệch giữa `Σ f_k·T_epoch` và công thực tiêu — tức là đo được, không bị che. |
+| "Năng lực báo cáo chỉ 2.34×, vậy đóng góp là gì?" | Theo số liệu chi phí lịch sử chưa xác minh lại trong lượt này, đóng góp giả định là bản đồ nút thắt và việc đổi câu hỏi sang phân bổ (§6.2, §9.2); cần xác minh lại số liệu và đánh giá chính sách trước khi khẳng định đóng góp thực nghiệm. |
+| "Tải danh nghĩa chưa bão hoà thì giải quyết vấn đề gì?" | Bài nhắm chế độ tranh chấp tạm thời: burst, query đắt, xả backlog (§1.4). Ở tải danh nghĩa bài nói rõ là không có vấn đề. |
+| "Writer chặn thì sao?" | Writer nằm trong mô hình như ràng buộc cứng mỗi epoch (`s_epoch ≤ T_epoch`, §7.7 bước 4–5), không bị giả định vô hạn. §3.5(6) và §9.5 quy tắc 4 bắt buộc báo cáo `κ` tại p50/p95/p99; khi `κ_95 < 0`, bài phát biểu CPU là tài nguyên được nghiên cứu và writer là ràng buộc cạnh tranh. |
+
+---
+
+## 12. Giả định nền
+
+`telemetry_batch` với `message_id`, `boot_id`, `first_sequence`, `sample_count`, `sample_interval_us`; outbox ghi trước publish, xoá sau commit ACK; retry cùng ID/payload; command có `command_id`, `version`, `expiry` và idempotency phía node; batching không bỏ mẫu đã admit; mẫu muộn không ghi đè trạng thái mới hơn; mọi thành phần có ngân sách rõ ràng.
+
+Bốn giả định dễ bị bỏ qua:
+
+- **Node có quyền từ chối lease** (§5.2). Nếu không, `B_node,i` là giả định chứ không phải ràng buộc.
+- **Ledger và SRAM đều hữu hạn và có thể đầy cùng lúc.** Khi đó epoch **ra khỏi miền** và hệ thống ở Throttle (§7.6). Bài không giả định "luôn còn chỗ". Trong miền, điều kiện (3) và (4) của §3.5 ngăn trường hợp này — nên nếu Throttle bật trong miền thì đó là lỗi, không phải chính sách.
+- **Group commit đúng một lần mỗi epoch.** Nếu tầng dưới chia nhỏ commit, mô hình writer §6.1 sai và phải sửa trước khi dùng bất kỳ con số nào ở §9.2.
+- **`ĉ_q` là ước lượng có sai số.** Nếu sai số lớn và không hiệu chỉnh được, lớp Q không thể được tối ưu và phải hạ xuống lớp bảo vệ như C — đây là quyết định cần chốt sau khi đo (§14).
+
+### 12.1 Giới hạn của mô hình và của phép đo
+
+Danh sách này thuộc về bản thảo, không phải phần bào chữa — mỗi mục nêu **hướng** của sai lệch, vì hướng mới quyết định kết luận còn đứng được hay không.
+
+| Giới hạn | Hướng sai lệch | Cách xử lý trong bài |
+|---|---|---|
+| Một thiết bị, một cấu hình | không suy ra được cho gateway khác | báo cáo `c_f, c_m, s_f, s_m` và tỉ lệ, không báo "năng lực của gateway IoT" |
+| Go + `database/sql` | `c_m` là **cận trên** | khai ở §9.2; tỉ lệ `c_f/c_m` là đại lượng chuyển được |
+| TCP loopback | `c_f` là **cận dưới** | khai ở §9.2; ngoài hiện trường `c_f` cao hơn, trần writer không đổi |
+| Một writer, một đĩa | không mô hình hoá nhiều ổ, RAID, hay network storage | ngoài phạm vi §2.1; `s_f, s_m` là tham số, không phải hằng của mọi hệ |
+| Không tính CPU retransmission | `c_E` bị **đánh giá thấp** khi mất gói nhiều | khai ở §3.3; quét `ACK loss` ở §9.4 |
+| Cloud là hộp đen | không mô hình hoá hàng đợi/commit phía cloud | ACK là sự kiện ngoại sinh; độ trễ ACK là tham số đo được |
+| Không mô hình nhiệt | tần số thực có thể thấp hơn 1479 MHz khi tải dài | `jetson_clocks` giữ tần số; chạy đủ dài để thấy throttling (§9.4) |
+| `ĉ_q`, `c_E`, `c_ctl` chưa đo | ba tham số tự do ảnh hưởng trực tiếp kết luận | quét trên dải, báo kết luận như hàm của chúng (§9.4) |
+
+---
+
+## 13. Cấu trúc bài và thứ tự viết
+
+| Chương | Nội dung |
+|---|---|
+| §1, §2 | Introduction — năm luồng ba vai, chế độ tranh chấp, ba đóng góp có điều kiện phản bác |
+| §3 | System model — job theo lớp, ngân sách CPU theo lớp, bốn trạng thái tồn đọng, miền tải, horizon, ba nhóm quyết định |
+| §4 | Related work — bảng theo trục, giả thuyết novelty hẹp |
+| §5 | Kiến trúc — lease, hai làn, command, query |
+| §6 | **Lớp 1** — ước lượng, `allocate_cpu()` thuần, batch, chống đói, ngưỡng |
+| §7 | **Lớp 2** — vòng epoch hợp nhất, hành động theo lớp, chi phí hoàn trả, máy trạng thái, bốn quyết định |
+| §8 | Bảo đảm — bổ đề, mệnh đề, giả thuyết, cái không tuyên bố |
+| §9 | Đánh giá — số đo chi phí lịch sử có ghi nhận nhưng chưa xác minh lại trong lượt này; kiểm thử M0–M2 đã chạy (§9.8.1); baseline, workload, metric, hero figure là **kế hoạch** |
+| §10–§12 | Triển khai, phản biện, giả định |
+| §15 | Tài liệu tham khảo |
+
+Thứ tự viết: §3 → §6 → §7 → §8 → §4 → §9 → §5 → §10 → §1 → §2.
+
+---
+
+## 14. Kế hoạch thực nghiệm và việc cần làm — **một phần đã kiểm thử, phần đánh giá chưa chạy**
+
+**Trạng thái M0–M2 sau lượt rà soát này (§9.8.1):** build, vet, test, race test và ba cross-build arm64 đã chạy lại trên laptop; M1 burst và oracle được tái lập với số trong bảng; M2 testbed chạy lại thành công trên laptop với ACK từ stub. Một lần suite có timeout được ghi ở §9.8.1; test riêng và hai lần suite sau đó PASS. Số đo chi phí Jetson, artifact/runtime Jetson và log cũ không được xác minh lại trong lượt này. Các invariant chỉ được bảo đảm cho test/config/policy/epoch đã thực thi, không phải mọi state/workload. Kết quả M1 burst bất lợi vẫn được giữ; audit thấy `quota_wc` implementation chưa thực thi đúng việc chuyển quota theo đặc tả và nguyên nhân utility thấp hơn vẫn chưa xác định. Các mục đánh giá M3–M5, baseline suite, `N_supported^tested` và phép đo còn thiếu vẫn chưa chạy; M0–M2 không được dùng thay thế chúng.
+
+**Bốn quyết định đã chốt** (§7.8, §3.5). Chúng không mở lại trừ khi số đo bác bỏ, và mỗi cái có điều kiện bác bỏ tường minh:
+
+| Quyết định | Chốt | Đổi khi |
+|---|---|---|
+| Query Q | trong hàm mục tiêu, chặn mức job bằng A7 | `p99(ĉ_q) > γ·f_Q·T_epoch` ở phần lớn epoch → suất đặt trước `r_Q` |
+| Writer `κ` | báo cáo p50/p95/p99; writer là ràng buộc cứng `s_epoch ≤ T_epoch` | không đổi — đây là cách phát biểu, không phải tham số |
+| Cấu hình tranh chấp | từ workload; giảm nhân chỉ là ablation | không đổi |
+| Phân rã G2→G1→G3 | giữ; thứ tự theo tính khả nghịch | gap với oracle joint vượt ngưỡng §9.7 |
+
+**Việc phải đo, theo thứ tự ưu tiên:**
+
+0. **Sửa hoặc phân loại lại `quota_wc` trước khi dùng làm baseline nhân quả.** `redistribute()` hiện không cập nhật quota được `ApplyEpoch()` enforce; cần hoặc triển khai cấp lại thật với test chứng minh tổng ngân sách và quota lớp sau cấp lại, hoặc loại kết quả hiện tại khỏi so sánh “giá của quota rỗi”. Giữ nguyên bảng M1 cũ; lần chạy sau phải ghi rõ revision và không ghi đè kết quả cũ.
+1. **Đo chi phí** — đã có bản đầu (§9.2). Còn: (a) C API trực tiếp thay `database/sql`; (b) NIC thật thay loopback; (c) điều tra stall thẻ SD (p99 `fsync` 220 ms ở `β = 50`).
+2. **Đo phân bố `ĉ_q`**: mean, p95, p99 **riêng**. Đây là đầu vào của quyết định Q1, không phải kiểm chứng nó.
+3. **Đo `g_i`**, đặc biệt số hạng `λ_D·ΔP_miss` (§7.1). Chưa có số đo nào. Cần thí nghiệm lease dài → đợt trả về lớn → đo tổn thất do trễ hạn tăng. Nếu không đo được tốt hơn một hằng số, đặt bằng 0 và khai `g_i` là cận dưới, kèm hướng sai lệch.
+4. **Đo `κ` tại ba phân vị** trên cấu hình §9.4. Nếu `κ_95 < 0`, dùng cách phát biểu ở §3.5 — không đổi cấu hình cho vừa kết luận.
+5. **Kiểm chứng §6.4 và §7.7**: baseline suite §9.3 trên bốn workload §9.4, đo `X*`, `F_min`, `Starv_k`, gap với oracle. Tune trên validation tách khỏi test; nếu baseline đơn giản ≥ 95%, hạ đóng góp 2 xuống mức mô hình hoá (§9.7).
+6. **Đo sai lệch của phân rã** G2→G1→G3 so với oracle joint trên instance nhỏ (§9.5).
+7. Phân tích độ nhạy `m_up`, `m_dn`, `H_up`, `H_dn`, `w_min`, `ε`, `S_max`, `λ_0`, `π_i`, `λ_D`; báo cáo số lần chuyển trạng thái mỗi phút.
+8. Quét `δ` và `k ∈ [1, k_max]` để đo `C_witness(k)`; đối chiếu `k*` §8.6 với thực nghiệm. **Chưa chạy.**
+9. Dựng hero figure: uplink bóp 20% trong 30 s, history xả hết, twin phẳng, kèm thời gian history đứng yên (§8.4). **Chưa chạy.**
+10. §4 và §15 đã đồng bộ. Còn lại: bổ sung tác giả cho [31], xác thực danh sách §15.3.
+
+---
+
+## 15. Tài liệu tham khảo
+
+**[1]–[32]** đã được đối chiếu ở mức metadata (tác giả, tên, venue, năm, trang) với nguồn công bố; bảng §15.1 ghi mục nào còn thiếu hoặc chưa chắc. Việc đối chiếu metadata **không** thay cho việc đọc bài — không mục nào ở đây được dùng để đỡ một tuyên bố mà bài chưa tự kiểm. **§15.3 là danh sách chưa xác thực** và không được trích dẫn cho tới khi kiểm.
+
+[1] J.-Y. Le Boudec and P. Thiran, *Network Calculus: A Theory of Deterministic Queuing Systems for the Internet*, LNCS 2050. Berlin, Germany: Springer, 2001. ISBN 978-3-540-42184-9.
+
+[2] G. B. Dantzig, "Discrete-variable extremum problems," *Operations Research*, vol. 5, no. 2, pp. 266–288, 1957.
+
+[3] L. Tassiulas and A. Ephremides, "Stability properties of constrained queueing systems and scheduling policies for maximum throughput in multihop radio networks," *IEEE Trans. Automatic Control*, vol. 37, no. 12, pp. 1936–1948, Dec. 1992.
+
+[4] J. R. Haritsa, M. J. Carey, and M. Livny, "Value-based scheduling in real-time database systems," *The VLDB Journal*, vol. 2, no. 2, pp. 117–144, Apr. 1993.
+
+[5] M. J. Neely, *Stochastic Network Optimization with Application to Communication and Queueing Systems*. San Rafael, CA, USA: Morgan & Claypool, 2010. ISBN 978-1-60845-455-6.
+
+[6] M. Welsh, D. Culler, and E. Brewer, "SEDA: An architecture for well-conditioned, scalable internet services," in *Proc. 18th ACM Symp. Operating Systems Principles (SOSP)*, 2001, pp. 230–243.
+
+[7] H. Zhou, M. Chen, Q. Lin, Y. Wang, X. She, S. Liu, R. Gu, B. C. Ooi, and J. Yang, "Overload control for scaling WeChat microservices," in *Proc. ACM Symp. Cloud Computing (SoCC)*, 2018.
+
+[8] A. Domański, J. Domańska, T. Czachórski, J. Klamka, J. Szyguła, and D. Marek, "The IoT gateway with active queue management," *International Journal of Applied Mathematics and Computer Science*, vol. 31, no. 1, pp. 165–178, 2021, doi: 10.34768/amcs-2021-0012.
+
+[9] Y.-P. Hsu, "Age of information: Whittle index for scheduling stochastic arrivals," in *Proc. IEEE Int. Symp. Information Theory (ISIT)*, 2018, pp. 2634–2638.
+
+[10] S. K. Kaul and R. D. Yates, "Age of information: Updates with priority," in *Proc. IEEE Int. Symp. Information Theory (ISIT)*, 2018.
+
+[11] T. X. Tran and D. Pompili, "Joint task offloading and resource allocation for multi-server mobile-edge computing networks," *IEEE Trans. Vehicular Technology*, vol. 68, no. 1, pp. 856–868, Jan. 2019.
+
+[12] Z. Wen, D. L. Quoc, P. Bhatotia, R. Chen, and M. Lee, "ApproxIoT: Approximate analytics for edge computing," in *Proc. IEEE 38th Int. Conf. Distributed Computing Systems (ICDCS)*, 2018, pp. 411–421.
+
+[13] J. Nagle, "Congestion control in IP/TCP internetworks," IETF RFC 896, Jan. 1984.
+
+[14] OASIS, *MQTT Version 5.0*, OASIS Standard, Mar. 2019. Receive Maximum, §3.1.2.11.3.
+
+[15] Apache Software Foundation, "Producer configs: `linger.ms`, `batch.size`, `buffer.memory`," *Apache Kafka Documentation*. [Online]. Available: https://kafka.apache.org/documentation/
+
+[16] A. K. Parekh and R. G. Gallager, "A generalized processor sharing approach to flow control in integrated services networks: The single-node case," *IEEE/ACM Trans. Networking*, vol. 1, no. 3, pp. 344–357, Jun. 1993.
+
+[17] A. K. Parekh and R. G. Gallager, "A generalized processor sharing approach to flow control in integrated services networks: The multiple node case," *IEEE/ACM Trans. Networking*, vol. 2, no. 2, pp. 137–150, Apr. 1994.
+
+[18] I. Stoica, H. Zhang, and T. S. E. Ng, "A hierarchical fair service curve algorithm for link-sharing, real-time, and priority services," *IEEE/ACM Trans. Networking*, vol. 8, no. 2, pp. 185–199, Apr. 2000.
+
+[19] J. C. R. Bennett and H. Zhang, "Hierarchical packet fair queueing algorithms," in *Proc. ACM SIGCOMM*, 1996, pp. 143–156.
+
+[20] S. Kaul, R. D. Yates, and M. Gruteser, "Real-time status: How often should one update?," in *Proc. IEEE INFOCOM*, 2012, pp. 2731–2735.
+
+[21] R. D. Yates and S. Kaul, "The age of information: Real-time status updating by multiple sources," *IEEE Trans. Information Theory*, vol. 65, no. 3, pp. 1807–1827, Mar. 2019.
+
+[22] R. D. Yates, Y. Sun, D. R. Brown, S. K. Kaul, E. Modiano, and S. Ulukus, "Age of information: An introduction and survey," *IEEE J. Selected Areas in Communications*, vol. 39, no. 5, pp. 1183–1210, May 2021.
+
+[23] P. Whittle, "Restless bandits: Activity allocation in a changing world," *J. Applied Probability*, vol. 25, pp. 287–298, 1988.
+
+[24] R. R. Weber and G. Weiss, "On an index policy for restless bandits," *J. Applied Probability*, vol. 27, no. 3, pp. 637–648, 1990.
+
+[25] I. Kadota, A. Sinha, and E. Modiano, "Optimizing age of information in wireless networks with throughput constraints," in *Proc. IEEE INFOCOM*, 2018.
+
+[26] E. D. Jensen, C. D. Locke, and H. Tokuda, "A time-driven scheduling model for real-time operating systems," in *Proc. IEEE Real-Time Systems Symposium (RTSS)*, 1985, pp. 112–122.
+
+[27] L. E. Schrage, "A proof of the optimality of the shortest remaining processing time discipline," *Operations Research*, vol. 16, no. 3, pp. 687–690, 1968.
+
+[28] N. Bansal and M. Harchol-Balter, "Analysis of SRPT scheduling: Investigating unfairness," in *Proc. ACM SIGMETRICS*, 2001, pp. 279–290.
+
+[29] J. Xing, A. Giannoukos, P. Loh, S. Wang, J. Qiu, H. M. Demoulin, K. Kallas, and B. Lee, "Rajomon: Decentralized and coordinated overload control for latency-sensitive microservices," in *Proc. USENIX NSDI*, 2025.
+
+[30] J. Park, J. Park, Y. Jung, H. Lim, H. Yeo, and D. Han, "TopFull: An adaptive top-down overload control for SLO-oriented microservices," in *Proc. ACM SIGCOMM*, 2024, pp. 876–890.
+
+[31] "Bouncer: Admission control with response time objectives for low-latency online data systems," in *Proc. ACM SIGMOD*, 2024. (Cần bổ sung danh sách tác giả từ bản camera-ready.)
+
+[32] G. Wang, R. Hildebrant, A. Chio et al., "BatchIT: Intelligent and efficient batching for IoT workloads at the edge," in *Proc. IEEE/IFIP NOMS*, 2024.
+
+### 15.1 Bảng kiểm xác thực
+
+| # | Nguồn | Tồn tại | Ghi chú |
+|---|---|---|---|
+| [1] | Le Boudec & Thiran 2001 | có | đúng LNCS 2050, ISBN 978-3-540-42184-9 |
+| [2] | Dantzig 1957 | có | đúng 5(2), tr. 266–288 |
+| [3] | Tassiulas & Ephremides 1992 | có | đúng 37(12), tr. 1936–1948 |
+| [4] | Haritsa, Carey, Livny 1993 | có | đúng VLDB J. 2(2) |
+| [5] | Neely 2010 | có | drift-plus-penalty, dùng ở §8.3 |
+| [6] | SEDA, SOSP 2001 | có | đúng, tr. 230–243 |
+| [7] | Zhou et al., SoCC 2018 | có | đúng tên bài |
+| [8] | Domański et al., AMCS 2021 | có | đúng, DOI 10.34768/amcs-2021-0012 |
+| [9] | Hsu, ISIT 2018 | có | tác giả duy nhất, không phải "et al." |
+| [10] | Kaul & Yates, ISIT 2018 | có | kết quả gần §8.4 nhất |
+| [11] | Tran & Pompili, TVT 2019 | có | đúng 68(1), tr. 856–868 |
+| [12] | Wen et al., ICDCS 2018 | có | đúng, tr. 411–421 |
+| [13] | Nagle, RFC 896 | có | chuẩn IETF, không phải bài báo |
+| [14] | MQTT 5.0 | có | chuẩn OASIS 2019 |
+| [15] | Kafka producer configs | có | tài liệu sản phẩm, không phải bài báo |
+| [16]–[17] | Parekh & Gallager 1993/1994 | có | đúng ToN 1(3) và 2(2) |
+| [18] | Stoica, Zhang, Ng 2000 | có | đúng ToN 8(2) |
+| [19] | Bennett & Zhang 1996 | có | đúng SIGCOMM, tr. 143–156 |
+| [20] | Kaul, Yates, Gruteser | có | INFOCOM 2012, tr. 2731–2735 |
+| [21] | Yates & Kaul | có | IEEE TIT 65(3), 2019 |
+| [22] | Yates et al. survey | có | JSAC 39(5), 2021 |
+| [23]–[24] | Whittle 1988; Weber & Weiss 1990 | có | đúng |
+| [25] | Kadota et al., INFOCOM 2018 | có | đúng |
+| [26] | Jensen, Locke, Tokuda | có | RTSS 1985, tr. 112–122 |
+| [27] | Schrage 1968 | có | đúng OR 16(3) |
+| [28] | Bansal & Harchol-Balter 2001 | có | đúng SIGMETRICS, tr. 279–290 |
+| [29] | Rajomon, NSDI 2025 | có | đúng |
+| [30] | TopFull, SIGCOMM 2024 | có | đúng, tr. 876–890 |
+| [31] | Bouncer, SIGMOD 2024 | có | **thiếu danh sách tác giả** |
+| [32] | BatchIT, NOMS 2024 | có | đúng |
+
+### 15.2 Ghi chú về các mục đã gỡ
+
+Một số mục trong danh sách ban đầu không đưa vào bibliography vì không xác minh được ngày công bố hoặc DOI. Chúng nằm ở §15.3 và **không** được dùng để đỡ bất kỳ tuyên bố nào trong bài.
+
+- Bài về backpressure MQTT trên *Scientific Reports* (2026) — tên bài và tác giả khớp, nhưng **DOI chưa xác minh được từ nguồn mở**. Vì nó là một trong hai baseline mạnh nhất (§9.3), trích dẫn mà không kiểm DOI là rủi ro không cần thiết. Baseline đó vẫn mô tả được bằng [14] (chuẩn MQTT, `Receive Maximum`).
+- Các mục 2026 khác trong danh sách bổ sung — cùng lý do.
+
+### 15.3 Danh sách đọc thêm — CHƯA xác thực
+
+Các mục dưới đây **chưa đối chiếu được với nguồn công bố**. Không được đưa vào bản thảo LaTeX dưới dạng trích dẫn cho tới khi xác minh từng mục (tác giả, tên bài, venue, năm, DOI). Ghi ở đây để không mất danh sách, và để phân biệt rõ với [1]–[32].
+
+| Nhóm | Nội dung | Ghi chú |
+|---|---|---|
+| A1 | DRACO — distributed resource-aware admission control, JPDC 2024 | chưa xác thực |
+| A1 | DaSLA — deadline-aware serverless SLA cho multi-tenant edge, 2025 | chưa xác thực |
+| A1 | Network-calculus deadline-adaptive online admission for TSN, arXiv 2025 | chưa xác thực |
+| A1 | Decentralized queue control with delay shifting in edge-IoT (RL), Sci. Reports 2025 | chưa xác thực |
+| A2 | Cloud-edge MQTT messaging: scheduling + broker memory, 2025 | chưa xác thực |
+| A2 | JANUS — latency-aware traffic scheduling cho IoT edge, IEEE TSC | chưa xác thực |
+| A2 | BOCC — buffer occupancy congestion control trong WMSN, Electronics 2024 | chưa xác thực |
+| A2 | Mean-field backpressure game cho multi-hop WSN, arXiv 2025 | chưa xác thực |
+| A2 | Transformer-based packet scheduling under delay + buffer constraints, WCNC 2025 | chưa xác thực |
+| A2 | Stabilizing control over load on cluster gateway in IoT edge, 2025 | chưa xác thực |
+| A2 | Backpressure-driven flow control cho MQTT, Sci. Reports 2026 | **DOI chưa xác minh** — xem §15.2 |
+| A3 | AoI-aware DT-empowered IoT query services in MEC, IEEE/ACM ToN 2024 | chưa xác thực |
+| A3 | Budget-constrained DT synchronization, IEEE TMC 2025 | chưa xác thực |
+| A3 | AoI + energy optimization in DT edge networks, arXiv 2024 | chưa xác thực |
+| A3 | Delay-aware DT synchronization with semantic communication, arXiv 2025 | chưa xác thực |
+| A3 | From AoI to Age of Digital Twin (survey), IEEE Access 2025 | chưa xác thực |
+| A3 | Value of Information cho industrial networked control / DT, arXiv 2024 | chưa xác thực |
+| A4 | PromSketch — approximation-first timeseries query, 2025 | chưa xác thực |
+| A4 | PilotDB — DB-agnostic online AQP with a priori error bounds, 2025 | chưa xác thực |
+| A4 | MinMaxCache — viz-aware min-max caching with error bounds, VLDB 2024 | chưa xác thực |
+| B4 | Source-channel coding under energy, delay, buffer constraints (Mandi et al.), 2020 | chưa xác thực |
+| B4 | Buffer-aware delay-optimal scheduling (CMDP), 2016 | chưa xác thực |
+| B4 | DTN queue management / store-and-forward (Lenas et al.), WWIC 2011 | chưa xác thực |
+| B4 | Adaptive data replication for real-time reliable edge IoT, IoTDI 2020 | chưa xác thực |
+| B3 | Tseng, Chin, Yang — value-based scheduling cho RTDB multiprocessor, IEICE 1998 | chưa xác thực |
+
+**Vì sao tách riêng.** Khi kiểm §4, cả 11 nguồn đều thật nhưng 2 mục sai metadata (năm, số tác giả). Với danh sách 25 mục ở trên, tỉ lệ sai dự kiến còn cao hơn vì phần lớn là preprint và bài ngắn. Đưa thẳng vào bibliography mà không kiểm là cách nhanh nhất để mất uy tín toàn bài — đặc biệt với các mục sẽ được dùng để phát biểu "chưa ai làm", vì đó là chỗ reviewer kiểm tra trước tiên.
