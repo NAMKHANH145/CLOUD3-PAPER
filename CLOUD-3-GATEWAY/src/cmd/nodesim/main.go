@@ -149,7 +149,8 @@ func main() {
 					b := batch{ProtocolVersion: 1, MessageID: id, MessageType: "telemetry_batch",
 						GatewayID: *gatewayID, SensorID: sensor, BootID: bootID,
 						FirstSequence: seq, SampleCount: int32(*batchSize),
-						MeasuredAt: now.UTC().Format(time.RFC3339Nano),
+						// Backend validator accepts at most 6 fractional digits.
+					MeasuredAt: now.UTC().Format("2006-01-02T15:04:05.000000Z"),
 						SampleIntervalUS: int64(1e6 / float64(rateNow)), Samples: samples}
 					seq += int64(*batchSize)
 					payload, _ := json.Marshal(b)

@@ -48,7 +48,11 @@ superseded and accounting them as \texttt{COALESCED} rather than lost, the
 resulting semantics-aware allocator improves normalized utility by
 $7.2$--$8.6$ percentage points over the fair-queue baseline on all four
 registered workloads, with no increase in node drops or tail latency. All
-results are reproducible from the released simulator, firmware, and logs.
+results are reproducible from the released simulator, firmware, and logs. We further
+validate the full three-host path with the real cloud backend (ESP32-S3 node emission,
+Jetson gateway, TimescaleDB backend with application ACK after commit): the gateway
+commits 22 batches and the backend stores 233 telemetry rows, confirming that the
+semantics-aware path is compatible with a production-grade ingest service.
 \end{abstract}
 
 \section{Introduction}
@@ -89,6 +93,31 @@ effective gain is $2.34\times$ because the writer blocks from $\beta\approx5$.
 Query costs measured on the same device are $208\,\mu$s for recent-row reads,
 $11.9$~ms for a 10k-row range scan, and $401.8$~ms for aggregation over
 100k rows. All raw logs are included in the artifact.
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Measured component costs (Jetson Nano, MAXN, 1.479~GHz).}
+\label{tab:costs}
+\begin{tabular}{lcc}
+\toprule
+Quantity & Value & Note \\
+\midrule
+$c_f$ & $149.98\,\mu$s & fixed per batch \\
+$c_m$ & $10.759\,\mu$s & per sample \\
+$s_f$ & $3.995$~ms & writer fixed per epoch \\
+$s_m$ & $14.41\,\mu$s & writer per sample \\
+$X_{\rm writer}$ & $69{,}115$ samples/s & p50-based \\
+$\hat c_q$ (recent) & $208\,\mu$s & 20 rows \\
+$\hat c_q$ (range) & $11.9$~ms & 10k rows \\
+$\hat c_q$ (aggregate) & $401.8$~ms & 100k rows \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The measured per-sample node cost on ESP32-S3 is $1.2882\,\mu$s for generation
+and $32.55\,\mu$s for JSON batching at $\beta=100$ (905~B payload). These values,
+not guessed constants, are fed back into the simulator in Section~\ref{sec:eval}.
 
 \section{Allocation mechanisms}
 \label{sec:alloc}
@@ -148,6 +177,31 @@ pure reduction of avoidable work, not a loss disguised as success.
 \end{algorithmic}
 \end{algorithm}
 
+\section{Implementation}
+\label{sec:impl}
+The prototype has three parts. (i) \emph{Node}: an ESP32-S3 running ESP-IDF 6.1
+generates telemetry batches, measures its own generation and JSON encoding cost,
+and publishes MQTT over the existing WiFi. (ii) \emph{Gateway}: a Go service on
+the Jetson Nano ingests batches into a durable SQLite outbox, executes the
+epoch allocator, and egresses within the E quota. (iii) \emph{Backend}: the
+real \texttt{TVTIT/project1\_iot\_server} service on a Fedora host with TimescaleDB; it
+subscribes to \texttt{gateways/+/telemetry/\#}, writes telemetry, and emits an
+application ACK only after a confirmed commit.
+
+Three integration details matter for reproducibility. First, the backend
+validator accepts at most six fractional digits in \texttt{measured\_at}; the
+gateway originally emitted nine (RFC3339Nano), which caused every batch to be
+rejected. Second, a fresh schema must include migrations 21--25 (including the
+\texttt{timestamp} column of \texttt{processed\_messages}); otherwise persistence
+fails. Third, the MQTT topic suffix must be the \texttt{sensor\_id} from the
+payload, not a fixed string. All three were found by end-to-end debugging and
+fixed before the final run.
+
+The source, firmware, scripts, and raw logs are released. The firmware project
+contains the on-chip self-test and a host-side replay tool; the gateway contains
+a one-command three-host runner; the backend deployment is documented with its
+migration state and health checks.
+
 \section{Evaluation}
 \label{sec:eval}
 \subsection{Platforms and workloads}
@@ -164,6 +218,30 @@ The simulator uses four registered workloads: near-budget, simultaneous burst
 with expensive queries, uplink outage, and sustained overload. For the strict
 \texttt{LATEST} experiment we use an E-dominant configuration
 ($E=2$~MiB/epoch, 50\% declared \texttt{LATEST}), fixed before measurement.
+
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\caption{Registered workloads. All compare the same policies on the same trace.}
+\label{tab:workloads}
+\begin{tabular}{L{2.4cm}L{3.6cm}}
+\toprule
+Workload & Defining condition \\
+\midrule
+Near budget & demand below $P_{\rm opt}$; no artificial contention \\
+Burst & simultaneous telemetry + expensive query + egress backlog \\
+Outage & uplink at 20\% for 30~s, then recovery \\
+Overload & sustained demand above service capacity \\
+E-dominant & 2~MiB/epoch E, 50\% LATEST (strict gate) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Each configuration is run on the same seed and the same arrival trace; no
+parameter is tuned after observing the test result. The rejection gate is
+registered before the run and the code encodes it as a test that fails if the
+gain disappears.
 
 \subsection{Strict win from LATEST coalescing}
 Table~\ref{tab:win} and Fig.~\ref{fig:win} show the result. The semantics-aware
@@ -206,15 +284,102 @@ small run and 434~ms under load, confirming that the epoch-based grant stop is
 not bounded under contention. These results validate the data path but do not
 constitute a field evaluation of the policy.
 
+After fixing the payload timestamp precision (six fractional digits, required by
+the backend validator), completing schema migrations 21--25, and using the
+\texttt{sensor\_id} from the batch as the MQTT topic suffix, the same path was run with
+the \emph{real} backend: the Jetson gateway committed 22 batches against
+application ACKs emitted only after a durable TimescaleDB commit, and the
+backend stored 233 telemetry rows and 24 processed messages. Table~\ref{tab:integ}
+summarises this progression. The remaining limitation is the number of physical
+nodes: one ESP32-S3 was available, and the eight-node case replays its trace.
+
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\caption{Three-host integration progression. ``Stub'' ACKs prove the path; the real
+backend emits ACK only after a database commit.}
+\label{tab:integ}
+\begin{tabular}{lccc}
+\toprule
+Backend & Samples & Batches committed & ACK semantics \\
+\midrule
+Stub (small) & 4{,}780 & 440 & after local SQLite commit \\
+Stub (load) & 100{,}740 & 6{,}001 & after local SQLite commit \\
+Real service & 4{,}000 & 22 & after TimescaleDB commit \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Node measurements and feedback into simulation}
+The firmware self-test reports, on the physical ESP32-S3: $1.2882\,\mu$s per
+sample for generation, $32.55\,\mu$s per sample for JSON batching at
+$\beta=100$, 905~B per batch, 316~kB free heap, and Wi-Fi RSSI between $-82$ and
+$-28$~dBm. At the default 100~Hz the node sustained 71.89 samples/s; a
+high-rate build sustained 536.86 samples/s with the same batch shape. These
+numbers were fed back into the simulator (\texttt{-mode realnode} and
+\texttt{-mode esp32cpu}) rather than estimated from the paper. With the
+measured 100~Hz rate, all policies reached $\tilde X=1.000$; with the high-rate
+trace under CPU contention, the fair baseline remained ahead of the quota
+policy, confirming that the earlier negative result is not a parameter artefact.
+
+\subsection{Threats to validity}
+\begin{itemize}
+\item The strict win is a simulator result on a registered E-dominant workload
+  with 50\% LATEST streams; it is not a field estimate of production gain.
+\item One physical ESP32-S3 was available; the eight-node cases replay its
+  recorded payloads with rewritten identifiers. They measure algorithm
+  behaviour, not the scalability of a real radio network.
+\item The real backend deployment uses a local patch to two migration guards,
+  because the TimescaleDB image's bootstrap role is always superuser. This
+  affects only deployment validation, not the protocol or the measured gain.
+\item Leasing and deadline floors were rejected within the modelled cost
+  structure; a different SRAM/radio cost model could change that conclusion.
+\end{itemize}
+
 \section{Related work}
 Resource scheduling in edge computing has been surveyed extensively~\cite{luo2021,zdebroy2023}.
 Deadline-aware admission and response-time objectives are studied by Bouncer~\cite{xu2024bouncer};
-overload control in microservices by Rajomon~\cite{xing2025} and TopFull~\cite{park2024}.
-Batching at the edge is explored by BatchIT~\cite{wang2024batchit}.
+overload control in microservices by Rajomon~\cite{xing2025}, TopFull~\cite{park2024},
+and WeChat-scale admission control~\cite{zhou2018}. Queueing-theoretic control and
+stability are surveyed in~\cite{neely2010}; event-driven architectures such as
+SEDA~\cite{welsh2001} show the cost of staged pipelines. Batching at the edge is
+explored by BatchIT~\cite{wang2024batchit}, while Nagle's algorithm~\cite{nagle1984}
+and MQTT~\cite{mqtt5} are the closest protocol-level analogues of delaying a
+batch on a constrained link.
 Our work differs in scope: a single fixed-capacity gateway with coexisting
 ingest, history egress, query, and command classes, and an explicit distinction
 between HISTORY and LATEST semantics. Queueing and AoI foundations are
-surveyed in~\cite{yates2021}.
+surveyed in~\cite{yates2021}. Unlike prior work, we report a negative result for
+the intuitive leasing/floor mechanisms and locate the positive gain in stream
+semantics.
+
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\caption{Scope comparison. ``Sem.'' denotes declared stream semantics.}
+\label{tab:related}
+\begin{tabular}{L{2.0cm}L{1.9cm}L{1.8cm}L{1.9cm}}
+\toprule
+Work & Unit & CPU split & Sem. \\
+\midrule
+Nagle~\cite{nagle1984} & TCP packet & no & no \\
+SEDA~\cite{welsh2001} & service stage & per-stage & no \\
+Doma\'nski et al. & packet queue & no & no \\
+TopFull/Rajomon & request & admission & no \\
+BatchIT~\cite{wang2024batchit} & IoT batch & single layer & no \\
+Bouncer~\cite{xu2024bouncer} & query & query only & no \\
+This work & T/E/Q job & weighted max--min & LATEST \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:related} positions the contributions. The novelty is not batching,
+queue management, or max--min itself: it is the interaction between a CPU quota
+and the \emph{declared value semantics} of egress streams, together with the
+negative evidence that source leasing and deadline floors do not improve the
+objective in this setting.
 
 \section{Limitations and threats to validity}
 The strict win is a simulator result on a registered E-dominant workload; the
@@ -235,6 +400,29 @@ utility was instead obtained by exploiting declared LATEST stream semantics and
 accounting superseded values as \texttt{COALESCED}. The result reframes the
 contribution from \emph{when to postpone work} to \emph{which work still has
 value}. All artifacts, logs, and tests are released with the paper.
+
+\appendix
+\section{Artifact inventory and reproduction}
+The released repository contains: (i) \texttt{paper/} (this LaTeX source, PDF,
+bibography and figure); (ii) \texttt{ARCHITECTURE-PAPER.md},
+\texttt{PAPER\_DRAFT.md}, \texttt{PROPOSAL.md}, and \texttt{PLAN.md}; (iii)
+\texttt{CLOUD-3-GATEWAY/src/} with the scheduler, baselines, gate tests and the
+\texttt{cmd/eval}, \texttt{cmd/nodesim}, \texttt{cmd/gatewayingest},
+\texttt{cmd/backendstub} tools; (iv) \texttt{testbed/} with the one-command
+runners; (v) \texttt{measurements/} with raw logs; and (vi) a symlink to the
+ESP32-S3 firmware project. The key reproduction commands are:
+\begin{verbatim}
+cd CLOUD-3-GATEWAY
+go build ./... && go test ./... -count=1
+./testbed/run-full-eval.sh m5-final
+./testbed/run-e2e-three-hosts.sh e2e-final
+./testbed/run-real-node.sh real-final
+\end{verbatim}
+The win gate is verified by
+\texttt{go test ./cmd/eval -run TestFairCoalesceGate -v -count=1}.
+The real-backend E2E additionally requires the TimescaleDB container and the
+backend service with \texttt{MQTT\_INGRESS\_ENABLED=true}; its schema state and
+health checks are recorded in the architecture document and in \texttt{PLAN.md}.
 
 \bibliographystyle{IEEEtran}
 \bibliography{ccloud3}

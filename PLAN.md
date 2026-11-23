@@ -11,8 +11,8 @@
 
 | Ưu tiên | Việc | Trạng thái | Ghi chú |
 |---|---|---|---|
-| P0 | Debug E2E backend thật | Đang dở | Gateway publish egress (2 batch/epoch), backend `telemetry=0`; cần xác nhận backend subscribe đúng filter `gateways/+/telemetry/#` và payload hợp lệ |
-| P0 | Firmware LATEST có `version` | Chưa làm | Hiện firmware chỉ phát payload, chưa có supersede thật theo `version` tăng qua reboot |
+| P0 | Debug E2E backend thật | **XONG** | Đã sửa timestamp ≤6 chữ số, migration 21–25, fixture graph, topic sensor_id. Gateway committed 22 batch, backend `telemetry=233` |
+| P0 | Firmware LATEST có `version` | **Code xong, chưa flash verify** | `state_version` lưu NVS, tăng xuyên reboot, đã đưa vào payload; build ESP-IDF PASS nhưng cổng `/dev/ttyACM1` mất trước khi flash lần cuối |
 | P1 | M5 baseline suite trên phần cứng | Chưa làm | Cần ≥3 node thật; hiện replay 1 node thành 8 node logic |
 | P1 | Backend thật thay stub trong E2E | P0 ở trên | Service đã chạy: TimescaleDB 27 migration, `healthz/readyz=200`, client MQTT TLSv1.3 đã kết nối |
 | P2 | Tham khảo §15.3 | Chưa xác thực | 25 mục chưa验证; không được trích khi chưa kiểm DOI |
