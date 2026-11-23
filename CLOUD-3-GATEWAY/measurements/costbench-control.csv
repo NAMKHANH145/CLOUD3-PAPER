@@ -1,0 +1,2 @@
+mode,rows_or_calls,mean_us_per_call
+control,5000000,0.046

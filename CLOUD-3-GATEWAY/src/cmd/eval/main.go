@@ -1,0 +1,446 @@
+// Command eval runs the simulator baselines over the registered workloads and
+// sweeps offered load to the point where the system saturates. Everything here
+// is M1 (algorithm check on synthetic instances): not field evidence, not M5.
+package main
+
+import (
+	"encoding/csv"
+	"flag"
+	"fmt"
+	"os"
+	"strconv"
+
+	"cloud3gateway/internal/schedsim"
+)
+
+type workload struct {
+	name string
+	cfg  schedsim.Config
+}
+
+func workloads(seed int64) []workload {
+	near := schedsim.DefaultConfig()
+	near.Seed = seed
+	near.RatePerNode = 150
+	near.BurstNodes = 0
+	near.QueryEvery = 12
+	near.EbytesPerEpoch = 4 << 10
+
+	burst := schedsim.DefaultConfig()
+	burst.Seed = seed
+	burst.RatePerNode = 250
+	burst.BurstNodes = 2
+	burst.BurstEpochs = 6
+	burst.BurstMult = 4
+	burst.QueryCost = 20 * 158.25e-6 // expensive query during the burst
+	burst.EbytesPerEpoch = 16 << 10
+
+	outage := schedsim.DefaultConfig()
+	outage.Seed = seed
+	outage.RatePerNode = 200
+	outage.BurstNodes = 0
+	outage.OutageStart = 8
+	outage.OutageEpochs = 8
+	outage.OutageRUpFrac = 0.2
+	outage.EbytesPerEpoch = 16 << 10
+
+	sustained := schedsim.DefaultConfig()
+	sustained.Seed = seed
+	sustained.RatePerNode = 600
+	sustained.BurstNodes = 0
+	sustained.QueryEvery = 3
+	sustained.EbytesPerEpoch = 24 << 10
+
+	return []workload{
+		{"near_budget", near}, {"burst", burst},
+		{"outage", outage}, {"sustained_overload", sustained},
+	}
+}
+
+// cpuContended reproduces the four workloads with a CPU budget in the same
+// regime as the real gateway: peak demand is ~1.5× P_opt. Without this, every
+// policy ties trivially because only ~1% of the 4-core budget is used.
+func cpuContended(seed int64) []workload {
+	ws := workloads(seed)
+	for i := range ws {
+		ws[i].cfg.CCpu = 0.03
+		ws[i].cfg.RCmd = 0.005
+		ws[i].cfg.CCtl = 0.001
+		ws[i].name = "cpu_" + ws[i].name
+	}
+	return ws
+}
+
+// heterogeneous is the regime registered in §9.15: four nodes with different
+// rates and deadlines, CPU-limited. This is where §6.4 says per-node batching
+// and leases can matter; the homogeneous regime already hit a hard ceiling.
+func heterogeneous(seed int64) []workload {
+	ws := workloads(seed)
+	for i := range ws {
+		ws[i].cfg.CCpu = 0.03
+		ws[i].cfg.RCmd = 0.005
+		ws[i].cfg.CCtl = 0.001
+		ws[i].cfg.NodeRates = []int{100, 400, 800, 1600}
+		ws[i].cfg.NodeDT = []int{4, 8, 12, 16}
+		ws[i].cfg.BurstNodes = 0
+		ws[i].name = "het_" + ws[i].name
+	}
+	return ws
+}
+
+// esp32NodeConfig uses ONLY numbers measured on the ESP32-S3 by the node
+// firmware (params/measured.json -> params/simulated.json): 100 Hz, 4000-sample
+// SRAM buffer, beta_max 100, 24-byte sample. Jetson cost constants stay as-is.
+func esp32NodeConfig(seed int64) []workload {
+	ws := workloads(seed)
+	for i := range ws {
+		ws[i].cfg.Seed = seed
+		ws[i].cfg.RatePerNode = 100
+		ws[i].cfg.BNode = 4000
+		ws[i].cfg.BetaMax = 100
+		ws[i].cfg.BSample = 24
+		ws[i].cfg.BurstNodes = 0
+		ws[i].name = "esp32_" + ws[i].name
+	}
+	return ws
+}
+
+func esp32CPUContended(seed int64) []workload {
+	ws := esp32NodeConfig(seed)
+	for i := range ws {
+		ws[i].cfg.CCpu = 0.012
+		ws[i].cfg.RCmd = 0.001
+		ws[i].cfg.CCtl = 0.001
+		ws[i].cfg.Nodes = 8
+		ws[i].name = "esp32cpu_" + ws[i].name[6:]
+	}
+	return ws
+}
+
+// realNodeConfig uses parameters measured on the actual ESP32-S3 run:
+// 71.89 samples/s, beta=10, 381 B/batch -> 38 B/sample, 4000-sample buffer.
+func realNodeConfig(seed int64, nodes int) []workload {
+	ws := workloads(seed)
+	for i := range ws {
+		ws[i].cfg.Seed = seed
+		ws[i].cfg.Nodes = nodes
+		ws[i].cfg.RatePerNode = 72
+		ws[i].cfg.BetaMax = 10
+		ws[i].cfg.BSample = 38
+		ws[i].cfg.BNode = 4000
+		ws[i].cfg.BurstNodes = 0
+		ws[i].name = "realnode" + strconv.Itoa(nodes) + "_" + ws[i].name
+	}
+	return ws
+}
+
+func realNodeFastCPU(seed int64) []workload {
+	ws := realNodeConfig(seed, 8)
+	for i := range ws {
+		ws[i].cfg.RatePerNode = 537
+		ws[i].cfg.BetaMax = 100
+		ws[i].cfg.BSample = 9
+		ws[i].cfg.CCpu = 0.03
+		ws[i].cfg.RCmd = 0.005
+		ws[i].cfg.CCtl = 0.001
+		ws[i].name = "fastcpu_" + ws[i].name
+	}
+	return ws
+}
+
+func coalesceWorkloads(seed int64) []workload {
+	ws := cpuContended(seed)
+	for i := range ws {
+		ws[i].cfg.ELatestFrac = 0.5
+		ws[i].cfg.EbytesPerEpoch = 2 << 20 // E-dominant: ~0.084 core.s/epoch
+		ws[i].name = "coalesce_" + ws[i].name
+	}
+	return ws
+}
+
+func policies() []schedsim.Policy {
+	return []schedsim.Policy{
+		schedsim.FIFO{},
+		schedsim.FixedPriority{},
+		schedsim.EDF{},
+		schedsim.StaticBatch{Beta: 1, Label: "static_batch_1"},
+		schedsim.StaticBatch{Beta: 20, Label: "static_batch_20"},
+		schedsim.StaticBatch{Beta: 100, Label: "static_batch_100"},
+		schedsim.AdaptiveBatch{},
+		schedsim.BatchIT{},
+		schedsim.Backpressure{},
+		schedsim.GreedyDensity{},
+		schedsim.FairQueue{},
+		schedsim.Quota{},
+		schedsim.Quota{WorkConserving: true},
+		schedsim.Quota{LegacyLease: true},
+		schedsim.Quota{TotalBasis: true},
+		schedsim.Quota{EqualWeights: true},
+		schedsim.Quota{GapWeights: true, NoFloors: true, NoLease: true},
+		schedsim.Quota{SelectiveLease: true},
+		schedsim.Quota{GapWeights: true, SelectiveLease: true},
+		schedsim.Quota{NoLease: true},
+		schedsim.Quota{CoalesceLatest: true},
+		schedsim.Quota{CoalesceLatest: true, NoLease: true, NoFloors: true},
+	}
+}
+
+var betaHeader = func() []string {
+	h := make([]string, 0, len(header)+1)
+	h = append(h, header[:4]...)
+	h = append(h, "beta_max")
+	h = append(h, header[4:]...)
+	return h
+}()
+
+func betaSweep(seed int64) [][]string {
+	out := [][]string{betaHeader}
+	for _, beta := range []int{20, 50, 100, 200, 500} {
+		for _, wl := range heterogeneous(seed) {
+			wl.cfg.BetaMax = beta
+			for _, p := range policies() {
+				r, err := schedsim.Run(wl.cfg, p)
+				if err != nil {
+					fmt.Fprintf(os.Stderr, "beta=%d %s/%s: %v\n", beta, wl.name, p.Name(), err)
+					os.Exit(1)
+				}
+				rec := row("betasweep", wl.name, seed, wl.cfg.RatePerNode, p, r)
+				with := make([]string, 0, len(rec)+1)
+				with = append(with, rec[:4]...)
+				with = append(with, strconv.Itoa(beta))
+				with = append(with, rec[4:]...)
+				out = append(out, with)
+			}
+		}
+	}
+	return out
+}
+
+var ceilingHeader = []string{
+	"policy", "zero_drop_max_rate", "xtilde95_max_rate", "ontime95_max_rate",
+	"xtilde_at_last_rate", "node_dropped_at_last_rate", "max_rate_tested",
+}
+
+func ceilings(seed int64) [][]string {
+	out := [][]string{ceilingHeader}
+	base := schedsim.DefaultConfig()
+	base.Seed = seed
+	base.BurstNodes = 0
+	base.QueryEvery = 7
+	const maxRate = 12000
+	for _, p := range policies() {
+		zeroDrop, xt95, ot95 := 0, 0, 0
+		var last schedsim.Result
+		for rate := 100; rate <= maxRate; rate += 200 {
+			base.RatePerNode = rate
+			r, err := schedsim.Run(base, p)
+			if err != nil {
+				fmt.Fprintf(os.Stderr, "%s rate=%d: %v\n", p.Name(), rate, err)
+				os.Exit(1)
+			}
+			last = r
+			if r.NodeDropped == 0 {
+				zeroDrop = rate
+			}
+			if r.XTilde >= 0.95 {
+				xt95 = rate
+			}
+			ok := true
+			for _, k := range []string{"T", "E", "Q"} {
+				c := r.PerClass[k]
+				if c.Offered == 0 || float64(c.CompletedOnTime)/float64(c.Offered) < 0.95 {
+					ok = false
+				}
+			}
+			if ok {
+				ot95 = rate
+			}
+		}
+		out = append(out, []string{
+			p.Name(), strconv.Itoa(zeroDrop), strconv.Itoa(xt95), strconv.Itoa(ot95),
+			strconv.FormatFloat(last.XTilde, 'f', 6, 64),
+			strconv.Itoa(last.NodeDropped), strconv.Itoa(maxRate),
+		})
+	}
+	return out
+}
+
+var header = []string{
+	"mode", "workload", "seed", "rate", "policy", "X_tilde", "s_T", "s_E", "s_Q", "X_legacy",
+	"completed", "on_time_T", "on_time_E", "on_time_Q",
+	"completion_T", "completion_E", "completion_Q",
+	"latp50_T", "latp99_T", "latp50_E", "latp99_E", "latp50_Q", "latp99_Q",
+	"node_dropped", "ledger_end", "uplink_end", "inflight_end",
+	"pending", "cpu_work", "violations",
+}
+
+func sRatio(r schedsim.Result, k string) float64 {
+	c := r.PerClass[k]
+	if c.OfferedUtility <= 0 {
+		return 0
+	}
+	return c.Utility / c.OfferedUtility
+}
+
+func row(mode, name string, seed int64, rate int, p schedsim.Policy, r schedsim.Result) []string {
+	f := func(v float64) string { return strconv.FormatFloat(v, 'f', 6, 64) }
+	i := func(v int) string { return strconv.Itoa(v) }
+	cr := func(k string) schedsim.ClassResult { return r.PerClass[k] }
+	onTime := func(k string) string {
+		c := cr(k)
+		if c.Offered == 0 {
+			return "0"
+		}
+		return f(float64(c.CompletedOnTime) / float64(c.Offered))
+	}
+	completion := func(k string) string {
+		c := cr(k)
+		if c.Offered == 0 {
+			return "0"
+		}
+		return f(float64(c.Completed) / float64(c.Offered))
+	}
+	return []string{
+		mode, name, strconv.FormatInt(seed, 10), i(rate), p.Name(),
+		f(r.XTilde),
+		f(sRatio(r, "T")), f(sRatio(r, "E")), f(sRatio(r, "Q")),
+		f(r.X), i(r.Completed),
+		onTime("T"), onTime("E"), onTime("Q"),
+		completion("T"), completion("E"), completion("Q"),
+		f(cr("T").LatP50), f(cr("T").LatP99),
+		f(cr("E").LatP50), f(cr("E").LatP99),
+		f(cr("Q").LatP50), f(cr("Q").LatP99),
+		i(r.NodeDropped), strconv.FormatInt(r.LedgerEnd, 10),
+		strconv.FormatInt(r.UplinkEnd, 10), strconv.FormatInt(r.InflightEnd, 10),
+		i(r.PendingEnd), f(r.TotalCPUTime), i(len(r.Violations)),
+	}
+}
+
+func main() {
+	mode := flag.String("mode", "suite", "suite|cpu|het|esp32|esp32cpu|realnode|realnode8|fastcpu|coalesce|betasweep|limit|ceilings")
+	out := flag.String("out", "", "CSV path (default stdout)")
+	seed := flag.Int64("seed", 7, "seed recorded with every run")
+	flag.Parse()
+
+	if *mode == "betasweep" {
+		rows := betaSweep(*seed)
+		var cw *csv.Writer
+		if *out != "" {
+			f, err := os.Create(*out)
+			if err != nil {
+				fmt.Fprintln(os.Stderr, err)
+				os.Exit(1)
+			}
+			cw = csv.NewWriter(f)
+			defer f.Close()
+		} else {
+			cw = csv.NewWriter(os.Stdout)
+		}
+		cw.WriteAll(rows)
+		cw.Flush()
+		return
+	}
+
+	if *mode == "ceilings" {
+		rows := ceilings(*seed)
+		if *out != "" {
+			f, err := os.Create(*out)
+			if err != nil {
+				fmt.Fprintln(os.Stderr, err)
+				os.Exit(1)
+			}
+			cw := csv.NewWriter(f)
+			cw.WriteAll(rows)
+			cw.Flush()
+			f.Close()
+		} else {
+			cw := csv.NewWriter(os.Stdout)
+			cw.WriteAll(rows)
+			cw.Flush()
+		}
+		return
+	}
+
+	var w *csv.Writer
+	if *out != "" {
+		f, err := os.Create(*out)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		defer f.Close()
+		w = csv.NewWriter(f)
+	} else {
+		w = csv.NewWriter(os.Stdout)
+	}
+	defer w.Flush()
+	w.Write(header)
+
+	ps := policies()
+	switch *mode {
+	case "suite", "cpu", "het", "esp32", "esp32cpu", "realnode", "realnode8", "fastcpu", "coalesce":
+		wls := workloads(*seed)
+		label := "suite"
+		if *mode == "cpu" {
+			wls = cpuContended(*seed)
+			label = "cpu_suite"
+		}
+		if *mode == "het" {
+			wls = heterogeneous(*seed)
+			label = "het_suite"
+		}
+		if *mode == "esp32" {
+			wls = esp32NodeConfig(*seed)
+			label = "esp32_suite"
+		}
+		if *mode == "esp32cpu" {
+			wls = esp32CPUContended(*seed)
+			label = "esp32cpu_suite"
+		}
+		if *mode == "realnode" {
+			wls = realNodeConfig(*seed, 1)
+			label = "realnode_suite"
+		}
+		if *mode == "realnode8" {
+			wls = realNodeConfig(*seed, 8)
+			label = "realnode8_suite"
+		}
+		if *mode == "fastcpu" {
+			wls = realNodeFastCPU(*seed)
+			label = "fastcpu_suite"
+		}
+		if *mode == "coalesce" {
+			wls = coalesceWorkloads(*seed)
+			label = "coalesce_suite"
+		}
+		for _, wl := range wls {
+			for _, p := range ps {
+				r, err := schedsim.Run(wl.cfg, p)
+				if err != nil {
+					fmt.Fprintf(os.Stderr, "%s/%s: %v\n", wl.name, p.Name(), err)
+					os.Exit(1)
+				}
+				w.Write(row(label, wl.name, *seed, wl.cfg.RatePerNode, p, r))
+			}
+		}
+	case "limit":
+		base := schedsim.DefaultConfig()
+		base.Seed = *seed
+		base.BurstNodes = 0
+		base.QueryEvery = 7
+		for rate := 100; rate <= 8000; rate += 200 {
+			base.RatePerNode = rate
+			for _, p := range ps {
+				r, err := schedsim.Run(base, p)
+				if err != nil {
+					fmt.Fprintf(os.Stderr, "limit rate=%d %s: %v\n", rate, p.Name(), err)
+					os.Exit(1)
+				}
+				w.Write(row("limit", "sustained", *seed, rate, p, r))
+			}
+		}
+	default:
+		fmt.Fprintf(os.Stderr, "unknown mode %q\n", *mode)
+		os.Exit(2)
+	}
+}

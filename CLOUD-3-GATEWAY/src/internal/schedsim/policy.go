@@ -7,10 +7,10 @@ import (
 
 // --- Baseline policies -----------------------------------------------------
 //
-// The paper specifies nine causal baseline entries plus a non-causal oracle
-// for the full evaluation (§9.3). This harness currently implements FIFO,
-// fixed-priority, EDF and the proposed quota/quota_wc policies. The other
-// baseline entries remain a plan; these five policies are not the full suite.
+// Baselines implemented here: FIFO, fixed-priority, EDF, static batching and
+// adaptive single-layer batching, plus the proposed quota/quota_wc. This is the
+// four-baseline set of PROPOSAL §6.2 plus two ablations; it is not the larger
+// nine-entry plan of ARCHITECTURE-PAPER §9.3.
 
 // FIFO serves work strictly by arrival, ignoring class. It is the closest
 // analogue of the current outbox behaviour (ORDER BY id ASC) and it is the
@@ -63,7 +63,7 @@ type cand struct {
 // greedyBy builds the candidate list, sorts it by key, and serves in order until
 // the CPU budget is exhausted. Every class-blind baseline shares this code so
 // that only the ordering key differs.
-func greedyBy(cfg Config, st State, key func(cand) float64) Decision {
+func greedyBy(cfg Config, st State, key func(cand) float64, caps ...func(Config, State, int) int) Decision {
 	dec := Decision{
 		Quota:    [3]float64{math.Inf(1), math.Inf(1), math.Inf(1)},
 		TotalCap: cfg.BOpt(),
@@ -81,7 +81,7 @@ func greedyBy(cfg Config, st State, key func(cand) float64) Decision {
 		}
 		cands = append(cands, cand{
 			class: ClassT, node: i, job: -1,
-			arrival: oldest, deadline: oldest + cfg.DT,
+			arrival: oldest, deadline: oldest + cfg.nodeDT(i),
 			cost: cfg.BatchCost(avail),
 		})
 	}
@@ -120,6 +120,16 @@ func greedyBy(cfg Config, st State, key func(cand) float64) Decision {
 		if c.class == ClassT {
 			want := st.BacklogSamples(c.node)
 			want = fitBatch(cfg, want, cfg.BOpt()-used)
+			// Fairness: every baseline is bound by the same β_max as the
+			// proposed policy; otherwise FIFO/EDF win by using unbounded batches.
+			if cfg.BetaMax > 0 && want > cfg.BetaMax {
+				want = cfg.BetaMax
+			}
+			if len(caps) > 0 && caps[0] != nil {
+				if capN := caps[0](cfg, st, c.node); want > capN {
+					want = capN
+				}
+			}
 			if want <= 0 {
 				continue
 			}
@@ -142,6 +152,136 @@ func greedyBy(cfg Config, st State, key func(cand) float64) Decision {
 	return dec
 }
 
+// StaticBatch uses one batch size for every node and epoch, chosen before the
+// test workload. It is the "just pick the right β" baseline of PROPOSAL §6.2.
+type StaticBatch struct {
+	Beta  int
+	Label string // distinct name when several fixed batch sizes are swept
+}
+
+func (s StaticBatch) Name() string {
+	if s.Label != "" {
+		return s.Label
+	}
+	return "static_batch"
+}
+
+func (s StaticBatch) Decide(cfg Config, st State) Decision {
+	beta := s.Beta
+	if beta <= 0 {
+		beta = 20 // chosen on the validation sweep, not on the test trace
+	}
+	return greedyBy(cfg, st,
+		func(c cand) float64 { return float64(c.arrival) },
+		func(Config, State, int) int { return beta })
+}
+
+// AdaptiveBatch sizes each node's batch from that node's telemetry backlog
+// alone. It deliberately does NOT allocate CPU across T/E/Q: every class still
+// competes by arrival order, which is exactly the single-layer baseline.
+type AdaptiveBatch struct{}
+
+func (AdaptiveBatch) Name() string { return "adaptive_batch" }
+
+func (AdaptiveBatch) Decide(cfg Config, st State) Decision {
+	return greedyBy(cfg, st,
+		func(c cand) float64 { return float64(c.arrival) },
+		func(cfg Config, st State, node int) int {
+			b := st.BacklogSamples(node) / 4 // fixed heuristic, validation only
+			if b < 1 {
+				b = 1
+			}
+			if cfg.BetaMax > 0 && b > cfg.BetaMax {
+				b = cfg.BetaMax
+			}
+			return b
+		})
+}
+
+// BatchIT-style adaptive batching (PROPOSAL ref [10]): pick β per node from the
+// observed arrival rate, the latency slack before D_T, and the measured fixed
+// and per-sample CPU costs. It still has NO cross-class CPU allocation: every
+// class is served by arrival order. This is a re-implementation of the IDEA,
+// not the published system, and must be labelled as such.
+type BatchIT struct{}
+
+func (BatchIT) Name() string { return "batchit" }
+
+func (BatchIT) Decide(cfg Config, st State) Decision {
+	return greedyBy(cfg, st,
+		func(c cand) float64 { return float64(c.arrival) },
+		func(cfg Config, st State, node int) int {
+			n := st.BacklogSamples(node)
+			if n < 1 {
+				return 1
+			}
+			slack := cfg.nodeDT(node) - 1 // leave one epoch of drain slack
+			if slack < 1 {
+				slack = 1
+			}
+			byDeadline := n * slack
+			byCapacity := 1
+			if cfg.CM > 0 && cfg.BOpt() > cfg.CF {
+				byCapacity = int((cfg.BOpt() - cfg.CF) / cfg.CM)
+			}
+			beta := minInt(cfg.BetaMax, minInt(byDeadline, byCapacity))
+			if beta < 1 {
+				beta = 1
+			}
+			return minInt(beta, n)
+		})
+}
+
+// FairQueue is weighted max-min with equal weights and no deadline floor, no
+// starvation insurance and no source deferral: the "just share CPU fairly"
+// baseline. It isolates the contribution of the two floors and the lease.
+type FairQueue struct{}
+
+func (FairQueue) Name() string { return "fair_queue" }
+
+func (FairQueue) Decide(cfg Config, st State) Decision {
+	return Quota{NoLease: true, NoFloors: true}.Decide(cfg, st)
+}
+
+// Backpressure admits telemetry only while the node buffer is below half its
+// declared capacity, then serves by arrival. It has no CPU quotas: it is the
+// "throttle the source" baseline from PROPOSAL §6.2.
+type Backpressure struct{}
+
+func (Backpressure) Name() string { return "backpressure" }
+
+func (Backpressure) Decide(cfg Config, st State) Decision {
+	return greedyBy(cfg, st,
+		func(c cand) float64 { return float64(c.arrival) },
+		func(cfg Config, st State, node int) int {
+			if st.BacklogSamples(node) > cfg.BNode/2 {
+				return 0
+			}
+			return cfg.BetaMax
+		})
+}
+
+// GreedyDensity serves the candidate with the highest utility per core·s on a
+// single shared resource. It knows utility but has no per-class quota.
+type GreedyDensity struct{}
+
+func (GreedyDensity) Name() string { return "greedy_density" }
+
+func (GreedyDensity) Decide(cfg Config, st State) Decision {
+	return greedyBy(cfg, st, func(c cand) float64 {
+		var u float64
+		switch c.class {
+		case ClassT:
+			u = cfg.UTelemetry
+		case ClassE:
+			u = cfg.UHistory
+		case ClassQ:
+			u = cfg.UQuery
+		}
+		return -u / (c.cost + 1e-12) // higher density first
+	})
+}
+
 // --- The proposed policy ---------------------------------------------------
 
 // Quota is the two-layer policy of §6.4 and §7.7: allocate_cpu() produces hard
@@ -152,9 +292,66 @@ type Quota struct {
 	// WorkConserving turns the policy into the WC baseline of §3.6: quota first,
 	// then unused quota is handed to classes with unmet demand.
 	WorkConserving bool
+	// NoLease / NoFloors turn the policy into the fair-queue ablation: same
+	// weighted max-min split, but without source deferral or the two floors.
+	NoLease  bool
+	NoFloors bool
+	// LegacyLease reproduces the pre-fix lease score (un-normalised potential
+	// cost, utility omitted, no drain bound) so both versions can be measured
+	// on the same trace. It is NOT the default any more.
+	LegacyLease bool
+	// TotalBasis compares total utility minus total cost over the whole lease.
+	// X̃ is a horizon total, not a throughput, so the per-epoch /k normalisation
+	// of §7.3 is only appropriate for a throughput objective.
+	TotalBasis bool
+	// EqualWeights aligns the split with X̃ = (s_T+s_E+s_Q)/3, which weights the
+	// three classes equally after normalising by their offered utility. The
+	// default density weights instead maximise raw utility, a different
+	// objective, and starve T/E under CPU contention.
+	EqualWeights bool
+	// GapWeights allocates in proportion to the REMAINING normalised utility
+	// gap (1 - s_k), measured from outcomes so far. Unlike utility density it
+	// stops spending CPU on a class already capped by a non-CPU bottleneck.
+	GapWeights bool
+	// SelectiveLease applies the lease only to nodes whose arrival rate is not
+	// above the median and whose deadline is not below the median. Those are
+	// the nodes where saving c_f cannot push samples past D_T (§6.4 step 4).
+	SelectiveLease bool
+	// CoalesceLatest enables §5.3 supersession of unsent LATEST E values.
+	CoalesceLatest bool
 }
 
 func (q Quota) Name() string {
+	if q.CoalesceLatest && q.NoLease && q.NoFloors {
+		return "fair_coalesce"
+	}
+	if q.CoalesceLatest {
+		return "quota_coalesce"
+	}
+	if q.GapWeights && q.SelectiveLease {
+		return "quota_gap_selective"
+	}
+	if q.GapWeights {
+		return "quota_gap"
+	}
+	if q.SelectiveLease {
+		return "quota_selective"
+	}
+	if q.NoLease && !q.NoFloors {
+		return "quota_floor"
+	}
+	if q.NoLease && q.NoFloors {
+		return "fair_queue"
+	}
+	if q.LegacyLease {
+		return "quota_legacy"
+	}
+	if q.TotalBasis {
+		return "quota_total"
+	}
+	if q.EqualWeights {
+		return "quota_equal"
+	}
 	if q.WorkConserving {
 		return "quota_wc"
 	}
@@ -163,20 +360,33 @@ func (q Quota) Name() string {
 
 func (q Quota) Decide(cfg Config, st State) Decision {
 	demand, urgent, weights := demandOf(cfg, st)
+	var starv [3]int
+	if q.NoFloors {
+		urgent = [3]float64{}
+	} else {
+		starv = st.Starv
+	}
+	if q.EqualWeights {
+		weights = [3]float64{1.0 / 3, 1.0 / 3, 1.0 / 3}
+	}
+	if q.GapWeights {
+		weights = gapWeights(cfg, st)
+	}
 	alloc := AllocateCPU(AllocInput{
 		W:       demand,
 		WUrgent: urgent,
 		POpt:    cfg.POpt(),
 		TEpoch:  cfg.TEpoch,
 		Weights: weights,
-		Starv:   st.Starv,
+		Starv:   starv,
 		Eps:     cfg.Eps,
 		SMax:    cfg.SMax,
 	})
 	dec := Decision{
-		Quota:    alloc.F,
-		TotalCap: cfg.BOpt(),
-		X:        make([]int, cfg.Nodes),
+		Quota:          alloc.F,
+		TotalCap:       cfg.BOpt(),
+		X:              make([]int, cfg.Nodes),
+		CoalesceLatest: q.CoalesceLatest,
 	}
 	if alloc.Infeasible {
 		dec.Notes = append(dec.Notes, Violation{
@@ -203,7 +413,11 @@ func (q Quota) Decide(cfg Config, st State) Decision {
 			}
 			cost = cfg.BatchCost(fit)
 		}
-		if q.shouldDefer(cfg, st, node, avail, tQuota-tUsed) {
+		leaseOK := !q.NoLease
+		if leaseOK && q.SelectiveLease {
+			leaseOK = leaseAllowedNode(cfg, node)
+		}
+		if leaseOK && q.shouldDefer(cfg, st, node, avail, tQuota-tUsed) {
 			continue
 		}
 		want := avail
@@ -365,12 +579,16 @@ func (q Quota) shouldDefer(cfg Config, st State, node, avail int, remaining floa
 	age := float64(st.T - oldest)
 	// Deferring even one epoch would put the oldest sample past its deadline:
 	// this is the "urgent" set of §6.4 step 3, and it must be admitted.
-	if age+1+float64(ackDelay(cfg))+1 > float64(cfg.DT) {
+	dt := cfg.nodeDT(node)
+	if age+1+float64(ackDelay(cfg))+1 > float64(dt) {
 		return false
 	}
 
 	beta0 := avail
-	mPerEpoch := (beta0 + cfg.BetaMax - 1) / cfg.BetaMax
+	// Samples keep arriving during the lease. Both the batch-count estimate
+	// and the drain bound must include them (§9.23).
+	arrivals := cfg.nodeRatePerEpoch(node, st.T)
+	mPerEpoch := (beta0 + arrivals + cfg.BetaMax - 1) / cfg.BetaMax
 
 	// λ_cpu is the dual price of the CPU budget, not a free parameter (§7.3): it
 	// is the utility density of the marginal admitted job. Using a configured
@@ -382,25 +600,49 @@ func (q Quota) shouldDefer(cfg Config, st State, node, avail int, remaining floa
 		lambda*cfg.BatchCost(avail) +
 		potentialGain(cfg, st, node, avail)
 
+	// X̃ charges utility for every offered sample. A lease whose repayment
+	// finishes after horizon+drain therefore contributes ZERO, however good its
+	// per-epoch score looks. Bound k by the time actually left (root-cause fix).
+	remainingEpochs := cfg.Horizon + cfg.Drain - st.T
+	if remainingEpochs <= 1 {
+		return false
+	}
+
 	best := math.Inf(-1)
 	bestK := 0
 	for k := 2; k <= cfg.KMax; k++ {
-		if age+float64(k)+float64(ackDelay(cfg)) > float64(cfg.DT) {
+		if age+float64(k)+float64(ackDelay(cfg)) > float64(dt) {
 			break
 		}
 		// Holding k epochs keeps roughly k times the backlog at the node.
 		if float64(avail)*float64(k) > float64(cfg.BNode) {
 			break
 		}
-		nb := (k*beta0 + cfg.BetaMax - 1) / cfg.BetaMax
+		nb := (k*(beta0+arrivals) + cfg.BetaMax - 1) / cfg.BetaMax
+		if !q.LegacyLease && float64(k+nb) > float64(remainingEpochs) {
+			break
+		}
 		// S_i(k) = c_f·(k·m_i − ⌈k·β_0/β_max⌉), over the whole lease (§7.3).
 		saving := cfg.CF * (float64(k*mPerEpoch) - float64(nb))
 		hold := cfg.HoldCost * float64(avail) * float64(k)
-		risk := cfg.LambdaD * (pMiss(cfg, age+float64(k)) - pMiss(cfg, age))
+		risk := cfg.LambdaD * (pMissDT(cfg, dt, age+float64(k)) - pMissDT(cfg, dt, age))
 		returnCPU := lambda * math.Max(0,
 			cfg.CF*float64(nb)+float64(k*beta0)*cfg.CM-remaining)
-		lease := (lambda*saving - hold - risk - returnCPU)/float64(k) -
-			potentialCost(cfg, st, node, avail, k)
+		pc := potentialCost(cfg, st, node, avail, k)
+		var lease float64
+		if q.LegacyLease {
+			lease = (lambda*saving-hold-risk-returnCPU)/float64(k) - pc
+		} else if q.TotalBasis {
+			// X̃ is a horizon total: no /k. Drain bound still applies.
+			lease = float64(avail)*cfg.UTelemetry + lambda*saving -
+				hold - risk - returnCPU - float64(k)*pc
+		} else {
+			// Both options must be scored in the same units: total utility
+			// minus total cost, divided by k (§7.3). The old code divided only
+			// the CPU terms by k and omitted the utility term on the lease side.
+			lease = (float64(avail)*cfg.UTelemetry + lambda*saving -
+				hold - risk - returnCPU - float64(k)*pc) / float64(k)
+		}
 		if lease > best {
 			best, bestK = lease, k
 		}
@@ -471,12 +713,82 @@ func psi(cfg Config, b float64) float64 {
 // is shorter than the drain plus one ack round trip. Placeholder model, not a
 // measurement.
 func pMiss(cfg Config, age float64) float64 {
-	if cfg.DT <= 0 {
+	return pMissDT(cfg, cfg.DT, age)
+}
+
+func pMissDT(cfg Config, dt int, age float64) float64 {
+	if dt <= 0 {
 		return 1
 	}
 	latency := float64(cfg.AckDelay) + 1
-	v := (age + latency - float64(cfg.DT)) / float64(cfg.DT)
+	v := (age + latency - float64(dt)) / float64(dt)
 	return math.Min(1, math.Max(0, v))
+}
+
+// leaseAllowedNode implements §9.19: only nodes with at most the median rate
+// and at least the median deadline may defer. No new numeric constant is used.
+func leaseAllowedNode(cfg Config, node int) bool {
+	rate := func(i int) int {
+		if i < len(cfg.NodeRates) && cfg.NodeRates[i] > 0 {
+			return cfg.NodeRates[i]
+		}
+		return cfg.RatePerNode
+	}
+	dt := cfg.nodeDT(node)
+	rates := make([]int, cfg.Nodes)
+	dts := make([]int, cfg.Nodes)
+	for i := 0; i < cfg.Nodes; i++ {
+		rates[i] = rate(i)
+		dts[i] = cfg.nodeDT(i)
+	}
+	sort.Ints(rates)
+	sort.Ints(dts)
+	return rate(node) <= rates[cfg.Nodes/2] && dt >= dts[cfg.Nodes/2]
+}
+
+// gapWeights allocates in proportion to (1 - s_k), the share of offered
+// utility still missing. A class already capped by writer/uplink (s_k≈1)
+// therefore stops absorbing CPU that another class could still turn into
+// completed utility. No new constant is introduced: WMin is the existing
+// starvation floor from the registered configuration.
+func gapWeights(cfg Config, st State) [3]float64 {
+	offered := [3]float64{float64(st.OfferedSamples) * cfg.UTelemetry, 0, 0}
+	earned := [3]float64{}
+	for i := range st.Jobs {
+		j := &st.Jobs[i]
+		idx := classIndex(j.Class)
+		if idx < 0 || j.Class == ClassC {
+			continue
+		}
+		if j.Class != ClassT {
+			offered[idx] += j.Utility
+		}
+		switch j.Outcome {
+		case OutcomeCommitted, OutcomeAnswered, OutcomeAcked:
+			earned[idx] += j.Utility
+		}
+	}
+	var w [3]float64
+	for k := 0; k < 3; k++ {
+		s := 0.0
+		if offered[k] > 0 {
+			s = earned[k] / offered[k]
+		}
+		w[k] = 1 - s
+		if w[k] < cfg.WMin {
+			w[k] = cfg.WMin
+		}
+	}
+	var sum float64
+	for k := 0; k < 3; k++ {
+		sum += w[k]
+	}
+	if sum > 0 {
+		for k := 0; k < 3; k++ {
+			w[k] /= sum
+		}
+	}
+	return w
 }
 
 func demandOf(cfg Config, st State) (demand, urgent, weights [3]float64) {
@@ -487,9 +799,13 @@ func demandOf(cfg Config, st State) (demand, urgent, weights [3]float64) {
 		}
 		demand[0] += cfg.BatchCost(b)
 		if len(st.Backlog[i]) > 0 {
-			age := st.T - st.Backlog[i][0].arrival
-			if age+1 >= cfg.DT {
-				urgent[0] += cfg.BatchCost(b)
+			oldest := st.Backlog[i][0]
+			age := st.T - oldest.arrival
+			// Only the oldest chunk is certain to miss next epoch. Marking the
+			// whole backlog urgent makes every node urgent under overload and
+			// starves E/Q through the deadline floor (§9.21).
+			if age+1 >= cfg.nodeDT(i) {
+				urgent[0] += cfg.BatchCost(oldest.samples)
 			}
 		}
 	}

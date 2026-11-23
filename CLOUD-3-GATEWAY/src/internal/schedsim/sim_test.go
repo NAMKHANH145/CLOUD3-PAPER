@@ -211,6 +211,10 @@ func TestNoLossInDeclaredDomain(t *testing.T) {
 	cfg.QUpMax = 64 << 20
 	cfg.RUp = 4 << 20
 	cfg.RatePerNode = 100
+	// A burst of 3×100 must still fit in one β_max batch, otherwise the node
+	// buffer is outside the declared domain and this test stops testing what
+	// it claims to test.
+	cfg.BetaMax = 400
 	cfg.BurstMult = 3
 	cfg.EbytesPerEpoch = 2 << 10
 	cfg.Horizon = 20

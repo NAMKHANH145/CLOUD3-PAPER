@@ -1,0 +1,307 @@
+// Command gatewayingest is the measurement build of the two-layer scheduler.
+// It ingests logical-node batches from MQTT, persists them in a durable SQLite
+// ledger, and egresses a prefix of that ledger to a cloud stub within the CPU
+// quota produced by schedsim.AllocateCPU (PROPOSAL §3.2/§4.2, ARCH §6.4/§6.7).
+//
+// Scope: M2 plumbing + epoch accounting only. It is not a baseline comparison
+// and not a field evaluation. Ingest CPU is measured with getrusage, not
+// wall-clock, so the numbers are CPU work (core·s), not waiting time.
+package main
+
+import (
+	"crypto/tls"
+	"crypto/x509"
+	"database/sql"
+	"encoding/json"
+	"flag"
+	"fmt"
+	"os"
+	"os/signal"
+	"sync"
+	"sync/atomic"
+	"syscall"
+	"time"
+
+	mqtt "github.com/eclipse/paho.mqtt.golang"
+	"github.com/google/uuid"
+	_ "modernc.org/sqlite"
+
+	"cloud3gateway/internal/schedsim"
+)
+
+type batch struct {
+	MessageID     uuid.UUID `json:"message_id"`
+	MessageType   string    `json:"message_type"`
+	GatewayID     string    `json:"gateway_id"`
+	SensorID      string    `json:"sensor_id"`
+	FirstSequence int64     `json:"first_sequence"`
+	SampleCount   int32     `json:"sample_count"`
+	Samples       []float64 `json:"samples"`
+}
+
+type ackMsg struct {
+	ProtocolVersion int       `json:"protocol_version"`
+	MessageType     string    `json:"message_type"`
+	MessageID       uuid.UUID `json:"message_id"`
+	Status          string    `json:"status"`
+	CommittedAt     time.Time `json:"committed_at"`
+}
+
+func cpuSec() float64 {
+	var ru syscall.Rusage
+	if err := syscall.Getrusage(syscall.RUSAGE_SELF, &ru); err != nil {
+		return 0
+	}
+	return float64(ru.Utime.Sec) + float64(ru.Utime.Usec)*1e-6 +
+		float64(ru.Stime.Sec) + float64(ru.Stime.Usec)*1e-6
+}
+
+type pendingRow struct {
+	ID      string
+	Payload []byte
+	Samples int
+	Bytes   int
+}
+
+func main() {
+	brokerIn := flag.String("broker-in", "ssl://localhost:8883", "MQTT broker for node -> gateway path")
+	brokerOut := flag.String("broker-out", "ssl://localhost:8884", "MQTT broker for gateway -> backend path")
+	ca := flag.String("ca", "", "CA bundle")
+	user := flag.String("user", "gateway", "MQTT username")
+	pass := flag.String("pass", "", "MQTT password")
+	gatewayID := flag.String("gateway", "gw-test", "gateway id")
+	dbPath := flag.String("db", "/tmp/gatewayingest.db", "ledger SQLite path")
+	epoch := flag.Duration("epoch", 500*time.Millisecond, "epoch length")
+	cCPU := flag.Float64("ccpu", 4, "available cores")
+	rCmd := flag.Float64("rcmd", 0.10, "reserved cores for C (locked config)")
+	cCtl := flag.Float64("cct", 0.005, "scheduler overhead estimate in cores")
+	cE := flag.Float64("ce", 0.0005, "CPU seconds per egress batch (measured c_E)")
+	fSync := flag.Bool("fsync", true, "use WAL+FULL on the ledger")
+	commandAt := flag.Duration("command-at", 0, "inject a command at this time to exercise C reclaim")
+	duration := flag.Duration("duration", 30*time.Second, "total run duration")
+	epochOut := flag.String("epoch-out", "", "per-epoch CSV")
+	flag.Parse()
+
+	if *ca == "" {
+		fmt.Fprintln(os.Stderr, "-ca is required")
+		os.Exit(2)
+	}
+	bundle, err := os.ReadFile(*ca)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+	roots := x509.NewCertPool()
+	if !roots.AppendCertsFromPEM(bundle) {
+		fmt.Fprintln(os.Stderr, "load CA: no PEM certificates")
+		os.Exit(1)
+	}
+	newOpts := func(broker, role string) *mqtt.ClientOptions {
+		return mqtt.NewClientOptions().
+			AddBroker(broker).
+			SetClientID("gwingest-" + role + "-" + uuid.NewString()[:8]).
+			SetUsername(*user).SetPassword(*pass).
+			SetAutoReconnect(true).SetConnectTimeout(10*time.Second).
+			SetTLSConfig(&tls.Config{RootCAs: roots, MinVersion: tls.VersionTLS12})
+	}
+	clientIn := mqtt.NewClient(newOpts(*brokerIn, "in"))
+	if t := clientIn.Connect(); !t.WaitTimeout(15*time.Second) || t.Error() != nil {
+		fmt.Fprintf(os.Stderr, "connect in: %v\n", t.Error())
+		os.Exit(1)
+	}
+	defer clientIn.Disconnect(250)
+	clientOut := mqtt.NewClient(newOpts(*brokerOut, "out"))
+	if t := clientOut.Connect(); !t.WaitTimeout(15*time.Second) || t.Error() != nil {
+		fmt.Fprintf(os.Stderr, "connect out: %v\n", t.Error())
+		os.Exit(1)
+	}
+	defer clientOut.Disconnect(250)
+
+	db, err := sql.Open("sqlite", *dbPath)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+	defer db.Close()
+	syncMode := "NORMAL"
+	if *fSync {
+		syncMode = "FULL"
+	}
+	for _, stmt := range []string{
+		`PRAGMA journal_mode=WAL`,
+		`PRAGMA synchronous=` + syncMode,
+		`CREATE TABLE IF NOT EXISTS ledger (
+			message_id TEXT PRIMARY KEY,
+			payload BLOB NOT NULL,
+			samples INTEGER NOT NULL,
+			nbytes INTEGER NOT NULL,
+			state TEXT NOT NULL,
+			arrived_at TEXT NOT NULL)`,
+	} {
+		if _, err := db.Exec(stmt); err != nil {
+			fmt.Fprintf(os.Stderr, "db init: %v\n", err)
+			os.Exit(1)
+		}
+	}
+
+	eo := os.Stdout
+	if *epochOut != "" {
+		f, err := os.Create(*epochOut)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		defer f.Close()
+		eo = f
+	}
+	fmt.Fprintln(eo, "epoch,t,ingest_cpu,bytes_pending,f_T,f_E,f_Q,X_cpu,egress_batches,egress_cpuBudget,egress_cpuMeasured,pending,inflight,committed,infeasible,b_C")
+
+	var mu sync.Mutex
+	pending := make(map[string]pendingRow)
+	inflight := make(map[string]time.Time)
+	var committed atomic.Int64
+	var ingestWork float64
+
+	// Node-side ingest.
+	nodeTopic := fmt.Sprintf("gateways/%s/node/+", *gatewayID)
+	clientIn.Subscribe(nodeTopic, 0, func(_ mqtt.Client, msg mqtt.Message) {
+		var b batch
+		if err := json.Unmarshal(msg.Payload(), &b); err != nil || b.MessageID == uuid.Nil {
+			return
+		}
+		c0 := cpuSec()
+		_, err := db.Exec(`INSERT OR IGNORE INTO ledger
+			(message_id,payload,samples,nbytes,state,arrived_at)
+			VALUES(?,?,?,?,?,?)`, b.MessageID.String(), msg.Payload(),
+			b.SampleCount, len(msg.Payload()), "pending", time.Now().UTC().Format(time.RFC3339Nano))
+		if err != nil {
+			return
+		}
+		work := cpuSec() - c0
+		mu.Lock()
+		ingestWork += work
+		pending[b.MessageID.String()] = pendingRow{ID: b.MessageID.String(),
+			Payload: append([]byte(nil), msg.Payload()...), Samples: int(b.SampleCount),
+			Bytes: len(msg.Payload())}
+		mu.Unlock()
+	})
+
+	// Cloud ACK: the ONLY point that frees an in-flight row.
+	ackTopic := fmt.Sprintf("gateways/%s/acks/#", *gatewayID)
+	clientOut.Subscribe(ackTopic, 1, func(_ mqtt.Client, msg mqtt.Message) {
+		var a ackMsg
+		if err := json.Unmarshal(msg.Payload(), &a); err != nil || a.Status != "committed" {
+			return
+		}
+		mu.Lock()
+		if _, ok := inflight[a.MessageID.String()]; !ok {
+			mu.Unlock()
+			return
+		}
+		delete(inflight, a.MessageID.String())
+		mu.Unlock()
+		if _, err := db.Exec(`DELETE FROM ledger WHERE message_id=?`, a.MessageID.String()); err == nil {
+			committed.Add(1)
+		}
+	})
+
+	// Optional command injection. The command is an EVENT; the scheduler stops
+	// new grants at its next epoch tick, so L_reclaim is at most one epoch.
+	// Report it honestly as scheduler reaction + grant revocation, not as a
+	// hard real-time guarantee.
+	var borrow atomic.Bool
+	borrow.Store(true)
+	var reclaimArrival atomic.Int64 // unix ns of the pending command, 0 = none
+	if *commandAt > 0 {
+		go func() {
+			time.Sleep(*commandAt)
+			reclaimArrival.Store(time.Now().UnixNano())
+		}()
+	}
+
+	start := time.Now()
+	ticker := time.NewTicker(*epoch)
+	defer ticker.Stop()
+	sig := make(chan os.Signal, 1)
+	signal.Notify(sig, syscall.SIGINT, syscall.SIGTERM)
+	epochN := 0
+
+	for {
+		select {
+		case <-sig:
+			fmt.Fprintf(os.Stderr, "gatewayingest: committed=%d pending=%d inflight=%d\n",
+				committed.Load(), len(pending), len(inflight))
+			return
+		case <-ticker.C:
+			if time.Since(start) > *duration {
+				fmt.Fprintf(os.Stderr, "gatewayingest: done committed=%d\n", committed.Load())
+				return
+			}
+			epochN++
+			mu.Lock()
+			wT := ingestWork
+			ingestWork = 0
+			bytesPending := 0
+			for _, r := range pending {
+				bytesPending += r.Bytes
+			}
+			rows := make([]pendingRow, 0, len(pending))
+			for _, r := range pending {
+				rows = append(rows, r)
+			}
+			inflightN := len(inflight)
+			mu.Unlock()
+
+			pOpt := *cCPU - *rCmd - *cCtl
+			bC := 0.0
+			if arrival := reclaimArrival.Load(); arrival != 0 {
+				// Command arrived: stop new grants and revoke the unused share.
+				borrow.Store(false)
+				fmt.Fprintf(os.Stderr, "L_reclaim=%.3f ms (epoch-based grant stop)\n",
+					float64(time.Since(time.Unix(0, arrival)).Microseconds())/1000)
+				reclaimArrival.Store(0)
+			}
+			if borrow.Load() {
+				bC = *rCmd * 0.8 // idle C share lent out, revocable
+			}
+			P := pOpt + bC
+			// Demand: T from measured ingest work, E from pending bytes × c_E,
+			// Q is zero in this plumbing test (no query workload yet).
+			wE := float64(len(rows)) * *cE // one egress batch costs c_E core·s
+			in := schedsim.AllocInput{
+				W: [3]float64{wT, wE, 0}, POpt: P, TEpoch: (*epoch).Seconds(),
+				Weights: [3]float64{1.0 / 3, 1.0 / 3, 1.0 / 3},
+				Eps: 0.02, SMax: 5,
+			}
+			x0 := cpuSec()
+			alloc := schedsim.AllocateCPU(in)
+			budget := alloc.F[1] * (*epoch).Seconds()
+			egressN, egressCPU := 0, 0.0
+			egStart := cpuSec()
+			for _, r := range rows {
+				if egressCPU+*cE > budget {
+					break
+				}
+				egressCPU += *cE
+				// Sensor id is carried in the payload; the backend stub
+				// subscribes to the gateway-wide telemetry filter.
+				topic := fmt.Sprintf("gateways/%s/telemetry/%s", *gatewayID, "egress")
+				t := clientOut.Publish(topic, 1, false, r.Payload)
+				if t.WaitTimeout(5*time.Second) && t.Error() == nil {
+					egressN++
+					mu.Lock()
+					delete(pending, r.ID)
+					inflight[r.ID] = time.Now()
+					mu.Unlock()
+				}
+			}
+			egMeasured := cpuSec() - egStart
+			xCPU := cpuSec() - x0
+			fmt.Fprintf(eo, "%d,%s,%.6f,%d,%.4f,%.4f,%.4f,%.6f,%d,%.6f,%.6f,%d,%d,%d,%v,%.3f\n",
+				epochN, time.Since(start).Round(time.Millisecond), wT, bytesPending,
+				alloc.F[0], alloc.F[1], alloc.F[2], xCPU, egressN, egressCPU, egMeasured,
+				len(pending), inflightN, committed.Load(), alloc.Infeasible, bC)
+		}
+	}
+}
+

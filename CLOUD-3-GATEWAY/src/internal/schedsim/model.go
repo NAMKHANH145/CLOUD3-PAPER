@@ -62,6 +62,7 @@ const (
 	OutcomeExpired
 	OutcomeShed
 	OutcomeLost
+	OutcomeCoalesced // superseded LATEST value; NOT a loss
 )
 
 func (o Outcome) String() string {
@@ -82,6 +83,8 @@ func (o Outcome) String() string {
 		return "shed"
 	case OutcomeLost:
 		return "lost"
+	case OutcomeCoalesced:
+		return "coalesced"
 	}
 	return "?"
 }
@@ -114,12 +117,16 @@ type Config struct {
 	CC  float64 `json:"c_c_core_s"`   // placeholder
 
 	// Conversion and buffering.
-	BSample    int64 `json:"b_sample_bytes"` // bytes per sample
-	BNode      int   `json:"b_node_samples"` // SRAM per node
-	QLedgerMax int64 `json:"q_ledger_max_bytes"`
-	QUpMax     int64 `json:"q_up_max_bytes"`
+	BSample    int64   `json:"b_sample_bytes"` // bytes per sample
+	BNode      int     `json:"b_node_samples"` // SRAM per node
+	QLedgerMax int64   `json:"q_ledger_max_bytes"`
+	QUpMax     int64   `json:"q_up_max_bytes"`
 	RUp        float64 `json:"r_up_bytes_s"` // uplink rate
-	AckDelay   int     `json:"ack_delay_epochs"`
+	// Uplink outage window (PROPOSAL §6.3). Zero epochs means no outage.
+	OutageStart   int     `json:"outage_start_epoch"`
+	OutageEpochs  int     `json:"outage_epochs"`
+	OutageRUpFrac float64 `json:"outage_r_up_fraction"`
+	AckDelay      int     `json:"ack_delay_epochs"`
 
 	// Writer (§6.1). Measured p50 fit.
 	SF float64 `json:"s_f_s"`
@@ -137,30 +144,37 @@ type Config struct {
 	UQuery     float64 `json:"u_query"`
 
 	// Workload shape.
-	Nodes          int   `json:"nodes"`
-	RatePerNode    int   `json:"rate_samples_per_node_epoch"`
+	Nodes       int `json:"nodes"`
+	RatePerNode int `json:"rate_samples_per_node_epoch"`
 	// NodeRates, when non-empty, overrides RatePerNode per node. Heterogeneous
 	// rates matter: the paper's claim is conditional on nodes differing (§6.4).
 	NodeRates []int `json:"node_rates,omitempty"`
+	// NodeDT gives a per-node telemetry deadline in epochs. Empty means DT.
+	// Heterogeneous deadlines are the regime §6.4 identifies as the one where
+	// per-node batching/lease decisions can actually matter.
+	NodeDT         []int `json:"node_dt,omitempty"`
 	BurstNodes     int   `json:"burst_nodes"`
 	BurstEpochs    int   `json:"burst_epochs"`
 	BurstMult      int   `json:"burst_multiplier"`
 	EbytesPerEpoch int64 `json:"e_bytes_per_epoch"`
-	QueryEvery     int   `json:"query_every_epochs"`
-	QueryCost      float64 `json:"query_cost_core_s"`
-	CmdEvery       int     `json:"command_every_epochs"`
+	// ELatestFrac is the declared fraction of E streams whose semantics is
+	// LATEST (supersedable). 0 = all HISTORY. Set by workload, not by policy.
+	ELatestFrac float64 `json:"e_latest_fraction,omitempty"`
+	QueryEvery  int     `json:"query_every_epochs"`
+	QueryCost   float64 `json:"query_cost_core_s"`
+	CmdEvery    int     `json:"command_every_epochs"`
 
 	// Policy parameters (§7.1, §7.3, §6.4).
-	LambdaD  float64 `json:"lambda_D"`   // utility per unit of miss probability
+	LambdaD   float64 `json:"lambda_D"`   // utility per unit of miss probability
 	LambdaCPU float64 `json:"lambda_cpu"` // utility per core·s
-	Pi       float64 `json:"pi_sram"`     // SRAM potential amplitude [utility]
-	BetaMax  int     `json:"beta_max"`
-	KMax     int     `json:"k_max"`
-	HoldCost float64 `json:"hold_cost_per_sample_epoch"`
-	LMax     float64 `json:"l_max_s"`
-	WMin     float64 `json:"w_min"`
-	Eps      float64 `json:"eps_starvation"`
-	SMax     int     `json:"s_max_epochs"`
+	Pi        float64 `json:"pi_sram"`    // SRAM potential amplitude [utility]
+	BetaMax   int     `json:"beta_max"`
+	KMax      int     `json:"k_max"`
+	HoldCost  float64 `json:"hold_cost_per_sample_epoch"`
+	LMax      float64 `json:"l_max_s"`
+	WMin      float64 `json:"w_min"`
+	Eps       float64 `json:"eps_starvation"`
+	SMax      int     `json:"s_max_epochs"`
 }
 
 // DefaultConfig returns a configuration anchored to the measured constants of
@@ -186,12 +200,13 @@ func DefaultConfig() Config {
 		CQ:  5 * 158.25e-6,
 		CC:  300e-6,
 
-		BSample:    100,
-		BNode:      20000,
-		QLedgerMax: 64 << 20,
-		QUpMax:     8 << 20,
-		RUp:        2 << 20, // 2 MiB/s: 20k samples/s at 100 B/sample
-		AckDelay:   1,
+		BSample:       100,
+		BNode:         20000,
+		QLedgerMax:    64 << 20,
+		QUpMax:        8 << 20,
+		RUp:           2 << 20, // 2 MiB/s: 20k samples/s at 100 B/sample
+		OutageRUpFrac: 0.2,
+		AckDelay:      1,
 
 		SF: 3.491e-3,
 		SM: 13.79e-6,
@@ -299,14 +314,18 @@ type Job struct {
 	Cost     float64 `json:"cost_core_s"`
 	Utility  float64 `json:"utility"`
 
-	BytesStored    int64 `json:"bytes_stored"`
-	BytesEnqueued  int64 `json:"bytes_enqueued"`
-	BytesAcked     int64 `json:"bytes_acked"`
-	BytesLost      int64 `json:"bytes_lost"`
+	BytesStored   int64 `json:"bytes_stored"`
+	BytesEnqueued int64 `json:"bytes_enqueued"`
+	BytesAcked    int64 `json:"bytes_acked"`
+	BytesLost     int64 `json:"bytes_lost"`
+	// LATEST semantics and accounting (§5.3).
+	Latest         bool    `json:"latest,omitempty"`
+	UtilityOffered float64 `json:"utility_offered,omitempty"`
+	CoalescedBytes int64   `json:"coalesced_bytes,omitempty"`
 
-	Outcome    Outcome `json:"outcome"`
-	OutcomeAt  int     `json:"outcome_at"`
-	Reason     string  `json:"reason,omitempty"`
+	Outcome   Outcome `json:"outcome"`
+	OutcomeAt int     `json:"outcome_at"`
+	Reason    string  `json:"reason,omitempty"`
 }
 
 // Committed reports whether every stored byte of this job has been acked.
@@ -350,11 +369,11 @@ type chunk struct {
 type State struct {
 	T int `json:"t"`
 
-	Backlog [][]chunk `json:"-"` // per node
-	Jobs    []Job     `json:"jobs"`
-	Uplink  []seg     `json:"-"` // FIFO across all lanes
-	InFlight []seg    `json:"-"` // transmitted, waiting for ack
-	AckAt    []int    `json:"-"` // parallel to InFlight: epoch of ack
+	Backlog  [][]chunk `json:"-"` // per node
+	Jobs     []Job     `json:"jobs"`
+	Uplink   []seg     `json:"-"` // FIFO across all lanes
+	InFlight []seg     `json:"-"` // transmitted, waiting for ack
+	AckAt    []int     `json:"-"` // parallel to InFlight: epoch of ack
 
 	Ledger int64 `json:"ledger_bytes"`
 
@@ -365,6 +384,11 @@ type State struct {
 	// NodeDropped counts samples discarded at the node because they exceeded
 	// B_node or aged past D_T. This is loss, never deferral.
 	NodeDropped int `json:"node_dropped_samples"`
+	// OfferedSamples counts ALL samples generated at nodes, including those
+	// dropped before ever becoming a job. Needed for V_T^off in X̃.
+	OfferedSamples int `json:"offered_samples"`
+	// OfferedSamplesInHorizon counts only arrivals with t < H, per §3.7.
+	OfferedSamplesInHorizon int `json:"offered_samples_in_horizon"`
 
 	// Starv counts consecutive epochs with zero service per class (T, E, Q).
 	Starv [3]int `json:"-"`
@@ -378,15 +402,15 @@ type State struct {
 	TotalWork [3]float64 `json:"-"`
 	TotalCmd  float64    `json:"-"`
 
-	Violations   []Violation `json:"-"`
+	Violations []Violation `json:"-"`
 }
 
 // Violation records a constraint that could not be honoured. §7.7 requires that
 // these are reported, never swallowed.
 type Violation struct {
 	Epoch      int    `json:"epoch"`
-	Kind       string `json:"kind"`       // e.g. "service_quota", "ledger", "sram"
-	Class      string `json:"class"`      // "" when the constraint is not per-class
+	Kind       string `json:"kind"`  // e.g. "service_quota", "ledger", "sram"
+	Class      string `json:"class"` // "" when the constraint is not per-class
 	Constraint string `json:"constraint"`
 	Detail     string `json:"detail"`
 }
@@ -394,7 +418,7 @@ type Violation struct {
 // Clone deep-copies the state. Slices of slices and of structs are copied so
 // that exhaustive search cannot alias the parent state.
 func (s State) Clone() State {
-	out := State{T: s.T, Ledger: s.Ledger, CmdWork: s.CmdWork, PendingE: s.PendingE, NodeDropped: s.NodeDropped}
+	out := State{T: s.T, Ledger: s.Ledger, CmdWork: s.CmdWork, PendingE: s.PendingE, NodeDropped: s.NodeDropped, OfferedSamples: s.OfferedSamples, OfferedSamplesInHorizon: s.OfferedSamplesInHorizon}
 	out.Backlog = make([][]chunk, len(s.Backlog))
 	for i := range s.Backlog {
 		out.Backlog[i] = append([]chunk(nil), s.Backlog[i]...)
@@ -409,6 +433,27 @@ func (s State) Clone() State {
 	out.Starv = s.Starv
 	out.Violations = append([]Violation(nil), s.Violations...)
 	return out
+}
+
+// nodeRatePerEpoch returns samples generated by node i in one epoch,
+// including the burst multiplier when the node is in the burst window.
+func (c Config) nodeRatePerEpoch(i, t int) int {
+	r := c.RatePerNode
+	if i < len(c.NodeRates) && c.NodeRates[i] > 0 {
+		r = c.NodeRates[i]
+	}
+	if t < c.BurstEpochs && i < c.BurstNodes {
+		r *= c.BurstMult
+	}
+	return r
+}
+
+// nodeDT returns the telemetry deadline of node i in epochs.
+func (c Config) nodeDT(i int) int {
+	if i < len(c.NodeDT) && c.NodeDT[i] > 0 {
+		return c.NodeDT[i]
+	}
+	return c.DT
 }
 
 // BacklogSamples is the number of samples waiting at node i.

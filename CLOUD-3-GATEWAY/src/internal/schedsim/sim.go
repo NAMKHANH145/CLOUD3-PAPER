@@ -3,6 +3,7 @@ package schedsim
 import (
 	"fmt"
 	"math"
+	"sort"
 )
 
 // Decision is what a policy chooses for one epoch. It never contains bytes that
@@ -31,6 +32,10 @@ type Decision struct {
 	// Notes carries policy-level violations (for example an infeasible
 	// allocation) into the state so that they are reported, not swallowed.
 	Notes []Violation
+
+	// CoalesceLatest enables LATEST supersession in ApplyEpoch. Only a policy
+	// that explicitly opts in may drop an unsent LATEST value.
+	CoalesceLatest bool
 }
 
 // EnqReq asks to move Bytes of job Job into the uplink queue.
@@ -92,6 +97,10 @@ func BeginEpoch(cfg Config, in State) State {
 		}
 		if n <= 0 {
 			continue
+		}
+		st.OfferedSamples += n
+		if t < cfg.Horizon {
+			st.OfferedSamplesInHorizon += n
 		}
 		st.Backlog[i] = append(st.Backlog[i], chunk{samples: n, arrival: t})
 		// Node SRAM is finite. Overflow is a loss, counted and reported, never a
@@ -176,7 +185,7 @@ func BeginEpoch(cfg Config, in State) State {
 	for i := range st.Backlog {
 		var keptChunks []chunk
 		for _, c := range st.Backlog[i] {
-			if t-c.arrival > cfg.DT {
+			if t-c.arrival > cfg.nodeDT(i) {
 				st.NodeDropped += c.samples
 				continue
 			}
@@ -229,16 +238,30 @@ func ApplyEpoch(cfg Config, in State, dec Decision) State {
 			st.PendingE -= gen
 			writerUsed += int(gen / cfg.BSample)
 			st.Ledger += gen
+			util := float64(gen) * cfg.UHistory
+			// Declared per-stream semantics: a deterministic fraction of E
+			// streams is LATEST. This is workload data, not a policy knob.
+			frac := cfg.ELatestFrac
+			if frac < 0 {
+				frac = 0
+			}
+			if frac > 1 {
+				frac = 1
+			}
+			hash := uint64(len(st.Jobs))*2654435761 + uint64(t)*40503
+			latest := (hash % 1000) < uint64(frac*1000)
 			st.Jobs = append(st.Jobs, Job{
-				ID:          len(st.Jobs),
-				Class:       ClassE,
-				Lane:        EgressLane,
-				Arrival:     t,
-				Deadline:    t + cfg.DE,
-				BytesStored: gen,
-				Cost:        cfg.CEF + float64(gen)*cfg.CEM,
-				Utility:     float64(gen) * cfg.UHistory,
-				Outcome:     OutcomePending,
+				ID:             len(st.Jobs),
+				Class:          ClassE,
+				Lane:           EgressLane,
+				Arrival:        t,
+				Deadline:       t + cfg.DE,
+				BytesStored:    gen,
+				Cost:           cfg.CEF + float64(gen)*cfg.CEM,
+				Utility:        util,
+				UtilityOffered: util,
+				Latest:         latest,
+				Outcome:        OutcomePending,
 			})
 		}
 	}
@@ -329,10 +352,20 @@ func ApplyEpoch(cfg Config, in State, dec Decision) State {
 		// oldest sample that leaves the node.
 		oldest := t
 		left := want
+		horizonSamples := 0
 		for len(st.Backlog[i]) > 0 && left > 0 {
 			c := &st.Backlog[i][0]
 			if c.arrival < oldest {
 				oldest = c.arrival
+			}
+			take := c.samples
+			if take > left {
+				take = left
+			}
+			// A batch may mix epochs. Only the portion that arrived before H
+			// belongs to X̃_H's cohort (§9.26).
+			if c.arrival < cfg.Horizon {
+				horizonSamples += take
 			}
 			if c.samples <= left {
 				left -= c.samples
@@ -347,14 +380,51 @@ func ApplyEpoch(cfg Config, in State, dec Decision) State {
 			Class:       ClassT,
 			Lane:        i,
 			Arrival:     oldest,
-			Deadline:    oldest + cfg.DT,
+			Deadline:    oldest + cfg.nodeDT(i),
 			Samples:     want,
 			BytesStored: newBytes,
 			Cost:        cost,
-			Utility:     float64(want) * cfg.UTelemetry,
+			Utility:     float64(horizonSamples) * cfg.UTelemetry,
 			Outcome:     OutcomePending,
 		})
 		st.ServedWork[classIndex(ClassT)] += cost
+	}
+
+	// LATEST semantics (§5.3): an unsent older value may be superseded by a
+	// newer one. This happens only when the policy declares support; the
+	// superseded bytes are COALESCED, never LOST, and leave the ledger.
+	if dec.CoalesceLatest {
+		for i := range st.Jobs {
+			j := &st.Jobs[i]
+			if j.Class != ClassE || !j.Latest || j.Outcome != OutcomePending || j.BytesEnqueued > 0 {
+				continue
+			}
+			newer := false
+			for k := i + 1; k < len(st.Jobs); k++ {
+				o := &st.Jobs[k]
+				if o.Class == ClassE && o.Latest && o.Outcome == OutcomePending {
+					newer = true
+					break
+				}
+			}
+			if !newer {
+				continue
+			}
+			unsent := j.BytesStored - j.BytesEnqueued
+			if unsent <= 0 {
+				continue
+			}
+			j.CoalescedBytes = unsent
+			j.Utility = 0
+			// Under LATEST semantics the superseded update is not a distinct
+			// offered value: only the newest value per key is offered.
+			j.UtilityOffered = 0
+			j.Outcome = OutcomeCoalesced
+			st.Ledger -= unsent
+			if st.Ledger < 0 {
+				st.Ledger = 0
+			}
+		}
 	}
 
 	// --- Egress enqueue, then the shared uplink shaper. ----------------------
@@ -441,7 +511,11 @@ func ApplyEpoch(cfg Config, in State, dec Decision) State {
 	}
 
 	// --- Uplink transmission: FIFO across lanes, capped by R_up. -------------
-	budget := int64(cfg.RUp * cfg.TEpoch)
+	rUp := cfg.RUp
+	if cfg.OutageEpochs > 0 && in.T >= cfg.OutageStart && in.T < cfg.OutageStart+cfg.OutageEpochs {
+		rUp *= cfg.OutageRUpFrac
+	}
+	budget := int64(rUp * cfg.TEpoch)
 	for budget > 0 && len(st.Uplink) > 0 {
 		g := &st.Uplink[0]
 		if g.bytes <= budget {
@@ -543,19 +617,20 @@ type Result struct {
 	Policy string `json:"policy"`
 	Config Config `json:"config"`
 
-	X          float64 `json:"X_utility"`          // X*_H of §3.7
-	Completed  int     `json:"completed_jobs"`     // jobs at their success point
-	Outcomes   map[string]int `json:"outcomes"`    // terminal outcomes, by name
-	PerClass   map[string]ClassResult `json:"per_class"`
-	Violations []Violation `json:"violations"`
-	NodeDropped int `json:"node_dropped_samples"`
+	X           float64                `json:"X_utility"`      // X*_H of §3.7 (legacy)
+	XTilde      float64                `json:"X_tilde"`        // (s_T+s_E+s_Q)/3
+	Completed   int                    `json:"completed_jobs"` // jobs at their success point
+	Outcomes    map[string]int         `json:"outcomes"`       // terminal outcomes, by name
+	PerClass    map[string]ClassResult `json:"per_class"`
+	Violations  []Violation            `json:"violations"`
+	NodeDropped int                    `json:"node_dropped_samples"`
 
-	ServedWork [3]float64 `json:"served_work_core_s"` // T, E, Q
-	CmdWork    float64    `json:"cmd_work_core_s"`
-	TotalCPUTime float64  `json:"total_cpu_work_core_s"`
+	ServedWork   [3]float64 `json:"served_work_core_s"` // T, E, Q
+	CmdWork      float64    `json:"cmd_work_core_s"`
+	TotalCPUTime float64    `json:"total_cpu_work_core_s"`
 
-	LedgerEnd int64 `json:"ledger_end_bytes"`
-	UplinkEnd int64 `json:"uplink_end_bytes"`
+	LedgerEnd   int64 `json:"ledger_end_bytes"`
+	UplinkEnd   int64 `json:"uplink_end_bytes"`
 	InflightEnd int64 `json:"inflight_end_bytes"`
 	PendingEnd  int   `json:"pending_jobs"`
 }
@@ -563,16 +638,21 @@ type Result struct {
 // ClassResult holds the per-class accounting that §9.5 requires be reported
 // separately, never aggregated.
 type ClassResult struct {
-	Offered   int     `json:"offered"`
-	Completed int     `json:"completed"`
-	Utility   float64 `json:"utility"`
-	Missed    int     `json:"missed"`
-	Deferred  int     `json:"deferred"`
-	Rejected  int     `json:"rejected"`
-	Expired   int     `json:"expired"`
-	Shed      int     `json:"shed"`
-	Lost      int     `json:"lost"`
-	Work      float64 `json:"work_core_s"`
+	Offered         int     `json:"offered"`
+	OfferedUtility  float64 `json:"offered_utility"` // V_k^off for X̃
+	Completed       int     `json:"completed"`
+	CompletedOnTime int     `json:"completed_on_time"`  // success point <= deadline
+	LatP50          float64 `json:"latency_p50_epochs"` // completion - arrival, epochs
+	LatP99          float64 `json:"latency_p99_epochs"`
+	Utility         float64 `json:"utility"`
+	Missed          int     `json:"missed"`
+	Deferred        int     `json:"deferred"`
+	Rejected        int     `json:"rejected"`
+	Expired         int     `json:"expired"`
+	Shed            int     `json:"shed"`
+	Lost            int     `json:"lost"`
+	Coalesced       int     `json:"coalesced"` // superseded LATEST, not a loss
+	Work            float64 `json:"work_core_s"`
 }
 
 // Run executes a policy over the full horizon plus drain and accounts the
@@ -615,15 +695,30 @@ func summarize(cfg Config, policy string, st State) Result {
 	for _, c := range []Class{ClassT, ClassE, ClassQ, ClassC} {
 		res.PerClass[c.String()] = ClassResult{}
 	}
+	lats := map[Class][]int{}
 	for i := range st.Jobs {
 		j := &st.Jobs[i]
+		// §3.7: the cohort is jobs that arrived in [t0, t0+H). Jobs arriving
+		// during drain may complete but are not part of X*_H's denominator.
+		if j.Arrival >= cfg.Horizon {
+			continue
+		}
 		cr := res.PerClass[j.Class.String()]
 		if j.Class != ClassC {
 			cr.Offered++
+			offered := j.UtilityOffered
+			if offered == 0 && j.Utility != 0 {
+				offered = j.Utility // backward compatibility with older jobs
+			}
+			cr.OfferedUtility += offered
 		}
 		switch j.Outcome {
 		case OutcomeCommitted, OutcomeAnswered, OutcomeAcked:
 			cr.Completed++
+			if j.OutcomeAt <= j.Deadline {
+				cr.CompletedOnTime++
+			}
+			lats[j.Class] = append(lats[j.Class], j.OutcomeAt-j.Arrival)
 			cr.Utility += j.Utility
 			res.X += j.Utility
 			res.Completed++
@@ -639,6 +734,8 @@ func summarize(cfg Config, policy string, st State) Result {
 		case OutcomeLost:
 			cr.Lost++
 			cr.Missed++
+		case OutcomeCoalesced:
+			cr.Coalesced++ // superseded, NOT a miss
 		case OutcomePending:
 			cr.Deferred++
 			res.PendingEnd++
@@ -647,6 +744,10 @@ func summarize(cfg Config, policy string, st State) Result {
 		res.PerClass[j.Class.String()] = cr
 	}
 	for k, v := range res.PerClass {
+		if xs := lats[classFromString(k)]; len(xs) > 0 {
+			v.LatP50 = percentileInt(xs, 0.50)
+			v.LatP99 = percentileInt(xs, 0.99)
+		}
 		switch k {
 		case "T":
 			v.Work = st.TotalWork[0]
@@ -660,7 +761,44 @@ func summarize(cfg Config, policy string, st State) Result {
 		res.PerClass[k] = v
 	}
 	res.TotalCPUTime = st.TotalWork[0] + st.TotalWork[1] + st.TotalWork[2] + st.TotalCmd
+	// V_T^off must include samples dropped at the node; otherwise X̃ blinds us
+	// to exactly the loss the deferral mechanism is supposed to prevent.
+	if tcr, ok := res.PerClass["T"]; ok {
+		tcr.OfferedUtility = float64(st.OfferedSamplesInHorizon) * cfg.UTelemetry
+		res.PerClass["T"] = tcr
+	}
+	var ssum float64
+	for _, k := range []string{"T", "E", "Q"} {
+		cr := res.PerClass[k]
+		if cr.OfferedUtility > 0 {
+			ssum += cr.Utility / cr.OfferedUtility
+		}
+	}
+	res.XTilde = ssum / 3.0
 	return res
+}
+
+func classFromString(s string) Class {
+	for _, c := range []Class{ClassT, ClassE, ClassQ, ClassC} {
+		if c.String() == s {
+			return c
+		}
+	}
+	return ClassT
+}
+
+func percentileInt(xs []int, q float64) float64 {
+	s := append([]int(nil), xs...)
+	sort.Ints(s)
+	if len(s) == 0 {
+		return 0
+	}
+	i := float64(len(s)-1) * q
+	lo, hi := int(i), int(i)+1
+	if hi >= len(s) {
+		return float64(s[lo])
+	}
+	return float64(s[lo]) + (float64(s[hi])-float64(s[lo]))*(i-float64(lo))
 }
 
 // Policy is a causal map from the state at the start of an epoch to a decision.
