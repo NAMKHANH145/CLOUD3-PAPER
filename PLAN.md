@@ -12,7 +12,7 @@
 | Ưu tiên | Việc | Trạng thái | Ghi chú |
 |---|---|---|---|
 | P0 | Debug E2E backend thật | **XONG** | Đã sửa timestamp ≤6 chữ số, migration 21–25, fixture graph, topic sensor_id. Gateway committed 22 batch, backend `telemetry=233` |
-| P0 | Firmware LATEST có `version` | **Code xong, chưa flash verify** | `state_version` lưu NVS, tăng xuyên reboot, đã đưa vào payload; build ESP-IDF PASS nhưng cổng `/dev/ttyACM1` mất trước khi flash lần cuối |
+| P0 | Firmware LATEST có `version` | **XONG, đã verify trên chip** | `state_version` lưu NVS, tăng 2→3→4 qua 3 lần reset (log `LATEST state_version=` và payload); flash `/dev/ttyACM0` thành công |
 | P1 | M5 baseline suite trên phần cứng | Chưa làm | Cần ≥3 node thật; hiện replay 1 node thành 8 node logic |
 | P1 | Backend thật thay stub trong E2E | P0 ở trên | Service đã chạy: TimescaleDB 27 migration, `healthz/readyz=200`, client MQTT TLSv1.3 đã kết nối |
 | P2 | Tham khảo §15.3 | Chưa xác thực | 25 mục chưa验证; không được trích khi chưa kiểm DOI |
