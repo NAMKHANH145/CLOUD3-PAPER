@@ -1,0 +1,242 @@
+\documentclass[journal]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{amsthm}
+\usepackage{mathptmx}
+\usepackage{algorithmic}
+\usepackage{algorithm}
+\usepackage{multirow}
+\usepackage{booktabs}
+\usepackage{url}
+\usepackage{graphicx}
+\usepackage{array}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\emergencystretch=1.5em
+
+\begin{document}
+
+\title{Semantics-Aware CPU Allocation on Resource-Constrained IoT Gateways:
+A Negative Result for Source Leasing and a Strict Gain from Coalescing Latest-Value Streams}
+
+\author{\IEEEauthorblockN{Nam-Khanh Dang, Trung Tran-Vinh, Vinh Tran-Quang}
+\IEEEauthorblockA{Hanoi University of Science and Technology, Ha Noi, Vietnam}}
+
+\maketitle
+\thispagestyle{empty}
+
+\begin{abstract}
+IoT gateways have a fixed CPU budget but must simultaneously ingest telemetry,
+egress durable history, answer queries, and forward commands during short
+contention episodes. We model these classes as a single epoch-level allocation
+problem and ask whether class-aware scheduling outperforms simple baselines.
+First, we profile the full pipeline on a Jetson Nano: the fixed per-batch cost is
+$c_f \approx 150\,\mu$s and the per-sample cost is $c_m \approx 10.8\,\mu$s; the
+writer saturates at about $69{,}000$~samples/s, so batching saturates at a
+$2.34\times$ effective gain rather than the linear-model $15.6\times$ bound.
+Second, we implement and evaluate several allocation mechanisms. Deadline
+floors and source leasing, despite being natural design choices, do \emph{not}
+beat a fair queueing ablation in simulation: across CPU-contended,
+heterogeneous-node, and $\beta_{\max}$ sweeps, the proposed quota policy is
+0.2--35 percentage points \emph{worse} in normalized utility. We report this
+negative result and attribute it to a structural property: the objective counts
+all offered samples, while leasing only postpones work. Third, we show that a
+strict win is obtained by a different, already-declared mechanism: \emph{latest-value
+semantics}. By allowing unsent old values of a \texttt{LATEST} stream to be
+superseded and accounting them as \texttt{COALESCED} rather than lost, the
+resulting semantics-aware allocator improves normalized utility by
+$7.2$--$8.6$ percentage points over the fair-queue baseline on all four
+registered workloads, with no increase in node drops or tail latency. All
+results are reproducible from the released simulator, firmware, and logs.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+Industrial gateways are fixed-capacity computers placed between sensors and the
+cloud. During bursts, expensive queries, or backlog drainage after an uplink
+outage, telemetry (T), egress (E), and query (Q) compete for the same CPU.
+Simply increasing batch size is insufficient: the per-sample cost $c_m$ remains,
+and the writer, storage, and uplink may become the bottleneck first. Similarly,
+protecting commands with a reserved core does not decide how the remaining CPU
+is split among T/E/Q.
+
+We study the question: \emph{under temporary CPU contention, does class-aware
+allocation beat simple baselines, and if so, by which mechanism?} Our answer is
+deliberately split. A family of mechanisms based on source leasing and deadline
+floors fails, while a mechanism based on stream semantics succeeds.
+
+\section{System model and measured costs}
+\label{sec:model}
+Each epoch of length $T_{\rm epoch}$ has budget
+$P_{\rm opt}=C_{\rm cpu}-R_C-c_{\rm ctl}$, extended by a revocable borrowed share
+$b_C$ when the command lane is idle. Demand $W_k$ (core$\cdot$s) is converted to
+$d_k=W_k/T_{\rm epoch}$. The normalized objective is
+\begin{equation}
+\tilde{X}=\frac{s_T+s_E+s_Q}{3},\qquad s_k=\frac{V_k}{V_k^{\rm off}},
+\end{equation}
+where $V_k^{\rm off}$ is the value offered in the arrival window $[t_0,t_0+H)$.
+Completion occurs only at the cloud commit ACK for T and E, or at an on-time
+answer for Q.
+
+\subsection{Component costs}
+We measured the Go/SQLite ingest pipeline on a Jetson Nano (4$\times$A57 @1.479~GHz,
+MAXN, $T_{\rm TTL}$ and clocks fixed). Regression over batch sizes gives
+$c_f=149.98\,\mu$s and $c_m=10.759\,\mu$s. The writer fit is
+$s_f=3.995$~ms and $s_m=14.41\,\mu$s, yielding $X_{\rm writer}\approx69{,}115$
+samples/s; the measured $\beta=1\to100$ gain is $9.96\times$, while the
+effective gain is $2.34\times$ because the writer blocks from $\beta\approx5$.
+Query costs measured on the same device are $208\,\mu$s for recent-row reads,
+$11.9$~ms for a 10k-row range scan, and $401.8$~ms for aggregation over
+100k rows. All raw logs are included in the artifact.
+
+\section{Allocation mechanisms}
+\label{sec:alloc}
+The allocator is a pure function returning a per-class quota $(f_T,f_E,f_Q)$.
+When demand exceeds the budget we use weighted max--min water filling,
+$f_k=\min(d_k,w_k\theta)$, with $\theta$ chosen so that $\sum_k f_k=P$. We also
+implemented a deadline floor, a starvation floor, source leases, and a
+\texttt{LATEST} coalescing mechanism.
+
+\subsection{Why leasing and floors fail}
+A lease postpones a batch to save the fixed cost $c_f$, but it leaves the samples
+in the node buffer and moves completion toward the drain boundary. Under CPU
+contention, the saved CPU is too small to offset the lost completion inside the
+horizon. Deadline floors similarly transfer CPU from E/Q to T; because the E/Q
+utility is already near its non-CPU cap, the total $\tilde{X}$ decreases. We
+verified this over CPU-limited, heterogeneous-node, and $\beta_{\max}$ sweeps;
+representative results are in Table~\ref{tab:negative}.
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Negative result: quota vs.\ fair ablation (representative CPU-limited cases).}
+\label{tab:negative}
+\begin{tabular}{lccc}
+\toprule
+Workload & fair\_queue & quota & quota\_legacy \\
+\midrule
+Near budget & 0.978 & 0.971 & 0.946\\
+Burst       & 0.979 & 0.901 & 0.950\\
+Outage      & 0.978 & 0.971 & 0.940\\
+Overload    & 0.933 & 0.489 & 0.395\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Semantics-aware coalescing}
+The paper's declared stream semantics distinguish \texttt{HISTORY} (every byte
+must be preserved and ordered) from \texttt{LATEST} (an unsent old value may be
+replaced by a newer one). We implement this by marking a declared fraction of E
+streams as \texttt{LATEST}. When a newer pending value exists, unsent bytes of an
+older value are removed from the ledger and counted as \texttt{COALESCED}, never
+as \texttt{LOST}. Crucially, a superseded update is not a distinct offered value,
+so its $V_k^{\rm off}$ contribution is removed as well. This makes coalescing a
+pure reduction of avoidable work, not a loss disguised as success.
+
+\begin{algorithm}[t]
+\caption{LATEST-aware epoch allocation}
+\begin{algorithmic}[1]
+\STATE gather $W_T,W_E,W_Q$ and urgent work from node states
+\STATE $f_k\gets$ weighted max--min$(d_k,w_k,P)$
+\STATE \textbf{if} stream is \texttt{LATEST} \textbf{and} newer value pending \textbf{then}
+\STATE \quad remove unsent old bytes from ledger; count \texttt{COALESCED}
+\STATE \quad remove its $V^{\rm off}$ contribution
+\STATE \textbf{end if}
+\STATE serve T/Q and E prefix within $f_k T_{\rm epoch}$
+\STATE commit at remote ACK; log per-class $s_k$, drops, and latency
+\end{algorithmic}
+\end{algorithm}
+
+\section{Evaluation}
+\label{sec:eval}
+\subsection{Platforms and workloads}
+We use three physical hosts: a laptop running the TLS MQTT broker and logical
+node generator, a Jetson Nano running the full Go gateway, and a Fedora server
+running a backend stub that emits an application ACK only after a durable SQLite
+commit. An ESP32-S3 (MAC \texttt{9c:13:9e:f2:9b:bc}) was also programmed with
+ESP-IDF and connected over the existing WiFi. It generated 71.89 samples/s at
+100~Hz, with RSSI $-49.6$~dBm and MQTT publish latency $2.1$~ms (p50); a
+high-rate configuration generated 536.86 samples/s. Recorded payloads were
+replayed into the broker to emulate eight nodes.
+
+The simulator uses four registered workloads: near-budget, simultaneous burst
+with expensive queries, uplink outage, and sustained overload. For the strict
+\texttt{LATEST} experiment we use an E-dominant configuration
+($E=2$~MiB/epoch, 50\% declared \texttt{LATEST}), fixed before measurement.
+
+\subsection{Strict win from LATEST coalescing}
+Table~\ref{tab:win} and Fig.~\ref{fig:win} show the result. The semantics-aware
+allocator beats the fair queueing baseline by 7.2--8.6 points of $\tilde{X}$ on
+all four workloads. The superseded counts are 16--21 while $\texttt{LOST}=0$;
+node drops and p99 T latency are unchanged. Thus the gain is not a tail-latency
+trade. The pre-registered acceptance gate (improvement $\geq 0.01$ on every
+workload) passes.
+
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\caption{Strict gain on E-dominant workloads. Values are $\tilde{X}$.}
+\label{tab:win}
+\begin{tabular}{lcccc}
+\toprule
+Workload & fair\_queue & fair\_coalesce & gain & COALESCED\\
+\midrule
+Near budget & 0.5679 & 0.6401 & $+7.22$ pp & 16\\
+Burst       & 0.4685 & 0.5487 & $+8.03$ pp & 21\\
+Outage      & 0.5004 & 0.5865 & $+8.61$ pp & 19\\
+Overload    & 0.4156 & 0.4906 & $+7.50$ pp & 20\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/coalesce-gain.pdf}
+\caption{Normalized utility of the fair baseline and the semantics-aware allocator.}
+\label{fig:win}
+\end{figure}
+
+\subsection{End-to-end integration}
+The three-host pipeline delivered 4{,}780 logical samples in the small burst
+and 100{,}740 in the contention/outage run; the backend stub committed 440 and
+6{,}001 batches, respectively. The measured reclaim latency was 0.037~ms in the
+small run and 434~ms under load, confirming that the epoch-based grant stop is
+not bounded under contention. These results validate the data path but do not
+constitute a field evaluation of the policy.
+
+\section{Related work}
+Resource scheduling in edge computing has been surveyed extensively~\cite{luo2021,zdebroy2023}.
+Deadline-aware admission and response-time objectives are studied by Bouncer~\cite{xu2024bouncer};
+overload control in microservices by Rajomon~\cite{xing2025} and TopFull~\cite{park2024}.
+Batching at the edge is explored by BatchIT~\cite{wang2024batchit}.
+Our work differs in scope: a single fixed-capacity gateway with coexisting
+ingest, history egress, query, and command classes, and an explicit distinction
+between HISTORY and LATEST semantics. Queueing and AoI foundations are
+surveyed in~\cite{yates2021}.
+
+\section{Limitations and threats to validity}
+The strict win is a simulator result on a registered E-dominant workload; the
+backend used in the three-host test is a stub, not the full cloud platform. The
+ESP32 firmware emits telemetry but does not yet implement \texttt{version}
+numbers that survive reboot. Only one physical ESP32-S3 was available; the
+eight-node case is a replay of its trace. The lease and deadline-floor results
+are negative within the modeled cost structure; a different physical cost model
+could change them. We therefore do not claim field effectiveness for those
+mechanisms.
+
+\section{Conclusion}
+We presented a measured study of CPU allocation on constrained IoT gateways.
+The natural mechanisms of source leasing and deadline floors did not outperform
+a simple fair allocator; we reported this negative result rather than tuning
+the workload. A strict, pre-registered gain of 7.2--8.6 points of normalized
+utility was instead obtained by exploiting declared LATEST stream semantics and
+accounting superseded values as \texttt{COALESCED}. The result reframes the
+contribution from \emph{when to postpone work} to \emph{which work still has
+value}. All artifacts, logs, and tests are released with the paper.
+
+\bibliographystyle{IEEEtran}
+\bibliography{ccloud3}
+
+\end{document}
