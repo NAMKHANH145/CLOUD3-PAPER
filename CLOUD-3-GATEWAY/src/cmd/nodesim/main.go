@@ -41,6 +41,7 @@ func main() {
 	user := flag.String("user", "gateway", "MQTT username")
 	pass := flag.String("pass", "", "MQTT password")
 	gatewayID := flag.String("gateway", "gw-test", "gateway id")
+	sensorID := flag.String("sensor", "", "sensor id override (empty = sensor-NN)")
 	nodes := flag.Int("nodes", 8, "number of logical nodes")
 	rate := flag.Int("rate", 20, "samples/s per node at baseline")
 	batchSize := flag.Int("batch", 10, "samples per batch")
@@ -111,6 +112,9 @@ func main() {
 		go func(idx int) {
 			defer wg.Done()
 			sensor := fmt.Sprintf("sensor-%02d", idx)
+			if *sensorID != "" {
+				sensor = *sensorID
+			}
 			topic := fmt.Sprintf("gateways/%s/node/%s", *gatewayID, sensor)
 			seq := int64(0)
 			acc := 0.0
