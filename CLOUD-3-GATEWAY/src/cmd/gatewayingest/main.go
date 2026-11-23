@@ -283,9 +283,16 @@ func main() {
 					break
 				}
 				egressCPU += *cE
-				// Sensor id is carried in the payload; the backend stub
-				// subscribes to the gateway-wide telemetry filter.
-				topic := fmt.Sprintf("gateways/%s/telemetry/%s", *gatewayID, "egress")
+				// The real backend validates sensor_id from the topic; take it
+				// from the batch payload instead of a fixed stub suffix.
+				sensor := "sensor-1"
+				var env struct {
+					SensorID string `json:"sensor_id"`
+				}
+				if json.Unmarshal(r.Payload, &env) == nil && env.SensorID != "" {
+					sensor = env.SensorID
+				}
+				topic := fmt.Sprintf("gateways/%s/telemetry/%s", *gatewayID, sensor)
 				t := clientOut.Publish(topic, 1, false, r.Payload)
 				if t.WaitTimeout(5*time.Second) && t.Error() == nil {
 					egressN++
