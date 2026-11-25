@@ -3,7 +3,7 @@ Proposal: Backlog-Aware CPU Scheduling for Telemetry, Egress, and Query Workload
 Mô tả đề tài: Nghiên cứu cách gateway IoT phân chia năng lực CPU giữa ba nhóm công việc — nhận dữ liệu cảm biến (T), gửi dữ liệu lên cloud (E) và xử lý truy vấn (Q) — dựa trên lượng công việc đang chờ (backlog) và deadline của từng lớp, kèm việc hiện thực và đánh giá trên testbed ESP32–Jetson–backend.
 
 Loại tài liệu: Đề cương nghiên cứu
-Trạng thái: Đề xuất phương pháp và kế hoạch đánh giá
+Trạng thái: Đề xuất phương pháp và kế hoạch đánh giá; đã cập nhật theo kết quả kiểm thử M1/M2 và một phần M3 (xem Phụ lục B)
 
 Tóm tắt đề xuất
 
@@ -16,7 +16,7 @@ Trì hoãn không làm công việc biến mất: dữ liệu dồn tại node h
 Đề tài có hai đóng góp chính (đã cập nhật theo kết quả):
 
 - **Semantics-aware CPU scheduler:** mỗi epoch ước lượng cầu T/E/Q và chia ngân sách bằng weighted max-min. Trên các luồng E khai báo `LATEST`, bản cũ chưa gửi có thể bị thay bởi bản mới; phần bị thay đếm riêng là `COALESCED`, không phải `LOST`, và không nằm trong giá trị được chào. Cơ chế này vượt fair-queue 7,2–8,6 pp `X̃` trên bốn workload đã đăng ký. Lease nguồn và sàn hạn đã thử nhưng bị bác bỏ vì làm giảm `X̃`.
-- **Prototype và đo lường thực nghiệm:** firmware ESP32-S3 phát MQTT thật, gateway chạy trên Jetson Nano, backend stub trên homeserver commit SQLite rồi mới ACK; chi phí c_f/c_m/s_f/s_m và tham số node được đo trên thiết bị thật và dùng lại trong simulator. Chưa có nhiều ESP32 thật để đánh giá M5 trên phần cứng.
+- **Prototype và đo lường thực nghiệm:** firmware ESP32-S3 phát MQTT thật (có `state_version` lưu NVS, tăng xuyên reboot), gateway Go chạy trên Jetson Nano với outbox SQLite bền, và backend thật `TVTIT/project1_iot_server` + TimescaleDB ACK sau commit; stub chỉ là bước trung gian trước khi nối backend thật. Chi phí c_f/c_m/s_f/s_m và tham số node được đo trên thiết bị thật và đưa ngược vào simulator. Mới chỉ có 1 ESP32 thật, nên M5 chưa được đánh giá trên phần cứng; quy mô lớn hơn là replay node logic, không phải node vật lý.
 
 Đánh giá gồm hai phần: kiểm tra thuật toán bằng test nhỏ, sau đó chạy thử nghiệm chính trên testbed với workload đại diện (burst đồng thời, uplink gián đoạn rồi phục hồi; quá tải kéo dài làm stress test phụ). Kết quả được báo cáo theo từng lớp: tỷ lệ hoàn tất đúng hạn, độ trễ, backlog và overhead CPU của scheduler.
 
@@ -419,10 +419,11 @@ Command C được báo cáo riêng: độ trễ, tỷ lệ hoàn tất, số l�
 
 6.5 Các mức xác minh
 
-M1 - Kiểm tra thuật toán: chạy scheduler trên test nhỏ và simulator; kiểm tra quota, sàn deadline, starvation và cơ chế grant C. Kết quả chỉ hỗ trợ kết luận về những instance đó.
-M2 - Tích hợp phần mềm: kiểm tra đường SQLite, MQTT/TLS, broker và ACK, gồm publish, nhận application-level ACK và cập nhật trạng thái. ACK stub không chứng minh backend đã lưu bền.
-M3 - Testbed chính: chạy với node ESP32, gateway Jetson và backend thật; chạy baseline × workload trên cùng trace và giới hạn. Đây là mức cần thiết để đánh giá giả thuyết về chất lượng của scheduler.
-M4 - Mở rộng (nếu còn thời gian): dùng nguồn phát tải logic để khảo sát khả năng mở rộng; luồng logic không có đầy đủ giới hạn SRAM và đặc tính mạng vô tuyến của node vật lý, nên không được diễn giải thành số node vật lý được hỗ trợ.
+M1 - Kiểm tra thuật toán **[đã chạy]**: chạy scheduler trên test nhỏ và simulator; kiểm tra quota, sàn deadline, starvation và cơ chế grant C. Kết quả chỉ hỗ trợ kết luận về những instance đó.
+M2 - Tích hợp phần mềm **[đã chạy cả backend thật]**: kiểm tra đường SQLite, MQTT/TLS, broker và ACK, gồm publish, nhận application-level ACK và cập nhật trạng thái. ACK stub không chứng minh backend đã lưu bền; riêng bản backend thật đã xác nhận commit bền trong TimescaleDB.
+M3 - Testbed chính **[một phần: 1/3 board]**: chạy với node ESP32, gateway Jetson và backend thật; chạy baseline × workload trên cùng trace và giới hạn. Đây là mức cần thiết để đánh giá giả thuyết về chất lượng của scheduler; hiện mới đo tham số và cơ chế trên một node, chưa chạy bộ baseline dị nhất.
+M4 - Mở rộng **[đã chạy ở mức logic]**: dùng nguồn phát tải logic để khảo sát khả năng mở rộng; luồng logic không có đầy đủ giới hạn SRAM và đặc tính mạng vô tuyến của node vật lý, nên không được diễn giải thành số node vật lý được hỗ trợ.
+M5 - Đánh giá chính sách **[chưa chạy]**: bộ baseline × workload trên testbed với ít nhất ba node thật; đây là mức duy nhất được phép kết luận về chất lượng scheduler trên phần cứng.
 
 6.6 Điều kiện bác bỏ đăng ký trước
 
@@ -438,21 +439,21 @@ Trên Jetson Nano 4 nhân A57 với pipeline Go/SQLite cụ thể, bản nguồn
 
 7.2 Giới hạn bằng chứng
 
-Chưa có kết quả đánh giá đầy đủ trên testbed; do đó chưa có so sánh baseline × workload đủ để kết luận scheduler cải thiện kết quả. Các chi phí query, egress, control và writer slack tại cấu hình đánh giá chưa được đo đầy đủ và sẽ được đo trong giai đoạn đầu của kế hoạch.
+M1 (simulator) và M2 (tích hợp, gồm backend thật) đã chạy xong; M3 mới có một node vật lý; M5 — phép đánh giá chính sách — chưa chạy. Vì vậy đã có bằng chứng về cơ chế và về win strict trong simulator, nhưng **chưa** có so sánh baseline × workload trên đủ node thật để kết luận scheduler cải thiện kết quả ngoài mô phỏng. Các chi phí query, egress, control và writer slack tại cấu hình đánh giá vẫn chưa được đo đầy đủ; chi tiết trạng thái từng mức và artifact tương ứng xem Phụ lục B.
 
 8. Kế hoạch thực hiện (4–6 tháng)
 
-Tháng 1–2 - Chốt thiết kế và đo chi phí: hiện thực scheduler theo mô hình hai lớp; đo c_f, c_m, chi phí query/egress/control trên Jetson Nano; chốt workload, baseline và ngưỡng đánh giá.
-Tháng 2–3 - Kiểm tra thuật toán: chạy simulator/test nhỏ; kiểm tra quota, sàn deadline, starvation và cơ chế grant C trên các trace cụ thể.
-Tháng 3–5 - Đánh giá trên testbed: tích hợp vào hệ thống ESP32–Jetson–backend; chạy 4 baseline × 2 workload chính trên cùng trace; thu thập metric theo lớp gồm hoàn tất, độ trễ, backlog và overhead.
-Tháng 5–6 - Viết bài và hoàn thiện sản phẩm: soạn bài gửi IEEE conference (theo tiến độ lịch hội thảo); chuẩn bị bản mở rộng cho tạp chí Q1/Q2; công bố mã nguồn và prototype Edge AI Gateway.
+Tháng 1–2 - Chốt thiết kế và đo chi phí **[đo c_f/c_m xong]**: hiện thực scheduler theo mô hình hai lớp; c_f/c_m đã đo trên Jetson Nano, riêng chi phí query/egress/control và writer slack tại cấu hình đánh giá vẫn thiếu; workload, baseline và ngưỡng đã chốt trước khi xem kết quả.
+Tháng 2–3 - Kiểm tra thuật toán **[xong]**: simulator/test nhỏ đã chạy; cổng strict chống baseline đơn giản đã đạt và được mã hóa thành `TestFairCoalesceGate`.
+Tháng 3–5 - Đánh giá trên testbed **[một phần]**: đường ESP32–Jetson–backend thật đã chạy đầu cuối; mới có 1 node vật lý, nên chưa chạy bộ baseline × workload dị nhất (cần 3 board).
+Tháng 5–6 - Viết bài và hoàn thiện sản phẩm **[bản journal đã dựng xong]**: `paper/CLOUD-3-CPU.pdf` (IEEEtran journal, 4 trang, build sạch) đã có; mã nguồn, firmware và artifact đã công bố. Bản nộp cuối chờ bổ sung số đo từ 3 node thật.
 
 9. Kết quả kỳ vọng (sản phẩm chốt)
 
 Mã nguồn scheduler và hệ thống testbed, kèm script tái lập thí nghiệm.
 Prototype Edge AI Gateway chạy trên Jetson Nano với cơ chế lập lịch đa lớp và bảo vệ command.
 Kết quả thực nghiệm so sánh backlog-aware scheduler với baseline trên testbed ESP32–Jetson–backend.
-Bài báo: dự kiến 1 bài IEEE conference về scheduler và đánh giá; sau đó 1 bản mở rộng nộp tạp chí Q1/Q2. Việc chấp nhận phụ thuộc kết quả thực nghiệm và lịch hội thảo; không cam kết chắc chắn.
+Bài báo: bản IEEE journal đã dựng tại `paper/CLOUD-3-CPU.{tex,pdf}` (4 trang, build sạch 0 lỗi); repo công khai `https://github.com/NAMKHANH145/CLOUD3-PAPER`. Việc chấp nhận phụ thuộc kết quả thực nghiệm và lịch hội thảo; không cam kết chắc chắn.
 
 10. Giới hạn dự kiến
 
@@ -486,3 +487,67 @@ B_i là số mẫu node i đang giữ trong SRAM. M_i^T là dung lượng buffer
 Q_i là dữ liệu của stream i đã được ghi bền trong ledger gateway; U_i là byte đang chờ trong hàng đợi uplink; F_i là byte đã gửi nhưng chưa có ACK commit.
 Với T và E, chỉ ACK xác nhận cloud commit mới tính là hoàn tất. Query hoàn tất khi được trả lời đúng hạn; command hoàn tất khi node xác nhận trong hạn.
 L_reclaim là thời gian từ khi command đến đến khi phần CPU cần thiết đã sẵn sàng trở lại.
+
+Phụ lục B - Nhật ký kiểm thử đã hoàn thành
+
+B.1 Trạng thái các mức xác minh
+
+| Mức | Trạng thái | Artifact | Kết luận được phép |
+|---|---|---|---|
+| M1 thuật toán | XONG | `CLOUD-3-GATEWAY/measurements/coalesce-20261124.csv`, `TestFairCoalesceGate` | Chỉ trên bốn workload đã đăng ký trước, không phải field evidence |
+| M2 tích hợp | XONG | `measurements/e2e-3host-small-clean`, `measurements/e2e-realbackend-20261124` | Đường publish → outbox → ACK → commit bền hoạt động |
+| M3 testbed | MỘT PHẦN (1/3 board) | `measurements/real-node-20261124`, `measurements/real-node-fast-20261124` | Cơ chế đúng trên một board; chưa phải đánh giá scheduler |
+| M4 mở rộng | XONG ở mức logic | `real-node-20261124/realnode8-suite.csv`, `replay-summary.json` | Hành vi thuật toán theo N; không phải số node vật lý |
+| M5 đánh giá chính | CHƯA | — | Không được tuyên bố gì về chất lượng scheduler trên phần cứng |
+
+B.2 Win strict từ LATEST/coalesce
+
+Bốn workload, cùng seed 7, 22 policy trên cùng trace; ngưỡng chốt trước khi đo.
+
+| Workload | `fair_queue` X̃ | `fair_coalesce` X̃ | Chênh |
+|---|---|---|---|
+| near budget | 0,5679 | 0,6401 | +7,22 pp |
+| burst | 0,4685 | 0,5487 | +8,02 pp |
+| outage | 0,5004 | 0,5865 | +8,61 pp |
+| sustained overload | 0,4156 | 0,4906 | +7,50 pp |
+
+Điều kiện cổng: `COALESCED>0`, `LOST=0`, rơi node và p99 không tệ hơn baseline. `TestFairCoalesceGate` PASS. Win đến từ ngữ nghĩa LATEST/coalesce: bản bị thay được đếm riêng, không gộp vào `LOST` và không nằm trong giá trị được chào. Các biến thể `quota`, `quota_floor`, `quota_total`, `quota_equal` đều thấp hơn `fair_queue`, nên lease/sàn hạn bị bác bỏ trong cấu trúc chi phí đã mô hình; không được nhận là thành phần cần thiết của đóng góp 2.
+
+B.3 Số đo node vật lý
+
+| Đại lượng | Giá trị |
+|---|---|
+| Board | ESP32-S3, MAC `9c:13:9e:f2:9b:bc`, WiFi station `TungKhanh` |
+| 100 Hz, β=10 | 71,89 mẫu/s; 381,0 B/batch; 404 batch / 56,2 s |
+| Tốc độ cao, β=100 | 536,86 mẫu/s; 912,3 B/batch; 302 batch / 56,25 s |
+| Sinh mẫu / đóng gói JSON | 1,2882 µs/mẫu · 32,55 µs/mẫu (β=100) |
+| Heap trống | trung bình 188.625 B, thấp nhất 181.896 B |
+| RSSI | −82 … −28 dBm, trung bình −49,6 dBm |
+| MQTT publish | p50 2,097 ms, p95 2,720 ms |
+| `state_version` qua reboot | 2 → 3 → 4 → 5 (log NVS và payload MQTT cùng khớp) |
+
+Các số này được đưa ngược vào simulator qua `-mode realnode` và `-mode esp32cpu`, không ước lượng trong paper. Firmware đã flash lại qua `/dev/ttyACM0` và verify trên chip.
+
+B.4 Tích hợp backend thật
+
+Đường Jetson → TLS MQTT → `TVTIT/project1_iot_server` → TimescaleDB: gateway committed 22 batch, backend lưu `telemetry=233`, `processed_messages=24`, 27/27 migration, `healthz`/`readyz` = 200, MQTT TLSv1.3. Ba lỗi đã tìm và sửa trong quá trình debug: `measured_at` phải ≤6 chữ số thập phân (backend từng nhận 9 chữ số từ RFC3339Nano), thiếu migration 21–25 làm mất cột `processed_messages.timestamp`, và suffix topic egress phải là `sensor_id` thay vì chuỗi cố định. Artifact: `measurements/e2e-realbackend-20261124/`. Patch debug tạm trên bản homeserver (`slog.Info C3DEBUG`, guard migration) chỉ để locate lỗi, không đổi logic của paper.
+
+B.5 Artifact và tái lập
+
+Repo `https://github.com/NAMKHANH145/CLOUD3-PAPER`: `paper/CLOUD-3-CPU.{tex,pdf}`, `ARCHITECTURE-PAPER.md`, `PAPER_DRAFT.md`, `PLAN.md`, `CLOUD-3-GATEWAY/src/`, `testbed/`, `measurements/`, symlink firmware. Lệnh tái lập tối thiểu:
+
+```
+cd CLOUD-3-GATEWAY/src
+go build ./... && go vet ./... && go test ./... -count=1
+go test ./cmd/eval -run TestFairCoalesceGate -count=1
+```
+
+Kết quả hiện tại: 7 package, tất cả OK; gate test OK. Paper build sạch: 0 error, 0 undefined, 0 overfull, 4 trang.
+
+B.6 Điều không được suy ra
+
+- Không nói "scheduler tốt hơn trên testbed": M3 mới một board, M5 chưa chạy.
+- Không nói "hỗ trợ N node vật lý": N=8 là replay payload của một board.
+- Không nói "lease vô dụng" tuyệt đối: chỉ bị bác bỏ trong mô hình chi phí hiện tại.
+- Không nói "zero-loss": chưa kiểm chứng đủ điều kiện arrival, service và buffer.
+- Không trích 25 mục trong §15.3 của bản kiến trúc: đó là danh sách CHƯA xác thực, cần DOI thật trước khi dùng.
