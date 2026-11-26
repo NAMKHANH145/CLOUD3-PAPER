@@ -47,7 +47,16 @@ semantics}. By allowing unsent old values of a \texttt{LATEST} stream to be
 superseded and accounting them as \texttt{COALESCED} rather than lost, the
 resulting semantics-aware allocator improves normalized utility by
 $7.2$--$8.6$ percentage points over the fair-queue baseline on all four
-registered workloads, with no increase in node drops or tail latency. All
+registered workloads, with no increase in node drops or tail latency. Fourth, we
+show that a \emph{backlog-aware} allocation, which shifts CPU toward classes with
+the largest remaining normalized service gap and discounts deficits that samples
+already dropped at the node can no longer remedy, improves $\tilde{X}$ by
+$6.3$ pp on average; combining it with LATEST coalescing improves $\tilde{X}$ by
+$15.3$ pp on average. Both mechanisms beat the fair baseline in 36/36
+parameter-perturbed instances and also beat strong baselines (EDF, backpressure,
+batch size control), which lose on average. The claim is scoped to the registered
+CPU-limited regime: trace-driven runs with severe node drops delimit where the
+backlog-aware term stops helping. All
 results are reproducible from the released simulator, firmware, and logs. We further
 validate the full three-host path with the real cloud backend (ESP32-S3 node emission,
 Jetson gateway, TimescaleDB backend with application ACK after commit): the gateway
@@ -68,7 +77,10 @@ is split among T/E/Q.
 We study the question: \emph{under temporary CPU contention, does class-aware
 allocation beat simple baselines, and if so, by which mechanism?} Our answer is
 deliberately split. A family of mechanisms based on source leasing and deadline
-floors fails, while a mechanism based on stream semantics succeeds.
+floors fails, while two mechanisms succeed in the registered CPU-limited regime:
+one based on declared stream semantics (LATEST coalescing) and one based on the
+observed service backlog (gap-weighted allocation with a drop-remediability
+correction). Their combination is stronger than either alone.
 
 \section{System model and measured costs}
 \label{sec:model}
@@ -276,6 +288,42 @@ Overload    & 0.4156 & 0.4906 & $+7.50$ pp & 20\\
 \label{fig:win}
 \end{figure}
 
+\subsection{Backlog-aware allocation and combination}
+A gap-weight variant shifts CPU toward the class with the largest remaining
+normalized service deficit, $w_k\propto(1-s_k)$, floored by $W_{\min}=0.02$.
+The drop-remediability correction multiplies the telemetry weight by the share
+of samples that CPU can still save, $1-\texttt{NodeDropped}/\texttt{OfferedSamples}$;
+a class whose deficit comes from samples already discarded at a node therefore
+stops attracting CPU. Table~\ref{tab:sens} reports a parameter-perturbation
+check: three input-rate multipliers $\{0.75,1,1.25\}$ times three egress-volume
+multipliers $\{0.5,1,2\}$ over the four registered workloads (36 instances), each
+compared with \texttt{fair\_queue} at the same parameters. Twenty seeds produce
+identical values because the simulator is deterministic in the workload, so we
+do not present them as independent repetitions. Both mechanisms win in all 36
+instances; their combination wins in all 36 and has the largest mean gain. EDF,
+backpressure, and batch-size control win in only 15/36 instances and lose on
+average. Trace-driven runs built from ESP32-S3 measurements (three corpora,
+nine node profiles) show that semantic coalescing remains robust, while the
+backlog term loses when most telemetry is dropped at the node before it reaches
+the gateway; that overload regime is therefore outside the claimed scope.
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\caption{Parameter-perturbation check, 36 instances; mean $\Delta\tilde{X}$ vs \texttt{fair\_queue}.}
+\label{tab:sens}
+\begin{tabular}{lcc}
+\toprule
+Policy & Wins & Mean $\Delta\tilde{X}$\\
+\midrule
+\texttt{fair\_coalesce} (semantic) & 36/36 & $+9.64$ pp\\
+\texttt{quota\_gapdrop} (backlog) & 36/36 & $+6.28$ pp\\
+combined (both) & 36/36 & $+15.25$ pp\\
+\texttt{edf}/\texttt{backpressure}/\texttt{batchit} & 15/36 & $-1.12$ pp\\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \subsection{End-to-end integration}
 The three-host pipeline delivered 4{,}780 logical samples in the small burst
 and 100{,}740 in the contention/outage run; the backend stub committed 440 and
@@ -395,9 +443,14 @@ mechanisms.
 We presented a measured study of CPU allocation on constrained IoT gateways.
 The natural mechanisms of source leasing and deadline floors did not outperform
 a simple fair allocator; we reported this negative result rather than tuning
-the workload. A strict, pre-registered gain of 7.2--8.6 points of normalized
-utility was instead obtained by exploiting declared LATEST stream semantics and
-accounting superseded values as \texttt{COALESCED}. The result reframes the
+the workload. Strict, pre-registered gains were obtained by two mechanisms:
+declared LATEST stream semantics, with superseded values accounted as
+\texttt{COALESCED} (7.2--8.6 points on the four registered workloads, 9.64 pp
+mean over 36 perturbed instances), and backlog-aware gap allocation with a
+drop-remediability correction (6.28 pp mean, 36/36 instances), whose combination
+reaches 15.25 pp mean. The backlog term is scoped to CPU-limited operation:
+trace-driven runs with severe node drops delimit where it stops helping, and
+this boundary is reported rather than hidden. The result reframes the
 contribution from \emph{when to postpone work} to \emph{which work still has
 value}. All artifacts, logs, and tests are released with the paper.
 
