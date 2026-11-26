@@ -330,6 +330,11 @@ type Quota struct {
 	// overload T's gap is unrecoverable (samples already dropped), so moving
 	// CPU to T cannot raise X̃; E/Q gaps can.
 	EGapWeights bool
+	// AdaptiveGap switches from pure gap weights to the E/Q-gap variant once
+	// the observed node-drop fraction exceeds cfg.AdaptDropThreshold. Dropped
+	// samples can no longer be served, so their T gap must not keep steered CPU.
+	AdaptiveGap   bool
+	AdaptDropFrac float64 // threshold carried in the name; copied into cfg in Decide
 	// GapFloor applies cfg.GapDensityFloor as a lower bound on each gap weight,
 	// expressed as a fraction of the utility-density prior. It protects a class
 	// whose gap is already ~0 (e.g. Q at full completion) from being stripped
@@ -346,6 +351,9 @@ type Quota struct {
 }
 
 func (q Quota) Name() string {
+	if q.AdaptiveGap && q.CoalesceLatest && q.NoLease && q.NoFloors {
+		return fmt.Sprintf("quota_adapt%02d_coalesce", int(q.AdaptDropFrac*100))
+	}
 	if q.GapFloor && q.GapWeights && q.DropAwareGaps && q.CoalesceLatest && q.NoLease && q.NoFloors {
 		return fmt.Sprintf("quota_gapdrop_floor%02d_coalesce", int(q.FloorRatio*100))
 	}
@@ -429,6 +437,18 @@ func (q Quota) Decide(cfg Config, st State) Decision {
 	}
 	if q.EGapWeights {
 		weights = eGapWeights(cfg, st)
+	}
+	if q.AdaptiveGap {
+		cfg.AdaptDropThreshold = q.AdaptDropFrac
+		dropFrac := 0.0
+		if st.OfferedSamples > 0 {
+			dropFrac = float64(st.NodeDropped) / float64(st.OfferedSamples)
+		}
+		if dropFrac > cfg.AdaptDropThreshold {
+			weights = eGapWeights(cfg, st)
+		} else {
+			weights = gapWeights(cfg, st, true)
+		}
 	}
 	alloc := AllocateCPU(AllocInput{
 		W:       demand,

@@ -176,8 +176,10 @@ type Config struct {
 	// GapDensityFloor bounds a gap weight from below by this fraction of the
 	// utility-density prior. Zero keeps the original gap allocation unchanged.
 	GapDensityFloor float64 `json:"gap_density_floor"`
-	Eps             float64 `json:"eps_starvation"`
-	SMax            int     `json:"s_max_epochs"`
+	// AdaptDropThreshold switches the adaptive policy to E/Q-gap weights.
+	AdaptDropThreshold float64 `json:"adapt_drop_threshold"`
+	Eps                float64 `json:"eps_starvation"`
+	SMax               int     `json:"s_max_epochs"`
 }
 
 // DefaultConfig returns a configuration anchored to the measured constants of
