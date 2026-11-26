@@ -991,6 +991,67 @@ func hybridWeights(cfg Config, st State, dropAware bool) [3]float64 {
 	return w
 }
 
+// YieldInput is the policy-neutral input of the realised-return rule. The
+// simulator fills it from State; the hardware gateway fills it from its own
+// per-class counters. Both then call the same WeightsFromYield, so there is one
+// rule and only the measurement source differs.
+type YieldInput struct {
+	Offered [3]float64 // V_k^off, cumulative offered utility (T, E, Q)
+	Earned  [3]float64 // utility actually committed/answered so far
+	Work    [3]float64 // CPU core·s actually spent on each class
+	Prior   [3]float64 // theoretical utility density U_k/c_k, used cold-start
+	WMin    float64    // registered starvation floor
+}
+
+// YieldDefaults exposes the registered calibration constants so the hardware
+// gateway uses exactly the same prior, floor and query cost as the simulator.
+// Values come from DefaultConfig; they are measured calibration, not tuned here.
+func YieldDefaults() (prior [3]float64, wmin, cq float64) {
+	cfg := DefaultConfig()
+	return [3]float64{
+		cfg.UTelemetry / math.Max(cfg.CM, 1e-12),
+		cfg.UHistory / math.Max(cfg.CEM, 1e-12),
+		cfg.UQuery / math.Max(cfg.CQ, 1e-12),
+	}, cfg.WMin, cfg.CQ
+}
+
+// WeightsFromYield is the pure realised-return allocation:
+//
+//	w_k = (earned_k / work_k) / offered_k,
+//
+// with the density prior until a class earns anything, and a closed gap
+// (earned/offered >= 1) getting no more CPU. No threshold beyond WMin.
+func WeightsFromYield(in YieldInput) [3]float64 {
+	var w [3]float64
+	for k := 0; k < 3; k++ {
+		if in.Offered[k] <= 0 {
+			continue
+		}
+		if in.Earned[k]/in.Offered[k] >= 1-1e-9 {
+			continue // gap closed: more CPU cannot raise X̃ through this class
+		}
+		y := in.Prior[k]
+		if in.Earned[k] > 0 && in.Work[k] > 1e-12 {
+			y = in.Earned[k] / in.Work[k]
+		}
+		w[k] = y / in.Offered[k]
+		if w[k] < in.WMin {
+			w[k] = in.WMin
+		}
+	}
+	var sum float64
+	for _, x := range w {
+		sum += x
+	}
+	if sum <= 0 {
+		return [3]float64{1.0 / 3, 1.0 / 3, 1.0 / 3}
+	}
+	for k := range w {
+		w[k] /= sum
+	}
+	return w
+}
+
 // yieldWeights implements the realised-return allocation. For each class it
 // measures y_k = (earned utility)/(CPU work spent so far), i.e. how much X̃ the
 // class has actually returned per core·s, and divides by the offered utility
@@ -1037,36 +1098,10 @@ func yieldWeights(cfg Config, st State) [3]float64 {
 		cfg.UHistory / math.Max(cfg.CEM, 1e-12),
 		cfg.UQuery / math.Max(cfg.CQ, 1e-12),
 	}
-	var w [3]float64
-	for k := 0; k < 3; k++ {
-		if offered[k] <= 0 {
-			continue
-		}
-		s := earned[k] / offered[k]
-		if s >= 1-1e-9 {
-			// Gap closed: more CPU cannot raise X̃ through this class.
-			continue
-		}
-		y := density[k]
-		if earned[k] > 0 && st.TotalWork[k] > 1e-12 {
-			y = earned[k] / st.TotalWork[k]
-		}
-		w[k] = y / offered[k]
-		if w[k] < cfg.WMin {
-			w[k] = cfg.WMin
-		}
-	}
-	var sum float64
-	for k := 0; k < 3; k++ {
-		sum += w[k]
-	}
-	if sum <= 0 {
-		return [3]float64{1.0 / 3, 1.0 / 3, 1.0 / 3}
-	}
-	for k := 0; k < 3; k++ {
-		w[k] /= sum
-	}
-	return w
+	return WeightsFromYield(YieldInput{
+		Offered: offered, Earned: earned, Work: st.TotalWork,
+		Prior: density, WMin: cfg.WMin,
+	})
 }
 
 func demandOf(cfg Config, st State) (demand, urgent, weights [3]float64) {

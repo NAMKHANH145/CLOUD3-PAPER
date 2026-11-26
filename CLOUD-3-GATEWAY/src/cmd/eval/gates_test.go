@@ -390,6 +390,48 @@ func TestBreakingPointGate(t *testing.T) {
 	t.Logf("breaking points: quota=%d fair_queue=%d", q, f)
 }
 
+// TestYieldSharedRuleGate locks the pure allocation function used by both the
+// simulator (State-backed input) and the hardware gateway (counter-backed
+// input): deterministic, honours WMin, falls back to the prior cold-start and
+// stops feeding a closed gap.
+func TestYieldSharedRuleGate(t *testing.T) {
+	prior := [3]float64{90000, 500000, 500000}
+	in := schedsim.YieldInput{
+		Offered: [3]float64{100, 50, 10},
+		Earned:  [3]float64{0, 5, 2},
+		Work:    [3]float64{0, 0.001, 0.0005},
+		Prior:   prior, WMin: 0.02,
+	}
+	a := schedsim.WeightsFromYield(in)
+	b := schedsim.WeightsFromYield(in)
+	for k := range a {
+		if a[k] != b[k] {
+			t.Fatalf("not deterministic at k=%d: %v vs %v", k, a, b)
+		}
+		if a[k] < 0.02-1e-12 {
+			t.Errorf("weight %d below WMin: %v", k, a[k])
+		}
+	}
+	var sum float64
+	for _, x := range a {
+		sum += x
+	}
+	if math.Abs(sum-1) > 1e-12 {
+		t.Errorf("weights do not sum to 1: %v", a)
+	}
+	// T has earned nothing: its weight must come from the density prior.
+	if a[0] <= 0 {
+		t.Errorf("cold-start prior gave zero weight to T: %v", a)
+	}
+	// A fully earned class gets no further CPU.
+	closed := in
+	closed.Earned[1] = closed.Offered[1]
+	c := schedsim.WeightsFromYield(closed)
+	if c[1] != 0 {
+		t.Errorf("closed gap still allocated %v to E", c[1])
+	}
+}
+
 // TestYieldAblationGate locks the naming collision fix: YieldWeights without
 // CoalesceLatest must be reported as quota_yield (never fair_queue), must emit
 // no coalescing, and must actually differ from fair_queue. Without the naming
