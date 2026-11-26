@@ -324,6 +324,11 @@ type Quota struct {
 	// (its samples are dropped at the node, not for lack of CPU); the density
 	// prior keeps the split feasible while retaining backlog awareness.
 	HybridWeights bool
+	// EGapWeights applies the service-gap signal only to the deferrable E/Q
+	// classes while keeping the utility-density split for T. Under node
+	// overload T's gap is unrecoverable (samples already dropped), so moving
+	// CPU to T cannot raise X̃; E/Q gaps can.
+	EGapWeights bool
 	// SelectiveLease applies the lease only to nodes whose arrival rate is not
 	// above the median and whose deadline is not below the median. Those are
 	// the nodes where saving c_f cannot push samples past D_T (§6.4 step 4).
@@ -333,6 +338,9 @@ type Quota struct {
 }
 
 func (q Quota) Name() string {
+	if q.EGapWeights && q.CoalesceLatest && q.NoLease && q.NoFloors {
+		return "quota_egap_coalesce"
+	}
 	if q.GapWeights && q.HybridWeights && q.DropAwareGaps && q.CoalesceLatest && q.NoLease && q.NoFloors {
 		return "quota_hybrid_drop_coalesce"
 	}
@@ -404,6 +412,9 @@ func (q Quota) Decide(cfg Config, st State) Decision {
 		} else {
 			weights = gapWeights(cfg, st, q.DropAwareGaps)
 		}
+	}
+	if q.EGapWeights {
+		weights = eGapWeights(cfg, st)
 	}
 	alloc := AllocateCPU(AllocInput{
 		W:       demand,
@@ -815,6 +826,27 @@ func gapWeights(cfg Config, st State, dropAware bool) [3]float64 {
 			}
 			w[k] *= remediable
 		}
+		if w[k] < cfg.WMin {
+			w[k] = cfg.WMin
+		}
+	}
+	var sum float64
+	for k := 0; k < 3; k++ {
+		sum += w[k]
+	}
+	if sum > 0 {
+		for k := 0; k < 3; k++ {
+			w[k] /= sum
+		}
+	}
+	return w
+}
+
+func eGapWeights(cfg Config, st State) [3]float64 {
+	_, _, density := demandOf(cfg, st)
+	gap := gapWeights(cfg, st, true)
+	w := [3]float64{density[0], gap[1], gap[2]}
+	for k := 0; k < 3; k++ {
 		if w[k] < cfg.WMin {
 			w[k] = cfg.WMin
 		}

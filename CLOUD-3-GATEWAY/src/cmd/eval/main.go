@@ -289,6 +289,7 @@ func policies() []schedsim.Policy {
 		schedsim.Quota{GapWeights: true, HybridWeights: true, NoLease: true, NoFloors: true},
 		schedsim.Quota{GapWeights: true, HybridWeights: true, CoalesceLatest: true, NoLease: true, NoFloors: true},
 		schedsim.Quota{GapWeights: true, HybridWeights: true, DropAwareGaps: true, CoalesceLatest: true, NoLease: true, NoFloors: true},
+		schedsim.Quota{EGapWeights: true, CoalesceLatest: true, NoLease: true, NoFloors: true},
 	}
 }
 
