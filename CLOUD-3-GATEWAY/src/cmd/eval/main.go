@@ -274,6 +274,28 @@ func jitterWorkloads(seed int64) []workload {
 	return ws
 }
 
+// applyMetricSensitivity applies the registered gate 13 metric variants to a
+// workload set. Ratios are multipliers on the default utility constants; they
+// do not change the workload or the policy, only how X̃ scores the outcome.
+func applyMetricSensitivity(wls []workload, horizonMult float64, ratio string) {
+	parts := strings.Split(ratio, ":")
+	mult := [3]float64{1, 1, 1}
+	if len(parts) == 3 {
+		for i := range parts {
+			if v, err := strconv.ParseFloat(parts[i], 64); err == nil && v > 0 {
+				mult[i] = v
+			}
+		}
+	}
+	for i := range wls {
+		wls[i].cfg.Horizon = int(float64(wls[i].cfg.Horizon) * horizonMult)
+		wls[i].cfg.UTelemetry *= mult[0]
+		wls[i].cfg.UHistory *= mult[1]
+		wls[i].cfg.UQuery *= mult[2]
+		wls[i].name = fmt.Sprintf("%s_h%d_u%s", wls[i].name, wls[i].cfg.Horizon, strings.ReplaceAll(ratio, ":", "-"))
+	}
+}
+
 func policies() []schedsim.Policy {
 	return []schedsim.Policy{
 		schedsim.FIFO{},
@@ -463,6 +485,8 @@ func main() {
 	escale := flag.Float64("escale", 1, "egress bytes per epoch / measured node bytes (trace2 mode)")
 	rateMult := flag.Float64("rate-mult", 1, "sensitivity: multiply RatePerNode")
 	ebMult := flag.Float64("ebytes-mult", 1, "sensitivity: multiply EbytesPerEpoch")
+	horizonMult := flag.Float64("horizon-mult", 1, "metric sensitivity (gate 13): multiply Horizon")
+	uRatio := flag.String("u-ratio", "1:1:1", "metric sensitivity (gate 13): multipliers U_T:U_E:U_Q")
 	flag.Parse()
 
 	if *mode == "betasweep" {
@@ -609,6 +633,9 @@ func main() {
 			for i := range wls {
 				wls[i].cfg.Nodes = *nodes
 			}
+		}
+		if *horizonMult != 1 || *uRatio != "1:1:1" {
+			applyMetricSensitivity(wls, *horizonMult, *uRatio)
 		}
 		for _, wl := range wls {
 			for _, p := range ps {

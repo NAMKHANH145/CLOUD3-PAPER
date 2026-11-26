@@ -42,7 +42,10 @@ Việc còn lại (ngoài phạm vi Q1, defer theo yêu cầu người dùng):
   - Gate 11: `GATE11-PREREG.md` + `run-gate11.sh` + `analyze-gate11.py` + `GATE11-RESULT.md` — A1/A2/A3/A4 đều PASS. Xem mục 1 và `Q1-CLAIM-MAP.md`.
 - M5: `GATE-M5-RESULT.md` (24/24 lượt, W1 24/24, W2 PASS, W3 đúng dự đoán).
 - `go build/vet/test ./...` xanh; `TestYieldAblationGate`/`TestYieldGate`/`TestYieldScaleGate` PASS.
-- §9.34 trong `ARCHITECTURE-PAPER.md` đã chốt cả Gate 11 + M5.
+- §9.34 trong `ARCHITECTURE-PAPER.md` đã chốt cả Gate 11 + M5; §9.35 chốt Gate 12/13/14 + bootstrap theo cụm.
+- Gate 12 (11 trace thật): semantic 11/11 dương; backlog-only/both 8/11 → T1/T2 trượt, ghi limitations, không tune.
+- Gate 13 (H/U): 18/18 ô dương, 3 ô hoà ở `U_T×2`; Gate 14: headroom Δ/U = 3,24 (holdout), cận trên yếu.
+- `STATS-ROBUSTNESS.md` có thêm bootstrap theo cụm 9 ô: cả 3 paired CI dưới > 0.
 - `measurements/GATE-ARTIFACT-GAPS.md`: Gates 2/3/4 chỉ có prereg/prose, không có result artifact.
 - `measurements/esp32-trace-20261126/` (corpus 1, 5 trace), `corpus2/` (3 trace), `corpus3/` (3 trace): tham số đo từ ESP32 thật.
 - `measurements/m5-three-boards-20261126/`: 3 board physical commit backend; DB +120 dòng, 3 sensor ID.

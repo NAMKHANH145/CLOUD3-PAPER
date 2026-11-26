@@ -19,6 +19,9 @@ mọi quy mô" hay "field evaluation" — các ranh giới ở mục 2 được 
 | **Kết hợp A+B** | `quota_yield_coalesce` đã gồm `CoalesceLatest`; 36 instance mean +0,2020, 36/36; paired so với A +0,1056, 33/36 | t-CI [+0,1800,+0,2240]; paired [+0,0808,+0,1305]; bootstrap paired [+0,0815,+0,1288] | `TestYieldGate`, `TestYieldScaleGate` PASS | Lưới 36 là **calibration/in-sample** cho B; xác nhận ngoài mẫu là Gate 10 |
 | **C. Tách phần A và B** | Gate 11, 32 instance holdout mới: 8 node semantic +7,21 pp, backlog-only +16,94 pp; quy mô +5,25 / +7,58 pp | Cả 4 CI dưới >0; backlog-only thắng 30/32; phần tách −0,0456 CI [−0,0758,−0,0153] và −0,0490 CI [−0,0650,−0,0330] → **chồng lấn, không cộng tuyến** | A1 ≥30/32, A2 both ≥ max ở cả 2 khối, A3 báo tách kèm CI, A4 ≥28/32 — **đều PASS** | Không cộng +sem +back; backlog-only có 2/32 không thắng (giữ nguyên) |
 | **D. Đường dẫn phần cứng (M5)** | 3 board thật → broker → backend → TimescaleDB; **24/24** lượt, W1 đạt 24/24 | W2 backlog thắng 2/3 vòng (L) và 3/3 (H); W3 âm 12/12 như dự đoán | `M5-PREREG.md` W1/W2/W3; sweep 1 vô hiệu do echo, đã ghi | Không flash firmware; không claim M5 là field evaluation, so sánh 3 lớp hay bằng chứng A/B |
+| **E. Ngoại suy 11 trace thật (Gate 12)** | semantic **11/11** trace dương; backlog-only/both **8/11** | mean semantic +0,0564, backlog +0,0955, both +0,1053 | T1/T2 **trượt** (8/11 < 9/11); T3 PASS; không tune | 4 trace uplink chậm/tải nặng thua nhẹ → limitation cạnh `em=0,5` |
+| **F. Độ nhạy metric (Gate 13)** | H∈{20,40,80}, U ratios 3 mức, 8 instance | cả 3 policy dương ở 18/18 ô; backlog có 3 ô hoà (U_T×2), không ô âm | S1/S3 PASS; S2 báo 3 ô hoà | Không suy ra ngoài miền H/U đã quét |
+| **G. Headroom (Gate 14)** | best-of-policies per instance, **cận trên yếu** | Gate 10: Δ/U = 3,24; Gate 11: 4,50; ci36: 14,29 | Không được gọi là oracle/tối ưu; không tune | 5/16 instance Gate 10 vẫn do `fixed_priority` dẫn → không dominance strict |
 
 ## 2. Bằng chứng âm phải giữ nguyên
 
@@ -31,6 +34,12 @@ mọi quy mô" hay "field evaluation" — các ranh giới ở mục 2 được 
 - Gate 2/3/4: chỉ có prereg + prose, **không có result artifact** (`GATE-ARTIFACT-GAPS.md`).
 - 20 seed xác định cho `X̃` giống hệt — không gọi là CI; Gate 4 prereg còn dòng
   `1,96·SE/20 seed` nhưng chưa từng chạy.
+- Gate 12: backlog-only/both thua ở 4 trace uplink chậm (`rate1000-int250`,
+  `rate1000-int25`, `rate1000-int500`, `rate2000-int100`) — giữ nguyên, không tune.
+- Gate 13: 3 ô backlog-only hoà exact 0,0000 khi `U_T×2` — giữ nguyên.
+- Gate 14: cận trên là best-of-policies, **không** phải oracle; không claim tối ưu.
+- `ci36` có cấu trúc 9 ô → CI t coi 36 ô là iid là lạc quan; dùng bootstrap theo cụm
+  trong `STATS-ROBUSTNESS.md` (cận dưới vẫn > 0 ở cả 3 paired).
 
 ## 3. Trạng thái công việc — tất cả đã hoàn tất
 

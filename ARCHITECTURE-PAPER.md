@@ -2591,6 +2591,40 @@ Artifact: `measurements/gate11-ablation-20261127/`,
 
 ---
 
+### 9.35 Ngoại suy trace thật, độ nhạy metric và headroom (27/11/2026)
+
+Bốn phép kiểm bổ sung, tất cả đăng ký trước khi chạy (`GATE12/13/14-PREREG.md` trong
+`measurements/gate11-ablation-20261127/`):
+
+**Gate 12 — 11 trace ESP32 thật.** Chạy 4 nhánh ablation trên toàn bộ 11 trace
+(5+3+3), `-mode trace`, 8 node. Semantic-only dương **11/11** (mean +0,0564), nhưng
+backlog-only và cả hai chỉ dương **8/11** (mean +0,0955 và +0,1053) → T1/T2 **trượt**
+(yêu cầu ≥9/11), T3 PASS. Bốn trace thua đều là uplink chậm/tải nặng (`rate1000-int250`,
+`rate1000-int25`, `rate1000-int500`, `rate2000-int100`): mẫu rơi tại node, yield đúng là
+đổi CPU sang E/Q nhưng E cũng bị uplink chặn. **Không tune**; ghi limitations cạnh `em=0,5`.
+
+**Gate 13 — độ nhạy metric.** Quét `H∈{20,40,80}` và `U_T:U_E:U_Q∈{1:1:1,2:1:1,1:2:1}`
+trên 8 instance. Cả ba policy dương ở **18/18 ô**; backlog-only có 3 ô hoà exact 0,0000
+khi `U_T×2`, không ô nào âm. `violations=0` trên 4 nhánh đăng ký (các dòng vi phạm
+thuộc policy lease/floor cũ đã bị bác bỏ từ Gates 1–3). Kết luận không đảo dấu trong
+miền đã quét; không suy rộng ra ngoài.
+
+**Gate 14 — headroom.** Best-of-policies per instance (cận trên **yếu**, không phải
+oracle): `Δ/U = 3,24` trên Gate 10, `4,50` trên Gate 11, `14,29` trên lưới calibration.
+Nói cách khác, phần cải tiến so với `fair_queue` đã chiếm phần lớn khoảng cách tới
+policy tốt nhất trong tập đã thử — không phải "chỉ 1%". Không được gọi là tối ưu.
+
+**Thống kê (H4).** Lưới `ci36` có cấu trúc 9 ô `rate×ebytes`, mỗi ô 4 workload/1 seed;
+coi 36 ô là iid là pseudo-replication. Bootstrap lại **theo cụm ô** (10k, seed 20261127)
+cho thấy cả 3 paired (`semantic`, `both`, `both−semantic`) đều có cận dưới > 0:
+[+0,0485,+0,1497], [+0,1803,+0,2253], [+0,0731,+0,1362]. CI t ở §9.33 là xấp xỉ lạc
+quan hơn nhưng cùng dấu. Xem `measurements/coalesce-multiseed-20261126/STATS-ROBUSTNESS.md`.
+
+Artifact: `measurements/gate11-ablation-20261127/GATE12-RESULT.md`, `GATE13-RESULT.md`,
+`GATE14-RESULT.md`, `gate12-*.csv`, `gate13-*.csv`.
+
+---
+
 ## 10. Triển khai
 
 Code nằm trong `CLOUD-3-GATEWAY/src/` (xem §9.8.1 về việc tách khỏi kho cloud gốc).
