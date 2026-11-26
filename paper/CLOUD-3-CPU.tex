@@ -22,29 +22,27 @@
 \maketitle
 
 \begin{abstract}
-IoT gateways have a fixed CPU budget but must simultaneously ingest telemetry,
-egress durable history, answer queries, and forward commands during short
-contention episodes. We make two contributions with an explicit priority order.
-The primary one is a backlog-aware rule that allocates CPU in proportion to the
-utility actually earned per core-second, normalised by the offered utility of each
-class, with a density prior for cold start and a starvation floor. We derive the
-rule from the epoch model and characterise an operating envelope: it helps when
-CPU is the bottleneck and node drops remain remediable, and loses mildly when the
-uplink is the bottleneck. The secondary contribution is a semantic-aware ablation:
-declared latest streams supersede unsent older values, counted as coalesced rather
-than lost. On 36 parameter-perturbed instances the combination improves the
-normalised utility by 20.20 percentage points over fair queueing, with a 95\%
-confidence interval of 18.00 to 22.40; semantic-only gains 9.64 points and the
-backlog-specific part 10.56 points. On a fresh 32-instance holdout, backlog-only
-gains 16.94 points at eight nodes and 7.58 points at 1000 to 1600 nodes. The parts
-are sub-additive, with interaction minus 4.56 and minus 4.90 points, so they must
-not be added. A three-board hardware testbed confirms the data path in 24 of 24
-runs and shows that, under CPU scarcity, the rule beats fair queueing in three of
-three rounds with a paired gain of 0.1027. All negative gates are preserved.
+IoT gateways have a fixed CPU budget while telemetry ingestion, durable egress,
+and query answering compete for the same cores. When the bottleneck moves between
+CPU, storage, and uplink, neither a static priority nor a larger batch restores
+service. We study how an epoch-level scheduler can decide from what the system
+actually achieves. The primary contribution is a backlog-aware rule that allocates
+CPU according to utility already committed per core-second, normalised by offered
+utility, with a density prior for cold start and a floor against starvation. The
+secondary contribution is a semantic-aware ablation in which declared latest
+streams supersede unsent older values, accounted as coalesced rather than lost.
+Across parameter-perturbed instances, jittered workloads, a fresh holdout, and
+traces captured from physical boards, the rule improves normalised utility when
+CPU is the bottleneck and loses mildly when the uplink is the bottleneck. The two
+mechanisms overlap, so their gains are complementary rather than cumulative. A
+three-board hardware testbed confirms the data path and reproduces the CPU-scarcity
+regime. The result is an operating envelope: a description of when the allocation
+should be enabled, and where it should give way. Negative gates are retained and
+the evidence is released for reproduction.
 \end{abstract}
 
 \begin{IEEEkeywords}
-IoT gateway, CPU scheduling, backlog-aware allocation, latest coalescing, edge computing, operating envelope.
+IoT edge gateway, CPU scheduling, backlog-aware resource allocation, service-gap feedback, stream semantics, operating envelope, measurement-driven evaluation.
 \end{IEEEkeywords}
 
 \section{Introduction}
@@ -798,9 +796,10 @@ Fresh holdout, 1000/1600 & $+0.0525$ & $+0.0758$ & $+0.0793$ \\
 On the fresh 32-instance holdout, the first criterion and the fourth criterion
 pass. The two parts are sub-additive: interaction is minus 0.0456 points at eight
 nodes and minus 0.0490 points at 1000 to 1600 nodes, negative in fourteen of
-sixteen instances. The three gains in the table must not be added.
+sixteen instances. The table therefore reports each gain separately rather than
+as cumulative contributions.
 Figure~\ref{fig:envelope} shows the operating envelope over 59 holdout instances,
-and Figure~\ref{fig:ablation} shows the ablation and the negative interaction.
+and Figure~\ref{fig:ablation} shows the ablation and the overlap between mechanisms.
 
 \begin{figure}[t]
 \centering
@@ -954,7 +953,7 @@ the average return as a proxy. The proxy is accurate when a class has recently
 been converting CPU into committed utility at a stable rate, which is the
 CPU-bound regime. When an external bottleneck clamps earned utility, additional
 CPU does not change it, the average return falls, and the rule withdraws CPU. This
-also explains the negative interaction with coalescing: the semantic mechanism has
+also explains the overlap with coalescing: the semantic mechanism has
 already removed unrecoverable egress work, leaving less for the allocator to
 reallocate.
 
@@ -1108,7 +1107,7 @@ not distinguish a class whose backlog was still convertible into utility from a
 class whose loss had already happened outside the CPU. Second, semantics and
 allocation are coupled through the offered-utility accounting. Coalescing removes
 both work and offered utility, which changes the allocator's view; this is why the
-interaction is negative and why the two gains must not be added. Third, a hardware
+interaction is negative and why the two gains overlap. Third, a hardware
 path test is necessary but not sufficient: the plumbing sweep showed a large
 throughput gain from demand-proportional weights, but only after a contending
 query class was added did the utility trade-off become visible.
@@ -1271,7 +1270,7 @@ backlog gap, and a semantic-aware latest ablation isolates the part attributable
 to superseding stale values. On 36 parameter instances the combined gain is 20.20
 points; on a fresh holdout the backlog-specific part is 16.94 points at eight nodes
 and 7.58 points at 1000 to 1600 nodes, with a positive but modest average effect at
-scale. The mechanisms overlap, with negative interaction, and must not be added.
+scale. The mechanisms overlap and should be read as complementary effects.
 On three boards the rule beats equal splitting under CPU scarcity but trades query
 timeliness at nominal load; both outcomes are retained.
 
