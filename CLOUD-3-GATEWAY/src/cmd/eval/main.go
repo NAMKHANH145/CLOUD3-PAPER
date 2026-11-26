@@ -7,6 +7,7 @@ import (
 	"encoding/csv"
 	"flag"
 	"fmt"
+	"math/rand"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -259,6 +260,20 @@ func traceWorkloadsV2(seed int64, dir, split string, nodes int, wmin, escale flo
 	return ws
 }
 
+// jitterWorkloads makes the seed actually matter: each seed draws an independent
+// workload instance within +/-20% of the registered rate and egress volume.
+// This is a randomised ensemble, not 20 repeats of the same deterministic trace.
+func jitterWorkloads(seed int64) []workload {
+	ws := coalesceWorkloads(seed)
+	rng := rand.New(rand.NewSource(seed))
+	for i := range ws {
+		ws[i].cfg.RatePerNode = int(float64(ws[i].cfg.RatePerNode) * (0.8 + 0.4*rng.Float64()))
+		ws[i].cfg.EbytesPerEpoch = int64(float64(ws[i].cfg.EbytesPerEpoch) * (0.8 + 0.4*rng.Float64()))
+		ws[i].name = fmt.Sprintf("%s_j%d", ws[i].name, seed)
+	}
+	return ws
+}
+
 func policies() []schedsim.Policy {
 	return []schedsim.Policy{
 		schedsim.FIFO{},
@@ -436,7 +451,7 @@ func row(mode, name string, seed int64, rate int, p schedsim.Policy, r schedsim.
 }
 
 func main() {
-	mode := flag.String("mode", "suite", "suite|cpu|het|esp32|esp32cpu|realnode|realnode8|fastcpu|coalesce|trace|trace2|betasweep|limit|ceilings")
+	mode := flag.String("mode", "suite", "suite|cpu|het|esp32|esp32cpu|realnode|realnode8|fastcpu|coalesce|jitter|trace|trace2|betasweep|limit|ceilings")
 	out := flag.String("out", "", "CSV path (default stdout)")
 	seed := flag.Int64("seed", 7, "seed recorded with every run")
 	traceDir := flag.String("trace-dir", "", "directory holding esp32-trace-summary.csv")
@@ -504,6 +519,18 @@ func main() {
 
 	ps := policies()
 	switch *mode {
+	case "jitter":
+		wls := jitterWorkloads(*seed)
+		for _, wl := range wls {
+			for _, p := range ps {
+				r, err := schedsim.Run(wl.cfg, p)
+				if err != nil {
+					fmt.Fprintf(os.Stderr, "%s/%s: %v\n", wl.name, p.Name(), err)
+					os.Exit(1)
+				}
+				w.Write(row("jitter", wl.name, *seed, wl.cfg.RatePerNode, p, r))
+			}
+		}
 	case "trace2":
 		if *traceDir == "" {
 			fmt.Fprintln(os.Stderr, "trace2 mode requires -trace-dir")
