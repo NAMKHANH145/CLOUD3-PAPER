@@ -12,8 +12,12 @@ M = BASE + "/coalesce-multiseed-20261126"
 H = BASE + "/m5-policy-hardware-20261126"
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "figures")
 os.makedirs(OUT, exist_ok=True)
+OKABE = ['#0072B2', '#E69F00', '#009E73', '#D55E00', '#CC79A7', '#56B4E9', '#F0E442', '#000000']
 plt.rcParams.update({"font.size": 8, "font.family": "serif", "figure.dpi": 300,
-                     "axes.grid": True, "grid.alpha": 0.3})
+                     "axes.grid": True, "grid.alpha": 0.20, "grid.linestyle": "--",
+                     "axes.labelsize": 8, "xtick.labelsize": 7, "ytick.labelsize": 7,
+                     "legend.fontsize": 6.5, "axes.titlesize": 8.5,
+                     "axes.prop_cycle": plt.cycler(color=OKABE)})
 
 def _num(v):
     try:
@@ -22,6 +26,10 @@ def _num(v):
         return False
 
 def save(fig, name):
+    for ax in fig.axes:
+        ax.spines["top"].set_visible(False)
+        ax.spines["right"].set_visible(False)
+        ax.tick_params(direction="out", length=2.5)
     fig.tight_layout()
     fig.savefig(os.path.join(OUT, name), bbox_inches="tight")
     plt.close(fig)
@@ -34,10 +42,10 @@ boxes = [(0.02,0.28,0.18,0.42,"ESP32-S3\nESP32D\nESP32-CAM"),
          (0.52,0.28,0.22,0.42,"IoT Edge Gateway\nGo + SQLite ledger\nscheduler + ACK"),
          (0.81,0.28,0.17,0.42,"Backend\nTimescaleDB\ndurable commit")]
 for x,y,w,h,t in boxes:
-    ax.add_patch(plt.Rectangle((x,y),w,h,fill=True,color="#e8eef7",ec="#2b5b84",lw=1.2))
+    ax.add_patch(plt.Rectangle((x,y),w,h,fill=True,color="#e8eef7",ec="#0072B2",lw=1.2))
     ax.text(x+w/2,y+h/2,t,ha="center",va="center",fontsize=7.5)
 for x1,x2 in [(0.20,0.27),(0.45,0.52),(0.74,0.81)]:
-    ax.annotate("",xy=(x2,0.49),xytext=(x1,0.49),arrowprops=dict(arrowstyle="->",lw=1.4,color="#2b5b84"))
+    ax.annotate("",xy=(x2,0.49),xytext=(x1,0.49),arrowprops=dict(arrowstyle="->",lw=1.4,color="#0072B2"))
 ax.text(0.5,0.86,"Five classes: T ingest  |  E history/LATEST egress  |  Q query  |  C command  |  X coordination",
         ha="center",fontsize=8)
 ax.set_xlim(0,1); ax.set_ylim(0,1)
@@ -49,13 +57,13 @@ fig, ax = plt.subplots(figsize=(4.6,3.0))
 for src, marker in [("gate11","o"),("gate10","s"),("gate12","^")]:
     sub=[r for r in rows if r["source"]==src]
     x=[i for i,r in enumerate(sub)]
-    for col,label,color in [("delta_semantic","semantic-only","#1f77b4"),
-                            ("delta_backlog","backlog-only","#ff7f0e"),
-                            ("delta_both","both","#2ca02c")]:
+    for col,label,color in [("delta_semantic","semantic-only","#0072B2"),
+                            ("delta_backlog","backlog-only","#E69F00"),
+                            ("delta_both","both","#009E73")]:
         y=[float(r[col]) for r in sub]
         ax.scatter(x,y,s=10,marker=marker,c=color,alpha=.65,label=label if src=="gate11" else None)
 ax.axhline(0,color="k",lw=.8)
-ax.fill_between([-2,70],-0.08,0,color="red",alpha=.08)
+ax.fill_between([-2,70],-0.08,0,color="#D55E00",alpha=.08)
 ax.set_xlabel("holdout instances (8-node / scale / real traces)")
 ax.set_ylabel(r"$\Delta\tilde{X}$ vs fair queue")
 ax.legend(loc="lower left",fontsize=6.5)
@@ -70,7 +78,7 @@ x=np.arange(2); w=0.26
 for i,(k,v) in enumerate(vals.items()):
     ax.bar(x+(i-1)*w,v,w,label=k)
 for xi,inter in zip(x,[-0.0456,-0.0490]):
-    ax.text(xi,0.205,f"interaction {inter:+.4f}",ha="center",fontsize=6.5,color="firebrick")
+    ax.text(xi,0.205,f"interaction {inter:+.4f}",ha="center",fontsize=6.5,color="#D55E00")
 ax.set_xticks(x); ax.set_xticklabels(labels); ax.set_ylabel(r"mean $\Delta\tilde{X}$ vs fair queue")
 ax.legend(fontsize=6.5); ax.set_title("Ablation: parts are sub-additive")
 save(fig,"f3-ablation.pdf")
@@ -84,7 +92,7 @@ fig, ax = plt.subplots(figsize=(4.6,2.7))
 for rows,label,ls in [(fq,"fair","--"),(yl,"yield","-")]:
     xx=[int(r["epoch"]) for r in rows]
     vals=[[float(v) if _num(v) else 0.0 for v in r.values()] for r in rows]
-    for k,c in [(0,"#1f77b4"),(1,"#ff7f0e"),(2,"#2ca02c")]:
+    for k,c in [(0,"#0072B2"),(1,"#E69F00"),(2,"#009E73")]:
         ax.plot(xx,[v[25+k] for v in vals],ls,color=c,lw=1.1,
                 label=(f"$w_{['T','E','Q'][k]}$ "+label) if rows is yl else None)
 ax.set_xlabel("epoch"); ax.set_ylabel("class weight"); ax.legend(fontsize=6,ncol=3)
@@ -95,7 +103,7 @@ fig, ax = plt.subplots(figsize=(4.6,2.7))
 for rows,label,ls in [(fq,"fair","--"),(yl,"yield","-")]:
     xx=[int(r["epoch"]) for r in rows]
     vals=[[float(v) if _num(v) else 0.0 for v in r.values()] for r in rows]
-    for k,c,n in [(0,"#1f77b4","T"),(1,"#ff7f0e","E"),(2,"#2ca02c","Q")]:
+    for k,c,n in [(0,"#0072B2","T"),(1,"#E69F00","E"),(2,"#009E73","Q")]:
         s=[v[16+k] if v[16+k]>0 else 0 for v in vals]
         e=[v[19+k] for v in vals]
         ax.plot(xx,[e[i]/s[i] if s[i]>0 else 0 for i in range(len(rows))],ls,color=c,lw=1.1,
@@ -111,7 +119,7 @@ by=collections.defaultdict(dict)
 for r in rows: by[r["workload"]][r["policy"]]=float(r["X_tilde"])
 fig, ax = plt.subplots(figsize=(4.6,2.8))
 w=sorted(by)
-for p,c in [("fair_coalesce","#1f77b4"),("quota_yield","#ff7f0e"),("quota_yield_coalesce","#2ca02c")]:
+for p,c in [("fair_coalesce","#0072B2"),("quota_yield","#E69F00"),("quota_yield_coalesce","#009E73")]:
     y=[by[k][p]-by[k]["fair_queue"] for k in w]
     ax.scatter(range(len(w)),y,s=16,c=c,label=p)
 ax.axhline(0,color="k",lw=.8)
@@ -128,7 +136,7 @@ items=[("semantic 36-inst",0.0964,0.0687,0.1241),
        ("both-sem gate10",0.0171,0.0020,0.0322),
        ("yield-fair HIL H",0.1027,0.0,0.21)]
 for i,(lab,m,lo,hi) in enumerate(items):
-    ax.plot([lo,hi],[i,i],"o-",color="#2b5b84",lw=1.4,ms=4)
+    ax.plot([lo,hi],[i,i],"o-",color="#0072B2",lw=1.4,ms=4)
     ax.text(hi+0.004,i,f"{m:+.4f}",fontsize=6.5,va="center")
 ax.axvline(0,color="k",lw=.8); ax.set_yticks(range(len(items))); ax.set_yticklabels([x[0] for x in items],fontsize=6.5)
 ax.set_xlabel(r"$\Delta\tilde{X}$ (95% CI)"); ax.set_title("Confidence intervals from frozen artifacts")
@@ -163,7 +171,7 @@ for (w,p),v in d.items():
 rm=sorted({k[0] for k in cells},key=int); em=sorted({k[1] for k in cells},key=int)
 mat=np.array([[st.mean(cells[(r,e)]) for e in em] for r in rm])
 fig,ax=plt.subplots(figsize=(4.4,3.0))
-im=ax.imshow(mat,cmap="RdYlGn",vmin=-0.03,vmax=0.18,aspect="auto")
+im=ax.imshow(mat,cmap="RdBu_r",vmin=-0.03,vmax=0.18,aspect="auto")
 for i in range(len(rm)):
     for j in range(len(em)): ax.text(j,i,f"{mat[i,j]:+.3f}",ha="center",va="center",fontsize=7)
 ax.set_xticks(range(len(em))); ax.set_xticklabels([f"em={int(e)/100:g}" for e in em])
@@ -197,14 +205,14 @@ fig,ax=plt.subplots(figsize=(4.6,2.7))
 ps=['fair_queue','fair_coalesce','quota_gapdrop_coalesce','quota_yield_coalesce']
 x=np.arange(4)
 drops=[st.mean(float(r['node_dropped']) for r in rows if r['policy']==p) for p in ps]
-ax.bar(x,drops,color="#2b5b84")
+ax.bar(x,drops,color="#0072B2")
 ax.set_xticks(x); ax.set_xticklabels(ps,rotation=20,ha="right",fontsize=6)
 ax.set_ylabel("mean node drops"); ax.set_title("Node-side drops by policy (36 instances)")
 save(fig,"f11-drops.pdf")
 
 # F12 - p99 latency by policy and class
 fig,ax=plt.subplots(figsize=(4.6,2.7))
-for p,c in [('fair_queue','#888'),('fair_coalesce','#1f77b4'),('quota_gapdrop_coalesce','#ff7f0e'),('quota_yield_coalesce','#2ca02c')]:
+for p,c in [('fair_queue','#999999'),('fair_coalesce','#0072B2'),('quota_gapdrop_coalesce','#E69F00'),('quota_yield_coalesce','#009E73')]:
     v=[st.mean(float(r[k]) for r in rows if r['policy']==p) for k in ['latp99_T','latp99_E','latp99_Q']]
     ax.plot(['T','E','Q'],v,'o-',label=p,color=c,lw=1.2,ms=3)
 ax.set_yscale('log'); ax.set_ylabel("p99 latency [epochs]"); ax.legend(fontsize=6)
