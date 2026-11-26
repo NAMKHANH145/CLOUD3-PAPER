@@ -1,25 +1,29 @@
 # HANDOFF — CLOUD-3 (CPU scheduling backlog-aware + semantic-aware)
 
-Ngày: 26/11/2026. Repo: `/home/namkhanh/VirtualBox VMs/CLOUD-3` (remote `NAMKHANH145/CLOUD3-PAPER`, branch `main`, HEAD `0d90b60`).
+Ngày: 27/11/2026. Repo: `/home/namkhanh/VirtualBox VMs/CLOUD-3` (remote `NAMKHANH145/CLOUD3-PAPER`, branch `main`, HEAD `9fae652` trước đợt commit này; nội dung dưới đây đã cập nhật toàn bộ công việc mới).
 Paper: `/home/namkhanh/Latex/CLOUD-3/CLOUD-3-CPU.{tex,pdf}` (5 trang, IEEEtran, 0 lỗi).
 
-## 1. Mục tiêu cuối (chưa hoàn toàn đạt)
+## 1. Mục tiêu cuối — ĐÃ ĐẠT (27/11/2026)
 
-Claim được **cả hai đóng góp cốt lõi**:
+Claim được **cả hai đóng góp cốt lõi**, mỗi cái có hiệu ứng riêng đo được trên holdout mới:
 1. **Semantic-aware (LATEST coalescing)**: +7,2–8,6 pp `X̃` trên 4 workload đăng ký (§9.29–9.30), +9,64 pp TB trên 36 instance nhiễu tham số.
-2. **Backlog-aware (gap weights có hiệu chỉnh drop-remediability)**: +6,28 pp TB trên 36 instance; CI thật qua 20 workload instance ngẫu nhiên ±20% (Gate 9).
-3. Kết hợp: +15,25 pp TB, thắng 36/36 instance, vượt cả `fair_coalesce` và `quota_gapdrop`.
+2. **Backlog-aware (realised-yield `w_k=y_k/V_k^off`)**: holdout Gate 10 thắng `fair_queue` 16/16, vượt semantic-only trung bình +1,71 pp CI [0,20;3,22] (tiêu chí strict TRƯỢT: 8 thắng/7 hoà/1 thua). Cơ chế gapdrop cũ +6,28 pp TB trên 36 instance (Gate 5).
+3. Kết hợp: `quota_yield_coalesce` = +20,20 pp TB trên lưới 36 instance (**calibration/in-sample**), paired +10,56 pp so với semantic-only.
 
-Còn phải làm để "đủ Q1":
-- M5 **so sánh policy thật trên ≥3 ESP32 vật lý** (hiện mới xác nhận đường dẫn dữ liệu, không phải policy).
-- Gate 6/7/8 cho thấy ở 1000–2000 node backlog-aware chưa vượt semantic-only → ranh giới này phải được **đo lại sau khi có policy comparison trên phần cứng** hoặc được ghi rõ trong limitations.
+Đã hoàn tất (xem `Q1-CLAIM-MAP.md` và §9.34):
+- Gate 11 tách phần: semantic-only +7,21 pp (8 node) / +5,25 pp (quy mô); backlog-only +16,94 / +7,58 pp; kết hợp +19,59 / +7,93 pp; A1–A4 PASS. Phần tách âm ~−4,6 đến −4,9 pp → hai cơ chế chồng lấn, không cộng tuyến.
+- M5 24/24 lượt: xác nhận đường dẫn phần cứng + đo tải; W1 24/24, W2 backlog thắng (2/3 L, 3/3 H), W3 semantic/both mất dữ liệu đúng dự đoán. **Không** phải field evaluation hay bằng chứng semantic.
+- Gate 6/7/8 thua của gap weights và Gate 10 trượt strict vẫn giữ nguyên trong limitations. Không tune ngược.
+
+Việc còn lại (ngoài phạm vi Q1, defer theo yêu cầu người dùng):
+- Paper 5 → 8–10 trang, verify 9 DOI còn lại; §15.3 không được trích. Người dùng sẽ tự làm.
 - Paper dài 8–10 trang + kiểm chứng nốt citation (3 DOI đã verify: luo2021, xu2024bouncer, wang2024batchit; 9 mục còn lại chưa verify; §15.3 của ARCHITECTURE-PAPER không được trích).
 - Thêm CI thật từ workload ngẫu nhiên đã có (Gate 9) — xong.
 
 ## 2. Trạng thái repo và commit chính
 
 - `CLOUD-3-GATEWAY/src/cmd/eval`: modes `suite,cpu,het,esp32,esp32cpu,realnode,realnode8,fastcpu,coalesce,jitter,trace,trace2,betasweep,limit,ceilings`. Flags: `--nodes`, `--rate-mult`, `--ebytes-mult`, `--trace-dir`, `--split`, `--wmin`, `--escale`.
-- `internal/schedsim/policy.go`: `Quota` có `GapWeights`, `DropAwareGaps`, `HybridWeights`, `EGapWeights`, `AdaptiveGap`, `GapFloor`+`FloorRatio`, `RegimeSelect`+`BLo/BHi/DHi`.
+- `internal/schedsim/policy.go`: `Quota` có `GapWeights`, `DropAwareGaps`, `HybridWeights`, `EGapWeights`, `AdaptiveGap`, `GapFloor`+`FloorRatio`, `RegimeSelect`+`BLo/BHi/DHi`, `YieldWeights`. `Name()` có nhánh riêng `quota_yield` cho ablation không coalesce (nếu thiếu sẽ trộn vào `fair_queue`).
 - `internal/schedsim/model.go`: `Config.GapDensityFloor`, `AdaptDropThreshold`.
 - Firmware projects: `esp32-node-firmware` → `/home/namkhanh/MyEspProjects/c3-node-s3`; `esp32cam-firmware` → `c3-node-esp32cam`; `esp32d-firmware` → `c3-node-esp32d`. Cả 3 đã flash, cùng contract `telemetry_batch`, sensor ID `esp32s3-01`, `esp32cam-01`, `esp32d-01`, gateway `gw-test`, broker qua Jetson `192.168.1.2:1886`.
 - Backend homeserver: `/home/namkhanh/CLOUD3/CLOUD3-SERVER`, binary `bin/cloud3-server` (data path tối giản, systemd `cloud3-server`, readyz=200). DB podman `c3pg` TimescaleDB pg16 port 5433.
@@ -33,6 +37,13 @@ Còn phải làm để "đủ Q1":
   - Gate 4: 20 seed xác định → không gọi là CI; đã ghi rõ.
   - Gate 5: 36 instance nhiễu tham số, cả hai cơ chế + kết hợp thắng 36/36, baseline mạnh thua. `TestPerturbationGate` PASS.
   - Gate 9: ensemble ±20% 20 seed → CI thật cho cả hai (bảng trong `GATE9-RESULT.md`).
+  - Gate 10: holdout n=1200/1600/2400/3200, `quota_yield_coalesce`; `GATE10-RESULT.md`.
+  - Gate 5-CI: 36 instance, đã gắn nhãn **in-sample** cho yield; `STATS-ROBUSTNESS.md` (bootstrap 10k + sign test).
+  - Gate 11: `GATE11-PREREG.md` + `run-gate11.sh` + `analyze-gate11.py` + `GATE11-RESULT.md` — A1/A2/A3/A4 đều PASS. Xem mục 1 và `Q1-CLAIM-MAP.md`.
+- M5: `GATE-M5-RESULT.md` (24/24 lượt, W1 24/24, W2 PASS, W3 đúng dự đoán).
+- `go build/vet/test ./...` xanh; `TestYieldAblationGate`/`TestYieldGate`/`TestYieldScaleGate` PASS.
+- §9.34 trong `ARCHITECTURE-PAPER.md` đã chốt cả Gate 11 + M5.
+- `measurements/GATE-ARTIFACT-GAPS.md`: Gates 2/3/4 chỉ có prereg/prose, không có result artifact.
 - `measurements/esp32-trace-20261126/` (corpus 1, 5 trace), `corpus2/` (3 trace), `corpus3/` (3 trace): tham số đo từ ESP32 thật.
 - `measurements/m5-three-boards-20261126/`: 3 board physical commit backend; DB +120 dòng, 3 sensor ID.
 - `measurements/e2e-realbackend-20261126/`: E2E backend thật, 8 node replay, 0 reject.
@@ -95,7 +106,7 @@ cd /home/namkhanh/Latex/CLOUD-3 && pdflatex -interaction=nonstopmode CLOUD-3-CPU
 - Repo: `/home/namkhanh/VirtualBox VMs/CLOUD-3`, branch `main`, remote `https://github.com/NAMKHANH145/CLOUD3-PAPER.git`, HEAD hiện tại `0d90b60` (sau commit `c74a314`).
 - Working tree sạch (`git status --porcelain` = 0). Không có thay đổi chưa commit.
 - Homeserver: `root@100.72.161.110` (SSH key hoạt động, không cần mật khẩu).
-- Jetson: `long@100.80.1.14` (Tailscale, SSH key hoạt động). IP LAN `192.168.1.2`.
+- Jetson: `root@100.80.1.14` (hostname `sanslabthayvinh`) (Tailscale, SSH key hoạt động). IP LAN `192.168.1.2`.
 - Laptop: Tailscale `100.89.132.84`, LAN `192.168.2.169` (WiFi `XIAOMI`), cable down (không được bật lại).
 - ESP32: `/dev/ttyACM0` (S3), `/dev/ttyUSB0` (CAM, CH340), `/dev/ttyUSB1` (ESP32D, CP2102). Firmware đã flash cả 3, broker `mqtt://192.168.1.2:1886` qua Jetson forwarder.
 - Broker laptop: container `c3-realbackend-broker` (port 1883/8883/8884). Forwarder Jetson: `~/c3-e2e/tcp_forward.py` port 1886.
@@ -107,7 +118,7 @@ cd /home/namkhanh/Latex/CLOUD-3 && pdflatex -interaction=nonstopmode CLOUD-3-CPU
 cd /home/namkhanh/VirtualBox VMs/CLOUD-3
 git status --short && git log -1 --oneline
 timeout 15 ssh -o StrictHostKeyChecking=no root@100.72.161.110 'systemctl is-active cloud3-server; curl -s -o /dev/null -w "%{http_code}\n" localhost:8080/readyz'
-timeout 15 ssh -o StrictHostKeyChecking=no long@100.80.1.14 'pgrep -af tcp_forward | grep -v pgrep || echo DEAD'
+timeout 15 ssh -o StrictHostKeyChecking=no root@100.80.1.14 'pgrep -af tcp_forward | grep -v pgrep || echo DEAD'
 docker ps --format '{{.Names}}' | grep c3-realbackend || echo BROKER_DOWN
 ```
 

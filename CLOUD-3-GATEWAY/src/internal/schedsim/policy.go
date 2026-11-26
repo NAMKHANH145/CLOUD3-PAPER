@@ -340,6 +340,16 @@ type Quota struct {
 	RegimeSelect bool
 	BLo, BHi     float64 // backlog-fraction thresholds; 0 means built-in defaults
 	DHi          float64 // drop fraction that identifies a burst-like regime
+	// YieldWeights allocates in proportion to the realised X̃ yield per core·s
+	// of each class: s_k / work_k, where s_k is the share of offered utility
+	// already earned and work_k the CPU actually spent on the class. It is the
+	// empirical return on the CPU invested, so it needs no threshold: a class
+	// whose backlog is unrecoverable (samples dropped at the node) or whose
+	// progress is capped by a non-CPU bottleneck (uplink) has a low realised
+	// yield and loses CPU to a class where the same core·s buys more X̃. It is
+	// the feedback form of the backlog-aware idea: allocation follows what the
+	// backlog actually turned into, not the nominal gap.
+	YieldWeights bool
 	// GapFloor applies cfg.GapDensityFloor as a lower bound on each gap weight,
 	// expressed as a fraction of the utility-density prior. It protects a class
 	// whose gap is already ~0 (e.g. Q at full completion) from being stripped
@@ -356,6 +366,15 @@ type Quota struct {
 }
 
 func (q Quota) Name() string {
+	if q.YieldWeights && q.CoalesceLatest && q.NoLease && q.NoFloors {
+		return "quota_yield_coalesce"
+	}
+	// Backlog-only ablation: without this branch the policy would fall through
+	// to the bare "fair_queue" name even though Decide still applies yield
+	// weights, which would silently merge it into the baseline in every CSV.
+	if q.YieldWeights && q.NoLease && q.NoFloors {
+		return "quota_yield"
+	}
 	if q.RegimeSelect && q.CoalesceLatest && q.NoLease && q.NoFloors {
 		return fmt.Sprintf("quota_regime%05d_d%02d_coalesce", int(q.BLo*100000), int(q.DHi*100))
 	}
@@ -445,6 +464,9 @@ func (q Quota) Decide(cfg Config, st State) Decision {
 	}
 	if q.EGapWeights {
 		weights = eGapWeights(cfg, st)
+	}
+	if q.YieldWeights {
+		weights = yieldWeights(cfg, st)
 	}
 	if q.RegimeSelect {
 		lo, hi := q.BLo, q.BHi
@@ -965,6 +987,84 @@ func hybridWeights(cfg Config, st State, dropAware bool) [3]float64 {
 		for k := 0; k < 3; k++ {
 			w[k] /= sum
 		}
+	}
+	return w
+}
+
+// yieldWeights implements the realised-return allocation. For each class it
+// measures y_k = (earned utility)/(CPU work spent so far), i.e. how much X̃ the
+// class has actually returned per core·s, and divides by the offered utility
+// V_k^off so that raw utility is converted into the fraction X̃ counts:
+//
+//	w_k = y_k / V_k^off.
+//
+// A class whose served work does not turn into committed utility (telemetry
+// samples dropped at the node or batches expiring, egress capped by the
+// uplink, queries missing their deadline) has a low realised y_k and loses
+// CPU; a class where the same core·s still buys X̃ keeps it. Dividing by
+// V_k^off is what makes the rule scale-adaptive: at 8 nodes a telemetry core·s
+// is a large share of V_T^off and wins, at 1500 nodes it is a small share and
+// egress wins. Classes with no demand or a closed gap get zero. Until a class
+// has earned anything its theoretical utility density is used, so the first
+// epochs cannot starve a class that has simply not completed work yet. No
+// threshold or tuned constant is introduced.
+func yieldWeights(cfg Config, st State) [3]float64 {
+	offered := [3]float64{float64(st.OfferedSamples) * cfg.UTelemetry, 0, 0}
+	earned := [3]float64{}
+	for i := range st.Jobs {
+		j := &st.Jobs[i]
+		k := classIndex(j.Class)
+		if k < 0 || j.Class == ClassC {
+			continue
+		}
+		if j.Class != ClassT {
+			off := j.UtilityOffered
+			// Q jobs are created with Utility but not UtilityOffered; the
+			// summariser falls back to Utility for V_Q^off, so mirror that
+			// here or Q would be invisible to the allocation.
+			if off == 0 && j.Class == ClassQ {
+				off = j.Utility
+			}
+			offered[k] += off
+		}
+		switch j.Outcome {
+		case OutcomeCommitted, OutcomeAnswered, OutcomeAcked:
+			earned[k] += j.Utility
+		}
+	}
+	density := [3]float64{
+		cfg.UTelemetry / math.Max(cfg.CM, 1e-12),
+		cfg.UHistory / math.Max(cfg.CEM, 1e-12),
+		cfg.UQuery / math.Max(cfg.CQ, 1e-12),
+	}
+	var w [3]float64
+	for k := 0; k < 3; k++ {
+		if offered[k] <= 0 {
+			continue
+		}
+		s := earned[k] / offered[k]
+		if s >= 1-1e-9 {
+			// Gap closed: more CPU cannot raise X̃ through this class.
+			continue
+		}
+		y := density[k]
+		if earned[k] > 0 && st.TotalWork[k] > 1e-12 {
+			y = earned[k] / st.TotalWork[k]
+		}
+		w[k] = y / offered[k]
+		if w[k] < cfg.WMin {
+			w[k] = cfg.WMin
+		}
+	}
+	var sum float64
+	for k := 0; k < 3; k++ {
+		sum += w[k]
+	}
+	if sum <= 0 {
+		return [3]float64{1.0 / 3, 1.0 / 3, 1.0 / 3}
+	}
+	for k := 0; k < 3; k++ {
+		w[k] /= sum
 	}
 	return w
 }

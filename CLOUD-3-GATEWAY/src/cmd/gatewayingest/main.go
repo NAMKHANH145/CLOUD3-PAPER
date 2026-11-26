@@ -9,6 +9,7 @@
 package main
 
 import (
+	"bytes"
 	"crypto/tls"
 	"crypto/x509"
 	"database/sql"
@@ -58,6 +59,7 @@ func cpuSec() float64 {
 
 type pendingRow struct {
 	ID      string
+	Sensor  string
 	Payload []byte
 	Samples int
 	Bytes   int
@@ -80,7 +82,18 @@ func main() {
 	commandAt := flag.Duration("command-at", 0, "inject a command at this time to exercise C reclaim")
 	duration := flag.Duration("duration", 30*time.Second, "total run duration")
 	epochOut := flag.String("epoch-out", "", "per-epoch CSV")
+	policyName := flag.String("policy", "fair", "fair|backlog|semantic|both (hardware policy comparison)")
+	fromBackendTopic := flag.Bool("backend-topic", false, "subscribe to gateways/<gw>/telemetry/+ (real ESP32 path)")
 	flag.Parse()
+
+	// semantic/both coalesce unsent batches per sensor. This is only a valid
+	// LATEST comparison if the stream is LATEST; the current firmware emits
+	// HISTORY windows, so on this testbed it measures data loss, not the
+	// §5.3/§9.29 semantic contribution. backlog/both use demand-proportional
+	// class weights, an approximation of §9.33 (the gateway does not track
+	// offered/earned utility per class yet).
+	coalesce := *policyName == "semantic" || *policyName == "both"
+	useDemandWeights := *policyName == "backlog" || *policyName == "both"
 
 	if *ca == "" {
 		fmt.Fprintln(os.Stderr, "-ca is required")
@@ -101,7 +114,7 @@ func main() {
 			AddBroker(broker).
 			SetClientID("gwingest-" + role + "-" + uuid.NewString()[:8]).
 			SetUsername(*user).SetPassword(*pass).
-			SetAutoReconnect(true).SetConnectTimeout(10*time.Second).
+			SetAutoReconnect(true).SetConnectTimeout(10 * time.Second).
 			SetTLSConfig(&tls.Config{RootCAs: roots, MinVersion: tls.VersionTLS12})
 	}
 	clientIn := mqtt.NewClient(newOpts(*brokerIn, "in"))
@@ -158,31 +171,86 @@ func main() {
 
 	var mu sync.Mutex
 	pending := make(map[string]pendingRow)
+	latest := make(map[string]string) // sensor -> message_id of newest unsent LATEST value
 	inflight := make(map[string]time.Time)
+	// ownPublished holds every id this process has egressed. The backend
+	// consumes gateways/<gw>/telemetry/#, which is the same filter this
+	// process subscribes to for node ingress, so every egressed batch is
+	// delivered back to us. Without this guard we re-ingest our own output,
+	// re-egress it, and the backend (which answers duplicate message_ids with
+	// status "committed") ACKs the same id again: the loop inflates
+	// `committed`, burns CPU on duplicates, and makes the counters useless as
+	// a measurement. Ids are stable across the loop, so one set is enough.
+	ownPublished := make(map[string]struct{})
 	var committed atomic.Int64
+	var coalesced atomic.Int64
+	var ingested atomic.Int64
 	var ingestWork float64
 
 	// Node-side ingest.
 	nodeTopic := fmt.Sprintf("gateways/%s/node/+", *gatewayID)
+	if *fromBackendTopic {
+		nodeTopic = fmt.Sprintf("gateways/%s/telemetry/+", *gatewayID)
+	}
 	clientIn.Subscribe(nodeTopic, 0, func(_ mqtt.Client, msg mqtt.Message) {
 		var b batch
 		if err := json.Unmarshal(msg.Payload(), &b); err != nil || b.MessageID == uuid.Nil {
 			return
 		}
+		// The ESP32 firmware derives message_id from a per-boot random value
+		// only, so every batch in a boot shares the same UUID. Both this
+		// ledger (PRIMARY KEY message_id) and the backend
+		// (ON CONFLICT (gateway_id,message_id)) would then drop all but the
+		// first batch. Make the id unique per (boot, first_sequence) without
+		// touching the firmware: keep the first 24 characters and put the
+		// sequence in the last 12 hex digits. The backend echoes this id in
+		// its ACK, so the in-flight map stays consistent.
+		orig := b.MessageID.String()
+		uid := orig
+		if b.SampleCount > 0 {
+			uid = fmt.Sprintf("%s%012x", orig[:24], uint64(b.FirstSequence)&0xFFFFFFFFFFFF)
+		}
+		payload := msg.Payload()
+		if uid != orig {
+			payload = bytes.Replace(payload, []byte(orig), []byte(uid), 1)
+		}
+		// Drop the echo of our own egress (see ownPublished). Done before the
+		// ledger insert so a re-ingested copy neither costs an fsync nor
+		// re-enters the pending map.
+		mu.Lock()
+		_, echo := ownPublished[uid]
+		mu.Unlock()
+		if echo {
+			return
+		}
 		c0 := cpuSec()
 		_, err := db.Exec(`INSERT OR IGNORE INTO ledger
 			(message_id,payload,samples,nbytes,state,arrived_at)
-			VALUES(?,?,?,?,?,?)`, b.MessageID.String(), msg.Payload(),
-			b.SampleCount, len(msg.Payload()), "pending", time.Now().UTC().Format(time.RFC3339Nano))
+			VALUES(?,?,?,?,?,?)`, uid, payload,
+			b.SampleCount, len(payload), "pending", time.Now().UTC().Format(time.RFC3339Nano))
 		if err != nil {
 			return
 		}
 		work := cpuSec() - c0
 		mu.Lock()
 		ingestWork += work
-		pending[b.MessageID.String()] = pendingRow{ID: b.MessageID.String(),
-			Payload: append([]byte(nil), msg.Payload()...), Samples: int(b.SampleCount),
-			Bytes: len(msg.Payload())}
+		ingested.Add(1)
+		id := uid
+		if coalesce && b.SensorID != "" {
+			if old, ok := latest[b.SensorID]; ok && old != id {
+				if _, exists := pending[old]; exists {
+					delete(pending, old)
+					coalesced.Add(1)
+					_, _ = db.Exec(`DELETE FROM ledger WHERE message_id=?`, old)
+				}
+			}
+		}
+		pending[id] = pendingRow{ID: id, Sensor: b.SensorID,
+			Payload: append([]byte(nil), payload...), Samples: int(b.SampleCount),
+			Bytes: len(payload)}
+		if coalesce && b.SensorID != "" {
+			latest[b.SensorID] = id
+		}
 		mu.Unlock()
 	})
 
@@ -199,8 +267,18 @@ func main() {
 			return
 		}
 		delete(inflight, a.MessageID.String())
+		if row, ok := pending[a.MessageID.String()]; ok && row.Sensor != "" && latest[row.Sensor] == a.MessageID.String() {
+			delete(latest, row.Sensor)
+		}
 		mu.Unlock()
-		if _, err := db.Exec(`DELETE FROM ledger WHERE message_id=?`, a.MessageID.String()); err == nil {
+		res, err := db.Exec(`DELETE FROM ledger WHERE message_id=?`, a.MessageID.String())
+		if err != nil {
+			return
+		}
+		// Count only a delete that actually removed a row. The backend answers
+		// a duplicate message_id with status "committed" as well, so a bare
+		// "no error" test would count the same batch again.
+		if n, err := res.RowsAffected(); err == nil && n > 0 {
 			committed.Add(1)
 		}
 	})
@@ -234,7 +312,8 @@ func main() {
 			return
 		case <-ticker.C:
 			if time.Since(start) > *duration {
-				fmt.Fprintf(os.Stderr, "gatewayingest: done committed=%d\n", committed.Load())
+				fmt.Fprintf(os.Stderr, "gatewayingest: done policy=%s committed=%d coalesced=%d ingested=%d\n",
+					*policyName, committed.Load(), coalesced.Load(), ingested.Load())
 				return
 			}
 			epochN++
@@ -268,10 +347,22 @@ func main() {
 			// Demand: T from measured ingest work, E from pending bytes × c_E,
 			// Q is zero in this plumbing test (no query workload yet).
 			wE := float64(len(rows)) * *cE // one egress batch costs c_E core·s
+			weights := [3]float64{1.0 / 3, 1.0 / 3, 1.0 / 3}
+			if useDemandWeights {
+				// Backlog-aware arm: share CPU in proportion to the measured
+				// pending demand of T and E, using the same cost model the
+				// allocator already uses (wT = measured ingest work this epoch,
+				// wE = pending batches × c_E). This is a demand/backlog rule,
+				// not the §9.33 realised-yield rule; the runbook states so.
+				sum := wT + wE
+				if sum > 0 {
+					weights = [3]float64{wT / sum, wE / sum, 0}
+				}
+			}
 			in := schedsim.AllocInput{
 				W: [3]float64{wT, wE, 0}, POpt: P, TEpoch: (*epoch).Seconds(),
-				Weights: [3]float64{1.0 / 3, 1.0 / 3, 1.0 / 3},
-				Eps: 0.02, SMax: 5,
+				Weights: weights,
+				Eps:     0.02, SMax: 5,
 			}
 			x0 := cpuSec()
 			alloc := schedsim.AllocateCPU(in)
@@ -293,12 +384,23 @@ func main() {
 					sensor = env.SensorID
 				}
 				topic := fmt.Sprintf("gateways/%s/telemetry/%s", *gatewayID, sensor)
+				// Mark before publishing: the broker can deliver the echo back
+				// before Publish returns, and an unmarked echo would re-enter
+				// the pipeline.
+				mu.Lock()
+				ownPublished[r.ID] = struct{}{}
+				inflight[r.ID] = time.Now()
+				mu.Unlock()
 				t := clientOut.Publish(topic, 1, false, r.Payload)
 				if t.WaitTimeout(5*time.Second) && t.Error() == nil {
 					egressN++
 					mu.Lock()
 					delete(pending, r.ID)
-					inflight[r.ID] = time.Now()
+					mu.Unlock()
+				} else {
+					mu.Lock()
+					delete(inflight, r.ID)
+					delete(ownPublished, r.ID)
 					mu.Unlock()
 				}
 			}
@@ -311,4 +413,3 @@ func main() {
 		}
 	}
 }
-

@@ -2484,6 +2484,111 @@ Table~\ref{tab:sens} (§ results) và 5 trang, 0 lỗi LaTeX.
 
 `TestFairCoalesceGate` khoá win này trong mã; về sau nếu một thay đổi làm mất win, test sẽ fail.
 
+### 9.33 Backlog-aware bằng lợi nhuận thực tế trên core·s — phá ranh giới quy mô (26/11/2026)
+
+§9.32 để lại hai ranh giới: (i) gap weights thua `fair_coalesce` ở 1000–2000 node;
+(ii) chưa có CI thật cho `X̃` vì simulator xác định theo workload. §9.33 thay cơ chế
+backlog-aware bằng một quy tắc **không có ngưỡng** và báo CI thật trên 36 instance.
+
+**Cơ chế (`quota_yield_coalesce`).** Mỗi lớp có trọng số
+
+```
+w_k = y_k / V_k^off ,   y_k = utility đã cam kết của lớp k / CPU work đã tiêu cho lớp k
+```
+
+`y_k` là **lợi nhuận thực tế trên mỗi core·s**; chia cho `V_k^off` (utility offered luỹ kế)
+để đổi utility thô thành phần `X̃` mà lớp đóng góp. Lớp tiêu CPU mà không biến thành
+utility cam kết — mẫu rơi tại node, batch hết hạn, egress bị uplink chặn, query trễ hạn —
+có `y_k` thấp và mất CPU; lớp vẫn đổi core·s thành `X̃` thì giữ CPU. Trước khi lớp kiếm
+được gì, dùng mật độ lý thuyết `U_k/c_k` làm prior nên không cold-start starvation. Không
+có ngưỡng hay hằng số tune; `WMin` là sàn starvation đã đăng ký. Vì `V_k^off` xuất hiện ở
+mẫu số, quy tắc tự thích ứng quy mô: ở 8 node một core·s telemetry là phần lớn `V_T^off`
+nên T thắng; ở 1500 node nó là phần nhỏ nên egress thắng.
+
+**CI trên 36 instance nhiễu tham số** (`rate-mult × ebytes-mult`, 8 node; đơn vị lấy
+mẫu là cấu hình, không phải seed). Lưới này là **calibration/in-sample** cho cơ chế
+yield, không phải holdout; xác nhận ngoài mẫu của yield nằm ở Gate 10 bên dưới:
+
+| Policy | mean ΔX̃ vs `fair_queue` | CI 95% | Thắng |
+|---|---:|---|---:|
+| `fair_coalesce` (semantic) | +0,0964 | [+0,0687, +0,1241] | 36/36 |
+| `quota_gapdrop_coalesce` (backlog cũ) | +0,1525 | [+0,1241, +0,1808] | 36/36 |
+| `quota_yield_coalesce` (backlog mới) | **+0,2020** | **[+0,1800, +0,2240]** | 36/36 |
+
+Paired `yield − fair_coalesce`: **+0,1056**, CI 95% **[+0,0808, +0,1305]**, thắng 33/36.
+Ba instance thua đều là `ebytes-mult=0,5` (egress sát ngưỡng khả thi), ghi ở limitations.
+
+**Quy mô.** Tại 8 node, `yield` vượt `fair_coalesce` trên cả 4 workload (+8,9 đến
++12,8 pp) — **trên lưới calibration**. Gate 10 (đăng ký trước, 16 instance holdout
+mới n=1200/1600/2400/3200, `rm=8/n`, `em=1`) cho paired mean **+0,0171**, CI 95%
+**[+0,0020, +0,0322]**, thắng `fair_queue` 16/16, nhưng **tiêu chí 3 đã đăng ký
+(thắng strict `fair_coalesce` ≥ 14/16) TRƯỢT: chỉ 8 thắng, 7 hoà, 1 thua**; vì vậy
+không được claim dominance strict. Tập con n=1200/1600 là **phân tích post-hoc**
+(loại 2400/3200 vì `rm=8/n` làm `RatePerNode=0`, lớp T vắng mặt), cho **8/8 không
+thua, 7/8 thắng**, mean **+0,0351**, CI 95% **[+0,0098, +0,0604]** — không phải
+gate đã đăng ký.
+Tại `n=2400/3200` với `rm=8/n`, `RatePerNode` bị cắt thành 0 nên lớp T vắng mặt — các
+instance đó thoái hoá, không dùng làm bằng chứng (lỗi của prereg, đã ghi). Bổ sung hậu
+kiểm `rm=1` ở 2400/3200 cho kết quả xấp xỉ `fair_coalesce` (mean +0,5 pp và −0,7 pp),
+nên **không claim dominance ở tổng tải rất cao**.
+
+**Replication tại 1000 node** (Gate 6, `rm ∈ {0.006,0.008,0.01}`, `em=1`): mean
+**+0,0449**, CI 95% **[+0,0198, +0,0701]**, thắng 10/12, 1 hoà, 1 thua. Riêng `burst`:
++11,52 pp (rm=0,006), +2,59 pp (rm=0,008), +2,59 pp (rm=0,01). **Ranh giới "1000 node
+thua semantic-only" bị phá ở mức trung bình**; kết quả cũ (−2,61 pp) không còn là kết
+luận đúng cho cơ chế mới, nhưng vẫn được giữ nguyên như hồ sơ lịch sử.
+
+**Limitations của §9.33 (không được xoá).**
+- Không claim dominance strict trên từng instance: 1 ca `sustained_overload` tại 3200
+  node thua 1,93 pp; tại 1000 node `rm=0,01` ca sustained thua 2,45 pp (T bất khả thi).
+- `ebytes-mult=0,5`: semantic-only vẫn thắng trung bình (−2,31 pp, CI [−4,73, +0,12]);
+  egress ở sát ngưỡng deadline nên cắt E quá tay làm E sụp. Không tune để đảo.
+- `em=2`: thắng trung bình (+3,49 pp, CI [+1,24, +5,75]).
+- Ở tổng tải rất cao (`rm=1`, n=2400/3200) hai policy xấp xỉ nhau; không claim thắng.
+- Đây vẫn là M1 simulator, không phải M5; M5 policy comparison trên 3 board chưa chạy.
+
+Artifact: `measurements/coalesce-multiseed-20261126/GATE10-PREREG.md`,
+`GATE10-RESULT.md`, `GATE5-CI-RESULT.md`, `gate10-*.csv`, `ci36/`.
+`TestYieldGate` và `TestYieldScaleGate` khoá kết quả này trong mã.
+
+---
+
+### 9.34 Tách hai đóng góp và xác nhận đường dẫn phần cứng (27/11/2026)
+
+§9.33 để lại một lỗ hổng: số +20,20 pp là của `quota_yield_coalesce` (yield **+** LATEST
+coalesce), nên chưa tách được phần nào thuộc phân bổ, phần nào thuộc ngữ nghĩa. Hơn nữa
+`Quota.Name()` trước đây gọi `YieldWeights` không `CoalesceLatest` là `fair_queue`, làm
+policy ablation bị trộn vào baseline. Đã thêm nhánh `quota_yield` trong `Name()` và một
+policy tương ứng; `TestYieldAblationGate` khoá tên, `COALESCED=0` và khác `fair_queue`.
+
+**Gate 11** (đăng ký trước, 32 instance holdout mới: 8 node với `rm∈{0,85;1,15}`,
+`em∈{0,75;1,5}` và n∈{1000;1600} với `rm∈{0,006;0,01}`, 4 workload):
+
+| Khối | semantic-only | backlog-only | cả hai |
+|---|---:|---:|---:|
+| 8 node | +0,0721 CI [0,0479;0,0962] | +0,1694 CI [0,1457;0,1931] | +0,1959 CI [0,1722;0,2196] |
+| 1000/1600 | +0,0525 CI [0,0420;0,0630] | +0,0758 CI [0,0483;0,1033] | +0,0793 CI [0,0607;0,0979] |
+
+A1: cả hai thắng `fair_queue` 32/32 (≥30) — PASS. A2: mean cả hai ≥ max(hai phần đơn lẻ)
+ở cả hai khối — PASS. A4: backlog-only thắng 30/32 (≥28) — PASS. A3: phần tách
+`Δboth − Δsem − Δback` = **−0,0456** CI [−0,0758;−0,0153] ở 8 node và **−0,0490**
+CI [−0,0650;−0,0330] ở quy mô → hai cơ chế **chồng lấn**, không được cộng tuyến.
+`violations=0`; 2 instance backlog-only không thắng ở quy mô được giữ nguyên.
+Gate 11 là phép **tách phần**, không phá kết quả strict của Gate 10.
+
+**M5** (`measurements/m5-policy-hardware-20261126/GATE-M5-RESULT.md`): 24/24 lượt hợp lệ.
+W1 đạt 24/24: mọi batch đúng 40 dòng, 3 sensor, `rows = 40 × distinct(message_id)`.
+W2: trọng số tỷ lệ cầu thắng `fair` ở 2/3 vòng (L) và 3/3 (H), mean +800 và +8.000 mẫu;
+ nhưng đây là **xấp xỉ**, không phải realised-yield §9.33. W3: `semantic`/`both` commit ít
+hơn `fair` ở 12/12 lượt đúng như dự đoán, vì firmware phát HISTORY — **không** được dùng
+làm bằng chứng semantic. Sweep 1 vô hiệu do lỗi echo testbed, đã ghi trong prereg.
+M5 là xác nhận đường dẫn dữ liệu + đo tải, **không** phải field evaluation hay so sánh 3 lớp.
+
+Artifact: `measurements/gate11-ablation-20261127/`,
+`measurements/m5-policy-hardware-20261126/`, `Q1-CLAIM-MAP.md`,
+`measurements/STATS-ROBUSTNESS.md` (bootstrap 10k + sign test),
+`measurements/GATE-ARTIFACT-GAPS.md` (Gates 2/3/4 chỉ có prereg/prose).
+
 ---
 
 ## 10. Triển khai

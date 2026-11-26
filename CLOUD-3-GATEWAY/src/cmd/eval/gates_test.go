@@ -1,6 +1,7 @@
 package main
 
 import (
+	"math"
 	"testing"
 
 	"cloud3gateway/internal/schedsim"
@@ -387,4 +388,131 @@ func TestBreakingPointGate(t *testing.T) {
 		t.Errorf("G3: quota breaking point %d < fair_queue %d - 200", q, f)
 	}
 	t.Logf("breaking points: quota=%d fair_queue=%d", q, f)
+}
+
+// TestYieldAblationGate locks the naming collision fix: YieldWeights without
+// CoalesceLatest must be reported as quota_yield (never fair_queue), must emit
+// no coalescing, and must actually differ from fair_queue. Without the naming
+// branch in Quota.Name this policy silently overwrites the baseline in CSVs.
+func TestYieldAblationGate(t *testing.T) {
+	byName := map[string]schedsim.Policy{}
+	for _, p := range policies() {
+		byName[p.Name()] = p
+	}
+	y, fq := byName["quota_yield"], byName["fair_queue"]
+	if y.Name() != "quota_yield" {
+		t.Fatalf("ablation policy name = %q, want quota_yield", y.Name())
+	}
+	wl := coalesceWorkloads(7)[0]
+	ry, err := schedsim.Run(wl.cfg, y)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rf, err := schedsim.Run(wl.cfg, fq)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Logf("yield-only X̃=%.4f fair_queue X̃=%.4f coalesced=%d",
+		ry.XTilde, rf.XTilde, ry.PerClass["E"].Coalesced)
+	if ry.PerClass["E"].Coalesced != 0 {
+		t.Errorf("backlog-only ablation coalesced %d values, want 0", ry.PerClass["E"].Coalesced)
+	}
+	if math.Abs(ry.XTilde-rf.XTilde) < 1e-9 {
+		t.Errorf("yield-only X̃ equals fair_queue: ablation has no effect")
+	}
+}
+
+// TestYieldGate is the executable regression for the realised-yield policy
+// (§9.33). At the registered 8-node coalesce workloads it must beat the
+// semantic-only ablation on every workload, beat fair_queue by at least 1 pp,
+// keep node loss no worse, and record coalesced values with no violation.
+// This is a regression check of an already-measured result, not a new gate.
+func TestYieldGate(t *testing.T) {
+	byName := map[string]schedsim.Policy{}
+	for _, p := range policies() {
+		byName[p.Name()] = p
+	}
+	y, fc, fq := byName["quota_yield_coalesce"], byName["fair_coalesce"], byName["fair_queue"]
+	for _, wl := range coalesceWorkloads(7) {
+		t.Run(wl.name, func(t *testing.T) {
+			ry, err := schedsim.Run(wl.cfg, y)
+			if err != nil {
+				t.Fatal(err)
+			}
+			rc, err := schedsim.Run(wl.cfg, fc)
+			if err != nil {
+				t.Fatal(err)
+			}
+			rf, err := schedsim.Run(wl.cfg, fq)
+			if err != nil {
+				t.Fatal(err)
+			}
+			t.Logf("yield=%.4f fair_coalesce=%.4f fair_queue=%.4f; drops %d/%d/%d",
+				ry.XTilde, rc.XTilde, rf.XTilde, ry.NodeDropped, rc.NodeDropped, rf.NodeDropped)
+			if ry.XTilde < rc.XTilde-1e-9 {
+				t.Errorf("yield X̃ %.4f < fair_coalesce %.4f", ry.XTilde, rc.XTilde)
+			}
+			if ry.XTilde < rf.XTilde+0.01 {
+				t.Errorf("yield X̃ %.4f must exceed fair_queue %.4f by >=0.01", ry.XTilde, rf.XTilde)
+			}
+			if ry.NodeDropped > rf.NodeDropped {
+				t.Errorf("yield drops %d > fair_queue %d", ry.NodeDropped, rf.NodeDropped)
+			}
+			if ry.PerClass["E"].Coalesced <= 0 {
+				t.Errorf("COALESCED must be counted and >0")
+			}
+			if len(ry.Violations) != 0 {
+				t.Errorf("violations = %v", ry.Violations)
+			}
+		})
+	}
+}
+
+// TestYieldScaleGate encodes the Gate 10 post-hoc non-degenerate subset
+// (nodes 1200 and 1600, rate-mult = 8/nodes, ebytes-mult = 1). This subset was
+// selected after seeing that rate-mult=8/nodes truncates RatePerNode to zero at
+// 2400/3200 (GATE10-RESULT.md §2); it is a regression check, NOT the registered
+// holdout criterion (which failed at 8/16 strict wins). It requires
+// the realised-yield policy not to lose to fair_coalesce on any of the eight
+// instances and to beat it on the mean. Larger node counts are excluded
+// because rate-mult = 8/nodes truncates the per-node rate to zero there
+// (GATE10-RESULT.md §2); this test must not be widened without a new
+// pre-registration.
+func TestYieldScaleGate(t *testing.T) {
+	byName := map[string]schedsim.Policy{}
+	for _, p := range policies() {
+		byName[p.Name()] = p
+	}
+	y, fc := byName["quota_yield_coalesce"], byName["fair_coalesce"]
+	var sum float64
+	n := 0
+	for _, nodes := range []int{1200, 1600} {
+		rm := 8.0 / float64(nodes)
+		for _, wl := range coalesceWorkloads(7) {
+			cfg := wl.cfg
+			cfg.Nodes = nodes
+			cfg.RatePerNode = int(float64(cfg.RatePerNode) * rm)
+			ry, err := schedsim.Run(cfg, y)
+			if err != nil {
+				t.Fatal(err)
+			}
+			rc, err := schedsim.Run(cfg, fc)
+			if err != nil {
+				t.Fatal(err)
+			}
+			d := ry.XTilde - rc.XTilde
+			sum += d
+			n++
+			t.Logf("n=%d %s: yield=%.4f fair_coalesce=%.4f delta=%+.4f", nodes, wl.name, ry.XTilde, rc.XTilde, d)
+			if d < -1e-9 {
+				t.Errorf("n=%d %s: yield %.4f < fair_coalesce %.4f", nodes, wl.name, ry.XTilde, rc.XTilde)
+			}
+			if len(ry.Violations) != 0 {
+				t.Errorf("n=%d %s: violations = %v", nodes, wl.name, ry.Violations)
+			}
+		}
+	}
+	if mean := sum / float64(n); mean <= 0 {
+		t.Errorf("mean delta vs fair_coalesce = %+.4f, want > 0", mean)
+	}
 }

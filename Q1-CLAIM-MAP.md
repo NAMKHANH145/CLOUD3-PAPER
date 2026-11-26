@@ -1,0 +1,55 @@
+# Q1 — bản đồ claim: hai đóng góp cốt lõi (chốt 27/11/2026)
+
+Mọi số dưới đây được đối chiếu lại trực tiếp từ CSV bằng script; không có số mới,
+không trích §15.3, không citation chưa verify. Paper do người dùng làm sau.
+
+## Kết luận hiện tại
+
+**Goal đạt: hai đóng góp đều có bằng chứng định lượng riêng biệt trong miền đã đăng ký.**
+Gate 11 đã tách được phần backlog-only khỏi semantic-only trên holdout mới (A1/A2/A3/A4
+đều PASS), M5 đã chạy 24/24 lượt. Vẫn **không** được nâng cấp thành "dominance strict ở
+mọi quy mô" hay "field evaluation" — các ranh giới ở mục 2 được giữ nguyên.
+
+## 1. Ma trận claim
+
+| Claim | Bằng chứng chính | CI / thống kê | Điều kiện phản bác đã đăng ký | Ranh giới phải giữ |
+|---|---|---|---|---|
+| **A. Semantic-aware (LATEST/coalesce)** | 4 workload: +7,22/+8,02/+8,61/+7,50 pp (`coalesce-20261124.csv`); 36 instance: mean +0,0964, 36/36 (`GATE5-CI-RESULT.md`); 20 workload jitter: 4/4 CI dưới >0 (`GATE9-RESULT.md`) | 36 instance CI [+0,0687,+0,1241]; Gate 9 n=20 CI [+0,0591,+0,0767] … [+0,0807,+0,0935] | `TestFairCoalesceGate` PASS; nếu win mất thì test fail | M5 trên telemetry HISTORY **không** phải bằng chứng cho A (coalesce ở đó là mất dữ liệu) |
+| **B. Backlog-aware (yield, `w_k=y_k/V_k^off`)** | Holdout Gate 10 16 instance: thắng `fair_queue` 16/16; replication 1000 node 12 instance: mean +0,0449 | Gate 10 paired yield−semantic mean +0,0171, t-CI [+0,0020,+0,0322], bootstrap [+0,0049,+0,0319]; replication CI [+0,0198,+0,0701] | Gate 10 **tiêu chí 3 TRƯỢT** (8 thắng/7 hoà/1 thua; sign test p=1,00) → chỉ claim **trung bình** | `em=0,5` thua −0,0231; `rm=1`, n=2400/3200 xấp xỉ; subset 1200/1600 là post-hoc |
+| **Kết hợp A+B** | `quota_yield_coalesce` đã gồm `CoalesceLatest`; 36 instance mean +0,2020, 36/36; paired so với A +0,1056, 33/36 | t-CI [+0,1800,+0,2240]; paired [+0,0808,+0,1305]; bootstrap paired [+0,0815,+0,1288] | `TestYieldGate`, `TestYieldScaleGate` PASS | Lưới 36 là **calibration/in-sample** cho B; xác nhận ngoài mẫu là Gate 10 |
+| **C. Tách phần A và B** | Gate 11, 32 instance holdout mới: 8 node semantic +7,21 pp, backlog-only +16,94 pp; quy mô +5,25 / +7,58 pp | Cả 4 CI dưới >0; backlog-only thắng 30/32; phần tách −0,0456 CI [−0,0758,−0,0153] và −0,0490 CI [−0,0650,−0,0330] → **chồng lấn, không cộng tuyến** | A1 ≥30/32, A2 both ≥ max ở cả 2 khối, A3 báo tách kèm CI, A4 ≥28/32 — **đều PASS** | Không cộng +sem +back; backlog-only có 2/32 không thắng (giữ nguyên) |
+| **D. Đường dẫn phần cứng (M5)** | 3 board thật → broker → backend → TimescaleDB; **24/24** lượt, W1 đạt 24/24 | W2 backlog thắng 2/3 vòng (L) và 3/3 (H); W3 âm 12/12 như dự đoán | `M5-PREREG.md` W1/W2/W3; sweep 1 vô hiệu do echo, đã ghi | Không flash firmware; không claim M5 là field evaluation, so sánh 3 lớp hay bằng chứng A/B |
+
+## 2. Bằng chứng âm phải giữ nguyên
+
+- Lease/sàn hạn bị bác bỏ; Gates 1(corpus1)/2/3/6/7/8 thất bại.
+- Gate 6: `GapFloor=0.5` đảo burst 1000 node từ −2,61 pp → +0,0567 pp nhưng vẫn thua
+  semantic-only +0,0676 pp; cơ chế **yield** mới phá ở mức trung bình, không phải gap weights cũ.
+- Gate 8: 1500–2000 node `regime` thua `fair_coalesce`, CI [−0,0276,+0,0029].
+- Gate 10: `em=0,5` −0,0231 CI [−0,0473,+0,0012]; `rm=1` n≥2400 xấp xỉ nhau;
+  12/16 instance `rm=8/n` thoái hoá (lỗi prereg, đã ghi).
+- Gate 2/3/4: chỉ có prereg + prose, **không có result artifact** (`GATE-ARTIFACT-GAPS.md`).
+- 20 seed xác định cho `X̃` giống hệt — không gọi là CI; Gate 4 prereg còn dòng
+  `1,96·SE/20 seed` nhưng chưa từng chạy.
+
+## 3. Trạng thái công việc đang chạy / còn thiếu
+
+| Việc | Trạng thái |
+|---|---|
+| M5 24 lượt + `GATE-M5-RESULT.md` | ✅ Xong 24/24, W1 24/24 |
+| Ablation `quota_yield` + sửa `Name()` + `TestYieldAblationGate` | ✅ build/vet/test xanh, test PASS |
+| Gate 11 prereg + 32 instance + result | ✅ Xong, A1–A4 PASS |
+| `STATS-ROBUSTNESS.md` | ✅ Xong (bootstrap 10k + sign test) |
+| `GATE-ARTIFACT-GAPS.md` | ✅ Xong |
+| §9.34 trong `ARCHITECTURE-PAPER.md` | ✅ Đã viết |
+| `HANDOFF.md` HEAD/trạng thái | Cập nhật nội dung; HEAD sẽ sửa lúc commit |
+| Commit/push | Làm ngay dưới đây |
+
+## 4. Kiểm tra nhanh
+
+```bash
+cd "CLOUD-3-GATEWAY/src"
+export PATH=$HOME/sdk/go1.27.4/bin:$PATH
+go build ./... && go vet ./... && go test ./... -count=1
+go test ./cmd/eval -run 'TestYield|TestYieldScale|TestYieldAblation' -count=1
+```
