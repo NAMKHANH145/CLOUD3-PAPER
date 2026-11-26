@@ -319,6 +319,11 @@ type Quota struct {
 	// attracting CPU that the E/Q classes could use. Only meaningful together
 	// with GapWeights.
 	DropAwareGaps bool
+	// HybridWeights multiplies the service-gap signal by the utility-density
+	// prior from demandOf. In overload a pure gap weight leaves T at 1 forever
+	// (its samples are dropped at the node, not for lack of CPU); the density
+	// prior keeps the split feasible while retaining backlog awareness.
+	HybridWeights bool
 	// SelectiveLease applies the lease only to nodes whose arrival rate is not
 	// above the median and whose deadline is not below the median. Those are
 	// the nodes where saving c_f cannot push samples past D_T (§6.4 step 4).
@@ -328,6 +333,15 @@ type Quota struct {
 }
 
 func (q Quota) Name() string {
+	if q.GapWeights && q.HybridWeights && q.DropAwareGaps && q.CoalesceLatest && q.NoLease && q.NoFloors {
+		return "quota_hybrid_drop_coalesce"
+	}
+	if q.GapWeights && q.HybridWeights && q.CoalesceLatest && q.NoLease && q.NoFloors {
+		return "quota_hybrid_coalesce"
+	}
+	if q.GapWeights && q.HybridWeights && q.NoLease && q.NoFloors {
+		return "quota_hybrid"
+	}
 	if q.GapWeights && q.DropAwareGaps && q.CoalesceLatest && q.NoLease && q.NoFloors {
 		return "quota_gapdrop_coalesce"
 	}
@@ -385,7 +399,11 @@ func (q Quota) Decide(cfg Config, st State) Decision {
 		weights = [3]float64{1.0 / 3, 1.0 / 3, 1.0 / 3}
 	}
 	if q.GapWeights {
-		weights = gapWeights(cfg, st, q.DropAwareGaps)
+		if q.HybridWeights {
+			weights = hybridWeights(cfg, st, q.DropAwareGaps)
+		} else {
+			weights = gapWeights(cfg, st, q.DropAwareGaps)
+		}
 	}
 	alloc := AllocateCPU(AllocInput{
 		W:       demand,
@@ -797,6 +815,31 @@ func gapWeights(cfg Config, st State, dropAware bool) [3]float64 {
 			}
 			w[k] *= remediable
 		}
+		if w[k] < cfg.WMin {
+			w[k] = cfg.WMin
+		}
+	}
+	var sum float64
+	for k := 0; k < 3; k++ {
+		sum += w[k]
+	}
+	if sum > 0 {
+		for k := 0; k < 3; k++ {
+			w[k] /= sum
+		}
+	}
+	return w
+}
+
+// hybridWeights keeps the service-gap signal but anchors it to the
+// utility-density prior. This prevents an unrecoverable class (T with all
+// samples already dropped at the node) from monopolising the CPU split.
+func hybridWeights(cfg Config, st State, dropAware bool) [3]float64 {
+	_, _, density := demandOf(cfg, st)
+	gap := gapWeights(cfg, st, dropAware)
+	var w [3]float64
+	for k := 0; k < 3; k++ {
+		w[k] = gap[k] * density[k]
 		if w[k] < cfg.WMin {
 			w[k] = cfg.WMin
 		}

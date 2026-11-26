@@ -187,8 +187,8 @@ func loadTraceParams(dir, split string) []traceParams {
 		calibration := strings.Contains(row[0], "rate100-int100") ||
 			strings.Contains(row[0], "rate200-int50") ||
 			strings.Contains(row[0], "rate500-int100")
-		// holdout2 is a fresh corpus: every trace there is held out.
-		if split != "holdout2" && (split == "calibration") != calibration {
+		// holdout2/holdout3 are fresh corpora: every trace there is held out.
+		if split != "holdout2" && split != "holdout3" && (split == "calibration") != calibration {
 			continue
 		}
 		beta, _ := strconv.Atoi(row[2])
@@ -230,6 +230,35 @@ func traceWorkloads(seed int64, dir, split string, nodes int, wmin float64) []wo
 	return ws
 }
 
+// traceWorkloadsV2 derives E traffic from the measured node traffic instead of
+// the synthetic 2 MiB/epoch used by the coalesce suite. One epoch is 1 s, so
+// escale=1 means egress carries exactly what the nodes produced; >1 accounts
+// for re-encoding and ACK metadata observed on the real path.
+func traceWorkloadsV2(seed int64, dir, split string, nodes int, wmin, escale float64) []workload {
+	var ws []workload
+	for _, p := range loadTraceParams(dir, split) {
+		cfg := schedsim.DefaultConfig()
+		rate := int(float64(p.beta) * 1000.0 / p.dtMS)
+		bsample := int64(p.bytes / float64(p.beta))
+		cfg.Seed = seed
+		cfg.Nodes = nodes
+		cfg.RatePerNode = rate
+		cfg.BetaMax = p.beta
+		cfg.BSample = bsample
+		cfg.BNode = 4000
+		cfg.BurstNodes = 0
+		cfg.CCpu = 0.03
+		cfg.RCmd = 0.005
+		cfg.CCtl = 0.001
+		cfg.WMin = wmin
+		cfg.ELatestFrac = 0.5
+		cfg.EbytesPerEpoch = int64(float64(nodes*rate*int(bsample)) * escale)
+		cfg.QueryEvery = 12
+		ws = append(ws, workload{name: split + "_" + p.name, cfg: cfg})
+	}
+	return ws
+}
+
 func policies() []schedsim.Policy {
 	return []schedsim.Policy{
 		schedsim.FIFO{},
@@ -257,6 +286,9 @@ func policies() []schedsim.Policy {
 		schedsim.Quota{GapWeights: true, CoalesceLatest: true, NoLease: true, NoFloors: true},
 		schedsim.Quota{GapWeights: true, DropAwareGaps: true, NoLease: true, NoFloors: true},
 		schedsim.Quota{GapWeights: true, DropAwareGaps: true, CoalesceLatest: true, NoLease: true, NoFloors: true},
+		schedsim.Quota{GapWeights: true, HybridWeights: true, NoLease: true, NoFloors: true},
+		schedsim.Quota{GapWeights: true, HybridWeights: true, CoalesceLatest: true, NoLease: true, NoFloors: true},
+		schedsim.Quota{GapWeights: true, HybridWeights: true, DropAwareGaps: true, CoalesceLatest: true, NoLease: true, NoFloors: true},
 	}
 }
 
@@ -392,13 +424,14 @@ func row(mode, name string, seed int64, rate int, p schedsim.Policy, r schedsim.
 }
 
 func main() {
-	mode := flag.String("mode", "suite", "suite|cpu|het|esp32|esp32cpu|realnode|realnode8|fastcpu|coalesce|trace|betasweep|limit|ceilings")
+	mode := flag.String("mode", "suite", "suite|cpu|het|esp32|esp32cpu|realnode|realnode8|fastcpu|coalesce|trace|trace2|betasweep|limit|ceilings")
 	out := flag.String("out", "", "CSV path (default stdout)")
 	seed := flag.Int64("seed", 7, "seed recorded with every run")
 	traceDir := flag.String("trace-dir", "", "directory holding esp32-trace-summary.csv")
 	split := flag.String("split", "calibration", "calibration|holdout (trace mode)")
 	nodes := flag.Int("nodes", 8, "logical nodes in trace mode")
 	wmin := flag.Float64("wmin", 0.02, "gap-weight floor WMin (trace mode)")
+	escale := flag.Float64("escale", 1, "egress bytes per epoch / measured node bytes (trace2 mode)")
 	flag.Parse()
 
 	if *mode == "betasweep" {
@@ -457,6 +490,22 @@ func main() {
 
 	ps := policies()
 	switch *mode {
+	case "trace2":
+		if *traceDir == "" {
+			fmt.Fprintln(os.Stderr, "trace2 mode requires -trace-dir")
+			os.Exit(1)
+		}
+		wls := traceWorkloadsV2(*seed, *traceDir, *split, *nodes, *wmin, *escale)
+		for _, wl := range wls {
+			for _, p := range ps {
+				r, err := schedsim.Run(wl.cfg, p)
+				if err != nil {
+					fmt.Fprintf(os.Stderr, "%s/%s: %v\n", wl.name, p.Name(), err)
+					os.Exit(1)
+				}
+				w.Write(row("trace2_"+*split, wl.name, *seed, wl.cfg.RatePerNode, p, r))
+			}
+		}
 	case "trace":
 		if *traceDir == "" {
 			fmt.Fprintln(os.Stderr, "trace mode requires -trace-dir")
