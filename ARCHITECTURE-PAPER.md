@@ -2625,6 +2625,39 @@ Artifact: `measurements/gate11-ablation-20261127/GATE12-RESULT.md`, `GATE13-RESU
 
 ---
 
+### 9.36 Đường bao vận hành của backlog-aware, không phải "thắng ở đâu đó" (27/11/2026)
+
+Cách claim đúng cho đóng góp 2 không phải là "yield thắng", mà là **mô tả miền áp dụng**.
+Ba chế độ, được đặt tên từ dữ liệu đã đo:
+
+| Chế độ | Dấu hiệu | Kết quả đo |
+|---|---|---|
+| CPU là nút thắt, mẫu rơi tại node còn cứu được | `s_T` thấp nhưng tăng cấp phát cho T/E làm `X̃` tăng | Gate 11 8 node: backlog-only **+16,94 pp**; HIL ở `ccpu=0,008` đạt ~+55 % batch (xem §9.37) |
+| Uplink là nút thắt | `s_T` thấp **và** `s_E` cũng không tăng khi cấp thêm CPU | Gate 12: 3 trace thua −1,9 / −1,9 / −0,6 pp (`rate1000-int250`, `rate1000-int500`, `rate2000-int100`) |
+| T vắng hoặc tổng tải rất cao | `s_T ≈ 1` hoặc không có job T | n≥2400, `rm=1`: hoà, không claim thắng |
+
+Cơ chế: khi nút thắt không phải CPU, lấy CPU từ lớp đó không thu hồi được utility,
+đồng thời làm lớp còn headroom bị đói. Đây là dạng đo được của giả định
+`DropAwareGaps` (gap × phần cứu được) từ §6 — nối cơ chế cũ với kết quả mới.
+
+**Không được viết:**
+- `+7,2 + 16,9 = +19,6 pp` — Gate 11 interaction = **−4,56 pp** (8 node) và
+  **−4,90 pp** (1000/1600), 14/16 ô âm → hai cơ chế chồng lấn.
+- "both thắng ở quy mô lớn" — ở 1000/1600, `both − backlog = +0,35 pp`,
+  CI [−0,75,+1,44], 7/16 → không có ý nghĩa.
+- "đường bao tiên đoán được" — Gate 15 thử phân loại bằng
+  `s_E(fair_queue)<0,5 và node_dropped>0`: chỉ khớp **3/11** trace thật, **2/32**
+  Gate 11, **7/16** Gate 10. Ngưỡng giữ nguyên, không tune. Đường bao hiện là
+  **mô tả (descriptive)**, chưa có bộ counter tiên đoán được.
+
+Limitation trung tâm: trên 11 trace thật từ 3 board, semantic-only dương **11/11**,
+backlog-only và kết hợp chỉ **8/11**. Mọi kết luận về đóng góp 2 phải kèm câu này.
+
+Artifact: `measurements/gate11-ablation-20261127/GATE11-RESULT.md`, `GATE12-RESULT.md`,
+`GATE15-RESULT.md`, `measurements/GATE-ARTIFACT-GAPS.md`.
+
+---
+
 ## 10. Triển khai
 
 Code nằm trong `CLOUD-3-GATEWAY/src/` (xem §9.8.1 về việc tách khỏi kho cloud gốc).

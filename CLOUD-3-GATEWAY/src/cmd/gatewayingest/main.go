@@ -16,6 +16,7 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
+	"math"
 	"os"
 	"os/signal"
 	"sync"
@@ -65,6 +66,41 @@ type pendingRow struct {
 	Bytes   int
 }
 
+type inflightRow struct {
+	At      time.Time
+	Samples int
+	Bytes   int
+}
+
+// hilSnapshot is the single instant used for both the CSV row and xtilde_gw.
+// Q offered is one prior per generated query, so offered_Q must equal
+// (q_answered + q_late) * prior[2]; main_test.go locks that invariant.
+type hilSnapshot struct {
+	Offered, Earned, Work [3]float64
+	QAnswered, QLate      int64
+	Prior                 [3]float64
+}
+
+func (s hilSnapshot) shares() [3]float64 {
+	var out [3]float64
+	for k := 0; k < 3; k++ {
+		if s.Offered[k] > 0 {
+			out[k] = s.Earned[k] / s.Offered[k]
+		}
+	}
+	return out
+}
+
+func (s hilSnapshot) xTilde() float64 {
+	sh := s.shares()
+	return (sh[0] + sh[1] + sh[2]) / 3
+}
+
+func (s hilSnapshot) qConsistent() bool {
+	want := float64(s.QAnswered+s.QLate) * s.Prior[2]
+	return math.Abs(s.Offered[2]-want) < 1e-6*math.Max(1, want)
+}
+
 func main() {
 	brokerIn := flag.String("broker-in", "ssl://localhost:8883", "MQTT broker for node -> gateway path")
 	brokerOut := flag.String("broker-out", "ssl://localhost:8884", "MQTT broker for gateway -> backend path")
@@ -82,18 +118,21 @@ func main() {
 	commandAt := flag.Duration("command-at", 0, "inject a command at this time to exercise C reclaim")
 	duration := flag.Duration("duration", 30*time.Second, "total run duration")
 	epochOut := flag.String("epoch-out", "", "per-epoch CSV")
-	policyName := flag.String("policy", "fair", "fair|backlog|semantic|both (hardware policy comparison)")
+	policyName := flag.String("policy", "fair", "fair|backlog|semantic|both|yield (hardware policy comparison)")
 	fromBackendTopic := flag.Bool("backend-topic", false, "subscribe to gateways/<gw>/telemetry/+ (real ESP32 path)")
+	qRate := flag.Int("q-rate", 0, "synthetic queries/s at the gateway (0 disables Q load)")
+	qDeadline := flag.Duration("q-deadline", 200*time.Millisecond, "per-query deadline")
 	flag.Parse()
 
 	// semantic/both coalesce unsent batches per sensor. This is only a valid
 	// LATEST comparison if the stream is LATEST; the current firmware emits
 	// HISTORY windows, so on this testbed it measures data loss, not the
 	// §5.3/§9.29 semantic contribution. backlog/both use demand-proportional
-	// class weights, an approximation of §9.33 (the gateway does not track
-	// offered/earned utility per class yet).
+	// class weights. `yield` uses the SAME pure rule as the simulator, fed by
+	// the gateway's own offered/earned/work counters (HIL contribution 2).
 	coalesce := *policyName == "semantic" || *policyName == "both"
 	useDemandWeights := *policyName == "backlog" || *policyName == "both"
+	useYieldWeights := *policyName == "yield"
 
 	if *ca == "" {
 		fmt.Fprintln(os.Stderr, "-ca is required")
@@ -167,12 +206,27 @@ func main() {
 		defer f.Close()
 		eo = f
 	}
-	fmt.Fprintln(eo, "epoch,t,ingest_cpu,bytes_pending,f_T,f_E,f_Q,X_cpu,egress_batches,egress_cpuBudget,egress_cpuMeasured,pending,inflight,committed,infeasible,b_C")
+	fmt.Fprintln(eo, "epoch,t,ingest_cpu,bytes_pending,f_T,f_E,f_Q,X_cpu,egress_batches,egress_cpuBudget,egress_cpuMeasured,pending,inflight,committed,infeasible,b_C,offered_T,offered_E,offered_Q,earned_T,earned_E,earned_Q,work_T,work_E,work_Q,w_T,w_E,w_Q,xtilde_gw,q_answered,q_late")
 
+	prior, wMin, cQ := schedsim.YieldDefaults()
 	var mu sync.Mutex
 	pending := make(map[string]pendingRow)
 	latest := make(map[string]string) // sensor -> message_id of newest unsent LATEST value
-	inflight := make(map[string]time.Time)
+	inflight := make(map[string]inflightRow)
+	// Cumulative per-class counters feeding the realised-yield rule. T/E come
+	// from the three physical boards, Q from the synthetic gateway load.
+	var offered, earned, classWork [3]float64
+	var qAnswered, qLate atomic.Int64
+	var workMu sync.Mutex // serialises getrusage deltas so classes do not overlap
+	measure := func(k int, fn func()) float64 {
+		workMu.Lock()
+		t0 := cpuSec()
+		fn()
+		dt := cpuSec() - t0
+		classWork[k] += dt
+		workMu.Unlock()
+		return dt
+	}
 	// ownPublished holds every id this process has egressed. The backend
 	// consumes gateways/<gw>/telemetry/#, which is the same filter this
 	// process subscribes to for node ingress, so every egressed batch is
@@ -223,16 +277,22 @@ func main() {
 		if echo {
 			return
 		}
-		c0 := cpuSec()
-		_, err := db.Exec(`INSERT OR IGNORE INTO ledger
-			(message_id,payload,samples,nbytes,state,arrived_at)
-			VALUES(?,?,?,?,?,?)`, uid, payload,
-			b.SampleCount, len(payload), "pending", time.Now().UTC().Format(time.RFC3339Nano))
-		if err != nil {
+		var execErr error
+		work := measure(0, func() {
+			_, execErr = db.Exec(`INSERT OR IGNORE INTO ledger
+				(message_id,payload,samples,nbytes,state,arrived_at)
+				VALUES(?,?,?,?,?,?)`, uid, payload,
+				b.SampleCount, len(payload), "pending", time.Now().UTC().Format(time.RFC3339Nano))
+		})
+		if execErr != nil {
 			return
 		}
-		work := cpuSec() - c0
 		mu.Lock()
+		offered[0] += float64(b.SampleCount) * prior[0]
+		// E jobs exist as soon as a batch waits in the durable ledger, not
+		// only once egressed. Mirrors the simulator's E job creation; without
+		// this the yield rule sees offered_E=0 and never grants E any CPU.
+		offered[1] += float64(len(payload)) * prior[1]
 		ingestWork += work
 		ingested.Add(1)
 		id := uid
@@ -262,7 +322,8 @@ func main() {
 			return
 		}
 		mu.Lock()
-		if _, ok := inflight[a.MessageID.String()]; !ok {
+		ir, ok := inflight[a.MessageID.String()]
+		if !ok {
 			mu.Unlock()
 			return
 		}
@@ -271,7 +332,10 @@ func main() {
 			delete(latest, row.Sensor)
 		}
 		mu.Unlock()
-		res, err := db.Exec(`DELETE FROM ledger WHERE message_id=?`, a.MessageID.String())
+		var res sql.Result
+		measure(1, func() {
+			res, err = db.Exec(`DELETE FROM ledger WHERE message_id=?`, a.MessageID.String())
+		})
 		if err != nil {
 			return
 		}
@@ -280,6 +344,10 @@ func main() {
 		// "no error" test would count the same batch again.
 		if n, err := res.RowsAffected(); err == nil && n > 0 {
 			committed.Add(1)
+			mu.Lock()
+			earned[0] += float64(ir.Samples) * prior[0]
+			earned[1] += float64(ir.Bytes) * prior[1]
+			mu.Unlock()
 		}
 	})
 
@@ -302,6 +370,35 @@ func main() {
 	defer ticker.Stop()
 	sig := make(chan os.Signal, 1)
 	signal.Notify(sig, syscall.SIGINT, syscall.SIGTERM)
+	// Synthetic Q load at the gateway: a real SQLite read per query with a
+	// registered deadline. It is NOT node hardware traffic; the runbook says so.
+	if *qRate > 0 {
+		go func() {
+			tq := time.NewTicker(time.Second / time.Duration(*qRate))
+			defer tq.Stop()
+			for {
+				select {
+				case <-sig:
+					return
+				case at := <-tq.C:
+					deadline := at.Add(*qDeadline)
+					measure(2, func() {
+						var n int
+						_ = db.QueryRow(`SELECT count(*) FROM ledger`).Scan(&n)
+					})
+					mu.Lock()
+					offered[2] += prior[2]
+					if time.Now().Before(deadline) {
+						earned[2] += prior[2]
+						qAnswered.Add(1)
+					} else {
+						qLate.Add(1)
+					}
+					mu.Unlock()
+				}
+			}
+		}()
+	}
 	epochN := 0
 
 	for {
@@ -359,8 +456,27 @@ func main() {
 					weights = [3]float64{wT / sum, wE / sum, 0}
 				}
 			}
+			// Snapshot cumulative counters and apply the same pure rule as the
+			// simulator, with this gateway's own measurement as the source.
+			mu.Lock()
+			yi := schedsim.YieldInput{
+				Offered: offered, Earned: earned, Work: classWork,
+				Prior: prior, WMin: wMin,
+			}
+			// Snapshot q counters under the SAME lock as yi: reading them
+			// after the egress loop would mix two instants and make s_Q
+			// inconsistent with offered_Q/earned_Q in the CSV row.
+			qaSnap, qlSnap := qAnswered.Load(), qLate.Load()
+			mu.Unlock()
+			if useYieldWeights {
+				weights = schedsim.WeightsFromYield(yi)
+			}
+			snap := hilSnapshot{Offered: yi.Offered, Earned: yi.Earned,
+				Work: yi.Work, QAnswered: qaSnap, QLate: qlSnap, Prior: prior}
+			xtGW := snap.xTilde()
+			wQ := float64(*qRate) * cQ
 			in := schedsim.AllocInput{
-				W: [3]float64{wT, wE, 0}, POpt: P, TEpoch: (*epoch).Seconds(),
+				W: [3]float64{wT, wE, wQ}, POpt: P, TEpoch: (*epoch).Seconds(),
 				Weights: weights,
 				Eps:     0.02, SMax: 5,
 			}
@@ -389,10 +505,14 @@ func main() {
 				// the pipeline.
 				mu.Lock()
 				ownPublished[r.ID] = struct{}{}
-				inflight[r.ID] = time.Now()
+				inflight[r.ID] = inflightRow{At: time.Now(), Samples: r.Samples, Bytes: r.Bytes}
 				mu.Unlock()
-				t := clientOut.Publish(topic, 1, false, r.Payload)
-				if t.WaitTimeout(5*time.Second) && t.Error() == nil {
+				var t mqtt.Token
+				measure(1, func() {
+					t = clientOut.Publish(topic, 1, false, r.Payload)
+					t.WaitTimeout(5 * time.Second)
+				})
+				if t.Error() == nil {
 					egressN++
 					mu.Lock()
 					delete(pending, r.ID)
@@ -406,10 +526,15 @@ func main() {
 			}
 			egMeasured := cpuSec() - egStart
 			xCPU := cpuSec() - x0
-			fmt.Fprintf(eo, "%d,%s,%.6f,%d,%.4f,%.4f,%.4f,%.6f,%d,%.6f,%.6f,%d,%d,%d,%v,%.3f\n",
+			fmt.Fprintf(eo, "%d,%s,%.6f,%d,%.4f,%.4f,%.4f,%.6f,%d,%.6f,%.6f,%d,%d,%d,%v,%.3f,"+
+				"%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%d,%d\n",
 				epochN, time.Since(start).Round(time.Millisecond), wT, bytesPending,
 				alloc.F[0], alloc.F[1], alloc.F[2], xCPU, egressN, egressCPU, egMeasured,
-				len(pending), inflightN, committed.Load(), alloc.Infeasible, bC)
+				len(pending), inflightN, committed.Load(), alloc.Infeasible, bC,
+				yi.Offered[0], yi.Offered[1], yi.Offered[2],
+				yi.Earned[0], yi.Earned[1], yi.Earned[2],
+				yi.Work[0], yi.Work[1], yi.Work[2],
+				weights[0], weights[1], weights[2], xtGW, qaSnap, qlSnap)
 		}
 	}
 }

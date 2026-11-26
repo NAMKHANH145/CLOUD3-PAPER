@@ -1,28 +1,30 @@
-ĐỀ CƯƠNG NGHIÊN CỨU
+ĐỀ CƯƠNG NGHIÊN CỨU (BẢN TIẾN ĐỘ — 27/11/2026)
 
-Lập lịch CPU dựa trên ngữ nghĩa dữ liệu cho các tác vụ tiếp nhận, truyền dữ liệu và truy vấn trên gateway IoT
+Lập lịch CPU nhận biết ngữ nghĩa và đường bao vận hành cho các tác vụ tiếp nhận, truyền dữ liệu và truy vấn trên gateway IoT
 
-Mô tả đề tài: Nghiên cứu phân bổ CPU giữa các tác vụ tiếp nhận dữ liệu cảm biến, truyền dữ liệu lên đám mây và xử lý truy vấn trên gateway IoT. Bộ lập lịch hoạt động theo chu kỳ, kết hợp xử lý luồng dữ liệu theo ngữ nghĩa với điều chỉnh trọng số phân bổ CPU theo mức thiếu hụt phục vụ. Đề tài gồm mô phỏng thuật toán, nguyên mẫu ESP32–Jetson Nano–backend và kế hoạch đánh giá thực nghiệm.
+Mô tả đề tài: Nghiên cứu phân bổ CPU giữa các tác vụ tiếp nhận dữ liệu cảm biến, truyền dữ liệu lên đám mây và xử lý truy vấn trên gateway IoT. Bộ lập lịch hoạt động theo chu kỳ, kết hợp xử lý luồng dữ liệu theo ngữ nghĩa với phân bổ CPU theo lợi nhuận phục vụ thực tế đo được trên từng lớp. Đề tài gồm mô phỏng thuật toán, nguyên mẫu ba nút ESP32 vật lý – gateway Go – backend TimescaleDB, đánh giá theo các cổng đã đăng ký trước, và xác nhận đường dẫn dữ liệu phần cứng. Bản thảo bài báo đã được hoãn theo kế hoạch riêng, không nằm trong tiến độ báo cáo này.
 
 Tóm tắt đề xuất
 
 Gateway IoT công nghiệp có năng lực tính toán và bộ nhớ hữu hạn, nhưng phải đồng thời tiếp nhận dữ liệu cảm biến (T), truyền dữ liệu lên đám mây (E), xử lý truy vấn (Q), chuyển lệnh điều khiển (C) và thực hiện các chức năng điều phối (X). Các nhóm công việc khác nhau về thời hạn, mức độ ưu tiên và khả năng trì hoãn. Khi tải tăng hoặc kết nối mạng gián đoạn, cách phân bổ CPU và quản lý dữ liệu chờ truyền ảnh hưởng đến thời gian hoàn tất, lượng công việc tồn đọng và dữ liệu được xử lý.
 
-Đề tài nghiên cứu bộ lập lịch CPU theo chu kỳ (epoch) cho gateway IoT, tập trung vào hai cơ chế. Thứ nhất, bộ lập lịch sử dụng ngữ nghĩa của luồng truyền dữ liệu: dữ liệu lịch sử (HISTORY) được giữ đầy đủ và truyền đúng thứ tự; với luồng trạng thái mới nhất (LATEST), các cập nhật chưa gửi có thể được thay thế bằng bản mới hơn nếu ứng dụng chỉ cần trạng thái hiện tại. Số bản bị thay thế được thống kê riêng, không tính là dữ liệu mất. Thứ hai, bộ lập lịch điều chỉnh trọng số phân bổ CPU theo mức thiếu hụt phục vụ quan sát được ở từng lớp công việc. Hai cơ chế được đánh giá riêng và khi kết hợp, so sánh với chính sách đối chứng `fair_queue` trong mô phỏng. Việc cho mượn ngân sách C được tách thành một biến thể riêng và chưa thuộc các kết quả sơ bộ.
+Đề tài nghiên cứu bộ lập lịch CPU theo chu kỳ (epoch) cho gateway IoT, tập trung vào hai cơ chế. Thứ nhất, bộ lập lịch sử dụng ngữ nghĩa của luồng truyền dữ liệu: dữ liệu lịch sử (HISTORY) được giữ đầy đủ và truyền đúng thứ tự; với luồng trạng thái mới nhất (LATEST), các cập nhật chưa gửi có thể được thay thế bằng bản mới hơn nếu ứng dụng chỉ cần trạng thái hiện tại. Số bản bị thay thế được thống kê riêng là COALESCED, không tính là dữ liệu mất. Thứ hai, bộ lập lịch phân bổ CPU theo lợi nhuận thực tế trên mỗi đơn vị CPU đã tiêu: `w_k = (earned_k / work_k) / V_k^off`, trong đó `earned_k` là utility đã cam kết của lớp k, `work_k` là CPU đã tiêu cho lớp đó, và `V_k^off` là utility được chào ban đầu. Quy tắc này không có ngưỡng phải tinh chỉnh; nó tự co lại khi lớp tương ứng không đổi CPU thành utility cam kết (mẫu rơi tại node, batch hết hạn, egress bị uplink chặn, truy vấn trễ hạn). Trước khi lớp kiếm được utility, mật độ lý thuyết `U_k/c_k` được dùng làm prior để tránh đói khởi động. Hai cơ chế được đánh giá riêng và khi kết hợp, so sánh với chính sách đối chứng `fair_queue` trong mô phỏng đã hiệu chuẩn bằng tham số đo từ phần cứng thật.
 
-Trong mô phỏng sơ bộ với bốn tải tổng hợp và cùng cấu hình, cơ chế thay thế cập nhật LATEST cải thiện chỉ số phục vụ chuẩn hóa trung bình `X̃` từ 7,2 đến 8,6 điểm phần trăm so với chính sách đối chứng `fair_queue`; cơ chế điều chỉnh trọng số theo khoảng thiếu hụt cải thiện từ 5,1 đến 11,2 điểm phần trăm. Khi kết hợp, mức cải thiện là 11,2–18,4 điểm phần trăm và số mẫu bị loại khỏi bộ đệm tại nút cảm biến do tràn hoặc quá hạn thấp hơn trong cả bốn tải. Đây là kết quả mô phỏng trên một cấu hình thử nghiệm, chưa phải bằng chứng về hiệu quả của chính sách trên hệ thống nhiều nút vật lý.
+Kết quả đạt được đến thời điểm báo cáo: trên 36 cấu hình nhiễu tham số (8 nút logic), cơ chế ngữ nghĩa cải thiện `X̃` trung bình +9,64 điểm phần trăm (CI 95% [+6,87, +12,41], thắng 36/36); cơ chế phân bổ theo lợi nhuận thực tế đạt +20,20 điểm phần trăm khi kết hợp ngữ nghĩa (CI [+18,00, +22,40], thắng 36/36), và phần đóng góp riêng so với ngữ nghĩa là +10,56 điểm phần trăm (CI [+8,08, +13,05], 33/36). Trên tập holdout độc lập 32 cấu hình, phân tích tách phần cho thấy riêng ngữ nghĩa +7,21 pp (8 nút) và +5,25 pp (quy mô 1000/1600), riêng phân bổ +16,94 pp và +7,58 pp, còn kết hợp +19,59 pp và +7,93 pp. Hai cơ chế chồng lấn, không cộng tuyến: phần tương tác là −4,56 pp và −4,90 pp.
 
-Đề tài đã xây dựng nguyên mẫu gồm nút ESP32-S3 truyền dữ liệu qua MQTT, gateway Go chạy trên Jetson Nano với hàng đợi truyền dữ liệu bền vững bằng SQLite và backend TimescaleDB xác nhận sau khi ghi dữ liệu. Một số tham số chi phí của nút cảm biến và gateway đã được đo trên thiết bị thật và sử dụng để cấu hình mô phỏng. Hiện hệ thống mới có một ESP32-S3; vì vậy, việc so sánh các chính sách trên hệ thống nhiều nút vật lý vẫn là nội dung cần thực hiện. Các thí nghiệm tiếp theo sẽ đo tỷ lệ hoàn tất theo từng lớp, độ trễ, lượng công việc tồn đọng, chi phí điều phối và ảnh hưởng của giới hạn CPU, lưu trữ và đường truyền.
+Đề tài không tuyên bố "phân bổ thắng trong mọi tình huống". Kết quả trên 11 trace MQTT thu thập từ ba board thật cho thấy ngữ nghĩa dương ở 11/11 trace, trong khi phân bổ theo lợi nhuận chỉ dương ở 8/11; ba trace thua đều là chế độ uplink chậm và tải nặng. Vì vậy đóng góp được trình bày như một **đường bao vận hành**: quy tắc đúng khi CPU là nút thắt và mẫu rơi tại node vẫn còn cứu được, sai khi uplink là nút thắt. Không được cộng +7,2 + 16,9; không được gọi là dominance strict từng instance; không được suy ra kết quả trên phần cứng nhiều hơn ba board.
+
+Nguyên mẫu hiện gồm ba nút vật lý khác loại (ESP32-S3, ESP32D/CH340, ESP32-CAM/CP2102), gateway Go với sổ cái SQLite bền vững, backend `cloud3-server` trên homeserver và TimescaleDB. Gateway đã được nâng cấp để chạy **cùng một hàm quy tắc phân bổ** với mô phỏng, chỉ khác nguồn số: mô phỏng dùng trạng thái mô phỏng, gateway dùng counter offered/earned/work đo tại chỗ, có thêm tải truy vấn tổng hợp có thời hạn. Luồng dữ liệu T/E là phần cứng thật; Q là tải tổng hợp tại gateway và được khai báo rõ như vậy. Semantic không kiểm được trên đường phần cứng hiện tại vì firmware phát chuỗi HISTORY; coalesce trên HISTORY là mất dữ liệu, không phải thay thế LATEST.
 
 1. Bối cảnh
 
 1.1 Bài toán thực tế
 
-Gateway là điểm trung chuyển giữa các nút cảm biến và đám mây. Thiết bị tham chiếu của đề tài là Jetson Nano bốn lõi, sử dụng thẻ SD và có năng lực xử lý cố định.
+Gateway là điểm trung chuyển giữa các nút cảm biến và đám mây. Thiết bị tham chiếu của đề tài là Jetson Nano bốn lõi, sử dụng thẻ SD và có năng lực xử lý cố định. Phép đo phần cứng được thực hiện trên gateway Go chạy tại máy chủ đo, với cùng quy trình SQLite và backend TimescaleDB; ba nút ESP32 vật lý đóng vai trò nguồn dữ liệu thật.
 
 - **Tiếp nhận dữ liệu cảm biến (T):** nhận thông điệp từ nút cảm biến, kiểm tra, khử trùng lặp, chuyển đổi và ghi vào cơ sở dữ liệu tại gateway. Xử lý theo lô có thể chia sẻ một phần chi phí cố định giữa nhiều bản ghi.
 - **Truyền dữ liệu (E):** đọc dữ liệu đã lưu, đóng gói, truyền qua đường truyền lên và xử lý xác nhận. Dữ liệu lịch sử (HISTORY) cần được giữ đầy đủ, đúng thứ tự; dữ liệu trạng thái mới nhất (LATEST) có thể thay thế các bản chưa gửi nếu ứng dụng chỉ yêu cầu trạng thái hiện hành. Xác nhận truyền chỉ được xem là xác nhận lưu bền khi backend thực sự đã ghi nhận dữ liệu.
-- **Truy vấn (Q):** đọc, lọc hoặc tổng hợp dữ liệu tại gateway theo yêu cầu. Chi phí phụ thuộc phạm vi truy vấn; đề tài tập trung vào một số dạng truy vấn đại diện.
+- **Truy vấn (Q):** đọc, lọc hoặc tổng hợp dữ liệu tại gateway theo yêu cầu. Chi phí phụ thuộc phạm vi truy vấn; đề tài tập trung vào một số dạng truy vấn đại diện. Trên đường phần cứng, Q được tạo tổng hợp tại gateway với thời hạn đã đăng ký.
 - **Lệnh điều khiển (C):** lệnh từ đám mây tới nút cảm biến, có thời hạn sử dụng và ngân sách CPU được bảo vệ riêng.
 - **Điều phối (X):** CPU và thông điệp cần thiết cho bộ lập lịch, được tính là chi phí của hệ thống.
 
@@ -32,18 +34,19 @@ Dữ liệu cảm biến sau khi được ghi bền tại gateway trở thành d
 
 Khi gateway còn năng lực CPU dư, các công việc thường được xử lý ngay khi đến và khác biệt giữa các chính sách lập lịch có thể nhỏ. Bài toán điều phối trở nên đáng kể khi nhiều lớp công việc đồng thời cần CPU vượt quá năng lực hiện có. Tình trạng tranh chấp có thể xuất hiện trong các tình huống như:
 
-- **Tải tăng đột biến:** nhiều nút cảm biến đồng thời gửi dữ liệu trong khi gateway xử lý truy vấn và còn dữ liệu chờ truyền. Các lớp T, E và Q cùng cần CPU; bộ lập lịch cần phân bổ năng lực giữa các lớp để kiểm soát lượng công việc tồn đọng và độ trễ.
-- **Đường truyền lên bị gián đoạn rồi phục hồi:** dữ liệu chờ truyền tích lũy tại gateway trong thời gian mất kết nối. Khi kết nối phục hồi, gateway vừa xử lý lượng dữ liệu tồn đọng, vừa tiếp nhận dữ liệu mới và xử lý truy vấn. Nếu đường truyền là giới hạn chính, cấp thêm CPU cho E không tự làm tăng tốc độ mạng; nếu các lớp cùng tranh CPU, chính sách phân bổ sẽ ảnh hưởng đến tốc độ xử lý dữ liệu tồn đọng.
+- **Tải tăng đột biến:** nhiều nút cảm biến đồng thời gửi dữ liệu trong khi gateway xử lý truy vấn và còn dữ liệu chờ truyền. Các lớp T, E và Q cùng cần CPU.
+- **Đường truyền lên bị gián đoạn rồi phục hồi:** dữ liệu chờ truyền tích lũy tại gateway trong thời gian mất kết nối. Khi kết nối phục hồi, gateway vừa xử lý tồn đọng, vừa tiếp nhận dữ liệu mới và xử lý truy vấn. Nếu đường truyền là giới hạn chính, cấp thêm CPU cho E không tự làm tăng tốc độ mạng.
+- **Tổng tải rất cao với ít mẫu mỗi nút:** lớp T có thể vắng mặt hoặc không đáng kể; khi đó quy tắc phân bổ theo lợi nhuận tiến về chính sách đối chứng, không tạo thêm lợi ích đo được.
 
-Những tình huống trên không đồng nghĩa vấn đề chắc chắn nằm ở CPU: cần ghi nhận mức sử dụng CPU cùng lượng công việc tồn đọng, năng lực ghi và trạng thái đường truyền lên để xác định tài nguyên nào đang giới hạn. Đánh giá mô phỏng tạo tranh chấp bằng cách tăng tải trong cấu hình gateway mục tiêu; mức tải và giới hạn CPU trong các lượt chạy cần được mô tả rõ để không diễn giải kết quả như phép đo trực tiếp trên gateway vật lý.
+Những tình huống trên không đồng nghĩa vấn đề chắc chắn nằm ở CPU: cần ghi nhận mức sử dụng CPU cùng lượng công việc tồn đọng, năng lực ghi và trạng thái đường truyền lên để xác định tài nguyên nào đang giới hạn. Chính vì vậy đề tài dùng khung **đường bao vận hành** thay cho tuyên bố thắng toàn cục.
 
 1.3 Vì sao chỉ tăng kích thước lô là chưa đủ?
 
 Gom nhiều mẫu vào một lô có thể giảm một số chi phí cố định gắn với mỗi lần xử lý, tùy theo quy trình thực tế; tuy nhiên, các thao tác cần thực hiện cho từng mẫu vẫn còn. Lô quá lớn cũng làm mẫu cũ phải chờ lâu hơn và có thể tạo ra khối lượng xử lý lớn khi dữ liệu được truyền trở lại. Xử lý theo lô không thay thế việc phân bổ CPU giữa các lớp, cũng không loại bỏ giới hạn của bộ ghi, đường truyền hoặc bộ đệm.
 
-1.4 Bảo vệ lệnh điều khiển
+1.4 Bảo vệ lệnh điều khiển và kết quả đã đạt được
 
-Lệnh điều khiển (C) được dành ngân sách CPU riêng. Trong cấu hình cơ sở, phần ngân sách này không được tính vào ngân sách phân bổ cho T, E và Q. Một biến thể có thể cấp tạm thời phần ngân sách C chưa sử dụng cho các lớp này; khi có lệnh mới, phần cấp tạm thời sẽ được thu hồi tại ranh giới chu kỳ điều phối kế tiếp. Biến thể này chưa được đánh giá đầy đủ trong mô phỏng và sẽ được so sánh riêng với cấu hình không cho mượn ngân sách. Việc thu hồi không thể đảo ngược CPU đã tiêu thụ và không tạo bảo đảm thời gian thực cứng.
+Lệnh điều khiển (C) được dành ngân sách CPU riêng. Trong cấu hình cơ sở, phần ngân sách này không được tính vào ngân sách phân bổ cho T, E và Q. Một biến thể cấp tạm thời phần ngân sách C chưa sử dụng đã được thử nghiệm và **bị bác bỏ** bởi các cổng đăng ký: cơ chế lease và sàn hạn không cải thiện được chỉ số mục tiêu trong miền có tranh chấp CPU. Kết quả tiêu cực này được giữ lại trong phần limitations và không được gỡ bỏ khỏi hồ sơ. Việc thu hồi không thể đảo ngược CPU đã tiêu thụ và không tạo bảo đảm thời gian thực cứng.
 
 2. Mục tiêu
 
@@ -51,40 +54,51 @@ Lệnh điều khiển (C) được dành ngân sách CPU riêng. Trong cấu h�
 
 Thiết kế, hiện thực và đánh giá bộ lập lịch CPU theo chu kỳ cho gateway IoT có năng lực cố định. Đề tài tập trung vào hai mục tiêu:
 
-- Phân bổ CPU giữa T, E và Q theo lượng công việc đang chờ, sử dụng cơ chế phân bổ max-min có trọng số, với trọng số điều chỉnh theo khoảng thiếu hụt phục vụ; đồng thời xử lý dữ liệu truyền theo ngữ nghĩa, giữ nguyên dữ liệu HISTORY và chỉ gộp các cập nhật LATEST khi hợp đồng ứng dụng cho phép.
-- Tích hợp và đánh giá nguyên mẫu ESP32–Jetson Nano–backend, trong đó dữ liệu chỉ được tính là hoàn tất khi backend xác nhận đã ghi nhận. Lệnh C được dành ngân sách riêng. Việc cấp tạm thời phần ngân sách C chưa sử dụng cho T/E/Q là một biến thể cần được đánh giá riêng về thời gian thu hồi và ảnh hưởng đến độ trễ lệnh; cơ chế này không được xem là bảo đảm thời gian thực cứng.
+- Phân bổ CPU giữa T, E và Q theo **lợi nhuận phục vụ thực tế trên mỗi core·s**, với prior là mật độ utility lý thuyết và sàn chống đói `WMin`; đồng thời xử lý dữ liệu truyền theo ngữ nghĩa, giữ nguyên dữ liệu HISTORY và chỉ gộp các cập nhật LATEST khi hợp đồng ứng dụng cho phép.
+- Tích hợp và đánh giá nguyên mẫu ba nút ESP32 vật lý – gateway Go – backend TimescaleDB, trong đó dữ liệu chỉ được tính là hoàn tất khi backend xác nhận đã ghi nhận. Lệnh C được dành ngân sách riêng. Việc cấp tạm thời ngân sách C là một biến thể đã thử và bị bác bỏ, không phải đóng góp.
 
-2.2 Tổng quan các nghiên cứu liên quan
+2.2 Mục tiêu cụ thể đã hoàn thành
+
+1. Xây dựng mô phỏng có hiệu chuẩn từ số đo thật (c_T, c_E, trace MQTT, backend), với 42 chính sách được định nghĩa trong cùng một bộ đối chứng.
+2. Đăng ký và chạy 15 cổng thử nghiệm theo nguyên tắc "đăng ký trước – đo sau", không chỉnh tham số sau khi thấy holdout.
+3. Chứng minh riêng cơ chế ngữ nghĩa và cơ chế phân bổ trên lưới 36 cấu hình và trên tập holdout mới, kèm CI thật và kiểm tra bền vững bằng bootstrap theo cụm.
+4. Tách phần đóng góp của hai cơ chế bằng phép thử ablation có policy riêng `quota_yield` (không coalesce) và sửa lỗi đặt tên làm trộn nhầm vào baseline.
+5. Dựng HIL trên ba board thật: xác nhận đường dẫn dữ liệu 24/24 lượt và đo cơ chế phân bổ trên CPU thật với ba lớp (T/E thật, Q tổng hợp có deadline).
+6. Mô tả đường bao vận hành của đóng góp phân bổ, đồng thời ghi nhận trung thực các trường hợp thua.
+
+2.3 Tổng quan các nghiên cứu liên quan
 
 **Quản lý tài nguyên trong điện toán biên.** Các khảo sát về quản lý tài nguyên biên tổng hợp phương pháp phân bổ tác vụ, CPU, băng thông và năng lượng giữa thiết bị, gateway và máy chủ [1], [2]. Các nghiên cứu như INVAR, công bằng tỷ lệ, EdgeCore và Tango cung cấp cơ sở tham khảo cho việc thiết kế bộ điều phối tài nguyên [3]–[6]. Đề tài tập trung vào một gateway có năng lực cố định, nơi tiếp nhận dữ liệu cảm biến, truyền dữ liệu và xử lý truy vấn cùng sử dụng CPU.
 
-**Lập lịch và kiểm soát tải.** Các công trình về lập lịch có thời hạn, kiểm soát tiếp nhận truy vấn và chia sẻ hàng đợi công bằng giải quyết những khía cạnh liên quan như thời hạn, khả năng tiếp nhận và chia sẻ tài nguyên [7]–[9]. Các nghiên cứu này định hướng lựa chọn chính sách đối chứng và chỉ số đánh giá. Đề tài so sánh các chính sách trong cùng mô hình tải và với cùng điều kiện tài nguyên.
+**Lập lịch và kiểm soát tải.** Các công trình về lập lịch có thời hạn, kiểm soát tiếp nhận truy vấn và chia sẻ hàng đợi công bằng giải quyết những khía cạnh liên quan như thời hạn, khả năng tiếp nhận và chia sẻ tài nguyên [7]–[9]. Các nghiên cứu này định hướng lựa chọn chính sách đối chứng và chỉ số đánh giá. Trong đánh giá của đề tài, các baseline mạnh (`edf`, `backpressure`, BatchIT) thua trung bình 1,12 pp trên lưới 36 cấu hình, nên không được dùng làm đối chứng duy nhất.
 
-**Xử lý theo lô và luồng dữ liệu.** BatchIT nghiên cứu xử lý theo lô thích ứng cho tải IoT ở biên; Beaver xem xét bố trí xử lý luồng trên nhiều nút [10], [11]. Trong đề tài, xử lý theo lô là phương pháp nền. Trọng tâm là đánh giá liệu ngữ nghĩa của luồng dữ liệu truyền đi có thể giảm khối lượng truyền mà vẫn đáp ứng yêu cầu ứng dụng hay không. Dữ liệu LATEST có thể được gộp khi hợp đồng ứng dụng cho phép, còn dữ liệu HISTORY được giữ đầy đủ.
+**Xử lý theo lô và luồng dữ liệu.** BatchIT nghiên cứu xử lý theo lô thích ứng cho tải IoT ở biên; Beaver xem xét bố trí xử lý luồng trên nhiều nút [10], [11]. Trong đề tài, xử lý theo lô là phương pháp nền. Trọng tâm là đánh giá liệu ngữ nghĩa của luồng dữ liệu truyền đi có thể giảm khối lượng truyền mà vẫn đáp ứng yêu cầu ứng dụng hay không. Khác với MQTT retained message — vẫn truyền mỗi cập nhật đến đích — cơ chế trong đề tài bỏ bản cũ chưa gửi trước khi truyền và đếm riêng là COALESCED; đối chiếu với `fair_queue` được dùng làm chứng cho sự khác biệt này.
 
 **Điều tiết tải và quản lý hàng đợi.** Các nghiên cứu về MQTT biên–đám mây, kiểm soát quá tải và quản lý hàng đợi đề xuất phương pháp hạn chế tải mới đến hoặc điều tiết hàng đợi ở gateway và mạng [12]–[21]. Trong đánh giá của đề tài, dữ liệu chờ tại nút cảm biến, kho dữ liệu gateway, đường truyền lên và hàng đợi xác nhận được theo dõi riêng để phân biệt giới hạn CPU với giới hạn lưu trữ hoặc mạng.
 
 **Độ mới dữ liệu và ngữ nghĩa trạng thái.** Age of Information (AoI) đo độ tuổi của thông tin mới nhất đã tới đích [26] và được nghiên cứu trong các hệ thống điện toán biên [22]–[25]. AoI phù hợp với ứng dụng cần trạng thái mới kịp thời, nhưng không thay thế yêu cầu bảo toàn dữ liệu lịch sử. Do đó, chỉ luồng được khai báo LATEST mới được phép gộp cập nhật; HISTORY vẫn phải được giữ đầy đủ và đúng thứ tự.
 
-**Định vị đề tài.** Đề tài khảo sát sự kết hợp giữa phân bổ CPU theo lớp công việc và xử lý dữ liệu truyền đi theo ngữ nghĩa HISTORY/LATEST trên một gateway có năng lực hữu hạn. Đánh giá dựa trên xác nhận ghi nhận từ backend, đồng thời đo riêng tác động của điều chỉnh trọng số, thay thế cập nhật LATEST và sự kết hợp của hai cơ chế. Kết luận được giới hạn theo tải, cấu hình và điều kiện thử nghiệm.
+**Định vị đề tài.** Đề tài khảo sát sự kết hợp giữa phân bổ CPU theo lợi nhuận thực tế và xử lý dữ liệu truyền đi theo ngữ nghĩa HISTORY/LATEST trên một gateway có năng lực hữu hạn. Điểm khác biệt nằm ở chỗ quy tắc phân bổ không dùng khoảng thiếu hụt danh nghĩa mà dùng tỷ lệ giữa utility đã cam kết và CPU đã tiêu — tức là phần backlog thực sự còn cứu được bằng CPU. Đánh giá dựa trên xác nhận ghi nhận từ backend, đồng thời đo riêng tác động của điều chỉnh trọng số, thay thế cập nhật LATEST và sự kết hợp của hai cơ chế. Kết luận được giới hạn theo đường bao vận hành đo được, không khái quát hóa vô điều kiện.
+
+**Trạng thái kiểm chứng tài liệu.** Trong 26 mục tài liệu tham khảo hiện có, ba mục đã đối chiếu DOI qua Crossref (Luo et al. 2021; Xu et al. 2024; Wang et al. 2024); chín mục còn lại chưa được kiểm chứng và chỉ được giữ ở mức tham khảo sơ bộ, chưa trích dẫn như bằng chứng trong báo cáo này. Mục 15.3 của `ARCHITECTURE-PAPER.md` là danh sách chưa xác thực và không được trích dẫn.
 
 Tài liệu tham khảo
 
-[1] Q. Luo, S. Hu, C. Li, G. Li, and W. Shi, "Resource scheduling in edge computing: A survey," IEEE Communications Surveys & Tutorials, vol. 23, no. 4, pp. 2131–2165, 2021. DOI: 10.1109/COMST.2021.3106401.
+[1] Q. Luo, S. Hu, C. Li, G. Li, and W. Shi, "Resource scheduling in edge computing: A survey," IEEE Communications Surveys & Tutorials, vol. 23, no. 4, pp. 2131–2165, 2021. DOI: 10.1109/COMST.2021.3106401. (DOI đã kiểm chứng)
 [2] X. Zhang and S. Debroy, "Resource management in mobile edge computing: A comprehensive survey," ACM Computing Surveys, vol. 55, no. 13s, art. 291, 2023. DOI: 10.1145/3589639.
 [3] B. Wang, D. E. Irwin, P. J. Shenoy, and D. Towsley, "INVAR: Inversion aware resource provisioning and workload scheduling for edge computing," in Proc. IEEE INFOCOM 2024, 2024, pp. 1511–1520. DOI: 10.1109/INFOCOM52122.2024.10621417.
 [4] T. T. Vu, N. H. Chu, K. T. Phan, D. T. Hoang, D. N. Nguyen, and E. Dutkiewicz, "Energy-based proportional fairness in cooperative edge computing," IEEE Transactions on Mobile Computing, vol. 23, no. 12, pp. 12229–12246, 2024. DOI: 10.1109/TMC.2024.3406721.
 [5] A. Haroon, L. Jin, R. Stoleru, M. Maurice, and R. Blalock, "EdgeCore: Resource dependency-aware multi-tenant orchestration for mobile edge clouds," in Proc. IEEE/ACM Symposium on Edge Computing (SEC), 2024. DOI: 10.1109/SEC62691.2024.00009.
 [6] S. Shen, Y. Feng, M. Xu, Y. Ren, X. Wang, V. C. M. Leung, and W. Wang, "Tango: Harmonious optimization for mixed services in Kubernetes-based edge clouds," IEEE Transactions on Services Computing, vol. 17, no. 6, pp. 4354–4367, 2024. DOI: 10.1109/TSC.2024.3479926.
 [7] Y. Sun, C. Zhang, and T. Huang, "Joint task dispatching and bandwidth allocation with hard deadlines in distributed serverless edge computing systems," Journal of Grid Computing, vol. 22, no. 2, art. 51, 2024. DOI: 10.1007/s10723-024-09770-6.
-[8] H. Xu and J. A. Colmenares, "Bouncer: Admission control with response time objectives for low-latency online data systems," in Proc. ACM SIGMOD International Conference on Management of Data Companion, 2024, pp. 400–413. DOI: 10.1145/3626246.3653384.
+[8] H. Xu and J. A. Colmenares, "Bouncer: Admission control with response time objectives for low-latency online data systems," in Proc. ACM SIGMOD International Conference on Management of Data Companion, 2024, pp. 400–413. DOI: 10.1145/3626246.3653384. (DOI đã kiểm chứng)
 [9] D. Shan, G. Peng, S. Ren, J. Ma, S. Long, and Y. Tang, "Adaptive approximate fair queueing for shared-memory programmable switches," IEEE Transactions on Network Science and Engineering, vol. 11, no. 4, pp. 3563–3576, 2024. DOI: 10.1109/TNSE.2024.3377814.
-[10] G. Wang, R. Hildebrant, A. Chio, S. Mehrotra, and N. Venkatasubramanian, "BatchIT: Intelligent and efficient batching for IoT workloads at the edge," in Proc. IEEE/IFIP Network Operations and Management Symposium (NOMS), 2024, pp. 1–7. DOI: 10.1109/NOMS59830.2024.10575298.
+[10] G. Wang, R. Hildebrant, A. Chio, S. Mehrotra, and N. Venkatasubramanian, "BatchIT: Intelligent and efficient batching for IoT workloads at the edge," in Proc. IEEE/IFIP Network Operations and Management Symposium (NOMS), 2024, pp. 1–7. DOI: 10.1109/NOMS59830.2024.10575298. (DOI đã kiểm chứng)
 [11] P. Kang, S. U. Khan, X. Zhou, and P. Lama, "High-throughput real-time edge stream processing with topology-aware resource matching," in Proc. IEEE International Symposium on Cluster, Cloud and Internet Computing (CCGrid), 2024, pp. 385–394. DOI: 10.1109/CCGrid59990.2024.00051.
 [12] Y.-H. Tseng, C. Wang, Y.-T. Wei, and Y.-T. Chiang, "Cloud-edge MQTT messaging for latency mitigation and broker memory footprint reduction," PeerJ Computer Science, vol. 11, art. e2741, 2025. DOI: 10.7717/peerj-cs.2741.
 [13] W. Zhang, S. B. Damsgaard, S. Kosta, and P. E. Mogensen, "Measurements and analysis of MQTT response times in cloud and edge with 5G and Wi-Fi 6," in Proc. 20th International Conference on Wireless and Mobile Computing, Networking and Communications (WiMob), 2024, pp. 632–637. DOI: 10.1109/WiMob61911.2024.10770400.
 [14] J. Park, J. Park, Y. Jung, H. Lim, H. Yeo, and D. Han, "TopFull: An adaptive top-down overload control for SLO-oriented microservices," in Proc. ACM SIGCOMM 2024 Conference, 2024, pp. 876–890. DOI: 10.1145/3651890.3672253.
-[15] J. Xing, A. Giannoukos, P. Loh, S. Wang, J. Qiu, H. M. Demoulin, K. Kallas, and B. C. Lee, "Rajomon: Decentralized and coordinated overload control for latency-sensitive microservices," in Proc. 22nd USENIX Symposium on Networked Systems Design and Implementation (NSDI), 2025, pp. 21–36. USENIX paper.
+[15] J. Xing, A. Giannoukos, P. Loh, S. Wang, J. Qiu, H. M. Demoulin, K. Kallas, and B. C. Lee, "Rajomon: Decentralized and coordinated overload control for latency-sensitive microservices," in Proc. 22nd USENIX Symposium on Networked Systems Design and Implementation (NSDI), 2025, pp. 21–36.
 [16] D. Cotroneo, R. Natella, and S. Rosiello, "DRACO: Distributed resource-aware admission control for large-scale, multi-tier systems," Journal of Parallel and Distributed Computing, vol. 192, art. 104935, 2024. DOI: 10.1016/j.jpdc.2024.104935.
 [17] A. Domański, J. Domańska, T. Czachórski, J. Klamka, J. Szyguła, and D. Marek, "The IoT gateway with active queue management," International Journal of Applied Mathematics and Computer Science, vol. 31, no. 1, pp. 165–178, 2021. DOI: 10.34768/amcs-2021-0012.
 [18] H. Kuchuk, O. Mozhaiev, S. Tiulieniev, M. Mozhaiev, N. Kuchuk, L. Tymoshchyk, A. Lubentsov, Y. Gnusov, S. Klivets, and A. Kuleshov, "Devising a method for stabilizing control over a load on a cluster gateway in the Internet of Things edge layer," Eastern-European Journal of Enterprise Technologies, vol. 2, no. 9 (134), pp. 24–32, 2025. DOI: 10.15587/1729-4061.2025.326040.
@@ -101,166 +115,236 @@ Tài liệu tham khảo
 
 3.1 Các lớp công việc và chi phí điều phối
 
-Hệ thống gồm ba lớp được tối ưu (T, E, Q), một lớp được bảo vệ (C) và chi phí điều phối (X). Ở mỗi chu kỳ, bộ lập lịch ước lượng nhu cầu CPU và lượng công việc đang chờ của T, E, Q, sau đó phân bổ ngân sách theo trọng số. Nếu năng lực không đủ để đáp ứng mọi thời hạn, các trường hợp trễ hạn được ghi nhận; đề tài không giả định mọi thời hạn đều được bảo đảm.
+Hệ thống gồm ba lớp được tối ưu (T, E, Q), một lớp được bảo vệ (C) và chi phí điều phối (X). Ở mỗi chu kỳ, bộ lập lịch ước lượng nhu cầu CPU, lượng công việc đang chờ và utility đã cam kết của từng lớp, sau đó phân bổ ngân sách theo trọng số lợi nhuận thực tế. Nếu năng lực không đủ để đáp ứng mọi thời hạn, các trường hợp trễ hạn được ghi nhận; đề tài không giả định mọi thời hạn đều được bảo đảm.
 
 - **T — tiếp nhận dữ liệu cảm biến:** nhận, kiểm tra và ghi dữ liệu vào kho bền vững tại gateway; các bản ghi có thể được gom theo lô trong phần ngân sách của lớp.
 - **E — truyền dữ liệu:** gửi dữ liệu đã lưu lên đám mây. Dữ liệu HISTORY được giữ đầy đủ và gửi đúng thứ tự; dữ liệu LATEST chỉ cần duy trì giá trị mới nhất theo khóa trạng thái, nên các bản chưa gửi có thể được thay thế khi ngữ nghĩa ứng dụng cho phép.
 - **Q — truy vấn:** đọc, lọc hoặc tổng hợp dữ liệu tại gateway. Chi phí được ước lượng từ dạng truy vấn; truy vấn được thực hiện khi ngân sách cho phép hoặc được hoãn theo chính sách đã định.
-- **C — lệnh điều khiển:** nhận ngân sách CPU riêng. Cấu hình cơ sở không cho T/E/Q sử dụng phần ngân sách C chưa dùng; việc cấp phần ngân sách này tạm thời cho các lớp khác là biến thể cần đánh giá riêng, không phải kết quả mô phỏng sơ bộ.
+- **C — lệnh điều khiển:** nhận ngân sách CPU riêng. Cấu hình cơ sở không cho T/E/Q sử dụng phần ngân sách C chưa dùng; biến thể cho mượn đã được thử và bác bỏ.
 - **X — điều phối:** CPU dùng cho bộ lập lịch và thông điệp điều khiển. Chi phí này được tính riêng, không cộng lặp vào chi phí của T/E/Q.
 
 3.2 Mô hình lập lịch hai bước
 
-Bộ lập lịch hoạt động theo chu kỳ cố định. Mỗi chu kỳ gồm hai bước liên tiếp.
+Bộ lập lịch hoạt động theo chu kỳ cố định `T_epoch`. Mỗi chu kỳ gồm hai bước liên tiếp.
 
-**Bước 1 — phân bổ CPU giữa các lớp:** cập nhật lượng công việc đang chờ và ước lượng công CPU cần cho từng lớp, ký hiệu `W_k` (lõi·giây). Sau khi trừ ngân sách C và chi phí điều phối X, ngân sách cơ sở có thể phân bổ là `P_opt`. Trong cấu hình cơ sở, `b_C = 0`; biến thể cho mượn ngân sách có thể đặt `P = P_opt + b_C`, với `b_C` là phần ngân sách C chưa sử dụng được cấp tạm thời và có thể thu hồi. Biến thể này chưa nằm trong các kết quả mô phỏng sơ bộ. Nhu cầu được đổi thành số lõi cần thiết `d_k = W_k/T_epoch`. Nếu tổng nhu cầu vượt ngân sách, sử dụng phân bổ max-min có trọng số thích ứng; kết quả là phần ngân sách `f_k` cho từng lớp.
+**Bước 1 — phân bổ CPU giữa các lớp:** cập nhật lượng công việc đang chờ và ước lượng công CPU cần cho từng lớp, ký hiệu `W_k` (lõi·giây). Sau khi trừ ngân sách C và chi phí điều phối X, ngân sách cơ sở là `P_opt = C_cpu − R_cmd − c_ctl`. Nhu cầu được đổi thành số lõi cần thiết `d_k = W_k/T_epoch`. Nếu tổng nhu cầu vượt ngân sách, dùng phân bổ max-min có trọng số `f_k = min(d_k, w_k·θ)` với `θ` chọn sao cho `Σf_k = P`. Trọng số `w_k` là quy tắc lợi nhuận thực tế ở Mục 4.2. Nghiệm được tìm bằng thuật toán rót nước: lớp nào đạt mức cần `d_k` thì giữ nguyên phần đó, phần còn lại chia cho các lớp khác. Đây là quy tắc phân bổ, không phải tối ưu một hàm mục tiêu toàn cục.
 
-**Bước 2 — chọn công việc trong phần ngân sách được cấp:** trong giới hạn `f_k·T_epoch`, chọn lô dữ liệu cảm biến, truy vấn và phần dữ liệu cần truyền. Phần ngân sách giữa các lớp không được chuyển ngầm. Với E, có thể gửi dữ liệu theo thứ tự, hoãn gửi hoặc thay thế các bản LATEST cũ bằng bản mới theo quy tắc ở Mục 4.3. Cuối chu kỳ, ghi nhận công đã xử lý, lượng tồn đọng, kết quả hoàn tất và sai số ước lượng để cập nhật cho chu kỳ tiếp theo.
+**Bước 2 — chọn công việc trong phần ngân sách được cấp:** trong giới hạn `f_k·T_epoch`, chọn lô dữ liệu cảm biến, truy vấn và phần dữ liệu cần truyền. Phần ngân sách giữa các lớp không được chuyển ngầm. Với E, có thể gửi theo thứ tự, hoãn gửi hoặc thay thế các bản LATEST cũ bằng bản mới. Cuối chu kỳ, ghi nhận công đã xử lý, lượng tồn đọng, kết quả hoàn tất, `COALESCED` và sai số ước lượng để cập nhật chu kỳ tiếp theo.
 
-Thiết kế tách rõ quyết định phân bổ CPU theo lớp và quyết định chọn công việc cụ thể trong phần ngân sách được cấp. Cách tách này cho phép đánh giá tác động của phân bổ tài nguyên độc lập với tác động của lựa chọn lô, truy vấn và xử lý dữ liệu truyền đi.
+Việc tách quyết định phân bổ CPU khỏi quyết định chọn công việc cho phép đánh giá độc lập hai nguồn cải thiện: phân bổ tài nguyên và ngữ nghĩa dữ liệu.
 
 3.3 Phần ngân sách CPU chưa sử dụng
 
-Phần ngân sách CPU đã phân bổ cho một lớp nhưng chưa dùng không tự động chuyển sang lớp khác. Quyết định này giúp giữ nhất quán ranh giới phân bổ giữa các lớp trong phép so sánh. Việc cho mượn riêng phần ngân sách C chưa sử dụng là một biến thể khác và được đánh giá tách biệt.
+Phần ngân sách đã phân bổ cho một lớp nhưng chưa dùng không tự động chuyển sang lớp khác. Quyết định này giữ nhất quán ranh giới phân bổ trong phép so sánh. Việc cho mượn riêng phần ngân sách C chưa sử dụng là biến thể đã bị bác bỏ bởi các cổng đăng ký; không được dùng để giải thích kết quả chính.
 
 3.4 Trạng thái dữ liệu và điểm hoàn tất
 
-Dữ liệu cảm biến đi qua các trạng thái: bộ đệm tại nút cảm biến → kho bền vững tại gateway → hàng đợi truyền lên → chờ xác nhận. Với chỉ số tính theo toàn bộ đường đi, T và E chỉ được tính là hoàn tất khi đám mây xác nhận đã ghi nhận dữ liệu; Q hoàn tất khi trả lời đúng hạn; C hoàn tất khi nút cảm biến xác nhận trong thời hạn. Các trạng thái bị trì hoãn, từ chối, hết hạn và mất được thống kê riêng. Với LATEST, bản chưa gửi bị thay thế được ghi nhận là `COALESCED`, không gộp vào số liệu mất (`LOST`) và không được tính là một cập nhật cần truyền trong khối lượng công việc được chào.
+Dữ liệu cảm biến đi qua các trạng thái: bộ đệm tại nút cảm biến → kho bền vững tại gateway → hàng đợi truyền lên → chờ xác nhận. Với chỉ số tính theo toàn bộ đường đi, T và E chỉ hoàn tất khi đám mây xác nhận đã ghi nhận dữ liệu; Q hoàn tất khi trả lời đúng hạn; C hoàn tất khi nút cảm biến xác nhận trong thời hạn. Các trạng thái bị trì hoãn, từ chối, hết hạn và mất được thống kê riêng. Với LATEST, bản chưa gửi bị thay thế được ghi nhận là `COALESCED`, không gộp vào `LOST`.
+
+Chỉ số tổng hợp `X̃` được tính trên **cohort** là các job đến trong khoảng `[0, H)`; job đến trong giai đoạn drain có thể hoàn tất nhưng không nằm trong mẫu số. Đây là sửa đổi quan trọng đã được kiểm toán (§9.25 của `ARCHITECTURE-PAPER.md`) để tránh đếm sai công việc ngoài chân trời đánh giá.
 
 4. Phương pháp và mô hình toán
 
 4.1 Mô hình chi phí xử lý theo lô và giới hạn năng lực
 
-Chi phí CPU xử lý một lô gồm thành phần cố định và thành phần tỷ lệ với số mẫu: `c(β) = c_f + β·c_m`, trong đó `β` là số mẫu trong lô, `c_f` là chi phí cố định mỗi lô và `c_m` là chi phí biên mỗi mẫu. Nếu lớp T được cấp `f_T` lõi, năng lực xử lý theo CPU được ước lượng là `X_cpu(β) = f_T/(c_f/β + c_m)` mẫu/giây. Khi kích thước lô tăng, chi phí cố định trên mỗi mẫu giảm, nhưng năng lực cuối cùng bị giới hạn bởi thành phần chi phí theo mẫu.
+Chi phí CPU xử lý một lô gồm thành phần cố định và thành phần tỷ lệ với số mẫu: `c(β) = c_f + β·c_m`, trong đó `β` là số mẫu trong lô, `c_f` là chi phí cố định mỗi lô và `c_m` là chi phí biên mỗi mẫu. Nếu lớp T được cấp `f_T` lõi, năng lực theo CPU là `X_cpu(β) = f_T/(c_f/β + c_m)` mẫu/giây. Khi lô tăng, chi phí cố định trên mỗi mẫu giảm, nhưng năng lực cuối bị giới hạn bởi `c_m`.
 
-Trong phép đo trên Jetson Nano với quy trình xử lý Go/SQLite, `c_f = 158,25 µs/lô`, `c_m = 10,81 µs/mẫu` (R² = 0,9997); tốc độ ghi đo được khoảng 72.300 mẫu/giây và độ trễ p99 của thao tác đồng bộ dữ liệu xuống thiết bị lưu trữ (fsync) là 220,8 ms với lô 50 mẫu. Trên ESP32-S3, chi phí sinh mẫu là 1,2882 µs/mẫu, đóng gói JSON là 32,55 µs/mẫu ở lô 100, và độ trễ gửi dữ liệu MQTT p50 là 2,097 ms. Đây là số đo theo cấu hình cụ thể, được dùng làm tham số đầu vào cho mô phỏng.
+Số đo trên quy trình Go/SQLite tại gateway: `c_f = 158,25 µs/lô`, `c_m = 10,81 µs/mẫu` (R² = 0,9997). Trên ESP32-S3: sinh mẫu `1,2882 µs/mẫu`, đóng gói JSON `32,55 µs/mẫu` ở lô 100, độ trễ MQTT p50 `2,097 ms`, p95 `2,720 ms`. Các số này là tham số hiệu chuẩn, không phải kết quả đánh giá chính sách.
 
-Năng lực của bộ ghi: `X_writer = (T_epoch − s_f)/(T_epoch·s_m)`, trong đó `s_f` là thời gian cố định cho mỗi lô và `s_m` là thời gian ghi biên cho mỗi mẫu. Thông lượng đầu-cuối bị giới hạn bởi chặng có năng lực thấp nhất: `X_cap(β) = min(X_cpu(β), X_writer, R_up/b_sample)`. Bộ nhớ SRAM tại nút cảm biến và dung lượng lưu trữ gateway là các giới hạn dung lượng, được theo dõi riêng. Khi bộ ghi hoặc đường truyền lên là nút thắt, giảm chi phí CPU không nhất thiết làm tăng thông lượng đầu-cuối; do đó, các thí nghiệm cần ghi nhận trạng thái của từng tài nguyên.
+Năng lực bộ ghi: `X_writer = (T_epoch − s_f)/(T_epoch·s_m)`. Thông lượng đầu-cuối `X_cap(β) = min(X_cpu(β), X_writer, R_up/b_sample)`. Khi bộ ghi hoặc đường truyền là nút thắt, giảm chi phí CPU không nhất thiết tăng thông lượng; đề tài vì thế đo riêng trạng thái từng tài nguyên.
 
-4.2 Phân bổ CPU: max-min có trọng số và điều chỉnh theo khoảng thiếu hụt
+Tham số chi phí mở rộng dùng trong mô phỏng và gateway HIL:
 
-Đầu mỗi chu kỳ, nhu cầu được đổi thành mức cần `d_k = W_k/T_epoch` (lõi), với ngân sách khả dụng `P = P_opt + b_C` (lõi). Trong cấu hình cơ sở, ngân sách khả dụng là `P_opt` và `b_C = 0`; biến thể cho mượn ngân sách C có thể bổ sung phần chưa sử dụng `b_C`, nhưng chưa được đánh giá trong kết quả sơ bộ. Nếu tổng nhu cầu không vượt ngân sách, mỗi lớp nhận đủ mức cần (`f_k = d_k`). Nếu tổng nhu cầu vượt ngân sách, sử dụng phân bổ max-min có trọng số:
+| Tham số | Giá trị | Nguồn |
+|---|---|---|
+| `c_f` (T, mỗi lô) | 158,25 µs | đo Go/SQLite thật |
+| `c_m` (T, mỗi mẫu) | 10,81 µs | đo Go/SQLite thật |
+| `c_EF` (E, cố định) | 200 µs | calibration đăng ký |
+| `c_EM` (E, mỗi byte) | 40 ns | calibration đăng ký |
+| `c_Q` (mỗi truy vấn) | 791,25 µs | calibration đăng ký |
+| `U_T` / `U_E` / `U_Q` | 1,0 / 0,02 / 400 | trọng số utility mặc định |
+| `WMin` | 0,02 | sàn chống đói đã khoá |
+| `H` (horizon) | 40 epoch | cohort tính `X̃` |
+| `B_node` | 4.000 mẫu | sức chứa bộ đệm nút |
+| `T_epoch` | 1 s (mô phỏng), 500 ms (HIL) | cấu hình đã đăng ký |
 
-`f_k = min(d_k, w_k·θ)`, trong đó `θ` được chọn sao cho `Σf_k = P`.
+4.2 Phân bổ CPU theo lợi nhuận thực tế
 
-Có thể tính nghiệm bằng thuật toán rót nước: khi một lớp đạt mức cần `d_k`, phần ngân sách cấp cho lớp đó được giữ ở mức này và phần ngân sách còn lại được phân bổ cho các lớp khác. Đây là quy tắc phân bổ tài nguyên; đề tài không khẳng định nó tối ưu một hàm mục tiêu toàn cục.
+Quy tắc được dùng trong kết quả chính là realised-yield, định nghĩa cho mỗi lớp `k ∈ {T, E, Q}`:
 
-**Điều chỉnh trọng số theo khoảng thiếu hụt:** trọng số lớp `k` tỷ lệ với phần giá trị phục vụ còn thiếu, `w_k ∝ (1 − s_k)`, trong đó `s_k = V_k/V_k^off` là tỷ lệ phục vụ tích lũy tại thời điểm cập nhật. Trọng số được chuẩn hóa và có một ngưỡng sàn dương để tránh loại bỏ hoàn toàn phần ngân sách của một lớp. Cơ chế này giảm phần phân bổ tương đối cho lớp đã gần đạt mức phục vụ của mình, đồng thời tăng phần chia cho lớp còn thiếu nhiều. Trong mô phỏng sơ bộ, biến thể này cải thiện `X̃` từ 5,1 đến 11,2 điểm phần trăm so với chính sách đối chứng; phạm vi và độ ổn định của kết quả cần được xác nhận qua nhiều lần lặp.
+`earned_k = Σ utility của các job đã cam kết trong lớp k`,
+`work_k = Σ core·s đã tiêu cho lớp k`,
+`V_k^off = utility offered luỹ kế của lớp k`,
+`y_k = earned_k / work_k` (nếu `work_k > 0` và đã kiếm được utility),
+`w_k = y_k / V_k^off`, chuẩn hóa sao cho `Σw_k = 1`.
+
+Trước khi lớp kiếm được utility, dùng prior `U_k/c_k`; lớp có `earned_k/V_k^off ≥ 1` được coi là đã đóng gap và không nhận thêm CPU; `WMin` là sàn chống đói. Công thức được tách thành hàm thuần `WeightsFromYield(YieldInput)` dùng chung cho mô phỏng và gateway, để bảo đảm một quy tắc – hai nguồn số.
+
+Ý nghĩa: một lớp tiêu CPU mà không đổi được thành utility cam kết (mẫu rơi tại node, batch hết hạn, egress bị uplink chặn, query trễ hạn) có `y_k` thấp và bị giảm phần CPU; lớp vẫn đổi core·s thành utility thì giữ CPU. Chia cho `V_k^off` đổi utility thô thành phần đóng góp vào `X̃`, làm quy tắc tự thích ứng quy mô: ở 8 nút một core·s telemetry là phần lớn `V_T^off`, ở 1500 nút nó là phần nhỏ và egress được ưu tiên hơn.
+
+Các biến thể trung gian được thử và giữ như hồ sơ thất bại: gap weight `1 − s_k` thuần; `DropAwareGaps` nhân thêm tỷ lệ mẫu còn cứu được `1 − NodeDropped/OfferedSamples`; `HybridWeights`, `EGapWeights`, `RegimeSelect`, `AdaptiveGap` và `GapFloor`. Tất cả thua quy tắc realised-yield hoặc thua semantic-only ở một số miền; kết quả tiêu cực được giữ nguyên. Cơ chế lease và sàn hạn bị bác bỏ sớm hơn.
 
 4.3 Xử lý dữ liệu truyền đi theo ngữ nghĩa
 
-Mỗi luồng dữ liệu truyền đi được khai báo là HISTORY hoặc LATEST. Với HISTORY, các bản ghi được giữ đầy đủ và gửi đúng thứ tự; khi thiếu phần ngân sách được cấp hoặc đường truyền lên, dữ liệu được giữ lại để gửi sau. Với LATEST, chỉ trạng thái mới nhất theo khóa ứng dụng cần được duy trì. Khi chuẩn bị gửi, các bản cập nhật cũ hơn chưa gửi của cùng khóa có thể được thay bằng bản mới nhất. Số bản bị thay được thống kê riêng là `COALESCED`; không xem đây là mất dữ liệu nếu hợp đồng ứng dụng chỉ yêu cầu trạng thái mới nhất.
+Mỗi luồng dữ liệu truyền đi được khai báo HISTORY hoặc LATEST. Với HISTORY, bản ghi được giữ đầy đủ và gửi đúng thứ tự; khi thiếu ngân sách hoặc đường truyền, dữ liệu được giữ lại. Với LATEST, chỉ trạng thái mới nhất theo khóa ứng dụng cần duy trì; các bản cập nhật cũ chưa gửi có thể được thay bằng bản mới nhất. Số bản bị thay được thống kê là `COALESCED`, không phải `LOST` và không được tính là bản cần truyền trong offered utility.
 
-Việc thay thế chỉ được phép với luồng đã khai báo LATEST và trong giới hạn ngữ nghĩa đó. Không gộp các bản ghi thuộc luồng HISTORY. Trong mô phỏng hiện tại, tỷ lệ LATEST được khai báo ở mức tải và việc thay thế được mô hình hóa ở mức luồng công việc E; mô hình chưa duy trì định danh khóa trạng thái riêng cho từng luồng ứng dụng. Đây là giản lược cần được xử lý khi đánh giá trên nguyên mẫu. Trong mô phỏng sơ bộ, bổ sung thay thế cập nhật LATEST vào chính sách đối chứng `fair_queue` cải thiện `X̃` từ 7,2 đến 8,6 điểm phần trăm. Kết quả này cần được xác nhận qua nhiều lần lặp và trên nguyên mẫu vật lý.
+Trên mô phỏng, tỷ lệ luồng LATEST được khai báo trong tải (`ELatestFrac = 0,5` ở bộ chính), và việc thay thế được mô hình hóa ở mức luồng E. Mô hình chưa duy trì định danh khóa trạng thái riêng cho từng luồng ứng dụng; đây là giản lược đã được ghi nhận. Trên phần cứng hiện tại firmware phát HISTORY, nên nhánh coalesce của gateway chỉ đo được sự mất dữ liệu; đề tài không dùng nó làm bằng chứng cho đóng góp ngữ nghĩa. Muốn đo ngữ nghĩa trên HIL cần firmware phát thêm luồng LATEST có version; việc này nằm ngoài phạm vi đã hoàn thành.
 
 4.4 Quy trình xử lý mỗi chu kỳ
 
-Ở đầu chu kỳ, bộ lập lịch cập nhật nhu cầu và lượng công việc tồn đọng, tính ngân sách sau khi dành phần cho C và X, rồi phân bổ phần ngân sách cho T/E/Q. Tiếp đó, mỗi lớp chọn công việc trong giới hạn được cấp. Dữ liệu truyền đi được xử lý theo ngữ nghĩa HISTORY hoặc LATEST. Trong biến thể cho mượn ngân sách, nếu lệnh C đến khi phần ngân sách được cấp tạm thời còn chưa sử dụng, phần đó được thu hồi tại điểm điều phối kế tiếp. Cuối chu kỳ, hệ thống ghi nhận lượng công đã xử lý, lượng công việc tồn đọng, kết quả hoàn tất, các bản LATEST bị thay thế và sai số dự báo.
+Đầu chu kỳ: cập nhật nhu cầu, tồn đọng, utility offered/earned/work; trừ ngân sách C và X; tính trọng số `WeightsFromYield`; phân bổ max-min có trọng số. Giữa chu kỳ: mỗi lớp chọn công việc trong phần ngân sách được cấp; dữ liệu E xử lý theo HISTORY/LATEST. Cuối chu kỳ: ghi nhận hoàn tất, tồn đọng, `COALESCED`, vi phạm ràng buộc và sai số dự báo. Trên HIL, `xtilde_gw = (s_T + s_E + s_Q)/3` với `s_k = earned_k/offered_k` được chốt từ **một snapshot duy nhất** của các counter và bộ đếm truy vấn, bảo đảm cùng một thời điểm đo.
 
 5. Đóng góp nghiên cứu
 
-Đề tài nghiên cứu bộ lập lịch theo chu kỳ cho gateway đơn, với hai thành phần được đánh giá riêng và khi kết hợp:
+5.1 Đóng góp 1 — xử lý dữ liệu truyền đi theo ngữ nghĩa
 
-1. **Xử lý dữ liệu truyền đi theo ngữ nghĩa:** phân biệt luồng HISTORY cần được giữ đầy đủ với luồng LATEST chỉ cần trạng thái mới nhất. Các bản cập nhật chưa gửi bị thay thế được thống kê riêng, giúp lượng hóa khối lượng truyền mà không nhầm với dữ liệu mất.
-2. **Điều chỉnh phân bổ CPU theo mức thiếu hụt phục vụ:** thay đổi trọng số của các lớp T, E và Q dựa trên tỷ lệ phục vụ đã đạt được, nhằm phân bổ CPU phù hợp hơn với mức thiếu hụt của từng lớp.
+Phân biệt luồng HISTORY giữ đầy đủ với luồng LATEST chỉ cần trạng thái mới nhất; bản bị thay được thống kê riêng. Bằng chứng: +7,22/+8,02/+8,61/+7,50 pp trên bốn tải đăng ký; +9,64 pp trung bình trên 36 cấu hình (CI [+6,87, +12,41], 36/36); bốn CI 95% dương trên 20 workload instance jitter; dương 11/11 trên trace thật; không đảo dấu khi quét `H ∈ {20,40,80}` và ba tỉ lệ `U`. `TestFairCoalesceGate` khoá win này trong mã.
 
-Hai thành phần cùng sử dụng một bộ lập lịch, một phương pháp ước lượng nhu cầu, phần ngân sách theo lớp và định nghĩa hoàn tất dựa trên xác nhận của backend. Mô phỏng sơ bộ trên bốn tải tổng hợp cho thấy từng thành phần và tổ hợp của chúng đạt `X̃` cao hơn chính sách đối chứng `fair_queue`. Đây là kết quả ban đầu từ một cấu hình mô phỏng; cần kiểm tra qua nhiều lần lặp và trên nguyên mẫu nhiều nút vật lý trước khi kết luận về tính ổn định hoặc khả năng khái quát. Xử lý theo lô, chia sẻ ngân sách và điều tiết đầu vào được dùng làm phương pháp nền hoặc đối chứng, không được xem là đóng góp riêng của đề tài.
+5.2 Đóng góp 2 — phân bổ CPU theo lợi nhuận thực tế và đường bao vận hành
+
+Thay trọng số khoảng thiếu hụt danh nghĩa bằng lợi nhuận đã cam kết trên mỗi core·s. Bằng chứng: riêng phân bổ +16,94 pp (8 nút) và +7,58 pp (1000/1600) trên holdout 32 cấu hình; thắng `fair_queue` 16/16 trên Gate 10; kết hợp với ngữ nghĩa đạt +20,20 pp trên lưới 36. Trên HIL, ở mức CPU khan (`ccpu = 0,008`) nhánh phân bổ commit nhiều hơn đối chứng chia đều khoảng 55%, đúng với dự đoán rằng trọng số chỉ ràng buộc khi CPU là nút thắt.
+
+Đường bao vận hành (khung claim được chốt):
+
+| Chế độ | Dấu hiệu đo tại chỗ | Kết quả đo |
+|---|---|---|
+| CPU-bound, mẫu rơi còn cứu được | tăng cấp phát làm `X̃` tăng | +16,94 pp (8 nút); HIL `ccpu=0,008` ~+55% batch |
+| Uplink-bound | `s_T` thấp và `s_E` không tăng dù được cấp CPU | −1,9 / −1,9 / −0,6 pp trên ba trace thật |
+| T vắng / tổng tải rất cao | không có job T hoặc `s_T ≈ 1` | n≥2400 với `rm=1`: hoà, không claim thắng |
+
+Đề tài **không** tuyên bố đường bao này tiên đoán được từ bộ counter đơn giản: phép phân loại thử nghiệm với `s_E(fair_queue)<0,5 và node_dropped>0` chỉ khớp 3/11 trace thật, 2/32 và 7/16 trên các tập khác. Ngưỡng giữ nguyên, không tinh chỉnh sau khi thấy kết quả. Đường bao hiện là mô tả dựa trên dữ liệu, chưa có bộ counter tiên đoán được.
+
+5.3 Cái không nhận là đóng góp
+
+Xử lý theo lô, cho mượn ngân sách C, điều tiết đầu vào, lease và sàn hạn, mọi biến thể gap-weight trung gian đều là đối chứng hoặc hồ sơ thất bại. Không được gộp chúng vào hai đóng góp nêu trên. Không được cộng +7,2 + 16,9 thành +19,6: phần tương tác đo được là −4,56 pp (8 nút) và −4,90 pp (1000/1600), 14/16 ô âm.
 
 6. Thiết kế đánh giá
 
 6.1 Nguyên tắc so sánh
 
-Các chính sách được so sánh trên cùng tải đầu vào, cấu hình CPU, dung lượng bộ đệm, quy tắc xác nhận và định nghĩa hoàn tất. Trong các lượt đánh giá xác nhận, tham số sẽ được chọn trên dữ liệu hiệu chỉnh riêng và giữ cố định khi đánh giá. Thời gian xử lý phần công việc tồn đọng sau khi kết thúc tải và cách tính công việc chưa hoàn tất phải giống nhau giữa các chính sách. Dữ liệu T/E chỉ được tính là hoàn tất khi backend xác nhận đã ghi nhận; công việc còn tồn đọng khi kết thúc thời gian xử lý bổ sung không được tính là thành công.
+Các chính sách được so sánh trên cùng tải đầu vào, cấu hình CPU, dung lượng bộ đệm, quy tắc xác nhận và định nghĩa hoàn tất. Tham số được chọn trên dữ liệu hiệu chỉnh riêng và giữ cố định khi đánh giá holdout. Thời gian xử lý phần tồn đọng sau khi kết thúc tải và cách tính công việc chưa hoàn tất giống nhau giữa các chính sách. Dữ liệu T/E chỉ hoàn tất khi backend xác nhận đã ghi nhận. Mọi cổng đều có prereg ghi trước khi đo; không đổi seed, ngưỡng hay trọng số sau khi xem holdout.
 
 6.2 Các chính sách đối chứng
 
-Đối chứng chính là chính sách `fair_queue`: phân bổ ngân sách theo max-min có trọng số, với trọng số lớp cố định dựa trên mật độ giá trị công việc (giá trị trên một đơn vị chi phí CPU). Chính sách này không điều chỉnh trọng số theo khoảng thiếu hụt, không trì hoãn tiếp nhận dữ liệu tại nút cảm biến và không áp dụng mức ngân sách tối thiểu theo thời hạn. Các đối chứng bổ sung gồm xử lý theo thứ tự đến trước, ưu tiên cố định, thời hạn sớm nhất trước, kích thước lô cố định, kích thước lô thích ứng, điều tiết lượng dữ liệu đầu vào và lựa chọn công việc theo mật độ giá trị. Một biến thể lấy cảm hứng từ BatchIT đại diện cho xử lý theo lô thích ứng; đây là hiện thực phục vụ so sánh trong đề tài, không phải bản triển khai chính thức của công trình đó.
+Đối chứng chính là `fair_queue`: max-min có trọng số cố định theo mật độ giá trị công việc. Đối chứng bổ sung gồm FIFO, ưu tiên cố định, EDF, lô cố định ở ba mức, lô thích ứng, BatchIT, backpressure, greedy density và 30 biến thể Quota. Trên lưới 36 cấu hình, nhóm `edf/backpressure/batchit` thua trung bình 1,12 pp. Bốn nhánh ablation chính: `fair_queue`, `fair_coalesce` (semantic-only), `quota_yield` (backlog-only, không coalesce), `quota_yield_coalesce` (kết hợp). Trước khi sửa lỗi đặt tên, `quota_yield` bị gọi nhầm là `fair_queue`; lỗi đã được sửa và khoá bằng `TestYieldAblationGate`.
 
-Chính sách nghiên cứu được đánh giá theo ba cấu hình: chỉ điều chỉnh trọng số CPU, chỉ cho phép thay thế cập nhật LATEST, và kết hợp hai thành phần. Các biến thể có trì hoãn tiếp nhận dữ liệu tại nút cảm biến hoặc mức ngân sách tối thiểu theo thời hạn được phân tích riêng để xác định ảnh hưởng của từng quyết định thiết kế.
+6.3 Tải đánh giá và các cổng đã chạy
 
-6.3 Tải đánh giá
+Bốn tải tổng hợp: gần ngân sách (`near_budget`), tăng đột biến (`burst`), gián đoạn đường truyền (`outage`), quá tải kéo dài (`sustained_overload`). Ngoài ra có 11 trace thật từ ba board, lưới nhiễu tham số 9 cấu hình (`rate-mult ∈ {0,75;1;1,25}` × `ebytes-mult ∈ {0,5;1;2}`), ensemble jitter ±20% (20 instance), và các mốc quy mô logic 8–3200 nút.
 
-Đánh giá mô phỏng sử dụng bốn tải tổng hợp đại diện cho các điều kiện vận hành khác nhau:
+Các cổng đã đăng ký và kết quả:
 
-- **Tải gần mức ngân sách:** tổng nhu cầu xấp xỉ năng lực xử lý, dùng để đánh giá khả năng phục vụ khi tranh chấp chưa kéo dài.
-- **Tải tăng đột biến:** lượng dữ liệu cảm biến, truy vấn và dữ liệu chờ truyền đồng thời tăng trong một khoảng thời gian, sau đó trở về mức thông thường.
-- **Gián đoạn đường truyền lên:** năng lực đường truyền giảm còn 20% trong tám chu kỳ mô phỏng rồi phục hồi; theo dõi dữ liệu HISTORY tồn đọng, độ mới của trạng thái và thời gian xử lý lượng công việc tồn đọng.
-- **Quá tải kéo dài:** tổng nhu cầu vượt năng lực trong một khoảng thời gian; đánh giá tỷ lệ hoàn tất, trễ hạn và lượng công việc tồn đọng, không giả định hệ thống có thể tránh mọi mất mát.
+| Cổng | Nội dung | Kết quả |
+|---|---|---|
+| 1 | holdout trace corpus 1 | H1 PASS, H2/H3 FAIL |
+| 2, 3 | corpus 2, corpus 3 | thất bại; prereg có, không có CSV kết quả |
+| 4 | dự định CI 20 seed | bị thay bởi Gate 5; 20 seed xác định cho `X̃` giống hệt, không có CI |
+| 5 | 36 cấu hình nhiễu tham số | H1/H2/H3 PASS, 36/36; `TestPerturbationGate` PASS |
+| 6 | `GapFloor=0,5`, 1000 nút | thua semantic-only; ranh giới ghi limitations |
+| 7 | `AdaptiveGap=0,4`, 1000 nút | FAIL (7/12 thắng semantic-only) |
+| 8 | `RegimeSelect`, 1500–2000 nút | FAIL; CI paired [−0,0276,+0,0029] |
+| 9 | ensemble ±20%, 20 instance | 12 CI dương; thay thế tuyên bố "20 seed giống hệt" |
+| 10 | `quota_yield_coalesce`, 16 instance holdout | tiêu chí 1/2/4 PASS, tiêu chí 3 FAIL |
+| 11 | ablation 32 instance | A1/A2/A3/A4 PASS, 32/32 và 30/32 |
+| 12 | 11 trace thật | semantic 11/11; backlog/both 8/11 → T1/T2 FAIL |
+| 13 | độ nhạy `H` và `U` | 18/18 ô dương; 3 ô hoà, không ô âm |
+| 14 | cận trên best-of-policy | Δ/U = 3,24 trên holdout; cận trên yếu |
+| 15 | tiên đoán đường bao bằng counter | FAIL (3/11, 2/32, 7/16) |
 
-Các kết quả sơ bộ được lấy từ cùng một cấu hình có tải truyền dữ liệu đáng kể: một nửa công việc E được khai báo LATEST trong mô hình, lượng dữ liệu đưa vào hàng đợi truyền là 2 MiB mỗi chu kỳ, và ngân sách CPU thấp hơn nhu cầu đỉnh. Mỗi chính sách được chạy một lần với cùng chuỗi tải và cùng seed (giá trị khởi tạo ngẫu nhiên). Đánh giá xác nhận cần bổ sung nhiều chuỗi tải và nhiều lần lặp.
+M5 plumbing: 24/24 lượt hợp lệ, W1 sạch. M5 cơ chế (HIL): đang hoàn tất 18 lượt; kết quả sẽ được chèn tại Mục 7.5 ngay sau khi sweep kết thúc.
 
 6.4 Chỉ số đánh giá
 
-Chỉ số tổng hợp chính là `X̃`, được tính bằng trung bình tỷ lệ phục vụ đã chuẩn hóa của ba lớp T, E và Q: `s_k = V_k/V_k^off`, `X̃ = (s_T + s_E + s_Q)/3`. Các chỉ số bổ sung gồm tỷ lệ hoàn tất đúng hạn theo lớp, độ trễ p50/p99, lượng công việc tồn đọng tại nút cảm biến, gateway và đường truyền lên, chi phí CPU điều phối và sai số ước lượng nhu cầu. Với luồng LATEST, số cập nhật bị thay (`COALESCED`) được báo cáo tách biệt với số dữ liệu mất (`LOST`). Lớp C được đánh giá riêng theo độ trễ và tỷ lệ xác nhận lệnh; thời gian thu hồi ngân sách CPU được báo cáo như một phép đo của cơ chế, không phải bằng chứng bảo đảm thời gian thực. Khi trình bày thông lượng, cần nêu rõ giới hạn đến từ CPU, bộ ghi hay đường truyền lên.
+`X̃ = (s_T + s_E + s_Q)/3`, `s_k = V_k/V_k^off` trên cohort `[0,H)`. Chỉ số bổ sung: tỷ lệ hoàn tất đúng hạn theo lớp, độ trễ p50/p99, tồn đọng tại nút/gateway/uplink, `NodeDropped`, `COALESCED`, `violations`, chi phí CPU điều phối. Với HIL, `committed_samples_backend` (Δ dòng TimescaleDB) được dùng làm nguồn kiểm tra độc lập với counter của gateway. Không được diễn giải `COALESCED` thành mất dữ liệu; không được diễn giải throughput tăng được trong M5 thành bằng chứng cho ngữ nghĩa.
 
-6.5 Phạm vi đánh giá hiện tại
+6.5 Thống kê và kiểm chứng bền vững
 
-Mô phỏng được thực hiện trên bốn tải tổng hợp, với một lượt chạy cho mỗi cấu hình so sánh. Đường truyền dữ liệu từ ESP32-S3 qua gateway Jetson Nano tới backend TimescaleDB đã được tích hợp và kiểm tra; một số tham số chi phí của nút cảm biến và gateway cũng đã được đo trên thiết bị thật. Các kết quả này xác nhận tính khả thi của đường truyền dữ liệu và cung cấp tham số cho mô hình, nhưng chưa đánh giá hiệu quả của chính sách lập lịch trên phần cứng.
+CI t được tính trên đơn vị là **cấu hình**, không phải seed. Vì lưới 36 ô có cấu trúc `3×3`, `STATS-ROBUSTNESS.md` bổ sung bootstrap 10.000 lần **theo cụm ô** (seed 20261127): semantic − fair_queue [+0,0485,+0,1497]; kết hợp − fair_queue [+0,1803,+0,2253]; kết hợp − semantic [+0,0731,+0,1362]. Cả ba có cận dưới dương. Sign test cho 33/36 ở lưới calibration (p<0,00001) nhưng 8/16 ở holdout Gate 10 (p=1,00) — xác nhận không được claim thắng strict từng instance.
 
-Nguyên mẫu hiện có một nút ESP32-S3. Việc so sánh chính sách trên nhiều nút vật lý, chạy lặp lại với nhiều giá trị khởi tạo ngẫu nhiên và đo đầy đủ tải truy vấn, truyền dữ liệu cùng lệnh điều khiển là các nội dung tiếp theo. Mô phỏng nhiều nút cảm biến logic là phép thử trong mô hình, không thay thế thí nghiệm trên các thiết bị vật lý.
-
-6.6 Tiêu chí đánh giá
-
-Chính sách được đánh giá dựa trên mức `X̃`, số dữ liệu `LOST`, số mẫu bị loại tại bộ đệm cảm biến, độ trễ và các vi phạm ràng buộc. Với LATEST, các bản cập nhật `COALESCED` phải được thống kê riêng, không tính là `LOST`; với HISTORY, cần kiểm tra tính đầy đủ và đúng thứ tự. Tải, cấu hình, giá trị khởi tạo ngẫu nhiên, số lần lặp và cách xử lý công việc tồn đọng sẽ được xác định trước các thí nghiệm xác nhận và áp dụng nhất quán cho mọi chính sách.
-
-7. Kết quả sơ bộ và giới hạn
+7. Kết quả và giới hạn
 
 7.1 Đo tham số trên thiết bị thật
 
-Trên gateway Jetson Nano với quy trình xử lý Go/SQLite, chi phí CPU cố định cho một lô được đo là `c_f = 158,25 µs`, chi phí biên mỗi mẫu là `c_m = 10,81 µs` (R² = 0,9997). Bộ ghi đạt khoảng 72.300 mẫu/giây trong cấu hình đo; độ trễ p99 của thao tác đồng bộ dữ liệu xuống thiết bị lưu trữ (fsync) là 220,8 ms với lô 50 mẫu. Trên một nút ESP32-S3, chi phí sinh mẫu đo được là 1,2882 µs/mẫu, đóng gói JSON là 32,55 µs/mẫu ở lô 100; độ trễ gửi thông điệp MQTT p50 là 2,097 ms và p95 là 2,720 ms. Các con số này phụ thuộc cấu hình thử nghiệm và chỉ được dùng để hiệu chỉnh mô phỏng, không phải kết quả đánh giá chính sách lập lịch trên thiết bị thật.
+Trên gateway Go/SQLite: `c_f = 158,25 µs`, `c_m = 10,81 µs` (R²=0,9997), bộ ghi khoảng 72.300 mẫu/giây, fsync p99 220,8 ms với lô 50. Trên ESP32-S3: sinh mẫu 1,2882 µs/mẫu, JSON 32,55 µs/mẫu ở lô 100, MQTT p50 2,097 ms, p95 2,720 ms. Trên ba board thật thu được 11 trace MQTT (5+3+3) dùng cho Gate 1 và Gate 12. Các số này dùng để hiệu chuẩn mô phỏng, không thay thế đánh giá chính sách.
 
-7.2 Kết quả mô phỏng sơ bộ
+7.2 Kết quả mô phỏng
 
-Bốn tải tổng hợp được đánh giá với cùng chuỗi tải và cùng cấu hình truyền dữ liệu; mỗi chính sách có một lượt chạy với giá trị khởi tạo ngẫu nhiên 7. Chỉ số `X̃` của chính sách đối chứng `fair_queue` (max-min có trọng số cố định theo mật độ giá trị công việc) lần lượt là 0,5679; 0,4685; 0,5004; và 0,4156 trên các tải gần mức ngân sách, tăng đột biến, gián đoạn đường truyền và quá tải kéo dài.
+Bảng tóm tắt (Δ so với `fair_queue` cùng cấu hình):
 
-Khi chỉ bổ sung cơ chế thay thế cập nhật LATEST, `X̃` lần lượt là 0,6401; 0,5487; 0,5865; và 0,4906 — cao hơn đối chứng từ 7,2 đến 8,6 điểm phần trăm. Khi chỉ điều chỉnh trọng số theo khoảng thiếu hụt, các giá trị là 0,6482; 0,5191; 0,6125; và 0,4906 — cao hơn từ 5,1 đến 11,2 điểm phần trăm. Khi kết hợp cả hai thành phần, `X̃` lần lượt là 0,7519; 0,5846; 0,6703; và 0,5273 — cao hơn đối chứng từ 11,2 đến 18,4 điểm phần trăm. Số mẫu bị loại khỏi bộ đệm tại nút cảm biến do tràn hoặc quá hạn trong cấu hình kết hợp thấp hơn đối chứng ở cả bốn tải. Đây là kết quả mô phỏng sơ bộ; chưa có phân tích biến thiên qua nhiều lần lặp hoặc kiểm chứng chính sách trên hệ thống nhiều nút vật lý.
+| Tập | semantic-only | backlog-only | kết hợp |
+|---|---:|---:|---:|
+| 36 cấu hình (8 nút), in-sample | +0,0964 | — | +0,2020 |
+| Gate 11 holdout, 8 nút | +0,0721 | +0,1694 | +0,1959 |
+| Gate 11 holdout, 1000/1600 | +0,0525 | +0,0758 | +0,0793 |
+| Gate 12, 11 trace thật | +0,0564 | +0,0955 | +0,1053 |
 
-7.3 Giới hạn bằng chứng
+Gate 12 là limitation trung tâm: ngữ nghĩa dương 11/11 trace, phân bổ chỉ 8/11. Ba trace thua là `rate1000-int250` (−0,0250/−0,0194), `rate1000-int500` (−0,0333/−0,0194), `rate2000-int100` (−0,0250/−0,0056) cho backlog-only/kết hợp. Không chỉnh policy để đảo kết quả này.
 
-Đường dữ liệu từ nút cảm biến thật qua gateway đến backend đã được tích hợp; tuy nhiên, phần cứng hiện chỉ gồm một nút và chưa có so sánh chính sách lập lịch trên nhiều nút vật lý. Các kết quả chính sách nêu trên đến từ mô phỏng, không thể diễn giải thành mức cải thiện đã được xác nhận trên phần cứng. Số đo chi phí truy vấn, truyền dữ liệu và điều phối còn hạn chế; kết quả cũng chỉ áp dụng cho các tải và cấu hình đã mô phỏng. Vì vậy, cần bổ sung các lần lặp với nhiều giá trị khởi tạo ngẫu nhiên, đánh giá đầy đủ trên nguyên mẫu và báo cáo độ biến thiên trước khi đưa ra kết luận rộng hơn.
+7.3 Kết quả HIL — M5 plumbing
+
+Ba board ESP32 (S3/CP2102/CH340) phát MQTT qua broker và gateway đến backend TimescaleDB. Sweep 24 lượt (4 policy × 2 mức tải × 3 vòng) đạt W1 24/24: mỗi batch đúng 40 dòng, `bad_batches=0`, đủ ba sensor ID. Cấu hình H (`ccpu=0,008`): nhánh backlog commit trung bình 22.587 mẫu so với 14.587 của `fair` (+55%), thắng 3/3 vòng; cấu hình L gần bằng fair (+2,8%). Nhánh `semantic`/`both` commit ít hơn 17–70% vì coalesce trên HISTORY là mất dữ liệu — đúng dự đoán W3, dùng làm kiểm tra hợp lệ, không phải thắng. Sweep đầu bị vô hiệu do lỗi echo testbed; bằng chứng nằm trong `void-sweep1-echo-defect/`.
+
+7.4 Lỗi triển khai đã sửa trong HIL cơ chế
+
+Ba lỗi được phát hiện và sửa **trước khi có lượt hợp lệ nào**: (1) `-fsync true` làm Go `flag` dừng parse, khiến các cờ sau bị bỏ qua — đổi `-fsync=true`; (2) `offered_E` chỉ tăng khi đã egress, tạo vòng lặp không bao giờ cấp CPU cho E — đổi sang tăng khi batch vào pending; (3) counter `q_answered/q_late` đọc sau vòng egress trong khi `offered/earned` chốt trước — chốt cả hai trong cùng một `mu.Lock()`. Mỗi lần sửa kèm thư mục `void-m5mech-*` và đính chính trong prereg. `TestHILSnapshotInvariants` khoá định nghĩa metric.
+
+7.5 Kết quả HIL — M5 cơ chế
+
+_(Đang chạy 18 lượt; phần này sẽ được điền số thật ngay khi sweep kết thúc. Không viết số dự kiến.)_
+
+7.6 Giới hạn bằng chứng
+
+- Chỉ ba board vật lý; mọi mốc 1000–3200 nút là mô phỏng logic đã hiệu chuẩn, không phải thí nghiệm phần cứng.
+- Semantic không kiểm được trên HIL hiện tại do firmware phát HISTORY.
+- `em=0,5`: yield thua trung bình −2,31 pp, CI [−4,73,+0,12] — không đạt cả non-inferiority.
+- Tổng tải rất cao (`rm=1`, n=2400/3200): hai chính sách xấp xỉ nhau.
+- Gate 10 có lỗi prereg (`rm=8/n` làm `RatePerNode=0`) khiến 12/16 instance thoái hoá; đã khai báo nhưng vẫn là điểm trừ độ tin cậy.
+- Gates 2/3/4 chỉ có prereg/prose, không có CSV kết quả; không được trích như số liệu định lượng.
+- 20 seed xác định cho `X̃` giống hệt; mọi CI đến từ cấu hình, jitter hoặc cụm ô.
+- Đường bao là mô tả, chưa tiên đoán được bằng counter đơn giản (Gate 15 FAIL).
 
 8. Kế hoạch thực hiện
 
-- **Hoàn thiện thiết kế và mô hình:** chốt đặc tả bộ lập lịch, tải đánh giá, đối chứng và cách tính chỉ số; đo bổ sung chi phí CPU, bộ ghi, truyền dữ liệu và xử lý truy vấn.
-- **Đánh giá mô phỏng:** chạy nhiều giá trị khởi tạo ngẫu nhiên và nhiều lần lặp trên các tải tổng hợp; phân tích riêng tác động của xử lý LATEST, điều chỉnh trọng số và tổ hợp hai cơ chế. So sánh biến thể cho mượn và không cho mượn ngân sách C, đo thời gian từ lúc lệnh đến đến khi phần ngân sách đã cấp tạm thời được thu hồi hoàn toàn (`L_reclaim`), và báo cáo ảnh hưởng đến độ trễ lệnh. Giữ cố định tham số trước các lượt đánh giá xác nhận.
-- **Đánh giá nguyên mẫu:** mở rộng từ một nút ESP32-S3 lên ít nhất ba nút vật lý; chạy cùng bộ tải và chính sách qua đường MQTT, gateway Jetson Nano và backend TimescaleDB. Đo tỷ lệ hoàn tất, độ trễ, lượng công việc tồn đọng, chi phí điều phối và `L_reclaim`; không diễn giải độ trễ quan sát được thành bảo đảm thời gian thực.
-- **Phân tích và công bố:** đối chiếu kết quả mô phỏng với nguyên mẫu, nêu rõ giới hạn thiết bị và tải; hoàn thiện bài báo theo yêu cầu của hội nghị hoặc tạp chí phù hợp. Việc nộp và chấp nhận phụ thuộc kết quả đánh giá và lịch của nơi công bố.
+Đã hoàn thành:
+- Chốt đặc tả bộ lập lịch, tải, đối chứng, chỉ số; đo tham số chi phí trên phần cứng thật.
+- Chạy 15 cổng đăng ký + M5 plumbing 24/24; đang chạy M5 cơ chế 18 lượt.
+- Hoàn tất tách đóng góp, bootstrap theo cụm, độ nhạy metric, cận trên và đường bao mô tả.
+- Đồng bộ hồ sơ: `ARCHITECTURE-PAPER.md` (§9.33–§9.37), `Q1-CLAIM-MAP.md`, `ENVELOPE.md`, các `GATE*-RESULT.md`, `HANDOFF.md`.
+
+Còn lại theo thứ tự:
+- Hoàn tất sweep HIL cơ chế, ghi `GATE-M5MECH-RESULT.md`, điền Mục 7.5 và commit/push.
+- Đóng băng toàn bộ số liệu; không chỉnh policy hay ngưỡng sau khi đọc kết quả HIL.
+- Theo yêu cầu riêng của người dùng, bản thảo bài báo được hoãn: mở rộng 5 → 8–10 trang, 6–8 hình (đường bao, ablation, `s_k` theo lớp, động học trọng số, HIL, scatter trace), related work lên 30–40 mục với chín DOI còn lại cần verify, threats to validity theo claim matrix, và một lệnh tái lập toàn bộ cổng. Đây là việc riêng, không nằm trong báo cáo tiến độ này.
 
 9. Sản phẩm dự kiến
 
-- Bộ mã nguồn gồm bộ lập lịch, môi trường mô phỏng, công cụ chạy thí nghiệm và hướng dẫn tái lập kết quả; mã nguồn dự kiến được lưu trữ tại `https://github.com/NAMKHANH145/CLOUD3-PAPER`.
-- Nguyên mẫu gateway IoT chạy trên Jetson Nano, kết nối nút ESP32-S3 với backend TimescaleDB qua MQTT, có hàng đợi truyền dữ liệu bền vững và xác nhận sau khi backend ghi dữ liệu.
-- Báo cáo thực nghiệm mô tả đầy đủ cấu hình, tải, chính sách đối chứng, số liệu mô phỏng và kết quả trên phần cứng. Kết luận về hiệu quả chính sách trên phần cứng chỉ được đưa ra sau khi hoàn thành đánh giá trên nhiều nút vật lý.
-- Bản thảo bài báo khoa học về thiết kế, hiện thực và đánh giá bộ lập lịch. Việc lựa chọn nơi công bố sẽ căn cứ vào kết quả cuối cùng và phạm vi phù hợp.
+- Bộ mã nguồn gồm bộ lập lịch, môi trường mô phỏng, công cụ chạy thí nghiệm và hướng dẫn tái lập kết quả; lưu tại `https://github.com/NAMKHANH145/CLOUD3-PAPER`.
+- Nguyên mẫu gateway IoT với ba nút ESP32 vật lý, backend TimescaleDB và xác nhận sau ghi dữ liệu; gateway chạy cùng quy tắc phân bổ với mô phỏng.
+- Báo cáo thực nghiệm mô tả cấu hình, tải, chính sách đối chứng, kết quả mô phỏng, 15 cổng, M5 plumbing và M5 cơ chế. Kết luận về chính sách trên phần cứng chỉ giới hạn ở phạm vi ba board đã đo.
+- Bản thảo bài báo khoa học về thiết kế, hiện thực và đánh giá bộ lập lịch; hoãn theo kế hoạch riêng.
 
 10. Giới hạn nghiên cứu
 
-Nghiên cứu tập trung vào một gateway, một quy trình lưu trữ và một tập tải có kiểm soát; kết quả không tự động khái quát cho thiết bị, cơ sở dữ liệu, giao diện mạng hoặc tải khác. Chi phí đo trên Go/SQLite, Jetson Nano, TCP và thẻ SD có thể khác với các triển khai khác. Chi phí truy vấn và truyền dữ liệu cần được đo đầy đủ hơn để đánh giá chính xác việc phân bổ tài nguyên. Phần cứng hiện có một nút ESP32-S3, nên các kết quả mô phỏng chưa chứng minh hiệu quả trên hệ thống nhiều nút vật lý. Hệ điều hành và các giao thức mạng được sử dụng không cung cấp bảo đảm thời gian thực cứng cho lệnh điều khiển. Đề tài không khẳng định hệ thống không mất dữ liệu trong mọi điều kiện; mọi tuyên bố về mất dữ liệu phải gắn với điều kiện tải đến, năng lực phục vụ và dung lượng bộ đệm đã kiểm chứng.
+Nghiên cứu tập trung vào một gateway, một quy trình lưu trữ và một tập tải có kiểm soát; kết quả không tự động khái quát cho thiết bị, cơ sở dữ liệu, giao diện mạng hoặc tải khác. Chi phí đo trên Go/SQLite, Jetson Nano, TCP và thẻ SD có thể khác với triển khai khác. Phần cứng gồm ba board, không phải nhiều nút quy mô lớn. Hệ điều hành và giao thức mạng không bảo đảm thời gian thực cứng cho lệnh điều khiển. Đề tài không khẳng định hệ thống không mất dữ liệu trong mọi điều kiện; mọi tuyên bố về mất dữ liệu phải gắn với tải đến, năng lực phục vụ và dung lượng bộ đệm đã kiểm chứng. Các kết quả âm được giữ nguyên và không được gỡ bỏ khỏi hồ sơ để làm đẹp kết luận.
 
 Phụ lục A — Ký hiệu
 
-**Các lớp công việc:** T là tiếp nhận dữ liệu cảm biến; E là truyền dữ liệu; Q là xử lý truy vấn; C là lệnh điều khiển; X là chi phí điều phối.
+**Các lớp công việc:** T tiếp nhận dữ liệu cảm biến; E truyền dữ liệu; Q xử lý truy vấn; C lệnh điều khiển; X chi phí điều phối.
 
-**Ngân sách CPU:** `C_cpu` là tổng năng lực CPU, tính bằng lõi; `R_cmd` là ngân sách dành riêng cho C; `c_ctl` là chi phí điều phối trung bình; `P_opt = C_cpu − R_cmd − c_ctl` là ngân sách cơ sở dành cho T/E/Q. `b_C` là phần ngân sách C chưa sử dụng được cấp tạm thời và có thể thu hồi. Trong cấu hình cơ sở `b_C = 0`; trong biến thể cho mượn, `P = P_opt + b_C` là ngân sách khả dụng cho T/E/Q trong chu kỳ. Biến thể này chưa được đánh giá trong kết quả mô phỏng sơ bộ.
+**Ngân sách CPU:** `C_cpu` tổng năng lực (lõi); `R_cmd` ngân sách riêng cho C; `c_ctl` chi phí điều phối; `P_opt = C_cpu − R_cmd − c_ctl`; `T_epoch` thời lượng chu kỳ; `W_k` công CPU ước tính (lõi·giây); `d_k = W_k/T_epoch`; `f_k` phần ngân sách cấp cho lớp; `θ` hệ số chia chung; max-min có trọng số `f_k = min(d_k, w_k·θ)`, `Σf_k = P`.
 
-`T_epoch` là thời lượng một chu kỳ; `W_k` là công CPU ước tính của lớp `k`, tính bằng lõi·giây; `d_k = W_k/T_epoch` là nhu cầu CPU; `f_k` là phần ngân sách được cấp cho lớp; `w_k` là trọng số lớp; `θ` là hệ số chia chung. Nếu tổng nhu cầu vượt ngân sách, phân bổ theo max-min có trọng số: `f_k = min(d_k, w_k·θ)` với `Σf_k = P`; nếu không vượt, `f_k = d_k`. Với điều chỉnh theo khoảng thiếu hụt, `w_k ∝ (1 − s_k)`.
+**Chi phí và năng lực:** `β` số mẫu mỗi lô; `c_f`, `c_m` chi phí cố định và biên của T; `c_EF`, `c_EM` của E; `c_Q` của Q; `c(β)=c_f+β·c_m`; `X_cpu(β)=f_T/(c_f/β+c_m)`; `X_writer=(T_epoch−s_f)/(T_epoch·s_m)`; `R_up` tốc độ uplink; `b_sample` kích thước mẫu; `X_cap=min(X_cpu,X_writer,R_up/b_sample)`.
 
-**Chi phí và năng lực:** `β` là số mẫu trong một lô; `c_f` là thời gian CPU cố định mỗi lô; `c_m` là thời gian CPU biên mỗi mẫu; `c(β) = c_f + β·c_m`. Số đo trên Jetson Nano: `c_f = 158,25 µs`, `c_m = 10,81 µs`. `s_f` và `s_m` lần lượt là thời gian cố định mỗi lô và thời gian biên mỗi mẫu của bộ ghi; `X_writer = (T_epoch − s_f)/(T_epoch·s_m)`. `R_up` là tốc độ đường truyền lên; `b_sample` là kích thước mẫu; `X_cpu(β) = f_T/(c_f/β + c_m)`; `X_cap(β) = min(X_cpu(β), X_writer, R_up/b_sample)`.
+**Phân bổ theo lợi nhuận:** `V_k^off` utility offered; `earned_k` utility cam kết; `work_k` CPU đã tiêu; `y_k=earned_k/work_k`; `w_k=y_k/V_k^off`; prior `U_k/c_k`; `WMin` sàn chống đói; `WeightsFromYield(YieldInput)` hàm thuần dùng chung.
 
-**Chỉ số và trạng thái:** `V_k` là giá trị hoàn tất đúng hạn của lớp `k`; `V_k^off` là giá trị được đưa vào tải; `s_k = V_k/V_k^off`; `X̃ = (s_T + s_E + s_Q)/3`. `COALESCED` là số bản LATEST chưa gửi bị thay thế theo ngữ nghĩa ứng dụng; đây không phải dữ liệu mất. `LOST` là trạng thái dữ liệu không thể hoàn tất được ghi nhận riêng trong mô phỏng. Số mẫu bị loại khỏi bộ đệm nút cảm biến do tràn hoặc quá hạn (`NodeDropped`) là một phép đếm riêng, không đồng nhất với `COALESCED` hay số công việc `LOST` đầu-cuối.
+**Chỉ số và trạng thái:** `V_k` utility hoàn tất đúng hạn; `s_k=V_k/V_k^off` trên cohort `[0,H)`; `X̃=(s_T+s_E+s_Q)/3`; `COALESCED` bản LATEST bị thay (không phải mất); `LOST` trạng thái không hoàn tất được ghi riêng; `NodeDropped` mẫu rơi tại bộ đệm nút do tràn hoặc quá hạn — không đồng nhất với `COALESCED`. Với HIL: `xtilde_gw=(s_T+s_E+s_Q)/3` chốt từ một snapshot duy nhất; `q_answered`, `q_late` là bộ đếm truy vấn tổng hợp.
 
 Phụ lục B — Số đo bổ sung
 
 B.1 Đo trên nút cảm biến và gateway
 
-Trên một nút ESP32-S3, tốc độ phát đo được là 71,89 mẫu/giây với tần số lấy mẫu 100 Hz và lô 10 mẫu; ở cấu hình lô 100 mẫu, tốc độ đạt 536,86 mẫu/giây. Chi phí sinh mẫu là 1,2882 µs/mẫu; đóng gói JSON ở cấu hình lô 100 mẫu là 32,55 µs/mẫu. Độ trễ gửi thông điệp MQTT p50 là 2,097 ms và p95 là 2,720 ms. Các kết quả này mô tả một thiết bị và cấu hình thử nghiệm.
+Trên ESP32-S3: 71,89 mẫu/giây ở 100 Hz/lô 10; 536,86 mẫu/giây ở lô 100; sinh mẫu 1,2882 µs/mẫu; JSON 32,55 µs/mẫu ở lô 100; MQTT p50 2,097 ms, p95 2,720 ms. Trên ba board thu được 11 trace với nhịp phát và kích thước gói riêng, dùng để suy tải trong `-mode trace`. Trên gateway: `c_f=158,25 µs`, `c_m=10,81 µs`, bộ ghi ~72.300 mẫu/giây, fsync p99 220,8 ms ở lô 50. Các số này là tham số hiệu chuẩn.
 
-Trên gateway Jetson Nano, chi phí xử lý theo lô và năng lực bộ ghi được đo như trình bày tại Mục 4.1. Các số đo được dùng làm tham số mô phỏng; chưa có phép đo so sánh chính sách lập lịch trên nhiều nút vật lý.
+B.2 Tích hợp đường dữ liệu và HIL
 
-B.2 Tích hợp đường dữ liệu
-
-Đường truyền từ gateway Jetson Nano qua MQTT có TLS tới backend TimescaleDB đã được kiểm tra. Trong một lượt kiểm tra tích hợp, gateway nhận xác nhận cho 22 lô; backend ghi nhận 233 bản dữ liệu cảm biến và 24 thông điệp đã xử lý. Đây là kiểm tra chức năng của đường dữ liệu, không phải phép đo hiệu quả của chính sách lập lịch. Trong một số lượt chạy nguyên mẫu, độ trễ liên quan đến xử lý lệnh C được ghi nhận từ dưới 1 ms ở tải thấp đến khoảng 1,2 giây khi có tranh chấp. Đây là các quan sát sơ bộ, chưa phải phép đo đầy đủ của `L_reclaim`; cần xác định rõ mốc bắt đầu và kết thúc, đồng thời đo phân bố và ảnh hưởng đến độ trễ lệnh.
-
-B.3 Tái lập kết quả
-
-Mã nguồn mô phỏng, nguyên mẫu và các hướng dẫn chạy thí nghiệm được lưu tại `https://github.com/NAMKHANH145/CLOUD3-PAPER`. Kết quả mô phỏng trong đề cương được tạo với seed 7 (giá trị khởi tạo ngẫu nhiên) và bốn tải tổng hợp; trước khi rút ra kết luận rộng hơn cần công bố đầy đủ cấu hình, bổ sung nhiều lần lặp và báo cáo độ biến thiên.
+Đường dẫn: ba board → MQTT (broker qua Jetson forwarder) → gateway Go → TLS → backend `cloud3-server` → TimescaleDB → ACK. M5 plumbing: 24 lượt, W1 24/24. Các lỗi thật đã sửa trong quá trình đo: payload thừa field khiến backend từ chối; `measured_at` hằng quá cũ; firmware dùng một `message_id` cho cả boot nên gateway phải viết lại id theo `first_sequence`; echo vòng lặp do gateway phát vào chính topic nó subscribe; cờ bool `-fsync true` chặn parse; `offered_E` tăng sai thời điểm; snapshot Q không cùng thời điểm. Mỗi lỗi có artifact đính chính và thư mục `void-*` tương ứng; không lượt nào trong đó được dùng vào kết quả cuối.

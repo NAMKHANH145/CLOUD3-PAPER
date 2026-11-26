@@ -22,6 +22,20 @@ mọi quy mô" hay "field evaluation" — các ranh giới ở mục 2 được 
 | **E. Ngoại suy 11 trace thật (Gate 12)** | semantic **11/11** trace dương; backlog-only/both **8/11** | mean semantic +0,0564, backlog +0,0955, both +0,1053 | T1/T2 **trượt** (8/11 < 9/11); T3 PASS; không tune | 4 trace uplink chậm/tải nặng thua nhẹ → limitation cạnh `em=0,5` |
 | **F. Độ nhạy metric (Gate 13)** | H∈{20,40,80}, U ratios 3 mức, 8 instance | cả 3 policy dương ở 18/18 ô; backlog có 3 ô hoà (U_T×2), không ô âm | S1/S3 PASS; S2 báo 3 ô hoà | Không suy ra ngoài miền H/U đã quét |
 | **G. Headroom (Gate 14)** | best-of-policies per instance, **cận trên yếu** | Gate 10: Δ/U = 3,24; Gate 11: 4,50; ci36: 14,29 | Không được gọi là oracle/tối ưu; không tune | 5/16 instance Gate 10 vẫn do `fixed_priority` dẫn → không dominance strict |
+| **H. Đường bao vận hành** | CPU-bound/mẫu cứu được: yield có lợi; uplink-bound: thua nhẹ; T vắng/tải rất cao: hoà | Gate 11 8-node +16,94 pp; HIL H +55 % batch; Gate 12 âm 3 trace | Gate 15: phân loại bằng `s_E<0,5 & drops>0` chỉ khớp 3/11, 2/32, 7/16 → **FAIL**, không claim predictive | Đường bao là **mô tả**, chưa tiên đoán được; không cộng +sem+back (interaction −4,56/−4,90 pp) |
+
+## 1b. Hiệu chuẩn phần cứng → simulator (HIL)
+
+| Tham số | Nguồn đo thật | Dùng trong simulator ở đâu |
+|---|---|---|
+| `c_T = 10,81e-6` core·s/mẫu | ESP32-S3 + gateway thật, §9.2.1 | `Config.CM`, `yieldWeights` prior |
+| `c_E = 40e-9` core·s/byte + `CEF=200e-6` | gateway/backend thật, §9.2.1 | `Config.CEM/CEF`, prior |
+| `c_Q = 791,25e-6` core·s/query | calibration đăng ký | `Config.CQ`, `YieldDefaults()` |
+| 11 trace MQTT (5+3+3) | 3 board thật | `-mode trace`, Gate 1/12 |
+| 3 board → broker → backend → DB | M5, 24/24 lượt | kiểm tra luồng dữ liệu, không scale |
+
+Scale-up (8–3200 node logic) được đánh giá **trong simulator đã calibrate**, không phải
+trên phần cứng. Đây là thiết kế chuẩn; không được gọi là "thực nghiệm 1000 node".
 
 ## 2. Bằng chứng âm phải giữ nguyên
 
@@ -40,6 +54,12 @@ mọi quy mô" hay "field evaluation" — các ranh giới ở mục 2 được 
 - Gate 14: cận trên là best-of-policies, **không** phải oracle; không claim tối ưu.
 - `ci36` có cấu trúc 9 ô → CI t coi 36 ô là iid là lạc quan; dùng bootstrap theo cụm
   trong `STATS-ROBUSTNESS.md` (cận dưới vẫn > 0 ở cả 3 paired).
+- Gate 15: phân loại CPU/uplink-bound bằng counter thất bại (3/11, 2/32, 7/16) →
+  **không** gọi đường bao là tiên đoán được.
+- Gate 12 là limitation trung tâm của đóng góp 2, không được chôn: semantic bền 11/11,
+  backlog chỉ 8/11 trên trace thật.
+- Gate 11 interaction âm: ở 1000/1600 `both − backlog = +0,35 pp`, CI [−0,75,+1,44], 7/16
+  → coalescing gần như không thêm gì trên nền yield ở quy mô lớn. Không cộng hai phần.
 
 ## 3. Trạng thái công việc — tất cả đã hoàn tất
 
