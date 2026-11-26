@@ -19,6 +19,7 @@ mọi quy mô" hay "field evaluation" — các ranh giới ở mục 2 được 
 | **Kết hợp A+B** | `quota_yield_coalesce` đã gồm `CoalesceLatest`; 36 instance mean +0,2020, 36/36; paired so với A +0,1056, 33/36 | t-CI [+0,1800,+0,2240]; paired [+0,0808,+0,1305]; bootstrap paired [+0,0815,+0,1288] | `TestYieldGate`, `TestYieldScaleGate` PASS | Lưới 36 là **calibration/in-sample** cho B; xác nhận ngoài mẫu là Gate 10 |
 | **C. Tách phần A và B** | Gate 11, 32 instance holdout mới: 8 node semantic +7,21 pp, backlog-only +16,94 pp; quy mô +5,25 / +7,58 pp | Cả 4 CI dưới >0; backlog-only thắng 30/32; phần tách −0,0456 CI [−0,0758,−0,0153] và −0,0490 CI [−0,0650,−0,0330] → **chồng lấn, không cộng tuyến** | A1 ≥30/32, A2 both ≥ max ở cả 2 khối, A3 báo tách kèm CI, A4 ≥28/32 — **đều PASS** | Không cộng +sem +back; backlog-only có 2/32 không thắng (giữ nguyên) |
 | **D. Đường dẫn phần cứng (M5)** | 3 board thật → broker → backend → TimescaleDB; **24/24** lượt, W1 đạt 24/24 | W2 backlog thắng 2/3 vòng (L) và 3/3 (H); W3 âm 12/12 như dự đoán | `M5-PREREG.md` W1/W2/W3; sweep 1 vô hiệu do echo, đã ghi | Không flash firmware; không claim M5 là field evaluation, so sánh 3 lớp hay bằng chứng A/B |
+| **D2. HIL cơ chế (M5MECH)** | gateway chạy cùng `WeightsFromYield`; 18/18 lượt, T/E thật + Q tổng hợp | H (CPU khan): yield thắng fair 3/3, paired +0,1027, commit 14.480 so với 9.547; L: yield thua fair theo `xtilde` do Q trễ 23,33% | M1 FAIL (yield thua backlog), M3 FAIL (late L), M2 một phần, M4 PASS | Không claim HIL xác nhận yield là tốt nhất hay kiểm semantic |
 | **E. Ngoại suy 11 trace thật (Gate 12)** | semantic **11/11** trace dương; backlog-only/both **8/11** | mean semantic +0,0564, backlog +0,0955, both +0,1053 | T1/T2 **trượt** (8/11 < 9/11); T3 PASS; không tune | 4 trace uplink chậm/tải nặng thua nhẹ → limitation cạnh `em=0,5` |
 | **F. Độ nhạy metric (Gate 13)** | H∈{20,40,80}, U ratios 3 mức, 8 instance | cả 3 policy dương ở 18/18 ô; backlog có 3 ô hoà (U_T×2), không ô âm | S1/S3 PASS; S2 báo 3 ô hoà | Không suy ra ngoài miền H/U đã quét |
 | **G. Headroom (Gate 14)** | best-of-policies per instance, **cận trên yếu** | Gate 10: Δ/U = 3,24; Gate 11: 4,50; ci36: 14,29 | Không được gọi là oracle/tối ưu; không tune | 5/16 instance Gate 10 vẫn do `fixed_priority` dẫn → không dominance strict |
@@ -66,6 +67,7 @@ trên phần cứng. Đây là thiết kế chuẩn; không được gọi là "
 | Việc | Trạng thái |
 |---|---|
 | M5 24 lượt + `GATE-M5-RESULT.md` | ✅ Xong 24/24, W1 24/24 |
+| M5MECH 18 lượt + `GATE-M5MECH-RESULT.md` | ✅ Xong 18/18; M1/M3 trượt, M2 một phần, M4 PASS |
 | Ablation `quota_yield` + sửa `Name()` + `TestYieldAblationGate` | ✅ build/vet/test xanh, test PASS |
 | Gate 11 prereg + 32 instance + result | ✅ Xong, A1–A4 PASS |
 | `STATS-ROBUSTNESS.md` | ✅ Xong (bootstrap 10k + sign test) |

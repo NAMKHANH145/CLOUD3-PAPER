@@ -290,7 +290,17 @@ Ba lỗi được phát hiện và sửa **trước khi có lượt hợp lệ n
 
 7.5 Kết quả HIL — M5 cơ chế
 
-_(Đang chạy 18 lượt; phần này sẽ được điền số thật ngay khi sweep kết thúc. Không viết số dự kiến.)_
+Sweep 18/18 lượt hợp lệ. Ở mức CPU khan (`ccpu = 0,008`), nhánh `yield` thắng `fair_queue`
+ở **3/3 vòng** theo `xtilde_gw`: 0,5418 so với 0,6445 (mean paired **+0,1027**), đồng thời commit
+14.480 mẫu so với 9.547 của `fair`, không có truy vấn trễ hạn. Đây là bằng chứng phần cứng ủng hộ
+đóng góp 2 trong đúng miền đã tiên đoán: trọng số chỉ ràng buộc khi CPU là nút thắt.
+
+Ở mức danh nghĩa (`ccpu = 0,016`), `yield` commit nhiều mẫu nhất (19.787 so với 13.867 của `fair`)
+nhưng `xtilde_gw` lại thấp nhất (0,7675 so với 0,8341) do 23,33% truy vấn trễ hạn làm `s_Q` sụt.
+Xấp xỉ tỷ lệ cầu (`backlog`) có `xtilde_gw` cao nhất ở cả hai cấu hình (0,9515 / 0,7903). Vì vậy
+các tiêu chí M1 và M3 **trượt**, M2 đạt một phần, M4 đạt; HIL **không** xác nhận realised-yield là
+chính sách tốt nhất trên phần cứng, mà xác nhận nó vượt chia đều khi CPU khan. Kết quả âm này được
+giữ nguyên và đưa vào limitations. Chi tiết tại `GATE-M5MECH-RESULT.md`.
 
 7.6 Giới hạn bằng chứng
 
@@ -307,7 +317,7 @@ _(Đang chạy 18 lượt; phần này sẽ được điền số thật ngay kh
 
 Đã hoàn thành:
 - Chốt đặc tả bộ lập lịch, tải, đối chứng, chỉ số; đo tham số chi phí trên phần cứng thật.
-- Chạy 15 cổng đăng ký + M5 plumbing 24/24; đang chạy M5 cơ chế 18 lượt.
+- Chạy 15 cổng đăng ký + M5 plumbing 24/24 + M5 cơ chế 18/18 lượt.
 - Hoàn tất tách đóng góp, bootstrap theo cụm, độ nhạy metric, cận trên và đường bao mô tả.
 - Đồng bộ hồ sơ: `ARCHITECTURE-PAPER.md` (§9.33–§9.37), `Q1-CLAIM-MAP.md`, `ENVELOPE.md`, các `GATE*-RESULT.md`, `HANDOFF.md`.
 

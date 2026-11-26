@@ -2658,6 +2658,28 @@ Artifact: `measurements/gate11-ablation-20261127/GATE11-RESULT.md`, `GATE12-RESU
 
 ---
 
+### 9.37 HIL cơ chế: quy tắc yield chạy trên CPU thật (27/11/2026)
+
+Gateway giờ dùng **cùng hàm thuần** `schedsim.WeightsFromYield` với simulator, chỉ khác nguồn số:
+counter offered/earned/work đo tại chỗ, có thêm tải Q tổng hợp có deadline. `TestYieldSharedRuleGate`
+và `TestHILSnapshotInvariants` khoá quy tắc và định nghĩa metric.
+
+Sweep 18/18 lượt (`GATE-M5MECH-RESULT.md`). Ở `ccpu=0,008` (CPU khan), `yield` thắng `fair`
+**3/3 vòng**, `xtilde_gw` 0,6445 so với 0,5418 (paired **+0,1027**), commit 14.480 so với 9.547 mẫu,
+`late=0%`. Ở `ccpu=0,016`, `yield` commit nhiều nhất (19.787) nhưng `xtilde_gw` thấp nhất (0,7675)
+vì 23,33% query trễ làm `s_Q` sụt. Xấp xỉ tỷ lệ cầu có `xtilde_gw` cao nhất ở cả hai mức
+(0,9515 / 0,7903).
+
+**Tiêu chí đã đăng ký:** M1 FAIL (`yield` thua `backlog`), M2 một phần (thắng `fair` 3/3 ở H,
+1/3 ở L), M3 FAIL (late 23,33% ở L), M4 PASS. Không tune; artifact vô hiệu nằm trong
+`void-m5mech-fsync-flag/` và `void-m5mech-snapshot/`.
+
+Kết luận được phép: HIL **bổ sung** bằng chứng cho đường bao vận hành của đóng góp 2 trong miền
+CPU khan, **không** xác nhận realised-yield là chính sách tốt nhất trên phần cứng, **không** kiểm
+đóng góp 1 (firmware HISTORY), và **không** phải field evaluation.
+
+---
+
 ## 10. Triển khai
 
 Code nằm trong `CLOUD-3-GATEWAY/src/` (xem §9.8.1 về việc tách khỏi kho cloud gốc).

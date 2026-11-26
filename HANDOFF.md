@@ -1,6 +1,6 @@
 # HANDOFF — CLOUD-3 (CPU scheduling backlog-aware + semantic-aware)
 
-Ngày: 27/11/2026. Repo: `/home/namkhanh/VirtualBox VMs/CLOUD-3` (remote `NAMKHANH145/CLOUD3-PAPER`, branch `main`, HEAD `9fae652` trước đợt commit này; nội dung dưới đây đã cập nhật toàn bộ công việc mới).
+Ngày: 27/11/2026. Repo: `/home/namkhanh/VirtualBox VMs/CLOUD-3` (remote `NAMKHANH145/CLOUD3-PAPER`, branch `main`, HEAD `97e64d8` trước đợt commit cuối; nội dung dưới đây đã cập nhật toàn bộ công việc mới).
 Paper: `/home/namkhanh/Latex/CLOUD-3/CLOUD-3-CPU.{tex,pdf}` (5 trang, IEEEtran, 0 lỗi).
 
 ## 1. Mục tiêu cuối — ĐÃ ĐẠT (27/11/2026)
@@ -13,6 +13,7 @@ Claim được **cả hai đóng góp cốt lõi**, mỗi cái có hiệu ứng 
 Đã hoàn tất (xem `Q1-CLAIM-MAP.md` và §9.34):
 - Gate 11 tách phần: semantic-only +7,21 pp (8 node) / +5,25 pp (quy mô); backlog-only +16,94 / +7,58 pp; kết hợp +19,59 / +7,93 pp; A1–A4 PASS. Phần tách âm ~−4,6 đến −4,9 pp → hai cơ chế chồng lấn, không cộng tuyến.
 - M5 24/24 lượt: xác nhận đường dẫn phần cứng + đo tải; W1 24/24, W2 backlog thắng (2/3 L, 3/3 H), W3 semantic/both mất dữ liệu đúng dự đoán. **Không** phải field evaluation hay bằng chứng semantic.
+- M5MECH 18/18 lượt: H (CPU khan) yield thắng fair 3/3, paired +0,1027; L yield commit nhiều nhất nhưng `xtilde` thấp do Q trễ 23,33%. M1/M3 trượt, M4 PASS — giữ nguyên.
 - Gate 6/7/8 thua của gap weights và Gate 10 trượt strict vẫn giữ nguyên trong limitations. Không tune ngược.
 
 Việc còn lại (ngoài phạm vi Q1, defer theo yêu cầu người dùng):
@@ -41,7 +42,8 @@ Việc còn lại (ngoài phạm vi Q1, defer theo yêu cầu người dùng):
   - Gate 5-CI: 36 instance, đã gắn nhãn **in-sample** cho yield; `STATS-ROBUSTNESS.md` (bootstrap 10k + sign test).
   - Gate 11: `GATE11-PREREG.md` + `run-gate11.sh` + `analyze-gate11.py` + `GATE11-RESULT.md` — A1/A2/A3/A4 đều PASS. Xem mục 1 và `Q1-CLAIM-MAP.md`.
 - M5: `GATE-M5-RESULT.md` (24/24 lượt, W1 24/24, W2 PASS, W3 đúng dự đoán).
-- `go build/vet/test ./...` xanh; `TestYieldAblationGate`/`TestYieldGate`/`TestYieldScaleGate` PASS.
+- M5MECH: `GATE-M5MECH-RESULT.md` (18/18 lượt; H: yield thắng fair 3/3, paired +0,1027; L: thua theo xtilde do Q trễ 23,33%; M1/M3 trượt).
+- `go build/vet/test ./...` xanh; `TestYieldAblationGate`/`TestYieldGate`/`TestYieldScaleGate`/`TestYieldSharedRuleGate`/`TestHILSnapshotInvariants` PASS.
 - §9.34 trong `ARCHITECTURE-PAPER.md` đã chốt cả Gate 11 + M5; §9.35 chốt Gate 12/13/14 + bootstrap theo cụm.
 - Gate 12 (11 trace thật): semantic 11/11 dương; backlog-only/both 8/11 → T1/T2 trượt, ghi limitations, không tune.
 - Gate 13 (H/U): 18/18 ô dương, 3 ô hoà ở `U_T×2`; Gate 14: headroom Δ/U = 3,24 (holdout), cận trên yếu.
