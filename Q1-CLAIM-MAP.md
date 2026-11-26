@@ -32,7 +32,7 @@ mọi quy mô" hay "field evaluation" — các ranh giới ở mục 2 được 
 - 20 seed xác định cho `X̃` giống hệt — không gọi là CI; Gate 4 prereg còn dòng
   `1,96·SE/20 seed` nhưng chưa từng chạy.
 
-## 3. Trạng thái công việc đang chạy / còn thiếu
+## 3. Trạng thái công việc — tất cả đã hoàn tất
 
 | Việc | Trạng thái |
 |---|---|
@@ -42,8 +42,11 @@ mọi quy mô" hay "field evaluation" — các ranh giới ở mục 2 được 
 | `STATS-ROBUSTNESS.md` | ✅ Xong (bootstrap 10k + sign test) |
 | `GATE-ARTIFACT-GAPS.md` | ✅ Xong |
 | §9.34 trong `ARCHITECTURE-PAPER.md` | ✅ Đã viết |
-| `HANDOFF.md` HEAD/trạng thái | Cập nhật nội dung; HEAD sẽ sửa lúc commit |
-| Commit/push | Làm ngay dưới đây |
+| `HANDOFF.md` HEAD/trạng thái | ✅ Cập nhật xong, khớp HEAD `4699f87` |
+| Commit/push | ✅ `4699f87` đã push `main`; working tree sạch |
+
+Ngoài phạm vi Q1 (defer theo yêu cầu người dùng): paper 5 → 8–10 trang và verify
+9 DOI còn lại; §15.3 của `ARCHITECTURE-PAPER.md` không được trích.
 
 ## 4. Kiểm tra nhanh
 
