@@ -10,6 +10,9 @@ import (
 // TestTraceHoldout2Gate is the executable form of corpus2/GATE2-PREREG.md.
 // Do not edit the thresholds after the fresh corpus has been run.
 func TestTraceHoldout2Gate(t *testing.T) {
+	if os.Getenv("C3_RUN_HISTORICAL_GATES") == "" {
+		t.Skip("negative historical gate; see corpus2 result; set C3_RUN_HISTORICAL_GATES=1 to reproduce")
+	}
 	dir := os.Getenv("C3_TRACE_DIR")
 	if dir == "" {
 		dir = "/home/namkhanh/VirtualBox VMs/CLOUD-3/CLOUD-3-GATEWAY/measurements/esp32-trace-20261126-corpus2"

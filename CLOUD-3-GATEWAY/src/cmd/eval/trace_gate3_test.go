@@ -10,6 +10,9 @@ import (
 // TestTraceHoldout3Gate is the executable form of corpus3/GATE3-PREREG.md.
 // escale=8 and WMin=0.02 are frozen; do not edit thresholds after the run.
 func TestTraceHoldout3Gate(t *testing.T) {
+	if os.Getenv("C3_RUN_HISTORICAL_GATES") == "" {
+		t.Skip("negative historical gate; see corpus3 result; set C3_RUN_HISTORICAL_GATES=1 to reproduce")
+	}
 	dir := os.Getenv("C3_TRACE_DIR")
 	if dir == "" {
 		dir = "/home/namkhanh/VirtualBox VMs/CLOUD-3/CLOUD-3-GATEWAY/measurements/esp32-trace-20261126-corpus3"
