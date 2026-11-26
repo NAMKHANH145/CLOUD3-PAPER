@@ -1,0 +1,213 @@
+#!/usr/bin/env python3
+"""Generate IEEE figures from the frozen measurement artifacts (commit 4fcf644)."""
+import csv, os, glob, re, collections, statistics as st
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
+
+BASE = "/home/namkhanh/VirtualBox VMs/CLOUD-3/CLOUD-3-GATEWAY/measurements"
+G = BASE + "/gate11-ablation-20261127"
+M = BASE + "/coalesce-multiseed-20261126"
+H = BASE + "/m5-policy-hardware-20261126"
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "figures")
+os.makedirs(OUT, exist_ok=True)
+plt.rcParams.update({"font.size": 8, "font.family": "serif", "figure.dpi": 300,
+                     "axes.grid": True, "grid.alpha": 0.3})
+
+def _num(v):
+    try:
+        float(v); return True
+    except (ValueError, TypeError):
+        return False
+
+def save(fig, name):
+    fig.tight_layout()
+    fig.savefig(os.path.join(OUT, name), bbox_inches="tight")
+    plt.close(fig)
+
+# F1 - architecture
+fig, ax = plt.subplots(figsize=(7.0, 2.2))
+ax.axis("off")
+boxes = [(0.02,0.28,0.18,0.42,"ESP32-S3\nESP32D\nESP32-CAM"),
+         (0.27,0.28,0.18,0.42,"MQTT broker\n(HIL forwarder)"),
+         (0.52,0.28,0.22,0.42,"IoT Edge Gateway\nGo + SQLite ledger\nscheduler + ACK"),
+         (0.81,0.28,0.17,0.42,"Backend\nTimescaleDB\ndurable commit")]
+for x,y,w,h,t in boxes:
+    ax.add_patch(plt.Rectangle((x,y),w,h,fill=True,color="#e8eef7",ec="#2b5b84",lw=1.2))
+    ax.text(x+w/2,y+h/2,t,ha="center",va="center",fontsize=7.5)
+for x1,x2 in [(0.20,0.27),(0.45,0.52),(0.74,0.81)]:
+    ax.annotate("",xy=(x2,0.49),xytext=(x1,0.49),arrowprops=dict(arrowstyle="->",lw=1.4,color="#2b5b84"))
+ax.text(0.5,0.86,"Five classes: T ingest  |  E history/LATEST egress  |  Q query  |  C command  |  X coordination",
+        ha="center",fontsize=8)
+ax.set_xlim(0,1); ax.set_ylim(0,1)
+save(fig,"f1-architecture.pdf")
+
+# F2 - envelope
+rows = list(csv.DictReader(open(G+"/envelope-figure.csv")))
+fig, ax = plt.subplots(figsize=(4.6,3.0))
+for src, marker in [("gate11","o"),("gate10","s"),("gate12","^")]:
+    sub=[r for r in rows if r["source"]==src]
+    x=[i for i,r in enumerate(sub)]
+    for col,label,color in [("delta_semantic","semantic-only","#1f77b4"),
+                            ("delta_backlog","backlog-only","#ff7f0e"),
+                            ("delta_both","both","#2ca02c")]:
+        y=[float(r[col]) for r in sub]
+        ax.scatter(x,y,s=10,marker=marker,c=color,alpha=.65,label=label if src=="gate11" else None)
+ax.axhline(0,color="k",lw=.8)
+ax.fill_between([-2,70],-0.08,0,color="red",alpha=.08)
+ax.set_xlabel("holdout instances (8-node / scale / real traces)")
+ax.set_ylabel(r"$\Delta\tilde{X}$ vs fair queue")
+ax.legend(loc="lower left",fontsize=6.5)
+ax.set_title("Operating envelope of backlog-aware allocation")
+save(fig,"f2-envelope.pdf")
+
+# F3 - ablation from GATE11
+fig, ax = plt.subplots(figsize=(4.6,2.8))
+labels=["8-node","1000/1600"]
+vals={"semantic":[0.0721,0.0525],"backlog":[0.1694,0.0758],"both":[0.1959,0.0793]}
+x=np.arange(2); w=0.26
+for i,(k,v) in enumerate(vals.items()):
+    ax.bar(x+(i-1)*w,v,w,label=k)
+for xi,inter in zip(x,[-0.0456,-0.0490]):
+    ax.text(xi,0.205,f"interaction {inter:+.4f}",ha="center",fontsize=6.5,color="firebrick")
+ax.set_xticks(x); ax.set_xticklabels(labels); ax.set_ylabel(r"mean $\Delta\tilde{X}$ vs fair queue")
+ax.legend(fontsize=6.5); ax.set_title("Ablation: parts are sub-additive")
+save(fig,"f3-ablation.pdf")
+
+# F4/F5 - HIL dynamics
+def load_epoch(cfg,pol,rnd=1):
+    f=f"{H}/epoch-mech-{cfg}-{pol}-{rnd}.csv"
+    return list(csv.DictReader(open(f)))
+fq=load_epoch("H","fair"); yl=load_epoch("H","yield")
+fig, ax = plt.subplots(figsize=(4.6,2.7))
+for rows,label,ls in [(fq,"fair","--"),(yl,"yield","-")]:
+    xx=[int(r["epoch"]) for r in rows]
+    vals=[[float(v) if _num(v) else 0.0 for v in r.values()] for r in rows]
+    for k,c in [(0,"#1f77b4"),(1,"#ff7f0e"),(2,"#2ca02c")]:
+        ax.plot(xx,[v[25+k] for v in vals],ls,color=c,lw=1.1,
+                label=(f"$w_{['T','E','Q'][k]}$ "+label) if rows is yl else None)
+ax.set_xlabel("epoch"); ax.set_ylabel("class weight"); ax.legend(fontsize=6,ncol=3)
+ax.set_title("Realised-yield weights on CPU-scarce HIL")
+save(fig,"f4-weights.pdf")
+
+fig, ax = plt.subplots(figsize=(4.6,2.7))
+for rows,label,ls in [(fq,"fair","--"),(yl,"yield","-")]:
+    xx=[int(r["epoch"]) for r in rows]
+    vals=[[float(v) if _num(v) else 0.0 for v in r.values()] for r in rows]
+    for k,c,n in [(0,"#1f77b4","T"),(1,"#ff7f0e","E"),(2,"#2ca02c","Q")]:
+        s=[v[16+k] if v[16+k]>0 else 0 for v in vals]
+        e=[v[19+k] for v in vals]
+        ax.plot(xx,[e[i]/s[i] if s[i]>0 else 0 for i in range(len(rows))],ls,color=c,lw=1.1,
+                label=(f"$s_{n}$ "+label) if rows is yl else None)
+ax.set_xlabel("epoch"); ax.set_ylabel(r"per-class $s_k$"); ax.legend(fontsize=6,ncol=3)
+ax.set_title("Per-class service ratio on CPU-scarce HIL")
+save(fig,"f5-share.pdf")
+
+# F6 - trace scatter
+rows=[]
+for f in glob.glob(G+"/gate12-*.csv"): rows+=list(csv.DictReader(open(f)))
+by=collections.defaultdict(dict)
+for r in rows: by[r["workload"]][r["policy"]]=float(r["X_tilde"])
+fig, ax = plt.subplots(figsize=(4.6,2.8))
+w=sorted(by)
+for p,c in [("fair_coalesce","#1f77b4"),("quota_yield","#ff7f0e"),("quota_yield_coalesce","#2ca02c")]:
+    y=[by[k][p]-by[k]["fair_queue"] for k in w]
+    ax.scatter(range(len(w)),y,s=16,c=c,label=p)
+ax.axhline(0,color="k",lw=.8)
+ax.set_xticks(range(len(w))); ax.set_xticklabels([x.split("_")[-1].replace(".txt","") for x in w],rotation=60,ha="right",fontsize=5)
+ax.legend(fontsize=6); ax.set_ylabel(r"$\Delta\tilde{X}$")
+ax.set_title("11 real ESP32 traces: 3 uplink-bound losses")
+save(fig,"f6-traces.pdf")
+
+# F7 - CI forest (values frozen from result artifacts)
+fig, ax = plt.subplots(figsize=(4.6,2.6))
+items=[("semantic 36-inst",0.0964,0.0687,0.1241),
+       ("both 36-inst",0.2020,0.1800,0.2240),
+       ("both-sem 36-inst",0.1056,0.0808,0.1305),
+       ("both-sem gate10",0.0171,0.0020,0.0322),
+       ("yield-fair HIL H",0.1027,0.0,0.21)]
+for i,(lab,m,lo,hi) in enumerate(items):
+    ax.plot([lo,hi],[i,i],"o-",color="#2b5b84",lw=1.4,ms=4)
+    ax.text(hi+0.004,i,f"{m:+.4f}",fontsize=6.5,va="center")
+ax.axvline(0,color="k",lw=.8); ax.set_yticks(range(len(items))); ax.set_yticklabels([x[0] for x in items],fontsize=6.5)
+ax.set_xlabel(r"$\Delta\tilde{X}$ (95% CI)"); ax.set_title("Confidence intervals from frozen artifacts")
+save(fig,"f7-ci.pdf")
+
+# F8 - HIL throughput
+rows=list(csv.DictReader(open(H+"/results.csv")))+list(csv.DictReader(open(H+"/results-m5mech.csv")))
+fig, ax = plt.subplots(figsize=(4.6,2.7))
+sets=[("plumbing L",[("fair",28706.7),("backlog",29506.7)]),
+      ("plumbing H",[("fair",14586.7),("backlog",22586.7)]),
+      ("mechanism L",[("fair",13867),("backlog",13027),("yield",19787)]),
+      ("mechanism H",[("fair",9547),("backlog",22613),("yield",14480)])]
+x=np.arange(4); w=0.25
+for i,p in enumerate(["fair","backlog","yield"]):
+    v=[dict(s[1]).get(p,0) for s in sets]
+    ax.bar(x+(i-1)*w,v,w,label=p)
+ax.set_xticks(x); ax.set_xticklabels([s[0] for s in sets],fontsize=7)
+ax.set_ylabel("committed samples (backend rows)"); ax.legend(fontsize=6.5)
+ax.set_title("HIL throughput: weights matter when CPU is scarce")
+save(fig,"f8-hil.pdf")
+print("figures:", sorted(os.listdir(OUT)))
+
+# F9 - 3x3 heatmap of paired gain (yield - semantic) over parameter cells
+rows=[]
+for f in glob.glob(M+"/ci36/*.csv"): rows+=list(csv.DictReader(open(f)))
+d={(r['workload'],r['policy']):float(r['X_tilde']) for r in rows}
+cells={}
+for (w,p),v in d.items():
+    m=re.search(r'_r(\d+)_e(\d+)$',w)
+    if not m or p not in ('fair_coalesce','quota_yield_coalesce'): continue
+    cells.setdefault((m.group(1),m.group(2)),[]).append(v-d[(w,'fair_coalesce')])
+rm=sorted({k[0] for k in cells},key=int); em=sorted({k[1] for k in cells},key=int)
+mat=np.array([[st.mean(cells[(r,e)]) for e in em] for r in rm])
+fig,ax=plt.subplots(figsize=(4.4,3.0))
+im=ax.imshow(mat,cmap="RdYlGn",vmin=-0.03,vmax=0.18,aspect="auto")
+for i in range(len(rm)):
+    for j in range(len(em)): ax.text(j,i,f"{mat[i,j]:+.3f}",ha="center",va="center",fontsize=7)
+ax.set_xticks(range(len(em))); ax.set_xticklabels([f"em={int(e)/100:g}" for e in em])
+ax.set_yticks(range(len(rm))); ax.set_yticklabels([f"rm={int(r)/100:g}" for r in rm])
+ax.set_title("Backlog-specific gain per parameter cell"); fig.colorbar(im,ax=ax,label=r"$\Delta\tilde X$")
+save(fig,"f9-cellmap.pdf")
+
+# F10 - sensitivity of gains to H and utility ratios
+res={}
+for f in glob.glob(G+"/gate13-*.csv"):
+    h=re.search(r"-h([\d.]+)-",f).group(1); u=re.search(r"-u(\d+)-",f).group(1)
+    by=collections.defaultdict(dict)
+    for r in csv.DictReader(open(f)): by[r['workload']][r['policy']]=float(r['X_tilde'])
+    for p in ['fair_coalesce','quota_yield','quota_yield_coalesce']:
+        ds=[by[w][p]-by[w]['fair_queue'] for w in by if 'fair_queue' in by[w]]
+        res.setdefault((h,u),{})[p]=st.mean(ds)
+hs=sorted({k[0] for k in res},key=float); us=sorted({k[1] for k in res})
+fig,ax=plt.subplots(figsize=(4.6,2.8))
+x=np.arange(len(hs)*len(us)); w=0.25
+for i,p in enumerate(['fair_coalesce','quota_yield','quota_yield_coalesce']):
+    ax.bar(x+(i-1)*w,[res[(h,u)][p] for h in hs for u in us],w,label=p)
+ax.set_xticks(x); ax.set_xticklabels([f"H{h}/U{u}" for h in hs for u in us],rotation=45,ha="right",fontsize=6)
+ax.set_ylabel(r"mean $\Delta\tilde X$"); ax.legend(fontsize=6)
+ax.set_title("Metric sensitivity: sign is stable across H and U")
+save(fig,"f10-sensitivity.pdf")
+
+# F11 - drops and coalesced counts by policy on 36 instances
+rows=[]
+for f in glob.glob(M+"/ci36/*.csv"): rows+=list(csv.DictReader(open(f)))
+fig,ax=plt.subplots(figsize=(4.6,2.7))
+ps=['fair_queue','fair_coalesce','quota_gapdrop_coalesce','quota_yield_coalesce']
+x=np.arange(4)
+drops=[st.mean(float(r['node_dropped']) for r in rows if r['policy']==p) for p in ps]
+ax.bar(x,drops,color="#2b5b84")
+ax.set_xticks(x); ax.set_xticklabels(ps,rotation=20,ha="right",fontsize=6)
+ax.set_ylabel("mean node drops"); ax.set_title("Node-side drops by policy (36 instances)")
+save(fig,"f11-drops.pdf")
+
+# F12 - p99 latency by policy and class
+fig,ax=plt.subplots(figsize=(4.6,2.7))
+for p,c in [('fair_queue','#888'),('fair_coalesce','#1f77b4'),('quota_gapdrop_coalesce','#ff7f0e'),('quota_yield_coalesce','#2ca02c')]:
+    v=[st.mean(float(r[k]) for r in rows if r['policy']==p) for k in ['latp99_T','latp99_E','latp99_Q']]
+    ax.plot(['T','E','Q'],v,'o-',label=p,color=c,lw=1.2,ms=3)
+ax.set_yscale('log'); ax.set_ylabel("p99 latency [epochs]"); ax.legend(fontsize=6)
+ax.set_title("Tail latency by class (36 instances)")
+save(fig,"f12-latency.pdf")
+print("extra figures done")
