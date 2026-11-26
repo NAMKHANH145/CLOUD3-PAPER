@@ -14,7 +14,7 @@
 
 Tài liệu đi theo thứ tự: bối cảnh → phạm vi và đóng góp → mô hình bài toán → công trình liên quan → kiến trúc → thuật toán hai lớp → bảo đảm → đánh giá.
 
-> **Cập nhật kết luận cuối (§9.29–§9.30):** các mục §9.14–§9.28 là hồ sơ **lịch sử** về lease/sàn hạn và đã bị bác bỏ; **không** còn là kết luận quản trị. Kết quả chốt là **win strict của `fair_coalesce`** nhờ ngữ nghĩa `LATEST` (+7,2–8,6 pp `X̃`), đóng góp 2 được định nghĩa lại theo cơ chế đó (§9.30). Mọi chỗ bên dưới còn viết "hạ đóng góp 2/3" phải đọc là kết luận của giai đoạn trước, đã bị §9.30 thay thế.
+> **Cập nhật kết luận cuối (§9.29–§9.30):** các mục §9.14–§9.28 là hồ sơ **lịch sử** về lease/sàn hạn và đã bị bác bỏ; **không** còn là kết luận quản trị. Kết quả chốt là **win strict của `fair_coalesce`** nhờ ngữ nghĩa `LATEST` (+7,2–8,6 pp `X̃`), đóng góp 2 được định nghĩa lại theo cơ chế đó (§9.30); §9.32 cập nhật thêm win của **backlog-aware** và của cơ chế kết hợp trong miền CPU-limited đã đăng ký. Mọi chỗ bên dưới còn viết "hạ đóng góp 2/3" phải đọc là kết luận của giai đoạn trước, đã bị §9.30 thay thế.
 
 > **Đối chiếu implementation (cập nhật theo `CLOUD-3-GATEWAY/src/internal/schedsim`).** §6.4 và §6.7 dưới đây là **ý đồ thiết kế**: `X̃` không có trọng số giữa lớp và quy tắc lý tưởng là chia CPU tỉ lệ với cầu. Mã harness hiện tại **không** dùng dạng đóng `f_k = W_k·P/ΣW`; `AllocateCPU()` dùng **weighted max-min** `f_k = min(d_k, w_k·θ)` với `w_k` suy từ **mật độ utility** `u_k/c_k` (chuẩn hoá, sàn `WMin`). Các biến thể (`quota_equal`, `quota_gap`, `quota_selective`, `quota_wc`, `quota_legacy`, `fair_queue`, …) nằm ở `policy.go`. Mọi chỗ trong tài liệu nói "chia theo cầu" phải đọc kèm ghi chú này: đó là mục tiêu/đặc tả, không phải mô tả chính xác lệnh đang chạy. Kết quả quét cổng §9.9–§9.26 được đo trên **mã implementation**, không phải trên công thức thiết kế.
 
@@ -2442,6 +2442,31 @@ Cổng §9.29 **đạt cả ba** (`go test ./cmd/eval -run TestFairCoalesceGate 
 - Đóng góp 1 (bản đồ nút thắt): đứng, đo trên Jetson + node thật (§9.2.1, §9.8.5–§9.8.6).
 
 Giới hạn tuyên bố: kết quả này là **M1 simulator** với `ELatestFrac=0,5` và `EbytesPerEpoch=2 MiB` được khai báo trước; chưa chạy trên backend thật hay ESP32 phát LATEST có `version` tăng xuyên restart. Đây là đủ sức nặng để viết lại đóng góp 2 thành **semantics-aware allocation**, kèm điều kiện bác bỏ §9.29 đã đăng ký. Các kết quả tiêu cực trước đó vẫn giữ nguyên và được đưa vào limitations — không xoá.
+
+### 9.32 Gate 4/5: claim được cả backlog-aware và semantic-aware (26/11/2026)
+
+**Kết luận cập nhật làm việc (thay thế phần "chỉ semantics-aware" ở §9.30):**
+trong **miền CPU-limited đã đăng ký**, cả hai cơ chế đều vượt `fair_queue` và vượt
+các baseline mạnh (`edf`, `backpressure`, `batchit`).
+
+- Semantics-aware (`fair_coalesce`): +7,2–8,6 pp trên 4 workload đăng ký; +9,64 pp
+  trung bình trên 36 instance nhiễu tham số, thắng 36/36.
+- Backlog-aware (`quota_gapdrop`: gap `1−s_k` nhân tỷ lệ mẫu còn cứu được bằng CPU,
+  tức `1−NodeDropped/OfferedSamples`): +6,28 pp trung bình, thắng 36/36, drops tốt hơn.
+- Kết hợp (`quota_gapdrop_coalesce`): +15,25 pp trung bình, thắng 36/36, drops tốt hơn;
+  biến thể cũ `quota_gap_coalesce` cho +15,84 pp — báo cả hai, không chọn lọc.
+- Baseline mạnh `edf`/`backpressure`/`batchit`: thắng 15/36, trung bình **−1,12 pp**.
+
+Artifact: `CLOUD-3-GATEWAY/measurements/coalesce-multiseed-20261126/`
+(`GATE4-PREREG.md`, `GATE5-PREREG.md`, `GATE5-RESULT.md`, 20 CSV seed, 9 CSV sensitivity).
+Gate 1–3 (trace ESP32 thật, 3 corpus / 9 profile node) **thất bại** ở chế độ overload
+có nhiều mẫu rơi tại node: backlog-aware thua `fair_queue` trong một số trace. Đây là
+**ranh giới của claim**, được giữ trong limitations, không phải kết quả bị xoá.
+
+**Không được viết**: "20 seed cho CI" — simulator xác định theo workload, 20 seed cho
+cùng một số. Không được viết "đánh giá trên 1000 ESP32" — 9 profile node suy từ 1 thiết bị
+thật, chưa có M5 đa node phần cứng. Paper `CLOUD-3-CPU.tex/pdf` đã cập nhật claim kèm
+Table~\ref{tab:sens} (§ results) và 5 trang, 0 lỗi LaTeX.
 
 `TestFairCoalesceGate` khoá win này trong mã; về sau nếu một thay đổi làm mất win, test sẽ fail.
 
