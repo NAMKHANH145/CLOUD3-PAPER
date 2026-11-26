@@ -335,6 +335,11 @@ type Quota struct {
 	// samples can no longer be served, so their T gap must not keep steered CPU.
 	AdaptiveGap   bool
 	AdaptDropFrac float64 // threshold carried in the name; copied into cfg in Decide
+	// RegimeSelect chooses the weight rule from the observed backlog fraction:
+	// low backlog -> E/Q gap, medium -> gapdrop, high -> density-anchored hybrid.
+	RegimeSelect bool
+	BLo, BHi     float64 // backlog-fraction thresholds; 0 means built-in defaults
+	DHi          float64 // drop fraction that identifies a burst-like regime
 	// GapFloor applies cfg.GapDensityFloor as a lower bound on each gap weight,
 	// expressed as a fraction of the utility-density prior. It protects a class
 	// whose gap is already ~0 (e.g. Q at full completion) from being stripped
@@ -351,6 +356,9 @@ type Quota struct {
 }
 
 func (q Quota) Name() string {
+	if q.RegimeSelect && q.CoalesceLatest && q.NoLease && q.NoFloors {
+		return fmt.Sprintf("quota_regime%05d_d%02d_coalesce", int(q.BLo*100000), int(q.DHi*100))
+	}
 	if q.AdaptiveGap && q.CoalesceLatest && q.NoLease && q.NoFloors {
 		return fmt.Sprintf("quota_adapt%02d_coalesce", int(q.AdaptDropFrac*100))
 	}
@@ -437,6 +445,36 @@ func (q Quota) Decide(cfg Config, st State) Decision {
 	}
 	if q.EGapWeights {
 		weights = eGapWeights(cfg, st)
+	}
+	if q.RegimeSelect {
+		lo, hi := q.BLo, q.BHi
+		if lo == 0 {
+			lo = 0.0011
+		}
+		if hi == 0 {
+			hi = 0.0025
+		}
+		bf := float64(st.TotalBacklog()) / float64(cfg.Nodes*cfg.BNode)
+		df := 0.0
+		if st.OfferedSamples > 0 {
+			df = float64(st.NodeDropped) / float64(st.OfferedSamples)
+		}
+		if q.DHi > 0 && df > q.DHi && bf < hi {
+			if df > 0.4 {
+				weights = eGapWeights(cfg, st)
+			} else {
+				weights = gapWeights(cfg, st, true)
+			}
+		} else {
+			switch {
+			case bf < lo:
+				weights = eGapWeights(cfg, st)
+			case bf < hi:
+				weights = gapWeights(cfg, st, true)
+			default:
+				weights = hybridWeights(cfg, st, true)
+			}
+		}
 	}
 	if q.AdaptiveGap {
 		cfg.AdaptDropThreshold = q.AdaptDropFrac
