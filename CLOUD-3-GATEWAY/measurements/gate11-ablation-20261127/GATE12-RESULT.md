@@ -30,8 +30,8 @@ seed 7. 11 trace từ 3 corpus (5+3+3); mỗi trace 42 policy, báo riêng từn
 
 ## Phân tích trung thực
 
-4 trace thua đều là chế độ **uplink chậm / tải nặng** (`rate1000-int250`,
-`rate1000-int25`, `rate1000-int500`, `rate2000-int100`): mẫu rơi tại node nên
+3 trace thua đều là chế độ **uplink chậm / tải nặng** (`rate1000-int250`,
+`rate1000-int500`, `rate2000-int100`): mẫu rơi tại node nên
 `y_T` thấp, yield đúng là đổi CPU sang E/Q — nhưng ở 4 trace này E cũng bị uplink
 chặn, nên tổng `X̃` giảm nhẹ. semantic-only vẫn dương ở cả 11 trace.
 

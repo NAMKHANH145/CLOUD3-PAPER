@@ -35,7 +35,7 @@ mọi quy mô" hay "field evaluation" — các ranh giới ở mục 2 được 
 - 20 seed xác định cho `X̃` giống hệt — không gọi là CI; Gate 4 prereg còn dòng
   `1,96·SE/20 seed` nhưng chưa từng chạy.
 - Gate 12: backlog-only/both thua ở 4 trace uplink chậm (`rate1000-int250`,
-  `rate1000-int25`, `rate1000-int500`, `rate2000-int100`) — giữ nguyên, không tune.
+  `rate1000-int500`, `rate2000-int100`) — giữ nguyên, không tune.
 - Gate 13: 3 ô backlog-only hoà exact 0,0000 khi `U_T×2` — giữ nguyên.
 - Gate 14: cận trên là best-of-policies, **không** phải oracle; không claim tối ưu.
 - `ci36` có cấu trúc 9 ô → CI t coi 36 ô là iid là lạc quan; dùng bootstrap theo cụm

@@ -2600,7 +2600,7 @@ Bốn phép kiểm bổ sung, tất cả đăng ký trước khi chạy (`GATE12
 (5+3+3), `-mode trace`, 8 node. Semantic-only dương **11/11** (mean +0,0564), nhưng
 backlog-only và cả hai chỉ dương **8/11** (mean +0,0955 và +0,1053) → T1/T2 **trượt**
 (yêu cầu ≥9/11), T3 PASS. Bốn trace thua đều là uplink chậm/tải nặng (`rate1000-int250`,
-`rate1000-int25`, `rate1000-int500`, `rate2000-int100`): mẫu rơi tại node, yield đúng là
+`rate1000-int500`, `rate2000-int100`): mẫu rơi tại node, yield đúng là
 đổi CPU sang E/Q nhưng E cũng bị uplink chặn. **Không tune**; ghi limitations cạnh `em=0,5`.
 
 **Gate 13 — độ nhạy metric.** Quét `H∈{20,40,80}` và `U_T:U_E:U_Q∈{1:1:1,2:1:1,1:2:1}`
