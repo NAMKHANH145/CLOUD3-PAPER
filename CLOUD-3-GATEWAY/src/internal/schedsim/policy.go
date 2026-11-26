@@ -313,6 +313,12 @@ type Quota struct {
 	// gap (1 - s_k), measured from outcomes so far. Unlike utility density it
 	// stops spending CPU on a class already capped by a non-CPU bottleneck.
 	GapWeights bool
+	// DropAwareGaps scales the class-T gap by the share of offered samples that
+	// are still remediable by CPU. Samples already dropped at a node (buffer
+	// overflow or deadline expiry) are irreversible, so their gap must not keep
+	// attracting CPU that the E/Q classes could use. Only meaningful together
+	// with GapWeights.
+	DropAwareGaps bool
 	// SelectiveLease applies the lease only to nodes whose arrival rate is not
 	// above the median and whose deadline is not below the median. Those are
 	// the nodes where saving c_f cannot push samples past D_T (§6.4 step 4).
@@ -322,6 +328,12 @@ type Quota struct {
 }
 
 func (q Quota) Name() string {
+	if q.GapWeights && q.DropAwareGaps && q.CoalesceLatest && q.NoLease && q.NoFloors {
+		return "quota_gapdrop_coalesce"
+	}
+	if q.GapWeights && q.DropAwareGaps && q.NoLease && q.NoFloors {
+		return "quota_gapdrop"
+	}
 	if q.GapWeights && q.CoalesceLatest && q.NoLease && q.NoFloors {
 		return "quota_gap_coalesce"
 	}
@@ -373,7 +385,7 @@ func (q Quota) Decide(cfg Config, st State) Decision {
 		weights = [3]float64{1.0 / 3, 1.0 / 3, 1.0 / 3}
 	}
 	if q.GapWeights {
-		weights = gapWeights(cfg, st)
+		weights = gapWeights(cfg, st, q.DropAwareGaps)
 	}
 	alloc := AllocateCPU(AllocInput{
 		W:       demand,
@@ -754,7 +766,7 @@ func leaseAllowedNode(cfg Config, node int) bool {
 // therefore stops absorbing CPU that another class could still turn into
 // completed utility. No new constant is introduced: WMin is the existing
 // starvation floor from the registered configuration.
-func gapWeights(cfg Config, st State) [3]float64 {
+func gapWeights(cfg Config, st State, dropAware bool) [3]float64 {
 	offered := [3]float64{float64(st.OfferedSamples) * cfg.UTelemetry, 0, 0}
 	earned := [3]float64{}
 	for i := range st.Jobs {
@@ -778,6 +790,13 @@ func gapWeights(cfg Config, st State) [3]float64 {
 			s = earned[k] / offered[k]
 		}
 		w[k] = 1 - s
+		if dropAware && k == 0 && st.OfferedSamples > 0 {
+			remediable := 1.0 - float64(st.NodeDropped)/float64(st.OfferedSamples)
+			if remediable < 0 {
+				remediable = 0
+			}
+			w[k] *= remediable
+		}
 		if w[k] < cfg.WMin {
 			w[k] = cfg.WMin
 		}

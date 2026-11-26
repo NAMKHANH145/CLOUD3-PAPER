@@ -187,7 +187,8 @@ func loadTraceParams(dir, split string) []traceParams {
 		calibration := strings.Contains(row[0], "rate100-int100") ||
 			strings.Contains(row[0], "rate200-int50") ||
 			strings.Contains(row[0], "rate500-int100")
-		if (split == "calibration") != calibration {
+		// holdout2 is a fresh corpus: every trace there is held out.
+		if split != "holdout2" && (split == "calibration") != calibration {
 			continue
 		}
 		beta, _ := strconv.Atoi(row[2])
@@ -254,6 +255,8 @@ func policies() []schedsim.Policy {
 		schedsim.Quota{CoalesceLatest: true},
 		schedsim.Quota{CoalesceLatest: true, NoLease: true, NoFloors: true},
 		schedsim.Quota{GapWeights: true, CoalesceLatest: true, NoLease: true, NoFloors: true},
+		schedsim.Quota{GapWeights: true, DropAwareGaps: true, NoLease: true, NoFloors: true},
+		schedsim.Quota{GapWeights: true, DropAwareGaps: true, CoalesceLatest: true, NoLease: true, NoFloors: true},
 	}
 }
 
