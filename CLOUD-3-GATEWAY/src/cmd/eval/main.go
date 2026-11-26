@@ -565,6 +565,11 @@ func main() {
 				wls[i].name = fmt.Sprintf("%s_r%d_e%d", wls[i].name, int(*rateMult*100), int(*ebMult*100))
 			}
 		}
+		if *nodes != 8 {
+			for i := range wls {
+				wls[i].cfg.Nodes = *nodes
+			}
+		}
 		for _, wl := range wls {
 			for _, p := range ps {
 				r, err := schedsim.Run(wl.cfg, p)

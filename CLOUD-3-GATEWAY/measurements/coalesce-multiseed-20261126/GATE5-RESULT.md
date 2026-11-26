@@ -31,3 +31,11 @@ Phải kèm các giới hạn đã có bằng chứng:
 - chưa có M5 trên ≥3 ESP32 thật; 8 node là replay logic;
 - `quota_gap_coalesce` có mean cao hơn nhẹ `quota_gapdrop_coalesce` (+15,84 so với +15,25 pp)
   → báo cả hai, không chọn lọc.
+
+## Ranh giới quy mô (1000 node logic)
+
+Chạy `-nodes 1000 -rate-mult 0.008 -ebytes-mult 1` giữ tổng tải tương đương 8 node.
+`fair_coalesce` thắng cả 4 workload (+4,5 đến +8,6 pp); `quota_gapdrop` thua 2,61 pp
+trên `burst`, và `quota_gapdrop_coalesce` thua 0,14 pp trên `burst`. Vì vậy **không
+được claim backlog-aware ở quy mô 1000 node**; claim trong §9.32 chỉ áp dụng cho
+miền 8 node đã đăng ký. Artifact: `coalesce-1000nodes.csv`.
