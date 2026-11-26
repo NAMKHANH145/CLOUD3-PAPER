@@ -1,0 +1,996 @@
+1795692396.435400	F8 len 00012E08 (75 KiB): DRAM
+1795692396.440657	I (489) heap_init: At 3FFE0440 len 00003AE0 (14 KiB): D/IRAM
+1795692396.446178	I (494) heap_init: At 3FFE4350 len 0001BCB0 (111 KiB): D/IRAM
+1795692396.451746	I (500) heap_init: At 4009561C len 0000A9E4 (42 KiB): IRAM
+1795692396.457262	I (506) spi_flash: detected chip: generic
+1795692396.460060	I (508) spi_flash: flash io: dio
+1795692396.471174	W (511) spi_flash: Detected size(4096k) larger than the size in the binary image header(2048k). Using the size in the binary image header.
+1795692396.474033	I (526) main_task: Started on CPU0
+1795692396.478559	I (527) main_task: Calling app_main()
+1795692396.499020	I (557) c3node: LATEST state_version=485 (persisted in NVS)
+1795692396.501637	===C3_PARAM_BEGIN===
+1795692396.504461	PARAM,key=chip_model,value=esp32s3
+1795692396.507227	PARAM,key=chip_revision,value=301
+1795692396.510024	PARAM,key=chip_cores,value=2
+1795692396.512879	PARAM,key=flash_bytes,value=4194304
+1795692396.518351	PARAM,key=free_heap_bytes,value=191532
+1795692396.521312	PARAM,key=min_free_heap_bytes,value=191224
+1795692396.523994	PARAM,key=buffer_samples,value=4000
+1795692396.526829	PARAM,key=sample_wire_bytes,value=24
+1795692396.529637	PARAM,key=rate_hz,value=400
+1795692396.532417	PARAM,key=beta_max,value=100
+1795692396.538690	PARAM,key=generate_us_per_sample,value=1.4127,rounds=4000
+1795692396.575368	PARAM,key=encode,batch_size=1,reps=200,total_us=36318,per_batch_us=181.5900,per_sample_us=181.5900,json_bytes=345
+1795692396.655622	PARAM,key=encode,batch_size=5,reps=200,total_us=79805,per_batch_us=399.0250,per_sample_us=79.8050,json_bytes=369
+1795692396.900874	PARAM,key=encode,batch_size=20,reps=200,total_us=243318,per_batch_us=1216.5900,per_sample_us=60.8295,json_bytes=457
+1795692398.011542	PARAM,key=encode,batch_size=100,reps=200,total_us=1104757,per_batch_us=5523.7850,per_sample_us=55.2379,json_bytes=925
+1795692399.005124	PARAM,key=generate_throughput_samples_per_s,value=426490
+1795692399.008005	PARAM,key=sink,value=199392
+1795692399.010726	===C3_PARAM_END===
+1795692399.017064	I (3069) wifi:wifi driver task: 3ffd4c2c, prio:23, stack:6656, core=0
+1795692399.025507	I (3084) wifi:wifi firmware version: 5bb751d
+1795692399.028425	I (3084) wifi:wifi certification version: v7.0
+1795692399.033855	I (3085) wifi:config NVS flash: enabled
+1795692399.036723	I (3085) wifi:config nano formatting: disabled
+1795692399.042064	I (3089) wifi:Init data frame dynamic rx buffer num: 32
+1795692399.047482	I (3094) wifi:Init static rx mgmt buffer num: 5
+1795692399.050508	I (3098) wifi:Init management short buffer num: 32
+1795692399.055929	I (3103) wifi:Init dynamic tx buffer num: 32
+1795692399.058841	I (3107) wifi:Init static rx buffer size: 1600
+1795692399.061671	I (3111) wifi:Init static rx buffer num: 10
+1795692399.067047	I (3115) wifi:Init dynamic rx buffer num: 32
+1795692399.069788	I (3120) wifi_init: rx ba win: 6
+1795692399.072623	I (3122) wifi_init: accept mbox: 6
+1795692399.075421	I (3125) wifi_init: tcpip mbox: 32
+1795692399.078239	I (3128) wifi_init: udp mbox: 6
+1795692399.080850	I (3131) wifi_init: tcp mbox: 6
+1795692399.083776	I (3134) wifi_init: tcp tx win: 5760
+1795692399.089228	I (3137) wifi_init: tcp rx win: 5760
+1795692399.091949	I (3140) wifi_init: tcp mss: 1440
+1795692399.094843	I (3143) wifi_init: WiFi IRAM OP enabled
+1795692399.097605	I (3147) wifi_init: WiFi RX IRAM OP enabled
+1795692399.105167	I (3153) phy_init: phy_version 4863,a3a4459,Oct 28 2025,14:30:06
+1795692399.177320	I (3236) wifi:mode : sta (30:c9:22:e2:62:c4)
+1795692399.180002	I (3237) wifi:enable tsf
+1795692399.186516	I (3244) c3net: WiFi STA connecting to TungKhanh
+1795692399.195141	E (3250) esp-tls: [sock=54] connect() error: Host is unreachable
+1795692399.200719	E (3251) transport_base: Failed to open a new connection: 32772
+1795692399.203517	E (3252) mqtt_client: Error transport connect
+1795692399.206356	E (3256) c3net: MQTT error
+1795692399.208975	W (3258) c3net: MQTT disconnected
+1795692399.217307	I (3261) wifi:new:<11,0>, old:<1,0>, ap:<255,255>, sta:<11,0>, prof:1, snd_ch_cfg:0x0
+1795692399.220218	I (3270) wifi:state: init -> auth (0xb0)
+1795692399.223035	I (3279) wifi:state: auth -> assoc (0x0)
+1795692399.228086	I (3285) wifi:state: assoc -> run (0x10)
+1795692399.338048	I (3393) wifi:connected with TungKhanh, aid = 7, channel 11, BW20, bssid = d0:96:fb:9b:0e:ef
+1795692399.346406	I (3394) wifi:security: WPA2-PSK, phy: bgn, rssi: -65, cipher(pairwise:CCMP, group:CCMP), pmf:0
+1795692399.349192	I (3403) wifi:pm start, type: 1
+1795692399.351851	
+1795692399.359337	I (3404) wifi:dp: 1, bi: 102400, li: 3, scale listen interval from 307200 us to 307200 us
+1795692399.418990	I (3476) wifi:AP's beacon interval = 102400 us, DTIM period = 1
+1795692399.450493	I (3505) wifi:<ba-add>idx:0 (ifx:0, d0:96:fb:9b:0e:ef), tid:0, ssn:2, winSize:64
+1795692400.843923	I (4899) esp_netif_handlers: sta ip: 192.168.1.7, mask: 255.255.255.0, gw: 192.168.1.1
+1795692400.849205	I (4900) c3net: WiFi got IP 192.168.1.7
+1795692400.853265	I (4900) mqtt_client: Client force reconnect requested
+1795692410.854645	E (14913) esp-tls: [sock=54] select() timeout
+1795692410.860251	E (14915) transport_base: Failed to open a new connection: 32774
+1795692410.865422	E (14915) mqtt_client: Error transport connect
+1795692410.865938	E (14917) c3net: MQTT error
+1795692410.870469	W (14919) c3net: MQTT disconnected
+1795692414.188496	C3_NET,connected=0,uri=mqtt://192.168.1.2:1886
+1795692414.198228	C3_TX,ts_us=17746369,seq=430617,beta=40,bytes=580,rssi=-64,heap=131080,pub_us=11,msg_id=-1,connected=0
+1795692414.351418	C3_TX,ts_us=17899869,seq=430657,beta=40,bytes=575,rssi=-65,heap=131080,pub_us=44,msg_id=-1,connected=0
+1795692414.504380	C3_TX,ts_us=18052983,seq=430697,beta=40,bytes=576,rssi=-65,heap=131080,pub_us=38,msg_id=-1,connected=0
+1795692414.658587	C3_TX,ts_us=18205907,seq=430737,beta=40,bytes=575,rssi=-65,heap=131080,pub_us=39,msg_id=-1,connected=0
+1795692414.811514	C3_TX,ts_us=18359946,seq=430777,beta=40,bytes=579,rssi=-64,heap=131080,pub_us=39,msg_id=-1,connected=0
+1795692414.965384	C3_TX,ts_us=18512884,seq=430817,beta=40,bytes=576,rssi=-65,heap=131080,pub_us=42,msg_id=-1,connected=0
+1795692415.118300	C3_TX,ts_us=18666981,seq=430857,beta=40,bytes=578,rssi=-64,heap=131224,pub_us=38,msg_id=-1,connected=0
+1795692415.272444	C3_TX,ts_us=18819902,seq=430897,beta=40,bytes=578,rssi=-65,heap=131216,pub_us=38,msg_id=-1,connected=0
+1795692415.426872	C3_TX,ts_us=18975099,seq=430937,beta=40,bytes=575,rssi=-64,heap=131196,pub_us=39,msg_id=-1,connected=0
+1795692415.581566	C3_TX,ts_us=19128955,seq=430977,beta=40,bytes=576,rssi=-64,heap=131196,pub_us=38,msg_id=-1,connected=0
+1795692415.735316	C3_TX,ts_us=19283940,seq=431017,beta=40,bytes=578,rssi=-64,heap=131196,pub_us=39,msg_id=-1,connected=0
+1795692415.889423	C3_TX,ts_us=19436947,seq=431057,beta=40,bytes=577,rssi=-64,heap=131196,pub_us=39,msg_id=-1,connected=0
+1795692416.043238	C3_TX,ts_us=19591923,seq=431097,beta=40,bytes=576,rssi=-65,heap=131196,pub_us=38,msg_id=-1,connected=0
+1795692416.197516	C3_TX,ts_us=19744932,seq=431137,beta=40,bytes=580,rssi=-64,heap=131196,pub_us=38,msg_id=-1,connected=0
+1795692416.351151	C3_TX,ts_us=19899949,seq=431177,beta=40,bytes=580,rssi=-64,heap=131196,pub_us=38,msg_id=-1,connected=0
+1795692416.505499	C3_TX,ts_us=20052928,seq=431217,beta=40,bytes=577,rssi=-64,heap=131196,pub_us=39,msg_id=-1,connected=0
+1795692416.658336	C3_TX,ts_us=20206964,seq=431257,beta=40,bytes=577,rssi=-65,heap=131196,pub_us=38,msg_id=-1,connected=0
+1795692416.812464	C3_TX,ts_us=20359907,seq=431297,beta=40,bytes=576,rssi=-64,heap=131196,pub_us=39,msg_id=-1,connected=0
+1795692416.965325	C3_TX,ts_us=20513938,seq=431337,beta=40,bytes=581,rssi=-65,heap=131196,pub_us=38,msg_id=-1,connected=0
+1795692417.119444	C3_TX,ts_us=20666978,seq=431377,beta=40,bytes=578,rssi=-64,heap=131196,pub_us=38,msg_id=-1,connected=0
+1795692417.273363	C3_TX,ts_us=20821971,seq=431417,beta=40,bytes=579,rssi=-64,heap=131196,pub_us=38,msg_id=-1,connected=0
+1795692417.427420	C3_TX,ts_us=20974897,seq=431457,beta=40,bytes=580,rssi=-64,heap=131196,pub_us=38,msg_id=-1,connected=0
+1795692417.581292	C3_TX,ts_us=21129953,seq=431497,beta=40,bytes=579,rssi=-65,heap=131196,pub_us=39,msg_id=-1,connected=0
+1795692417.735333	C3_TX,ts_us=21282929,seq=431537,beta=40,bytes=579,rssi=-65,heap=131196,pub_us=38,msg_id=-1,connected=0
+1795692417.888406	C3_TX,ts_us=21436925,seq=431577,beta=40,bytes=575,rssi=-65,heap=131196,pub_us=38,msg_id=-1,connected=0
+1795692418.041322	C3_TX,ts_us=21589959,seq=431617,beta=40,bytes=579,rssi=-65,heap=131196,pub_us=38,msg_id=-1,connected=0
+1795692418.194413	C3_TX,ts_us=21742954,seq=431657,beta=40,bytes=580,rssi=-64,heap=131196,pub_us=38,msg_id=-1,connected=0
+1795692418.348349	C3_TX,ts_us=21895894,seq=431697,beta=40,bytes=576,rssi=-65,heap=131196,pub_us=39,msg_id=-1,connected=0
+1795692418.501252	C3_TX,ts_us=22049947,seq=431737,beta=40,bytes=577,rssi=-65,heap=131196,pub_us=38,msg_id=-1,connected=0
+1795692418.655469	C3_TX,ts_us=22202915,seq=431777,beta=40,bytes=577,rssi=-64,heap=131196,pub_us=39,msg_id=-1,connected=0
+1795692418.808306	C3_TX,ts_us=22356907,seq=431817,beta=40,bytes=581,rssi=-64,heap=131196,pub_us=39,msg_id=-1,connected=0
+1795692418.962221	C3_TX,ts_us=22509906,seq=431857,beta=40,bytes=578,rssi=-65,heap=131196,pub_us=38,msg_id=-1,connected=0
+1795692419.116589	C3_TX,ts_us=22663964,seq=431897,beta=40,bytes=578,rssi=-64,heap=131196,pub_us=39,msg_id=-1,connected=0
+1795692419.271224	C3_TX,ts_us=22818942,seq=431937,beta=40,bytes=580,rssi=-64,heap=131196,pub_us=38,msg_id=-1,connected=0
+1795692419.424300	C3_TX,ts_us=22972919,seq=431977,beta=40,bytes=576,rssi=-65,heap=131196,pub_us=39,msg_id=-1,connected=0
+1795692419.578412	C3_TX,ts_us=23125957,seq=432017,beta=40,bytes=578,rssi=-64,heap=131196,pub_us=38,msg_id=-1,connected=0
+1795692419.731370	C3_TX,ts_us=23279932,seq=432057,beta=40,bytes=579,rssi=-64,heap=131196,pub_us=39,msg_id=-1,connected=0
+1795692419.885333	C3_TX,ts_us=23432932,seq=432097,beta=40,bytes=577,rssi=-64,heap=131196,pub_us=38,msg_id=-1,connected=0
+1795692420.039243	C3_TX,ts_us=23587971,seq=432137,beta=40,bytes=577,rssi=-65,heap=131224,pub_us=38,msg_id=-1,connected=0
+1795692420.193534	C3_TX,ts_us=23740937,seq=432177,beta=40,bytes=577,rssi=-64,heap=131216,pub_us=38,msg_id=-1,connected=0
+1795692420.346376	C3_TX,ts_us=23894925,seq=432217,beta=40,bytes=579,rssi=-64,heap=131216,pub_us=39,msg_id=-1,connected=0
+1795692420.500542	C3_TX,ts_us=24047993,seq=432257,beta=40,bytes=580,rssi=-64,heap=131196,pub_us=38,msg_id=-1,connected=0
+1795692420.654302	C3_TX,ts_us=24202910,seq=432297,beta=40,bytes=576,rssi=-65,heap=131196,pub_us=38,msg_id=-1,connected=0
+1795692420.808622	C3_TX,ts_us=24355921,seq=432337,beta=40,bytes=575,rssi=-64,heap=131196,pub_us=38,msg_id=-1,connected=0
+1795692420.961450	C3_TX,ts_us=24509951,seq=432377,beta=40,bytes=577,rssi=-65,heap=131196,pub_us=38,msg_id=-1,connected=0
+1795692421.115336	C3_TX,ts_us=24662965,seq=432417,beta=40,bytes=579,rssi=-64,heap=131196,pub_us=38,msg_id=-1,connected=0
+1795692421.269279	C3_TX,ts_us=24817963,seq=432457,beta=40,bytes=579,rssi=-64,heap=131196,pub_us=38,msg_id=-1,connected=0
+1795692421.423436	C3_TX,ts_us=24970942,seq=432497,beta=40,bytes=577,rssi=-65,heap=131196,pub_us=38,msg_id=-1,connected=0
+1795692421.577166	C3_TX,ts_us=25125911,seq=432537,beta=40,bytes=580,rssi=-65,heap=131196,pub_us=39,msg_id=-1,connected=0
+1795692421.731358	C3_TX,ts_us=25278951,seq=432577,beta=40,bytes=577,rssi=-65,heap=131196,pub_us=38,msg_id=-1,connected=0
+1795692421.885202	C3_TX,ts_us=25433944,seq=432617,beta=40,bytes=576,rssi=-64,heap=131196,pub_us=38,msg_id=-1,connected=0
+1795692422.038205	C3_TX,ts_us=25586965,seq=432657,beta=40,bytes=577,rssi=-65,heap=131196,pub_us=39,msg_id=-1,connected=0
+1795692422.191115	C3_TX,ts_us=25739948,seq=432697,beta=40,bytes=579,rssi=-64,heap=131196,pub_us=38,msg_id=-1,connected=0
+1795692422.345383	C3_TX,ts_us=25892911,seq=432737,beta=40,bytes=580,rssi=-65,heap=131196,pub_us=39,msg_id=-1,connected=0
+1795692422.498197	C3_TX,ts_us=26046950,seq=432777,beta=40,bytes=576,rssi=-64,heap=131196,pub_us=38,msg_id=-1,connected=0
+1795692422.652359	C3_TX,ts_us=26199884,seq=432817,beta=40,bytes=577,rssi=-65,heap=131196,pub_us=43,msg_id=-1,connected=0
+1795692422.805180	C3_TX,ts_us=26353922,seq=432857,beta=40,bytes=576,rssi=-65,heap=131196,pub_us=38,msg_id=-1,connected=0
+1795692422.869121	E (26928) esp-tls: [sock=54] select() timeout
+1795692422.874779	E (26930) transport_base: Failed to open a new connection: 32774
+1795692422.880164	E (26930) mqtt_client: Error transport connect
+1795692422.880311	E (26932) c3net: MQTT error
+1795692422.885018	W (26934) c3net: MQTT disconnected
+1795692422.959300	C3_TX,ts_us=26506801,seq=432897,beta=40,bytes=574,rssi=-65,heap=131732,pub_us=30,msg_id=-1,connected=0
+1795692423.112354	C3_TX,ts_us=26661014,seq=432937,beta=40,bytes=579,rssi=-64,heap=131720,pub_us=38,msg_id=-1,connected=0
+1795692423.266376	C3_TX,ts_us=26813951,seq=432977,beta=40,bytes=579,rssi=-65,heap=131740,pub_us=38,msg_id=-1,connected=0
+1795692423.420149	C3_TX,ts_us=26968958,seq=433017,beta=40,bytes=579,rssi=-64,heap=131740,pub_us=38,msg_id=-1,connected=0
+1795692423.574126	C3_TX,ts_us=27121929,seq=433057,beta=40,bytes=578,rssi=-64,heap=131740,pub_us=38,msg_id=-1,connected=0
+1795692423.727318	C3_TX,ts_us=27275941,seq=433097,beta=40,bytes=581,rssi=-65,heap=131740,pub_us=38,msg_id=-1,connected=0
+1795692423.881274	C3_TX,ts_us=27428907,seq=433137,beta=40,bytes=577,rssi=-65,heap=131740,pub_us=39,msg_id=-1,connected=0
+1795692424.034295	C3_TX,ts_us=27582963,seq=433177,beta=40,bytes=578,rssi=-64,heap=131752,pub_us=38,msg_id=-1,connected=0
+1795692424.188266	C3_TX,ts_us=27735898,seq=433217,beta=40,bytes=577,rssi=-64,heap=131752,pub_us=38,msg_id=-1,connected=0
+1795692424.341105	C3_TX,ts_us=27889949,seq=433257,beta=40,bytes=581,rssi=-65,heap=131752,pub_us=38,msg_id=-1,connected=0
+1795692424.495286	C3_TX,ts_us=28042929,seq=433297,beta=40,bytes=580,rssi=-65,heap=131752,pub_us=38,msg_id=-1,connected=0
+1795692424.648301	C3_TX,ts_us=28196933,seq=433337,beta=40,bytes=581,rssi=-64,heap=131752,pub_us=38,msg_id=-1,connected=0
+1795692424.802106	C3_TX,ts_us=28349894,seq=433377,beta=40,bytes=576,rssi=-65,heap=131752,pub_us=38,msg_id=-1,connected=0
+1795692424.955322	C3_TX,ts_us=28504018,seq=433417,beta=40,bytes=580,rssi=-65,heap=131084,pub_us=46,msg_id=-1,connected=0
+1795692425.110288	C3_TX,ts_us=28657983,seq=433457,beta=40,bytes=580,rssi=-64,heap=131228,pub_us=39,msg_id=-1,connected=0
+1795692425.264183	C3_TX,ts_us=28812988,seq=433497,beta=40,bytes=580,rssi=-64,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692425.418214	C3_TX,ts_us=28965929,seq=433537,beta=40,bytes=578,rssi=-65,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692425.572022	C3_TX,ts_us=29120954,seq=433577,beta=40,bytes=577,rssi=-65,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692425.726355	C3_TX,ts_us=29273958,seq=433617,beta=40,bytes=577,rssi=-64,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692425.880030	C3_TX,ts_us=29428937,seq=433657,beta=40,bytes=579,rssi=-65,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692426.034230	C3_TX,ts_us=29581949,seq=433697,beta=40,bytes=580,rssi=-66,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692426.189416	C3_TX,ts_us=29737026,seq=433737,beta=40,bytes=581,rssi=-64,heap=131200,pub_us=39,msg_id=-1,connected=0
+1795692426.343961	C3_TX,ts_us=29891936,seq=433777,beta=40,bytes=579,rssi=-65,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692426.497302	C3_TX,ts_us=30045910,seq=433817,beta=40,bytes=579,rssi=-65,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692426.651432	C3_TX,ts_us=30198915,seq=433857,beta=40,bytes=577,rssi=-65,heap=131200,pub_us=39,msg_id=-1,connected=0
+1795692426.804211	C3_TX,ts_us=30352932,seq=433897,beta=40,bytes=578,rssi=-65,heap=131200,pub_us=39,msg_id=-1,connected=0
+1795692426.957977	C3_TX,ts_us=30505939,seq=433937,beta=40,bytes=581,rssi=-65,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692427.112186	C3_TX,ts_us=30659977,seq=433977,beta=40,bytes=578,rssi=-65,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692427.267161	C3_TX,ts_us=30814919,seq=434017,beta=40,bytes=576,rssi=-64,heap=131200,pub_us=39,msg_id=-1,connected=0
+1795692427.420111	C3_TX,ts_us=30968923,seq=434057,beta=40,bytes=581,rssi=-65,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692427.574261	C3_TX,ts_us=31121952,seq=434097,beta=40,bytes=576,rssi=-65,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692427.727033	C3_TX,ts_us=31275945,seq=434137,beta=40,bytes=576,rssi=-65,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692427.881183	C3_TX,ts_us=31428960,seq=434177,beta=40,bytes=579,rssi=-65,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692428.034251	C3_TX,ts_us=31582986,seq=434217,beta=40,bytes=578,rssi=-65,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692428.188089	C3_TX,ts_us=31735793,seq=434257,beta=40,bytes=580,rssi=-65,heap=131200,pub_us=39,msg_id=-1,connected=0
+1795692428.341059	C3_TX,ts_us=31889949,seq=434297,beta=40,bytes=577,rssi=-64,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692428.495176	C3_TX,ts_us=32042930,seq=434337,beta=40,bytes=581,rssi=-65,heap=131200,pub_us=39,msg_id=-1,connected=0
+1795692428.648268	C3_TX,ts_us=32196948,seq=434377,beta=40,bytes=577,rssi=-65,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692428.802189	C3_TX,ts_us=32349873,seq=434417,beta=40,bytes=579,rssi=-64,heap=131200,pub_us=46,msg_id=-1,connected=0
+1795692428.955087	C3_TX,ts_us=32503958,seq=434457,beta=40,bytes=580,rssi=-65,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692429.109292	C3_TX,ts_us=32656937,seq=434497,beta=40,bytes=579,rssi=-65,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692429.263099	C3_TX,ts_us=32811950,seq=434537,beta=40,bytes=574,rssi=-64,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692429.417194	C3_TX,ts_us=32964902,seq=434577,beta=40,bytes=574,rssi=-64,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692429.569940	C3_TX,ts_us=33118939,seq=434617,beta=40,bytes=578,rssi=-64,heap=131200,pub_us=39,msg_id=-1,connected=0
+1795692429.724263	C3_TX,ts_us=33271931,seq=434657,beta=40,bytes=580,rssi=-64,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692429.878212	C3_TX,ts_us=33426945,seq=434697,beta=40,bytes=581,rssi=-65,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692430.031107	C3_TX,ts_us=33579993,seq=434737,beta=40,bytes=577,rssi=-65,heap=131200,pub_us=34,msg_id=-1,connected=0
+1795692430.184076	C3_TX,ts_us=33732962,seq=434777,beta=40,bytes=582,rssi=-65,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692430.338007	C3_TX,ts_us=33885911,seq=434817,beta=40,bytes=577,rssi=-65,heap=131200,pub_us=39,msg_id=-1,connected=0
+1795692430.491354	C3_TX,ts_us=34039952,seq=434857,beta=40,bytes=579,rssi=-64,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692430.645375	C3_TX,ts_us=34192910,seq=434897,beta=40,bytes=577,rssi=-65,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692430.797860	C3_TX,ts_us=34346931,seq=434937,beta=40,bytes=581,rssi=-64,heap=131200,pub_us=39,msg_id=-1,connected=0
+1795692430.952011	C3_TX,ts_us=34499906,seq=434977,beta=40,bytes=574,rssi=-64,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692431.104962	C3_TX,ts_us=34654000,seq=435017,beta=40,bytes=580,rssi=-64,heap=131228,pub_us=38,msg_id=-1,connected=0
+1795692431.259297	C3_TX,ts_us=34807014,seq=435057,beta=40,bytes=577,rssi=-65,heap=131200,pub_us=39,msg_id=-1,connected=0
+1795692431.413013	C3_TX,ts_us=34961947,seq=435097,beta=40,bytes=575,rssi=-65,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692431.567148	C3_TX,ts_us=35114960,seq=435137,beta=40,bytes=579,rssi=-64,heap=131200,pub_us=39,msg_id=-1,connected=0
+1795692431.720906	C3_TX,ts_us=35269933,seq=435177,beta=40,bytes=581,rssi=-64,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692431.874980	C3_TX,ts_us=35422963,seq=435217,beta=40,bytes=576,rssi=-64,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692432.028167	C3_TX,ts_us=35576984,seq=435257,beta=40,bytes=578,rssi=-64,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692432.182288	C3_TX,ts_us=35729952,seq=435297,beta=40,bytes=580,rssi=-65,heap=131200,pub_us=39,msg_id=-1,connected=0
+1795692432.336021	C3_TX,ts_us=35884934,seq=435337,beta=40,bytes=581,rssi=-64,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692432.490211	C3_TX,ts_us=36037941,seq=435377,beta=40,bytes=578,rssi=-64,heap=131200,pub_us=39,msg_id=-1,connected=0
+1795692432.644224	C3_TX,ts_us=36192934,seq=435417,beta=40,bytes=578,rssi=-64,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692432.798046	C3_TX,ts_us=36345921,seq=435457,beta=40,bytes=576,rssi=-64,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692432.951084	C3_TX,ts_us=36499938,seq=435497,beta=40,bytes=581,rssi=-64,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692433.105057	C3_TX,ts_us=36653000,seq=435537,beta=40,bytes=581,rssi=-64,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692433.258928	C3_TX,ts_us=36807982,seq=435577,beta=40,bytes=576,rssi=-64,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692433.412957	C3_TX,ts_us=36960915,seq=435617,beta=40,bytes=577,rssi=-64,heap=131200,pub_us=39,msg_id=-1,connected=0
+1795692433.565945	C3_TX,ts_us=37114903,seq=435657,beta=40,bytes=574,rssi=-64,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692433.720197	C3_TX,ts_us=37267939,seq=435697,beta=40,bytes=579,rssi=-64,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692433.873874	C3_TX,ts_us=37422942,seq=435737,beta=40,bytes=577,rssi=-64,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692434.026997	C3_TX,ts_us=37575986,seq=435777,beta=40,bytes=580,rssi=-64,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692434.180987	C3_TX,ts_us=37729971,seq=435817,beta=40,bytes=576,rssi=-64,heap=131192,pub_us=38,msg_id=-1,connected=0
+1795692434.335826	C3_TX,ts_us=37882922,seq=435857,beta=40,bytes=578,rssi=-64,heap=131192,pub_us=38,msg_id=-1,connected=0
+1795692434.488999	C3_TX,ts_us=38037987,seq=435897,beta=40,bytes=581,rssi=-64,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692434.643767	C3_TX,ts_us=38190915,seq=435937,beta=40,bytes=578,rssi=-65,heap=131200,pub_us=39,msg_id=-1,connected=0
+1795692434.796995	C3_TX,ts_us=38345933,seq=435977,beta=40,bytes=579,rssi=-64,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692434.882421	E (38942) esp-tls: [sock=54] select() timeout
+1795692434.888108	E (38943) transport_base: Failed to open a new connection: 32774
+1795692434.893523	E (38944) mqtt_client: Error transport connect
+1795692434.893777	E (38945) c3net: MQTT error
+1795692434.898384	W (38948) c3net: MQTT disconnected
+1795692434.951715	C3_TX,ts_us=38498801,seq=436017,beta=40,bytes=579,rssi=-64,heap=131740,pub_us=30,msg_id=-1,connected=0
+1795692435.105100	C3_TX,ts_us=38653989,seq=436057,beta=40,bytes=577,rssi=-64,heap=131740,pub_us=38,msg_id=-1,connected=0
+1795692435.259789	C3_TX,ts_us=38808816,seq=436097,beta=40,bytes=579,rssi=-64,heap=131760,pub_us=34,msg_id=-1,connected=0
+1795692435.412777	C3_TX,ts_us=38961895,seq=436137,beta=40,bytes=580,rssi=-64,heap=131760,pub_us=34,msg_id=-1,connected=0
+1795692435.567314	C3_TX,ts_us=39116157,seq=436177,beta=40,bytes=579,rssi=-64,heap=131760,pub_us=30,msg_id=-1,connected=0
+1795692435.720934	C3_TX,ts_us=39269939,seq=436217,beta=40,bytes=579,rssi=-64,heap=131760,pub_us=39,msg_id=-1,connected=0
+1795692435.875319	C3_TX,ts_us=39424274,seq=436257,beta=40,bytes=578,rssi=-64,heap=131760,pub_us=35,msg_id=-1,connected=0
+1795692436.029093	C3_TX,ts_us=39578008,seq=436297,beta=40,bytes=578,rssi=-65,heap=131888,pub_us=38,msg_id=-1,connected=0
+1795692436.182957	C3_TX,ts_us=39731950,seq=436337,beta=40,bytes=579,rssi=-64,heap=131888,pub_us=34,msg_id=-1,connected=0
+1795692436.335796	C3_TX,ts_us=39884954,seq=436377,beta=40,bytes=581,rssi=-64,heap=131888,pub_us=38,msg_id=-1,connected=0
+1795692436.490004	C3_TX,ts_us=40039068,seq=436417,beta=40,bytes=580,rssi=-64,heap=131888,pub_us=34,msg_id=-1,connected=0
+1795692436.644026	C3_TX,ts_us=40192963,seq=436457,beta=40,bytes=576,rssi=-64,heap=131888,pub_us=38,msg_id=-1,connected=0
+1795692436.797382	C3_TX,ts_us=40346323,seq=436497,beta=40,bytes=581,rssi=-64,heap=131888,pub_us=34,msg_id=-1,connected=0
+1795692436.951272	C3_TX,ts_us=40500264,seq=436537,beta=40,bytes=575,rssi=-64,heap=131204,pub_us=46,msg_id=-1,connected=0
+1795692437.104970	C3_TX,ts_us=40654014,seq=436577,beta=40,bytes=580,rssi=-64,heap=131204,pub_us=34,msg_id=-1,connected=0
+1795692437.261019	C3_TX,ts_us=40808959,seq=436617,beta=40,bytes=580,rssi=-64,heap=131080,pub_us=38,msg_id=-1,connected=0
+1795692437.416125	C3_TX,ts_us=40965305,seq=436657,beta=40,bytes=577,rssi=-65,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692437.571026	C3_TX,ts_us=41119815,seq=436697,beta=40,bytes=577,rssi=-64,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692437.725236	C3_TX,ts_us=41274333,seq=436737,beta=40,bytes=577,rssi=-64,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692437.879033	C3_TX,ts_us=41427862,seq=436777,beta=40,bytes=576,rssi=-65,heap=131204,pub_us=43,msg_id=-1,connected=0
+1795692438.032915	C3_TX,ts_us=41581986,seq=436817,beta=40,bytes=579,rssi=-65,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692438.186532	C3_TX,ts_us=41735272,seq=436857,beta=40,bytes=577,rssi=-64,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692438.339777	C3_TX,ts_us=41888936,seq=436897,beta=40,bytes=579,rssi=-65,heap=131204,pub_us=39,msg_id=-1,connected=0
+1795692438.493606	C3_TX,ts_us=42042227,seq=436937,beta=40,bytes=576,rssi=-65,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692438.646938	C3_TX,ts_us=42195930,seq=436977,beta=40,bytes=576,rssi=-65,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692438.800641	C3_TX,ts_us=42349329,seq=437017,beta=40,bytes=577,rssi=-64,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692438.954334	C3_TX,ts_us=42503345,seq=437057,beta=40,bytes=578,rssi=-64,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692439.108861	C3_TX,ts_us=42656966,seq=437097,beta=40,bytes=574,rssi=-64,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692439.262935	C3_TX,ts_us=42811992,seq=437137,beta=40,bytes=580,rssi=-65,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692439.416072	C3_TX,ts_us=42964946,seq=437177,beta=40,bytes=578,rssi=-64,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692439.569844	C3_TX,ts_us=43118932,seq=437217,beta=40,bytes=578,rssi=-64,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692439.723072	C3_TX,ts_us=43271948,seq=437257,beta=40,bytes=578,rssi=-64,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692439.876802	C3_TX,ts_us=43425945,seq=437297,beta=40,bytes=579,rssi=-64,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692440.029928	C3_TX,ts_us=43578971,seq=437337,beta=40,bytes=580,rssi=-65,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692440.183843	C3_TX,ts_us=43732865,seq=437377,beta=40,bytes=578,rssi=-65,heap=131204,pub_us=45,msg_id=-1,connected=0
+1795692440.337017	C3_TX,ts_us=43885915,seq=437417,beta=40,bytes=577,rssi=-65,heap=131204,pub_us=39,msg_id=-1,connected=0
+1795692440.490999	C3_TX,ts_us=44039948,seq=437457,beta=40,bytes=580,rssi=-64,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692440.644086	C3_TX,ts_us=44192941,seq=437497,beta=40,bytes=579,rssi=-64,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692440.797708	C3_TX,ts_us=44346932,seq=437537,beta=40,bytes=580,rssi=-65,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692440.951229	C3_TX,ts_us=44499952,seq=437577,beta=40,bytes=579,rssi=-64,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692441.104657	C3_TX,ts_us=44653947,seq=437617,beta=40,bytes=578,rssi=-65,heap=131220,pub_us=39,msg_id=-1,connected=0
+1795692441.258229	C3_TX,ts_us=44806970,seq=437657,beta=40,bytes=579,rssi=-64,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692441.411911	C3_TX,ts_us=44960987,seq=437697,beta=40,bytes=577,rssi=-64,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692441.565995	C3_TX,ts_us=45114920,seq=437737,beta=40,bytes=575,rssi=-64,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692441.719843	C3_TX,ts_us=45268985,seq=437777,beta=40,bytes=576,rssi=-64,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692441.873009	C3_TX,ts_us=45421917,seq=437817,beta=40,bytes=579,rssi=-64,heap=131204,pub_us=39,msg_id=-1,connected=0
+1795692442.026884	C3_TX,ts_us=45575985,seq=437857,beta=40,bytes=577,rssi=-65,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692442.181081	C3_TX,ts_us=45729946,seq=437897,beta=40,bytes=580,rssi=-65,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692442.334784	C3_TX,ts_us=45883954,seq=437937,beta=40,bytes=577,rssi=-64,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692442.488261	C3_TX,ts_us=46036906,seq=437977,beta=40,bytes=578,rssi=-64,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692442.641932	C3_TX,ts_us=46190949,seq=438017,beta=40,bytes=580,rssi=-64,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692442.795045	C3_TX,ts_us=46343936,seq=438057,beta=40,bytes=578,rssi=-64,heap=131204,pub_us=39,msg_id=-1,connected=0
+1795692442.948793	C3_TX,ts_us=46497934,seq=438097,beta=40,bytes=576,rssi=-64,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692443.102925	C3_TX,ts_us=46650978,seq=438137,beta=40,bytes=579,rssi=-64,heap=131204,pub_us=39,msg_id=-1,connected=0
+1795692443.256789	C3_TX,ts_us=46805951,seq=438177,beta=40,bytes=576,rssi=-65,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692443.411097	C3_TX,ts_us=46959939,seq=438217,beta=40,bytes=578,rssi=-65,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692443.564805	C3_TX,ts_us=47113955,seq=438257,beta=40,bytes=576,rssi=-65,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692443.719308	C3_TX,ts_us=47267439,seq=438297,beta=40,bytes=578,rssi=-64,heap=131204,pub_us=39,msg_id=-1,connected=0
+1795692443.872699	C3_TX,ts_us=47421948,seq=438337,beta=40,bytes=578,rssi=-64,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692444.026190	C3_TX,ts_us=47575150,seq=438377,beta=40,bytes=579,rssi=-64,heap=131204,pub_us=39,msg_id=-1,connected=0
+1795692444.179956	C3_TX,ts_us=47729002,seq=438417,beta=40,bytes=579,rssi=-64,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692444.335236	C3_TX,ts_us=47883394,seq=438457,beta=40,bytes=576,rssi=-64,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692444.488938	C3_TX,ts_us=48037924,seq=438497,beta=40,bytes=579,rssi=-64,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692444.643336	C3_TX,ts_us=48191372,seq=438537,beta=40,bytes=579,rssi=-64,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692444.796849	C3_TX,ts_us=48345955,seq=438577,beta=40,bytes=574,rssi=-66,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692444.951384	C3_TX,ts_us=48499308,seq=438617,beta=40,bytes=577,rssi=-65,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692445.104746	C3_TX,ts_us=48653961,seq=438657,beta=40,bytes=577,rssi=-64,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692445.258904	C3_TX,ts_us=48806985,seq=438697,beta=40,bytes=580,rssi=-65,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692445.412641	C3_TX,ts_us=48961928,seq=438737,beta=40,bytes=579,rssi=-65,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692445.566816	C3_TX,ts_us=49114907,seq=438777,beta=40,bytes=580,rssi=-64,heap=131204,pub_us=39,msg_id=-1,connected=0
+1795692445.719737	C3_TX,ts_us=49268939,seq=438817,beta=40,bytes=579,rssi=-65,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692445.873779	C3_TX,ts_us=49421907,seq=438857,beta=40,bytes=577,rssi=-64,heap=131204,pub_us=39,msg_id=-1,connected=0
+1795692446.026847	C3_TX,ts_us=49575977,seq=438897,beta=40,bytes=576,rssi=-65,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692446.180833	C3_TX,ts_us=49728915,seq=438937,beta=40,bytes=580,rssi=-64,heap=131220,pub_us=39,msg_id=-1,connected=0
+1795692446.333721	C3_TX,ts_us=49882919,seq=438977,beta=40,bytes=579,rssi=-65,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692446.487909	C3_TX,ts_us=50035994,seq=439017,beta=40,bytes=575,rssi=-64,heap=131204,pub_us=39,msg_id=-1,connected=0
+1795692446.641843	C3_TX,ts_us=50190933,seq=439057,beta=40,bytes=581,rssi=-64,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692446.795736	C3_TX,ts_us=50343946,seq=439097,beta=40,bytes=579,rssi=-64,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692446.898304	E (50958) esp-tls: [sock=54] select() timeout
+1795692446.903785	E (50959) transport_base: Failed to open a new connection: 32774
+1795692446.909214	E (50960) mqtt_client: Error transport connect
+1795692446.909419	E (50961) c3net: MQTT error
+1795692446.914279	W (50964) c3net: MQTT disconnected
+1795692446.948771	C3_TX,ts_us=50498048,seq=439137,beta=40,bytes=579,rssi=-64,heap=131740,pub_us=38,msg_id=-1,connected=0
+1795692447.103788	C3_TX,ts_us=50651998,seq=439177,beta=40,bytes=576,rssi=-64,heap=131740,pub_us=38,msg_id=-1,connected=0
+1795692447.257802	C3_TX,ts_us=50806966,seq=439217,beta=40,bytes=577,rssi=-64,heap=131764,pub_us=39,msg_id=-1,connected=0
+1795692447.411754	C3_TX,ts_us=50959959,seq=439257,beta=40,bytes=578,rssi=-65,heap=131764,pub_us=39,msg_id=-1,connected=0
+1795692447.564729	C3_TX,ts_us=51113947,seq=439297,beta=40,bytes=577,rssi=-64,heap=131764,pub_us=39,msg_id=-1,connected=0
+1795692447.718630	C3_TX,ts_us=51266936,seq=439337,beta=40,bytes=581,rssi=-64,heap=131764,pub_us=38,msg_id=-1,connected=0
+1795692447.871857	C3_TX,ts_us=51420937,seq=439377,beta=40,bytes=579,rssi=-65,heap=131764,pub_us=38,msg_id=-1,connected=0
+1795692448.024819	C3_TX,ts_us=51573952,seq=439417,beta=40,bytes=574,rssi=-64,heap=131764,pub_us=38,msg_id=-1,connected=0
+1795692448.177694	C3_TX,ts_us=51726953,seq=439457,beta=40,bytes=575,rssi=-64,heap=131764,pub_us=38,msg_id=-1,connected=0
+1795692448.331480	C3_TX,ts_us=51879886,seq=439497,beta=40,bytes=580,rssi=-64,heap=131764,pub_us=38,msg_id=-1,connected=0
+1795692448.484677	C3_TX,ts_us=52033930,seq=439537,beta=40,bytes=581,rssi=-65,heap=131764,pub_us=38,msg_id=-1,connected=0
+1795692448.638781	C3_TX,ts_us=52186877,seq=439577,beta=40,bytes=577,rssi=-65,heap=131764,pub_us=46,msg_id=-1,connected=0
+1795692448.791571	C3_TX,ts_us=52340941,seq=439617,beta=40,bytes=579,rssi=-65,heap=131764,pub_us=38,msg_id=-1,connected=0
+1795692448.945834	C3_TX,ts_us=52493996,seq=439657,beta=40,bytes=577,rssi=-65,heap=131088,pub_us=46,msg_id=-1,connected=0
+1795692449.099622	C3_TX,ts_us=52649005,seq=439697,beta=40,bytes=580,rssi=-65,heap=131088,pub_us=39,msg_id=-1,connected=0
+1795692449.254845	C3_TX,ts_us=52802957,seq=439737,beta=40,bytes=575,rssi=-65,heap=131088,pub_us=39,msg_id=-1,connected=0
+1795692449.408537	C3_TX,ts_us=52957930,seq=439777,beta=40,bytes=577,rssi=-64,heap=131088,pub_us=38,msg_id=-1,connected=0
+1795692449.562893	C3_TX,ts_us=53110954,seq=439817,beta=40,bytes=578,rssi=-65,heap=131088,pub_us=38,msg_id=-1,connected=0
+1795692449.715552	C3_TX,ts_us=53264933,seq=439857,beta=40,bytes=577,rssi=-64,heap=131088,pub_us=38,msg_id=-1,connected=0
+1795692449.870004	C3_TX,ts_us=53418380,seq=439897,beta=40,bytes=577,rssi=-64,heap=131088,pub_us=38,msg_id=-1,connected=0
+1795692450.023516	C3_TX,ts_us=53572976,seq=439937,beta=40,bytes=579,rssi=-64,heap=131088,pub_us=39,msg_id=-1,connected=0
+1795692450.177757	C3_TX,ts_us=53725932,seq=439977,beta=40,bytes=576,rssi=-64,heap=131088,pub_us=39,msg_id=-1,connected=0
+1795692450.331684	C3_TX,ts_us=53880968,seq=440017,beta=40,bytes=575,rssi=-64,heap=131088,pub_us=38,msg_id=-1,connected=0
+1795692450.485672	C3_TX,ts_us=54033957,seq=440057,beta=40,bytes=576,rssi=-64,heap=131088,pub_us=38,msg_id=-1,connected=0
+1795692450.639702	C3_TX,ts_us=54188930,seq=440097,beta=40,bytes=576,rssi=-64,heap=131088,pub_us=38,msg_id=-1,connected=0
+1795692450.794086	C3_TX,ts_us=54342461,seq=440137,beta=40,bytes=578,rssi=-65,heap=131088,pub_us=38,msg_id=-1,connected=0
+1795692450.947582	C3_TX,ts_us=54496936,seq=440177,beta=40,bytes=578,rssi=-64,heap=131088,pub_us=39,msg_id=-1,connected=0
+1795692451.101763	C3_TX,ts_us=54649985,seq=440217,beta=40,bytes=577,rssi=-64,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692451.255894	C3_TX,ts_us=54805030,seq=440257,beta=40,bytes=576,rssi=-64,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692451.410668	C3_TX,ts_us=54958957,seq=440297,beta=40,bytes=580,rssi=-64,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692451.563399	C3_TX,ts_us=55112928,seq=440337,beta=40,bytes=582,rssi=-64,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692451.717856	C3_TX,ts_us=55265954,seq=440377,beta=40,bytes=579,rssi=-65,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692451.871722	C3_TX,ts_us=55420963,seq=440417,beta=40,bytes=579,rssi=-65,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692452.024722	C3_TX,ts_us=55573953,seq=440457,beta=40,bytes=578,rssi=-64,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692452.177379	C3_TX,ts_us=55726934,seq=440497,beta=40,bytes=580,rssi=-64,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692452.331614	C3_TX,ts_us=55879895,seq=440537,beta=40,bytes=578,rssi=-65,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692452.484561	C3_TX,ts_us=56033902,seq=440577,beta=40,bytes=580,rssi=-64,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692452.638621	C3_TX,ts_us=56186887,seq=440617,beta=40,bytes=580,rssi=-65,heap=131204,pub_us=39,msg_id=-1,connected=0
+1795692452.791583	C3_TX,ts_us=56340919,seq=440657,beta=40,bytes=573,rssi=-64,heap=131204,pub_us=39,msg_id=-1,connected=0
+1795692452.945683	C3_TX,ts_us=56493865,seq=440697,beta=40,bytes=574,rssi=-65,heap=131204,pub_us=43,msg_id=-1,connected=0
+1795692453.098516	C3_TX,ts_us=56647976,seq=440737,beta=40,bytes=581,rssi=-65,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692453.252573	C3_TX,ts_us=56800951,seq=440777,beta=40,bytes=582,rssi=-64,heap=131204,pub_us=39,msg_id=-1,connected=0
+1795692453.406582	C3_TX,ts_us=56955947,seq=440817,beta=40,bytes=580,rssi=-64,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692453.560580	C3_TX,ts_us=57108919,seq=440857,beta=40,bytes=579,rssi=-64,heap=131204,pub_us=39,msg_id=-1,connected=0
+1795692453.713416	C3_TX,ts_us=57262928,seq=440897,beta=40,bytes=575,rssi=-65,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692453.867431	C3_TX,ts_us=57415958,seq=440937,beta=40,bytes=579,rssi=-65,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692454.020395	C3_TX,ts_us=57569963,seq=440977,beta=40,bytes=580,rssi=-65,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692454.174759	C3_TX,ts_us=57722941,seq=441017,beta=40,bytes=576,rssi=-65,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692454.328346	C3_TX,ts_us=57877953,seq=441057,beta=40,bytes=578,rssi=-65,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692454.482641	C3_TX,ts_us=58030947,seq=441097,beta=40,bytes=578,rssi=-65,heap=131204,pub_us=39,msg_id=-1,connected=0
+1795692454.636690	C3_TX,ts_us=58185972,seq=441137,beta=40,bytes=577,rssi=-64,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692454.790657	C3_TX,ts_us=58338943,seq=441177,beta=40,bytes=579,rssi=-65,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692454.944582	C3_TX,ts_us=58493952,seq=441217,beta=40,bytes=579,rssi=-65,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692455.098685	C3_TX,ts_us=58646990,seq=441257,beta=40,bytes=576,rssi=-65,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692455.252589	C3_TX,ts_us=58801968,seq=441297,beta=40,bytes=580,rssi=-64,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692455.406495	C3_TX,ts_us=58954916,seq=441337,beta=40,bytes=579,rssi=-64,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692455.559490	C3_TX,ts_us=59108976,seq=441377,beta=40,bytes=577,rssi=-64,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692455.713413	C3_TX,ts_us=59261943,seq=441417,beta=40,bytes=578,rssi=-65,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692455.867504	C3_TX,ts_us=59416928,seq=441457,beta=40,bytes=576,rssi=-65,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692456.021842	C3_TX,ts_us=59569967,seq=441497,beta=40,bytes=577,rssi=-65,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692456.175519	C3_TX,ts_us=59725011,seq=441537,beta=40,bytes=576,rssi=-65,heap=131204,pub_us=39,msg_id=-1,connected=0
+1795692456.330709	C3_TX,ts_us=59878956,seq=441577,beta=40,bytes=577,rssi=-65,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692456.483642	C3_TX,ts_us=60032980,seq=441617,beta=40,bytes=580,rssi=-64,heap=131204,pub_us=39,msg_id=-1,connected=0
+1795692456.637588	C3_TX,ts_us=60185946,seq=441657,beta=40,bytes=576,rssi=-65,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692456.790452	C3_TX,ts_us=60339962,seq=441697,beta=40,bytes=580,rssi=-65,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692456.944411	C3_TX,ts_us=60492954,seq=441737,beta=40,bytes=580,rssi=-64,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692457.098446	C3_TX,ts_us=60647996,seq=441777,beta=40,bytes=577,rssi=-65,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692457.252414	C3_TX,ts_us=60800957,seq=441817,beta=40,bytes=574,rssi=-65,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692457.406188	C3_TX,ts_us=60955862,seq=441857,beta=40,bytes=577,rssi=-65,heap=131204,pub_us=44,msg_id=-1,connected=0
+1795692457.560483	C3_TX,ts_us=61108938,seq=441897,beta=40,bytes=579,rssi=-64,heap=131204,pub_us=39,msg_id=-1,connected=0
+1795692457.713304	C3_TX,ts_us=61262968,seq=441937,beta=40,bytes=577,rssi=-64,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692457.867298	C3_TX,ts_us=61415907,seq=441977,beta=40,bytes=578,rssi=-65,heap=131204,pub_us=39,msg_id=-1,connected=0
+1795692458.020490	C3_TX,ts_us=61569979,seq=442017,beta=40,bytes=578,rssi=-65,heap=131204,pub_us=39,msg_id=-1,connected=0
+1795692458.174552	C3_TX,ts_us=61722965,seq=442057,beta=40,bytes=576,rssi=-65,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692458.328414	C3_TX,ts_us=61877939,seq=442097,beta=40,bytes=580,rssi=-65,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692458.482640	C3_TX,ts_us=62030940,seq=442137,beta=40,bytes=578,rssi=-64,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692458.636719	C3_TX,ts_us=62185945,seq=442177,beta=40,bytes=580,rssi=-66,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692458.790545	C3_TX,ts_us=62338945,seq=442217,beta=40,bytes=580,rssi=-64,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692458.912688	E (62973) esp-tls: [sock=54] select() timeout
+1795692458.918406	E (62974) transport_base: Failed to open a new connection: 32774
+1795692458.923890	E (62975) mqtt_client: Error transport connect
+1795692458.923970	E (62976) c3net: MQTT error
+1795692458.928837	W (62979) c3net: MQTT disconnected
+1795692458.944074	C3_TX,ts_us=62493775,seq=442257,beta=40,bytes=578,rssi=-64,heap=131764,pub_us=22,msg_id=-1,connected=0
+1795692459.098577	C3_TX,ts_us=62647003,seq=442297,beta=40,bytes=579,rssi=-65,heap=131764,pub_us=38,msg_id=-1,connected=0
+1795692459.254084	C3_TX,ts_us=62802477,seq=442337,beta=40,bytes=580,rssi=-65,heap=131764,pub_us=39,msg_id=-1,connected=0
+1795692459.408428	C3_TX,ts_us=62956915,seq=442377,beta=40,bytes=578,rssi=-64,heap=131764,pub_us=39,msg_id=-1,connected=0
+1795692459.562422	C3_TX,ts_us=63111917,seq=442417,beta=40,bytes=576,rssi=-65,heap=131764,pub_us=38,msg_id=-1,connected=0
+1795692459.716371	C3_TX,ts_us=63264917,seq=442457,beta=40,bytes=577,rssi=-65,heap=131764,pub_us=38,msg_id=-1,connected=0
+1795692459.869387	C3_TX,ts_us=63418936,seq=442497,beta=40,bytes=578,rssi=-64,heap=131764,pub_us=39,msg_id=-1,connected=0
+1795692460.022469	C3_TX,ts_us=63571928,seq=442537,beta=40,bytes=580,rssi=-64,heap=131764,pub_us=34,msg_id=-1,connected=0
+1795692460.175446	C3_TX,ts_us=63724943,seq=442577,beta=40,bytes=579,rssi=-64,heap=131764,pub_us=38,msg_id=-1,connected=0
+1795692460.329484	C3_TX,ts_us=63877920,seq=442617,beta=40,bytes=575,rssi=-65,heap=131764,pub_us=38,msg_id=-1,connected=0
+1795692460.482580	C3_TX,ts_us=64031963,seq=442657,beta=40,bytes=578,rssi=-65,heap=131764,pub_us=38,msg_id=-1,connected=0
+1795692460.636534	C3_TX,ts_us=64184855,seq=442697,beta=40,bytes=575,rssi=-64,heap=131764,pub_us=47,msg_id=-1,connected=0
+1795692460.789376	C3_TX,ts_us=64338955,seq=442737,beta=40,bytes=577,rssi=-64,heap=131764,pub_us=38,msg_id=-1,connected=0
+1795692460.943853	C3_TX,ts_us=64491957,seq=442777,beta=40,bytes=578,rssi=-64,heap=131084,pub_us=31,msg_id=-1,connected=0
+1795692461.097551	C3_TX,ts_us=64646997,seq=442817,beta=40,bytes=581,rssi=-65,heap=131216,pub_us=46,msg_id=-1,connected=0
+1795692461.251413	C3_TX,ts_us=64799922,seq=442857,beta=40,bytes=578,rssi=-65,heap=131220,pub_us=39,msg_id=-1,connected=0
+1795692461.405280	C3_TX,ts_us=64954902,seq=442897,beta=40,bytes=578,rssi=-64,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692461.559416	C3_TX,ts_us=65107962,seq=442937,beta=40,bytes=580,rssi=-64,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692461.713317	C3_TX,ts_us=65262941,seq=442977,beta=40,bytes=579,rssi=-65,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692461.867424	C3_TX,ts_us=65415911,seq=443017,beta=40,bytes=576,rssi=-65,heap=131220,pub_us=39,msg_id=-1,connected=0
+1795692462.020281	C3_TX,ts_us=65569956,seq=443057,beta=40,bytes=580,rssi=-65,heap=131220,pub_us=39,msg_id=-1,connected=0
+1795692462.174182	C3_TX,ts_us=65722898,seq=443097,beta=40,bytes=582,rssi=-65,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692462.327332	C3_TX,ts_us=65876988,seq=443137,beta=40,bytes=575,rssi=-65,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692462.482403	C3_TX,ts_us=66030894,seq=443177,beta=40,bytes=576,rssi=-65,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692462.635305	C3_TX,ts_us=66184930,seq=443217,beta=40,bytes=577,rssi=-65,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692462.789385	C3_TX,ts_us=66337910,seq=443257,beta=40,bytes=580,rssi=-65,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692462.943318	C3_TX,ts_us=66492955,seq=443297,beta=40,bytes=579,rssi=-65,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692463.097537	C3_TX,ts_us=66645950,seq=443337,beta=40,bytes=581,rssi=-64,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692463.251262	C3_TX,ts_us=66800941,seq=443377,beta=40,bytes=578,rssi=-65,heap=131204,pub_us=39,msg_id=-1,connected=0
+1795692463.405198	C3_TX,ts_us=66953907,seq=443417,beta=40,bytes=580,rssi=-65,heap=131204,pub_us=39,msg_id=-1,connected=0
+1795692463.558294	C3_TX,ts_us=67107959,seq=443457,beta=40,bytes=578,rssi=-65,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692463.712354	C3_TX,ts_us=67260899,seq=443497,beta=40,bytes=579,rssi=-65,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692463.865373	C3_TX,ts_us=67414919,seq=443537,beta=40,bytes=575,rssi=-65,heap=131204,pub_us=39,msg_id=-1,connected=0
+1795692464.018283	C3_TX,ts_us=67567970,seq=443577,beta=40,bytes=579,rssi=-65,heap=131204,pub_us=34,msg_id=-1,connected=0
+1795692464.171336	C3_TX,ts_us=67720966,seq=443617,beta=40,bytes=580,rssi=-65,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692464.325140	C3_TX,ts_us=67873869,seq=443657,beta=40,bytes=575,rssi=-65,heap=131204,pub_us=44,msg_id=-1,connected=0
+1795692464.478169	C3_TX,ts_us=68027932,seq=443697,beta=40,bytes=577,rssi=-65,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692464.632441	C3_TX,ts_us=68180865,seq=443737,beta=40,bytes=579,rssi=-65,heap=131204,pub_us=45,msg_id=-1,connected=0
+1795692464.785336	C3_TX,ts_us=68334938,seq=443777,beta=40,bytes=580,rssi=-65,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692464.939287	C3_TX,ts_us=68487899,seq=443817,beta=40,bytes=576,rssi=-65,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692465.093448	C3_TX,ts_us=68641988,seq=443857,beta=40,bytes=578,rssi=-65,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692465.248496	C3_TX,ts_us=68796921,seq=443897,beta=40,bytes=575,rssi=-65,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692465.402203	C3_TX,ts_us=68951922,seq=443937,beta=40,bytes=575,rssi=-65,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692465.556407	C3_TX,ts_us=69104924,seq=443977,beta=40,bytes=577,rssi=-65,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692465.709383	C3_TX,ts_us=69258927,seq=444017,beta=40,bytes=579,rssi=-66,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692465.863331	C3_TX,ts_us=69411915,seq=444057,beta=40,bytes=579,rssi=-65,heap=131204,pub_us=39,msg_id=-1,connected=0
+1795692466.016750	C3_TX,ts_us=69566370,seq=444097,beta=40,bytes=578,rssi=-65,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692466.171160	C3_TX,ts_us=69719954,seq=444137,beta=40,bytes=579,rssi=-65,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692466.324254	C3_TX,ts_us=69873943,seq=444177,beta=40,bytes=579,rssi=-64,heap=131204,pub_us=39,msg_id=-1,connected=0
+1795692466.478244	C3_TX,ts_us=70026949,seq=444217,beta=40,bytes=579,rssi=-64,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692466.632335	C3_TX,ts_us=70181953,seq=444257,beta=40,bytes=580,rssi=-65,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692466.786315	C3_TX,ts_us=70334944,seq=444297,beta=40,bytes=579,rssi=-65,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692466.940234	C3_TX,ts_us=70489957,seq=444337,beta=40,bytes=579,rssi=-64,heap=131204,pub_us=39,msg_id=-1,connected=0
+1795692467.094456	C3_TX,ts_us=70642915,seq=444377,beta=40,bytes=581,rssi=-65,heap=131220,pub_us=39,msg_id=-1,connected=0
+1795692467.249379	C3_TX,ts_us=70797986,seq=444417,beta=40,bytes=580,rssi=-64,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692467.404309	C3_TX,ts_us=70952903,seq=444457,beta=40,bytes=577,rssi=-65,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692467.557126	C3_TX,ts_us=71106953,seq=444497,beta=40,bytes=579,rssi=-65,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692467.711423	C3_TX,ts_us=71259923,seq=444537,beta=40,bytes=576,rssi=-65,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692467.865332	C3_TX,ts_us=71414919,seq=444577,beta=40,bytes=578,rssi=-65,heap=131204,pub_us=39,msg_id=-1,connected=0
+1795692468.018420	C3_TX,ts_us=71568186,seq=444617,beta=40,bytes=580,rssi=-65,heap=131204,pub_us=34,msg_id=-1,connected=0
+1795692468.172066	C3_TX,ts_us=71721957,seq=444657,beta=40,bytes=578,rssi=-65,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692468.326214	C3_TX,ts_us=71874907,seq=444697,beta=40,bytes=579,rssi=-65,heap=131204,pub_us=39,msg_id=-1,connected=0
+1795692468.479308	C3_TX,ts_us=72028974,seq=444737,beta=40,bytes=580,rssi=-65,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692468.633300	C3_TX,ts_us=72181918,seq=444777,beta=40,bytes=580,rssi=-65,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692468.786343	C3_TX,ts_us=72335975,seq=444817,beta=40,bytes=579,rssi=-64,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692468.940387	C3_TX,ts_us=72488896,seq=444857,beta=40,bytes=576,rssi=-65,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692469.094426	C3_TX,ts_us=72642994,seq=444897,beta=40,bytes=579,rssi=-65,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692469.249228	C3_TX,ts_us=72797886,seq=444937,beta=40,bytes=578,rssi=-65,heap=131204,pub_us=46,msg_id=-1,connected=0
+1795692469.402190	C3_TX,ts_us=72951940,seq=444977,beta=40,bytes=574,rssi=-65,heap=131204,pub_us=39,msg_id=-1,connected=0
+1795692469.556408	C3_TX,ts_us=73104932,seq=445017,beta=40,bytes=576,rssi=-65,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692469.709333	C3_TX,ts_us=73258927,seq=445057,beta=40,bytes=581,rssi=-65,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692469.863404	C3_TX,ts_us=73411947,seq=445097,beta=40,bytes=580,rssi=-65,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692470.016412	C3_TX,ts_us=73565975,seq=445137,beta=40,bytes=580,rssi=-65,heap=131204,pub_us=39,msg_id=-1,connected=0
+1795692470.170366	C3_TX,ts_us=73718974,seq=445177,beta=40,bytes=582,rssi=-65,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692470.324222	C3_TX,ts_us=73873930,seq=445217,beta=40,bytes=580,rssi=-65,heap=131204,pub_us=39,msg_id=-1,connected=0
+1795692470.478381	C3_TX,ts_us=74026953,seq=445257,beta=40,bytes=577,rssi=-65,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692470.632414	C3_TX,ts_us=74181946,seq=445297,beta=40,bytes=575,rssi=-65,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692470.786287	C3_TX,ts_us=74334906,seq=445337,beta=40,bytes=576,rssi=-65,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692470.926763	E (74987) esp-tls: [sock=54] select() timeout
+1795692470.932304	E (74989) transport_base: Failed to open a new connection: 32774
+1795692470.937847	E (74989) mqtt_client: Error transport connect
+1795692470.937964	E (74990) c3net: MQTT error
+1795692470.943296	W (74993) c3net: MQTT disconnected
+1795692470.951828	C3_TX,ts_us=74488777,seq=445377,beta=40,bytes=576,rssi=-65,heap=131680,pub_us=38,msg_id=-1,connected=0
+1795692471.106363	C3_TX,ts_us=74656275,seq=445417,beta=40,bytes=575,rssi=-66,heap=131744,pub_us=38,msg_id=-1,connected=0
+1795692471.261420	C3_TX,ts_us=74810944,seq=445457,beta=40,bytes=582,rssi=-64,heap=131764,pub_us=38,msg_id=-1,connected=0
+1795692471.415405	C3_TX,ts_us=74965284,seq=445497,beta=40,bytes=577,rssi=-65,heap=131764,pub_us=39,msg_id=-1,connected=0
+1795692471.569437	C3_TX,ts_us=75118889,seq=445537,beta=40,bytes=578,rssi=-65,heap=131764,pub_us=38,msg_id=-1,connected=0
+1795692471.723155	C3_TX,ts_us=75272923,seq=445577,beta=40,bytes=577,rssi=-65,heap=131764,pub_us=38,msg_id=-1,connected=0
+1795692471.876423	C3_TX,ts_us=75425903,seq=445617,beta=40,bytes=580,rssi=-65,heap=131764,pub_us=38,msg_id=-1,connected=0
+1795692472.029994	C3_TX,ts_us=75579971,seq=445657,beta=40,bytes=579,rssi=-65,heap=131880,pub_us=38,msg_id=-1,connected=0
+1795692472.183351	C3_TX,ts_us=75732903,seq=445697,beta=40,bytes=577,rssi=-65,heap=131880,pub_us=38,msg_id=-1,connected=0
+1795692472.337211	C3_TX,ts_us=75886899,seq=445737,beta=40,bytes=577,rssi=-65,heap=131880,pub_us=38,msg_id=-1,connected=0
+1795692472.490693	C3_TX,ts_us=76040100,seq=445777,beta=40,bytes=578,rssi=-65,heap=131880,pub_us=38,msg_id=-1,connected=0
+1795692472.644702	C3_TX,ts_us=76194556,seq=445817,beta=40,bytes=572,rssi=-65,heap=131880,pub_us=38,msg_id=-1,connected=0
+1795692472.798452	C3_TX,ts_us=76347925,seq=445857,beta=40,bytes=579,rssi=-66,heap=131880,pub_us=38,msg_id=-1,connected=0
+1795692472.952371	C3_TX,ts_us=76501978,seq=445897,beta=40,bytes=578,rssi=-65,heap=131200,pub_us=39,msg_id=-1,connected=0
+1795692473.107419	C3_TX,ts_us=76656002,seq=445937,beta=40,bytes=577,rssi=-65,heap=131200,pub_us=46,msg_id=-1,connected=0
+1795692473.261235	C3_TX,ts_us=76810930,seq=445977,beta=40,bytes=580,rssi=-65,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692473.415439	C3_TX,ts_us=76964449,seq=446017,beta=40,bytes=576,rssi=-65,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692473.569236	C3_TX,ts_us=77118968,seq=446057,beta=40,bytes=577,rssi=-65,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692473.723548	C3_TX,ts_us=77272453,seq=446097,beta=40,bytes=578,rssi=-65,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692473.876975	C3_TX,ts_us=77426919,seq=446137,beta=40,bytes=578,rssi=-65,heap=131200,pub_us=39,msg_id=-1,connected=0
+1795692474.030055	C3_TX,ts_us=77579970,seq=446177,beta=40,bytes=579,rssi=-65,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692474.183099	C3_TX,ts_us=77732961,seq=446217,beta=40,bytes=578,rssi=-66,heap=131200,pub_us=39,msg_id=-1,connected=0
+1795692474.336638	C3_TX,ts_us=77885940,seq=446257,beta=40,bytes=577,rssi=-65,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692474.490228	C3_TX,ts_us=78039934,seq=446297,beta=40,bytes=574,rssi=-65,heap=131200,pub_us=34,msg_id=-1,connected=0
+1795692474.644491	C3_TX,ts_us=78193458,seq=446337,beta=40,bytes=580,rssi=-66,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692474.798090	C3_TX,ts_us=78347919,seq=446377,beta=40,bytes=579,rssi=-65,heap=131200,pub_us=39,msg_id=-1,connected=0
+1795692474.952506	C3_TX,ts_us=78501419,seq=446417,beta=40,bytes=576,rssi=-65,heap=131200,pub_us=39,msg_id=-1,connected=0
+1795692475.106291	C3_TX,ts_us=78655974,seq=446457,beta=40,bytes=580,rssi=-64,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692475.260422	C3_TX,ts_us=78809422,seq=446497,beta=40,bytes=578,rssi=-64,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692475.414267	C3_TX,ts_us=78963948,seq=446537,beta=40,bytes=573,rssi=-64,heap=131200,pub_us=39,msg_id=-1,connected=0
+1795692475.568397	C3_TX,ts_us=79117085,seq=446577,beta=40,bytes=579,rssi=-64,heap=131200,pub_us=39,msg_id=-1,connected=0
+1795692475.722099	C3_TX,ts_us=79271947,seq=446617,beta=40,bytes=578,rssi=-63,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692475.876179	C3_TX,ts_us=79424949,seq=446657,beta=40,bytes=579,rssi=-63,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692476.029249	C3_TX,ts_us=79579006,seq=446697,beta=40,bytes=580,rssi=-64,heap=131200,pub_us=39,msg_id=-1,connected=0
+1795692476.184082	C3_TX,ts_us=79732903,seq=446737,beta=40,bytes=577,rssi=-67,heap=131200,pub_us=39,msg_id=-1,connected=0
+1795692476.337111	C3_TX,ts_us=79886943,seq=446777,beta=40,bytes=580,rssi=-64,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692476.491376	C3_TX,ts_us=80039958,seq=446817,beta=40,bytes=580,rssi=-63,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692476.645364	C3_TX,ts_us=80194954,seq=446857,beta=40,bytes=575,rssi=-65,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692476.799204	C3_TX,ts_us=80347969,seq=446897,beta=40,bytes=579,rssi=-65,heap=131200,pub_us=39,msg_id=-1,connected=0
+1795692476.953072	C3_TX,ts_us=80502948,seq=446937,beta=40,bytes=578,rssi=-65,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692477.107142	C3_TX,ts_us=80655991,seq=446977,beta=40,bytes=580,rssi=-65,heap=131224,pub_us=38,msg_id=-1,connected=0
+1795692477.261023	C3_TX,ts_us=80810938,seq=447017,beta=40,bytes=580,rssi=-65,heap=131224,pub_us=39,msg_id=-1,connected=0
+1795692477.415254	C3_TX,ts_us=80963961,seq=447057,beta=40,bytes=579,rssi=-66,heap=131224,pub_us=38,msg_id=-1,connected=0
+1795692477.568085	C3_TX,ts_us=81117930,seq=447097,beta=40,bytes=579,rssi=-64,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692477.722240	C3_TX,ts_us=81270930,seq=447137,beta=40,bytes=578,rssi=-64,heap=131200,pub_us=39,msg_id=-1,connected=0
+1795692477.875086	C3_TX,ts_us=81424910,seq=447177,beta=40,bytes=577,rssi=-65,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692478.028058	C3_TX,ts_us=81577970,seq=447217,beta=40,bytes=578,rssi=-64,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692478.181089	C3_TX,ts_us=81730953,seq=447257,beta=40,bytes=577,rssi=-65,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692478.334974	C3_TX,ts_us=81883900,seq=447297,beta=40,bytes=578,rssi=-66,heap=131200,pub_us=39,msg_id=-1,connected=0
+1795692478.488088	C3_TX,ts_us=82037957,seq=447337,beta=40,bytes=580,rssi=-66,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692478.642186	C3_TX,ts_us=82190919,seq=447377,beta=40,bytes=580,rssi=-66,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692478.794907	C3_TX,ts_us=82344929,seq=447417,beta=40,bytes=578,rssi=-66,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692478.949455	C3_TX,ts_us=82498407,seq=447457,beta=40,bytes=581,rssi=-66,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692479.102939	C3_TX,ts_us=82653009,seq=447497,beta=40,bytes=578,rssi=-66,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692479.257949	C3_TX,ts_us=82806976,seq=447537,beta=40,bytes=577,rssi=-67,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692479.411909	C3_TX,ts_us=82961931,seq=447577,beta=40,bytes=579,rssi=-66,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692479.566082	C3_TX,ts_us=83114974,seq=447617,beta=40,bytes=574,rssi=-65,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692479.720004	C3_TX,ts_us=83269919,seq=447657,beta=40,bytes=576,rssi=-66,heap=131200,pub_us=39,msg_id=-1,connected=0
+1795692479.874120	C3_TX,ts_us=83422969,seq=447697,beta=40,bytes=579,rssi=-66,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692480.028033	C3_TX,ts_us=83577975,seq=447737,beta=40,bytes=578,rssi=-66,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692480.182040	C3_TX,ts_us=83730960,seq=447777,beta=40,bytes=576,rssi=-66,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692480.335054	C3_TX,ts_us=83884933,seq=447817,beta=40,bytes=578,rssi=-65,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692480.489100	C3_TX,ts_us=84037926,seq=447857,beta=40,bytes=577,rssi=-67,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692480.641892	C3_TX,ts_us=84191910,seq=447897,beta=40,bytes=577,rssi=-65,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692480.795985	C3_TX,ts_us=84344926,seq=447937,beta=40,bytes=578,rssi=-66,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692480.949317	C3_TX,ts_us=84499422,seq=447977,beta=40,bytes=577,rssi=-66,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692481.103961	C3_TX,ts_us=84652991,seq=448017,beta=40,bytes=575,rssi=-66,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692481.258036	C3_TX,ts_us=84807958,seq=448057,beta=40,bytes=580,rssi=-66,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692481.411960	C3_TX,ts_us=84960935,seq=448097,beta=40,bytes=580,rssi=-66,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692481.564773	C3_TX,ts_us=85114919,seq=448137,beta=40,bytes=579,rssi=-65,heap=131200,pub_us=39,msg_id=-1,connected=0
+1795692481.719264	C3_TX,ts_us=85267969,seq=448177,beta=40,bytes=578,rssi=-66,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692481.872849	C3_TX,ts_us=85422954,seq=448217,beta=40,bytes=574,rssi=-66,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692482.027138	C3_TX,ts_us=85575934,seq=448257,beta=40,bytes=572,rssi=-65,heap=131216,pub_us=38,msg_id=-1,connected=0
+1795692482.180753	C3_TX,ts_us=85730903,seq=448297,beta=40,bytes=579,rssi=-72,heap=131216,pub_us=38,msg_id=-1,connected=0
+1795692482.334860	C3_TX,ts_us=85883958,seq=448337,beta=40,bytes=581,rssi=-69,heap=131224,pub_us=38,msg_id=-1,connected=0
+1795692482.488998	C3_TX,ts_us=86038991,seq=448377,beta=40,bytes=577,rssi=-70,heap=131200,pub_us=39,msg_id=-1,connected=0
+1795692482.644085	C3_TX,ts_us=86192950,seq=448417,beta=40,bytes=579,rssi=-70,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692482.796858	C3_TX,ts_us=86346955,seq=448457,beta=40,bytes=578,rssi=-67,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692482.941523	E (87002) esp-tls: [sock=54] select() timeout
+1795692482.947083	E (87004) transport_base: Failed to open a new connection: 32774
+1795692482.952539	E (87004) mqtt_client: Error transport connect
+1795692482.952749	E (87005) c3net: MQTT error
+1795692482.958071	W (87007) c3net: MQTT disconnected
+1795692482.966335	C3_TX,ts_us=86501965,seq=448497,beta=40,bytes=580,rssi=-66,heap=131660,pub_us=39,msg_id=-1,connected=0
+1795692483.117943	C3_TX,ts_us=86668005,seq=448537,beta=40,bytes=577,rssi=-67,heap=131736,pub_us=38,msg_id=-1,connected=0
+1795692483.271791	C3_TX,ts_us=86820944,seq=448577,beta=40,bytes=575,rssi=-69,heap=131764,pub_us=39,msg_id=-1,connected=0
+1795692483.425645	C3_TX,ts_us=86975970,seq=448617,beta=40,bytes=579,rssi=-69,heap=131764,pub_us=39,msg_id=-1,connected=0
+1795692483.579863	C3_TX,ts_us=87128899,seq=448657,beta=40,bytes=579,rssi=-68,heap=131764,pub_us=38,msg_id=-1,connected=0
+1795692483.732820	C3_TX,ts_us=87282947,seq=448697,beta=40,bytes=579,rssi=-69,heap=131764,pub_us=38,msg_id=-1,connected=0
+1795692483.886833	C3_TX,ts_us=87435937,seq=448737,beta=40,bytes=579,rssi=-68,heap=131764,pub_us=38,msg_id=-1,connected=0
+1795692484.039853	C3_TX,ts_us=87589958,seq=448777,beta=40,bytes=578,rssi=-68,heap=131764,pub_us=38,msg_id=-1,connected=0
+1795692484.193826	C3_TX,ts_us=87742967,seq=448817,beta=40,bytes=575,rssi=-68,heap=131764,pub_us=38,msg_id=-1,connected=0
+1795692484.347768	C3_TX,ts_us=87897931,seq=448857,beta=40,bytes=577,rssi=-67,heap=131764,pub_us=38,msg_id=-1,connected=0
+1795692484.502012	C3_TX,ts_us=88050932,seq=448897,beta=40,bytes=578,rssi=-67,heap=131764,pub_us=39,msg_id=-1,connected=0
+1795692484.654738	C3_TX,ts_us=88204949,seq=448937,beta=40,bytes=579,rssi=-68,heap=131764,pub_us=38,msg_id=-1,connected=0
+1795692484.809055	C3_TX,ts_us=88357923,seq=448977,beta=40,bytes=579,rssi=-68,heap=131764,pub_us=39,msg_id=-1,connected=0
+1795692484.963514	C3_TX,ts_us=88513634,seq=449017,beta=40,bytes=580,rssi=-67,heap=131080,pub_us=30,msg_id=-1,connected=0
+1795692485.117871	C3_TX,ts_us=88667008,seq=449057,beta=40,bytes=580,rssi=-67,heap=131080,pub_us=47,msg_id=-1,connected=0
+1795692485.271719	C3_TX,ts_us=88821919,seq=449097,beta=40,bytes=578,rssi=-68,heap=131080,pub_us=39,msg_id=-1,connected=0
+1795692485.425847	C3_TX,ts_us=88974942,seq=449137,beta=40,bytes=580,rssi=-68,heap=131080,pub_us=38,msg_id=-1,connected=0
+1795692485.578856	C3_TX,ts_us=89128974,seq=449177,beta=40,bytes=576,rssi=-67,heap=131080,pub_us=38,msg_id=-1,connected=0
+1795692485.732942	C3_TX,ts_us=89281950,seq=449217,beta=40,bytes=577,rssi=-68,heap=131080,pub_us=38,msg_id=-1,connected=0
+1795692485.886617	C3_TX,ts_us=89436932,seq=449257,beta=40,bytes=576,rssi=-67,heap=131080,pub_us=38,msg_id=-1,connected=0
+1795692486.039944	C3_TX,ts_us=89589911,seq=449297,beta=40,bytes=579,rssi=-67,heap=131080,pub_us=35,msg_id=-1,connected=0
+1795692486.192828	C3_TX,ts_us=89742970,seq=449337,beta=40,bytes=579,rssi=-67,heap=131080,pub_us=38,msg_id=-1,connected=0
+1795692486.346897	C3_TX,ts_us=89895928,seq=449377,beta=40,bytes=582,rssi=-67,heap=131080,pub_us=38,msg_id=-1,connected=0
+1795692486.499879	C3_TX,ts_us=90049924,seq=449417,beta=40,bytes=579,rssi=-67,heap=131080,pub_us=38,msg_id=-1,connected=0
+1795692486.653862	C3_TX,ts_us=90202899,seq=449457,beta=40,bytes=578,rssi=-68,heap=131080,pub_us=38,msg_id=-1,connected=0
+1795692486.806762	C3_TX,ts_us=90356937,seq=449497,beta=40,bytes=579,rssi=-67,heap=131080,pub_us=39,msg_id=-1,connected=0
+1795692486.961296	C3_TX,ts_us=90510266,seq=449537,beta=40,bytes=575,rssi=-67,heap=131080,pub_us=38,msg_id=-1,connected=0
+1795692487.115031	C3_TX,ts_us=90664976,seq=449577,beta=40,bytes=577,rssi=-69,heap=131200,pub_us=38,msg_id=-1,connected=0
+1795692487.269671	C3_TX,ts_us=90818513,seq=449617,beta=40,bytes=581,rssi=-69,heap=131180,pub_us=38,msg_id=-1,connected=0
+1795692487.422875	C3_TX,ts_us=90972971,seq=449657,beta=40,bytes=578,rssi=-68,heap=131180,pub_us=39,msg_id=-1,connected=0
+1795692487.576919	C3_TX,ts_us=91125962,seq=449697,beta=40,bytes=577,rssi=-68,heap=131180,pub_us=39,msg_id=-1,connected=0
+1795692487.731239	C3_TX,ts_us=91280920,seq=449737,beta=40,bytes=579,rssi=-69,heap=131180,pub_us=38,msg_id=-1,connected=0
+1795692487.885096	C3_TX,ts_us=91433911,seq=449777,beta=40,bytes=576,rssi=-69,heap=131180,pub_us=39,msg_id=-1,connected=0
+1795692488.037712	C3_TX,ts_us=91587937,seq=449817,beta=40,bytes=580,rssi=-70,heap=131180,pub_us=38,msg_id=-1,connected=0
+1795692488.191905	C3_TX,ts_us=91740943,seq=449857,beta=40,bytes=577,rssi=-69,heap=131180,pub_us=39,msg_id=-1,connected=0
+1795692488.344702	C3_TX,ts_us=91894936,seq=449897,beta=40,bytes=582,rssi=-69,heap=131180,pub_us=39,msg_id=-1,connected=0
+1795692488.498878	C3_TX,ts_us=92047950,seq=449937,beta=40,bytes=580,rssi=-67,heap=131180,pub_us=38,msg_id=-1,connected=0
+1795692488.652966	C3_TX,ts_us=92202944,seq=449977,beta=40,bytes=579,rssi=-68,heap=131180,pub_us=38,msg_id=-1,connected=0
+1795692488.807039	C3_TX,ts_us=92355926,seq=450017,beta=40,bytes=575,rssi=-67,heap=131180,pub_us=38,msg_id=-1,connected=0
+1795692488.960784	C3_TX,ts_us=92510942,seq=450057,beta=40,bytes=578,rssi=-66,heap=131180,pub_us=38,msg_id=-1,connected=0
+1795692489.114928	C3_TX,ts_us=92664018,seq=450097,beta=40,bytes=578,rssi=-64,heap=131180,pub_us=38,msg_id=-1,connected=0
+1795692489.268801	C3_TX,ts_us=92818965,seq=450137,beta=40,bytes=577,rssi=-66,heap=131180,pub_us=38,msg_id=-1,connected=0
+1795692489.422964	C3_TX,ts_us=92971927,seq=450177,beta=40,bytes=577,rssi=-67,heap=131180,pub_us=38,msg_id=-1,connected=0
+1795692489.575885	C3_TX,ts_us=93125953,seq=450217,beta=40,bytes=580,rssi=-67,heap=131180,pub_us=38,msg_id=-1,connected=0
+1795692489.729874	C3_TX,ts_us=93278937,seq=450257,beta=40,bytes=581,rssi=-68,heap=131180,pub_us=39,msg_id=-1,connected=0
+1795692489.883811	C3_TX,ts_us=93433956,seq=450297,beta=40,bytes=578,rssi=-67,heap=131180,pub_us=38,msg_id=-1,connected=0
+1795692490.036764	C3_TX,ts_us=93586960,seq=450337,beta=40,bytes=580,rssi=-67,heap=131180,pub_us=39,msg_id=-1,connected=0
+1795692490.189888	C3_TX,ts_us=93739953,seq=450377,beta=40,bytes=576,rssi=-66,heap=131180,pub_us=39,msg_id=-1,connected=0
+1795692490.343838	C3_TX,ts_us=93892898,seq=450417,beta=40,bytes=577,rssi=-66,heap=131180,pub_us=38,msg_id=-1,connected=0
+1795692490.496850	C3_TX,ts_us=94046959,seq=450457,beta=40,bytes=575,rssi=-64,heap=131180,pub_us=38,msg_id=-1,connected=0
+1795692490.650829	C3_TX,ts_us=94199906,seq=450497,beta=40,bytes=579,rssi=-66,heap=131180,pub_us=38,msg_id=-1,connected=0
+1795692490.803732	C3_TX,ts_us=94353975,seq=450537,beta=40,bytes=577,rssi=-69,heap=131180,pub_us=38,msg_id=-1,connected=0
+1795692490.957663	C3_TX,ts_us=94506893,seq=450577,beta=40,bytes=579,rssi=-67,heap=131180,pub_us=38,msg_id=-1,connected=0
+1795692491.110730	C3_TX,ts_us=94660983,seq=450617,beta=40,bytes=580,rssi=-67,heap=131180,pub_us=38,msg_id=-1,connected=0
+1795692491.264968	C3_TX,ts_us=94813958,seq=450657,beta=40,bytes=575,rssi=-66,heap=131180,pub_us=38,msg_id=-1,connected=0
+1795692491.418727	C3_TX,ts_us=94968924,seq=450697,beta=40,bytes=579,rssi=-67,heap=131180,pub_us=38,msg_id=-1,connected=0
+1795692491.572925	C3_TX,ts_us=95121952,seq=450737,beta=40,bytes=577,rssi=-66,heap=131180,pub_us=38,msg_id=-1,connected=0
+1795692491.726669	C3_TX,ts_us=95276936,seq=450777,beta=40,bytes=579,rssi=-66,heap=131180,pub_us=38,msg_id=-1,connected=0
+1795692491.880632	C3_TX,ts_us=95429930,seq=450817,beta=40,bytes=579,rssi=-67,heap=131180,pub_us=38,msg_id=-1,connected=0
+1795692492.033880	C3_TX,ts_us=95583961,seq=450857,beta=40,bytes=571,rssi=-67,heap=131212,pub_us=38,msg_id=-1,connected=0
+1795692492.187732	C3_TX,ts_us=95736958,seq=450897,beta=40,bytes=579,rssi=-67,heap=131212,pub_us=38,msg_id=-1,connected=0
+1795692492.340834	C3_TX,ts_us=95890996,seq=450937,beta=40,bytes=581,rssi=-66,heap=131196,pub_us=39,msg_id=-1,connected=0
+1795692492.495986	C3_TX,ts_us=96044942,seq=450977,beta=40,bytes=575,rssi=-67,heap=131196,pub_us=39,msg_id=-1,connected=0
+1795692492.649736	C3_TX,ts_us=96199932,seq=451017,beta=40,bytes=579,rssi=-68,heap=131196,pub_us=38,msg_id=-1,connected=0
+1795692492.803777	C3_TX,ts_us=96352932,seq=451057,beta=40,bytes=576,rssi=-68,heap=131196,pub_us=38,msg_id=-1,connected=0
+1795692492.957736	C3_TX,ts_us=96507919,seq=451097,beta=40,bytes=575,rssi=-68,heap=131196,pub_us=39,msg_id=-1,connected=0
+1795692493.111899	C3_TX,ts_us=96660988,seq=451137,beta=40,bytes=575,rssi=-68,heap=131196,pub_us=38,msg_id=-1,connected=0
+1795692493.265693	C3_TX,ts_us=96815945,seq=451177,beta=40,bytes=579,rssi=-67,heap=131196,pub_us=38,msg_id=-1,connected=0
+1795692493.420570	C3_TX,ts_us=96968921,seq=451217,beta=40,bytes=580,rssi=-66,heap=131196,pub_us=38,msg_id=-1,connected=0
+1795692493.573652	C3_TX,ts_us=97123949,seq=451257,beta=40,bytes=579,rssi=-67,heap=131196,pub_us=39,msg_id=-1,connected=0
+1795692493.728528	C3_TX,ts_us=97276940,seq=451297,beta=40,bytes=577,rssi=-67,heap=131196,pub_us=38,msg_id=-1,connected=0
+1795692493.881717	C3_TX,ts_us=97431924,seq=451337,beta=40,bytes=577,rssi=-67,heap=131196,pub_us=39,msg_id=-1,connected=0
+1795692494.035232	C3_TX,ts_us=97584982,seq=451377,beta=40,bytes=576,rssi=-69,heap=131196,pub_us=34,msg_id=-1,connected=0
+1795692494.188552	C3_TX,ts_us=97738938,seq=451417,beta=40,bytes=580,rssi=-67,heap=131196,pub_us=38,msg_id=-1,connected=0
+1795692494.343559	C3_TX,ts_us=97891919,seq=451457,beta=40,bytes=580,rssi=-68,heap=131196,pub_us=39,msg_id=-1,connected=0
+1795692494.496717	C3_TX,ts_us=98046911,seq=451497,beta=40,bytes=580,rssi=-67,heap=131196,pub_us=39,msg_id=-1,connected=0
+1795692494.650970	C3_TX,ts_us=98201279,seq=451537,beta=40,bytes=581,rssi=-67,heap=131196,pub_us=34,msg_id=-1,connected=0
+1795692494.804656	C3_TX,ts_us=98354955,seq=451577,beta=40,bytes=578,rssi=-67,heap=131196,pub_us=38,msg_id=-1,connected=0
+1795692494.959161	C3_TX,ts_us=98509231,seq=451617,beta=40,bytes=577,rssi=-67,heap=131196,pub_us=34,msg_id=-1,connected=0
+1795692494.962061	E (99018) esp-tls: [sock=54] select() timeout
+1795692494.967644	E (99019) transport_base: Failed to open a new connection: 32774
+1795692494.973031	E (99022) mqtt_client: Error transport connect
+1795692494.975765	E (99027) c3net: MQTT error
+1795692494.978561	W (99029) c3net: MQTT disconnected
+1795692495.112583	C3_TX,ts_us=98662971,seq=451657,beta=40,bytes=578,rssi=-67,heap=131752,pub_us=39,msg_id=-1,connected=0
+1795692495.267068	C3_TX,ts_us=98817335,seq=451697,beta=40,bytes=577,rssi=-67,heap=131752,pub_us=34,msg_id=-1,connected=0
+1795692495.420619	C3_TX,ts_us=98970921,seq=451737,beta=40,bytes=578,rssi=-67,heap=131752,pub_us=39,msg_id=-1,connected=0
+1795692495.574740	C3_TX,ts_us=99124981,seq=451777,beta=40,bytes=580,rssi=-67,heap=131752,pub_us=34,msg_id=-1,connected=0
+1795692495.727726	C3_TX,ts_us=99277931,seq=451817,beta=40,bytes=579,rssi=-67,heap=131752,pub_us=38,msg_id=-1,connected=0
+1795692495.881645	C3_TX,ts_us=99432023,seq=451857,beta=40,bytes=578,rssi=-68,heap=131752,pub_us=34,msg_id=-1,connected=0
+1795692496.034705	C3_TX,ts_us=99585003,seq=451897,beta=40,bytes=577,rssi=-67,heap=131752,pub_us=38,msg_id=-1,connected=0
+1795692496.188905	C3_TX,ts_us=99739149,seq=451937,beta=40,bytes=578,rssi=-68,heap=131752,pub_us=34,msg_id=-1,connected=0
+1795692496.342677	C3_TX,ts_us=99892907,seq=451977,beta=40,bytes=582,rssi=-67,heap=131752,pub_us=39,msg_id=-1,connected=0
+1795692496.496655	C3_TX,ts_us=100046786,seq=452017,beta=40,bytes=580,rssi=-67,heap=131752,pub_us=34,msg_id=-1,connected=0
+1795692496.649922	C3_TX,ts_us=100199923,seq=452057,beta=40,bytes=574,rssi=-67,heap=131752,pub_us=38,msg_id=-1,connected=0
+1795692496.803646	C3_TX,ts_us=100353921,seq=452097,beta=40,bytes=576,rssi=-67,heap=131752,pub_us=34,msg_id=-1,connected=0
+1795692496.956738	C3_TX,ts_us=100506917,seq=452137,beta=40,bytes=580,rssi=-67,heap=131752,pub_us=39,msg_id=-1,connected=0
+1795692497.111028	C3_TX,ts_us=100661117,seq=452177,beta=40,bytes=580,rssi=-67,heap=131208,pub_us=42,msg_id=-1,connected=0
+1795692497.264773	C3_TX,ts_us=100814881,seq=452217,beta=40,bytes=576,rssi=-67,heap=131208,pub_us=43,msg_id=-1,connected=0
+1795692497.418291	C3_TX,ts_us=100968375,seq=452257,beta=40,bytes=577,rssi=-67,heap=131208,pub_us=34,msg_id=-1,connected=0
+1795692497.571715	C3_TX,ts_us=101121947,seq=452297,beta=40,bytes=578,rssi=-67,heap=131208,pub_us=39,msg_id=-1,connected=0
+1795692497.725450	C3_TX,ts_us=101275589,seq=452337,beta=40,bytes=579,rssi=-67,heap=131208,pub_us=34,msg_id=-1,connected=0
+1795692497.878994	C3_TX,ts_us=101429153,seq=452377,beta=40,bytes=579,rssi=-67,heap=131208,pub_us=39,msg_id=-1,connected=0
+1795692498.032728	C3_TX,ts_us=101582966,seq=452417,beta=40,bytes=578,rssi=-68,heap=131208,pub_us=34,msg_id=-1,connected=0
+1795692498.185878	C3_TX,ts_us=101735951,seq=452457,beta=40,bytes=580,rssi=-68,heap=131208,pub_us=38,msg_id=-1,connected=0
+1795692498.339913	C3_TX,ts_us=101890004,seq=452497,beta=40,bytes=575,rssi=-67,heap=131192,pub_us=35,msg_id=-1,connected=0
+1795692498.493747	C3_TX,ts_us=102043930,seq=452537,beta=40,bytes=578,rssi=-67,heap=131192,pub_us=38,msg_id=-1,connected=0
+1795692498.647087	C3_TX,ts_us=102197188,seq=452577,beta=40,bytes=577,rssi=-67,heap=131192,pub_us=34,msg_id=-1,connected=0
+1795692498.800710	C3_TX,ts_us=102350962,seq=452617,beta=40,bytes=577,rssi=-67,heap=131192,pub_us=39,msg_id=-1,connected=0
+1795692498.954286	C3_TX,ts_us=102504401,seq=452657,beta=40,bytes=579,rssi=-67,heap=131192,pub_us=34,msg_id=-1,connected=0
+1795692499.108924	C3_TX,ts_us=102657906,seq=452697,beta=40,bytes=577,rssi=-68,heap=131192,pub_us=38,msg_id=-1,connected=0
+1795692499.265091	C3_TX,ts_us=102814672,seq=452737,beta=40,bytes=576,rssi=-68,heap=131192,pub_us=1772,msg_id=-1,connected=0
+1795692499.420038	C3_TX,ts_us=102969893,seq=452777,beta=40,bytes=580,rssi=-68,heap=131192,pub_us=38,msg_id=-1,connected=0
+1795692499.575217	C3_TX,ts_us=103125455,seq=452817,beta=40,bytes=578,rssi=-68,heap=131192,pub_us=38,msg_id=-1,connected=0
+1795692499.728976	C3_TX,ts_us=103278930,seq=452857,beta=40,bytes=575,rssi=-68,heap=131192,pub_us=39,msg_id=-1,connected=0
+1795692499.882573	C3_TX,ts_us=103432927,seq=452897,beta=40,bytes=580,rssi=-67,heap=131192,pub_us=38,msg_id=-1,connected=0
+1795692500.035832	C3_TX,ts_us=103585991,seq=452937,beta=40,bytes=577,rssi=-67,heap=131192,pub_us=38,msg_id=-1,connected=0
+1795692500.189018	C3_TX,ts_us=103739382,seq=452977,beta=40,bytes=577,rssi=-67,heap=131192,pub_us=38,msg_id=-1,connected=0
+1795692500.343233	C3_TX,ts_us=103893175,seq=453017,beta=40,bytes=580,rssi=-67,heap=131192,pub_us=38,msg_id=-1,connected=0
+1795692500.496817	C3_TX,ts_us=104046944,seq=453057,beta=40,bytes=576,rssi=-67,heap=131192,pub_us=38,msg_id=-1,connected=0
+1795692500.650837	C3_TX,ts_us=104200765,seq=453097,beta=40,bytes=577,rssi=-67,heap=131192,pub_us=38,msg_id=-1,connected=0
+1795692500.804527	C3_TX,ts_us=104354978,seq=453137,beta=40,bytes=581,rssi=-67,heap=131192,pub_us=38,msg_id=-1,connected=0
+1795692500.957902	C3_TX,ts_us=104507951,seq=453177,beta=40,bytes=576,rssi=-67,heap=131192,pub_us=38,msg_id=-1,connected=0
+1795692501.111965	C3_TX,ts_us=104662320,seq=453217,beta=40,bytes=577,rssi=-68,heap=131192,pub_us=39,msg_id=-1,connected=0
+1795692501.265874	C3_TX,ts_us=104816028,seq=453257,beta=40,bytes=576,rssi=-67,heap=131192,pub_us=38,msg_id=-1,connected=0
+1795692501.419589	C3_TX,ts_us=104969939,seq=453297,beta=40,bytes=581,rssi=-68,heap=131192,pub_us=39,msg_id=-1,connected=0
+1795692501.572940	C3_TX,ts_us=105122936,seq=453337,beta=40,bytes=577,rssi=-66,heap=131192,pub_us=38,msg_id=-1,connected=0
+1795692501.726730	C3_TX,ts_us=105276950,seq=453377,beta=40,bytes=580,rssi=-67,heap=131192,pub_us=38,msg_id=-1,connected=0
+1795692501.880196	C3_TX,ts_us=105430203,seq=453417,beta=40,bytes=579,rssi=-68,heap=131192,pub_us=39,msg_id=-1,connected=0
+1795692502.033470	C3_TX,ts_us=105583977,seq=453457,beta=40,bytes=577,rssi=-68,heap=131192,pub_us=38,msg_id=-1,connected=0
+1795692502.186871	C3_TX,ts_us=105737014,seq=453497,beta=40,bytes=575,rssi=-68,heap=131192,pub_us=38,msg_id=-1,connected=0
+1795692502.340552	C3_TX,ts_us=105890938,seq=453537,beta=40,bytes=578,rssi=-67,heap=131192,pub_us=39,msg_id=-1,connected=0
+1795692502.494382	C3_TX,ts_us=106044425,seq=453577,beta=40,bytes=577,rssi=-67,heap=131192,pub_us=38,msg_id=-1,connected=0
+1795692502.647538	C3_TX,ts_us=106197925,seq=453617,beta=40,bytes=577,rssi=-67,heap=131192,pub_us=38,msg_id=-1,connected=0
+1795692502.800440	C3_TX,ts_us=106350921,seq=453657,beta=40,bytes=578,rssi=-68,heap=131192,pub_us=38,msg_id=-1,connected=0
+1795692502.953808	C3_TX,ts_us=106504334,seq=453697,beta=40,bytes=580,rssi=-67,heap=131192,pub_us=38,msg_id=-1,connected=0
+1795692503.108151	C3_TX,ts_us=106658225,seq=453737,beta=40,bytes=577,rssi=-67,heap=131208,pub_us=38,msg_id=-1,connected=0
+1795692503.261735	C3_TX,ts_us=106812004,seq=453777,beta=40,bytes=576,rssi=-67,heap=131192,pub_us=38,msg_id=-1,connected=0
+1795692503.415869	C3_TX,ts_us=106965891,seq=453817,beta=40,bytes=579,rssi=-67,heap=131192,pub_us=38,msg_id=-1,connected=0
+1795692503.569612	C3_TX,ts_us=107119941,seq=453857,beta=40,bytes=575,rssi=-66,heap=131192,pub_us=38,msg_id=-1,connected=0
+1795692503.722679	C3_TX,ts_us=107272941,seq=453897,beta=40,bytes=581,rssi=-67,heap=131192,pub_us=38,msg_id=-1,connected=0
+1795692503.876049	C3_TX,ts_us=107426247,seq=453937,beta=40,bytes=578,rssi=-68,heap=131192,pub_us=38,msg_id=-1,connected=0
+1795692504.029570	C3_TX,ts_us=107579957,seq=453977,beta=40,bytes=576,rssi=-67,heap=131192,pub_us=35,msg_id=-1,connected=0
+1795692504.182944	C3_TX,ts_us=107733429,seq=454017,beta=40,bytes=579,rssi=-68,heap=131192,pub_us=38,msg_id=-1,connected=0
+1795692504.337151	C3_TX,ts_us=107887256,seq=454057,beta=40,bytes=578,rssi=-68,heap=131192,pub_us=38,msg_id=-1,connected=0
+1795692504.490784	C3_TX,ts_us=108040948,seq=454097,beta=40,bytes=580,rssi=-67,heap=131192,pub_us=38,msg_id=-1,connected=0
+1795692504.644654	C3_TX,ts_us=108194815,seq=454137,beta=40,bytes=579,rssi=-66,heap=131192,pub_us=38,msg_id=-1,connected=0
+1795692504.798467	C3_TX,ts_us=108348924,seq=454177,beta=40,bytes=580,rssi=-67,heap=131192,pub_us=39,msg_id=-1,connected=0
+1795692504.951829	C3_TX,ts_us=108501938,seq=454217,beta=40,bytes=576,rssi=-67,heap=131192,pub_us=38,msg_id=-1,connected=0
+1795692505.105873	C3_TX,ts_us=108655999,seq=454257,beta=40,bytes=577,rssi=-68,heap=131192,pub_us=39,msg_id=-1,connected=0
+1795692505.259965	C3_TX,ts_us=108809935,seq=454297,beta=40,bytes=580,rssi=-66,heap=131192,pub_us=39,msg_id=-1,connected=0
+1795692505.413470	C3_TX,ts_us=108963926,seq=454337,beta=40,bytes=577,rssi=-67,heap=131192,pub_us=38,msg_id=-1,connected=0
+1795692505.568124	C3_TX,ts_us=109118056,seq=454377,beta=40,bytes=577,rssi=-68,heap=131192,pub_us=38,msg_id=-1,connected=0
+1795692505.721472	C3_TX,ts_us=109271955,seq=454417,beta=40,bytes=576,rssi=-67,heap=131192,pub_us=38,msg_id=-1,connected=0
+1795692505.875014	C3_TX,ts_us=109424934,seq=454457,beta=40,bytes=574,rssi=-67,heap=131192,pub_us=39,msg_id=-1,connected=0
+1795692506.028579	C3_TX,ts_us=109578953,seq=454497,beta=40,bytes=578,rssi=-67,heap=131192,pub_us=39,msg_id=-1,connected=0
+1795692506.181822	C3_TX,ts_us=109731932,seq=454537,beta=40,bytes=576,rssi=-67,heap=131192,pub_us=38,msg_id=-1,connected=0
+1795692506.335572	C3_TX,ts_us=109885961,seq=454577,beta=40,bytes=577,rssi=-66,heap=131192,pub_us=38,msg_id=-1,connected=0
+1795692506.489723	C3_TX,ts_us=110039939,seq=454617,beta=40,bytes=579,rssi=-67,heap=131192,pub_us=38,msg_id=-1,connected=0
+1795692506.643528	C3_TX,ts_us=110193969,seq=454657,beta=40,bytes=578,rssi=-68,heap=131192,pub_us=39,msg_id=-1,connected=0
+1795692506.798203	C3_TX,ts_us=110347427,seq=454697,beta=40,bytes=572,rssi=-68,heap=131192,pub_us=38,msg_id=-1,connected=0
+1795692506.951491	C3_TX,ts_us=110501930,seq=454737,beta=40,bytes=578,rssi=-67,heap=131192,pub_us=39,msg_id=-1,connected=0
+1795692506.975762	E (111037) esp-tls: [sock=54] select() timeout
+1795692506.981413	E (111038) transport_base: Failed to open a new connection: 32774
+1795692506.986746	E (111038) mqtt_client: Error transport connect
+1795692506.989575	E (111040) c3net: MQTT error
+1795692506.992045	W (111043) c3net: MQTT disconnected
+1795692507.105612	C3_TX,ts_us=110655015,seq=454777,beta=40,bytes=577,rssi=-68,heap=131756,pub_us=39,msg_id=-1,connected=0
+1795692507.259459	C3_TX,ts_us=110809935,seq=454817,beta=40,bytes=580,rssi=-68,heap=131756,pub_us=39,msg_id=-1,connected=0
+1795692507.413988	C3_TX,ts_us=110963430,seq=454857,beta=40,bytes=578,rssi=-67,heap=131756,pub_us=38,msg_id=-1,connected=0
+1795692507.567417	C3_TX,ts_us=111117899,seq=454897,beta=40,bytes=580,rssi=-68,heap=131756,pub_us=38,msg_id=-1,connected=0
+1795692507.721668	C3_TX,ts_us=111271243,seq=454937,beta=40,bytes=581,rssi=-68,heap=131756,pub_us=38,msg_id=-1,connected=0
+1795692507.875387	C3_TX,ts_us=111425953,seq=454977,beta=40,bytes=578,rssi=-66,heap=131756,pub_us=38,msg_id=-1,connected=0
+1795692508.029792	C3_TX,ts_us=111579107,seq=455017,beta=40,bytes=578,rssi=-66,heap=131872,pub_us=39,msg_id=-1,connected=0
+1795692508.183517	C3_TX,ts_us=111733971,seq=455057,beta=40,bytes=580,rssi=-67,heap=131872,pub_us=38,msg_id=-1,connected=0
+1795692508.337254	C3_TX,ts_us=111886923,seq=455097,beta=40,bytes=578,rssi=-67,heap=131872,pub_us=38,msg_id=-1,connected=0
+1795692508.490416	C3_TX,ts_us=112040944,seq=455137,beta=40,bytes=576,rssi=-67,heap=131872,pub_us=38,msg_id=-1,connected=0
+1795692508.644620	C3_TX,ts_us=112193894,seq=455177,beta=40,bytes=576,rssi=-67,heap=131872,pub_us=38,msg_id=-1,connected=0
+1795692508.797370	C3_TX,ts_us=112347934,seq=455217,beta=40,bytes=576,rssi=-67,heap=131872,pub_us=38,msg_id=-1,connected=0
+1795692508.951495	C3_TX,ts_us=112500931,seq=455257,beta=40,bytes=578,rssi=-68,heap=131872,pub_us=39,msg_id=-1,connected=0
+1795692509.104420	C3_TX,ts_us=112654967,seq=455297,beta=40,bytes=577,rssi=-67,heap=131184,pub_us=34,msg_id=-1,connected=0
+1795692509.258468	C3_TX,ts_us=112807786,seq=455337,beta=40,bytes=578,rssi=-67,heap=131184,pub_us=38,msg_id=-1,connected=0
+1795692509.411571	C3_TX,ts_us=112961940,seq=455377,beta=40,bytes=581,rssi=-66,heap=131184,pub_us=38,msg_id=-1,connected=0
+1795692509.565492	C3_TX,ts_us=113115063,seq=455417,beta=40,bytes=578,rssi=-66,heap=131184,pub_us=38,msg_id=-1,connected=0
+1795692509.719484	C3_TX,ts_us=113269964,seq=455457,beta=40,bytes=577,rssi=-67,heap=131184,pub_us=39,msg_id=-1,connected=0
+1795692509.873190	C3_TX,ts_us=113423214,seq=455497,beta=40,bytes=578,rssi=-66,heap=131184,pub_us=38,msg_id=-1,connected=0
+1795692510.026324	C3_TX,ts_us=113576952,seq=455537,beta=40,bytes=578,rssi=-67,heap=131184,pub_us=38,msg_id=-1,connected=0
+1795692510.180539	C3_TX,ts_us=113729952,seq=455577,beta=40,bytes=579,rssi=-67,heap=131184,pub_us=39,msg_id=-1,connected=0
+1795692510.333604	C3_TX,ts_us=113883892,seq=455617,beta=40,bytes=579,rssi=-67,heap=131196,pub_us=38,msg_id=-1,connected=0
+1795692510.487421	C3_TX,ts_us=114036949,seq=455657,beta=40,bytes=576,rssi=-67,heap=131196,pub_us=38,msg_id=-1,connected=0
+1795692510.640683	C3_TX,ts_us=114191151,seq=455697,beta=40,bytes=580,rssi=-67,heap=131196,pub_us=38,msg_id=-1,connected=0
+1795692510.795500	C3_TX,ts_us=114344929,seq=455737,beta=40,bytes=573,rssi=-66,heap=131196,pub_us=38,msg_id=-1,connected=0
+1795692510.949748	C3_TX,ts_us=114500303,seq=455777,beta=40,bytes=577,rssi=-66,heap=131196,pub_us=38,msg_id=-1,connected=0
+1795692511.104711	C3_TX,ts_us=114653969,seq=455817,beta=40,bytes=580,rssi=-66,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692511.258438	C3_TX,ts_us=114808985,seq=455857,beta=40,bytes=579,rssi=-67,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692511.412494	C3_TX,ts_us=114961910,seq=455897,beta=40,bytes=579,rssi=-66,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692511.565384	C3_TX,ts_us=115115937,seq=455937,beta=40,bytes=578,rssi=-66,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692511.719367	C3_TX,ts_us=115268957,seq=455977,beta=40,bytes=581,rssi=-66,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692511.872470	C3_TX,ts_us=115422995,seq=456017,beta=40,bytes=578,rssi=-67,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692512.025433	C3_TX,ts_us=115575951,seq=456057,beta=40,bytes=577,rssi=-66,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692512.178421	C3_TX,ts_us=115728925,seq=456097,beta=40,bytes=578,rssi=-67,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692512.332512	C3_TX,ts_us=115881893,seq=456137,beta=40,bytes=575,rssi=-67,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692512.485601	C3_TX,ts_us=116035954,seq=456177,beta=40,bytes=578,rssi=-67,heap=131204,pub_us=39,msg_id=-1,connected=0
+1795692512.639418	C3_TX,ts_us=116188919,seq=456217,beta=40,bytes=578,rssi=-67,heap=131204,pub_us=39,msg_id=-1,connected=0
+1795692512.792416	C3_TX,ts_us=116342944,seq=456257,beta=40,bytes=580,rssi=-66,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692512.946303	C3_TX,ts_us=116495899,seq=456297,beta=40,bytes=577,rssi=-67,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692513.099440	C3_TX,ts_us=116649981,seq=456337,beta=40,bytes=579,rssi=-68,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692513.252660	C3_TX,ts_us=116802986,seq=456377,beta=40,bytes=573,rssi=-67,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692513.405527	C3_TX,ts_us=116955965,seq=456417,beta=40,bytes=574,rssi=-67,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692513.559108	C3_TX,ts_us=117108853,seq=456457,beta=40,bytes=577,rssi=-67,heap=131204,pub_us=47,msg_id=-1,connected=0
+1795692513.712350	C3_TX,ts_us=117262949,seq=456497,beta=40,bytes=577,rssi=-67,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692513.865905	C3_TX,ts_us=117416215,seq=456537,beta=40,bytes=578,rssi=-67,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692514.019400	C3_TX,ts_us=117569987,seq=456577,beta=40,bytes=578,rssi=-67,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692514.173232	C3_TX,ts_us=117722903,seq=456617,beta=40,bytes=577,rssi=-66,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692514.326289	C3_TX,ts_us=117876955,seq=456657,beta=40,bytes=579,rssi=-67,heap=131204,pub_us=39,msg_id=-1,connected=0
+1795692514.480407	C3_TX,ts_us=118030018,seq=456697,beta=40,bytes=579,rssi=-66,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692514.634466	C3_TX,ts_us=118184940,seq=456737,beta=40,bytes=575,rssi=-67,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692514.788293	C3_TX,ts_us=118337907,seq=456777,beta=40,bytes=580,rssi=-67,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692514.942326	C3_TX,ts_us=118492974,seq=456817,beta=40,bytes=577,rssi=-67,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692515.096355	C3_TX,ts_us=118645962,seq=456857,beta=40,bytes=581,rssi=-67,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692515.250317	C3_TX,ts_us=118800954,seq=456897,beta=40,bytes=578,rssi=-67,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692515.404288	C3_TX,ts_us=118953927,seq=456937,beta=40,bytes=579,rssi=-66,heap=131204,pub_us=39,msg_id=-1,connected=0
+1795692515.557460	C3_TX,ts_us=119107937,seq=456977,beta=40,bytes=575,rssi=-67,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692515.711507	C3_TX,ts_us=119260881,seq=457017,beta=40,bytes=579,rssi=-67,heap=131204,pub_us=43,msg_id=-1,connected=0
+1795692515.864302	C3_TX,ts_us=119414951,seq=457057,beta=40,bytes=579,rssi=-67,heap=131204,pub_us=39,msg_id=-1,connected=0
+1795692516.017353	C3_TX,ts_us=119567907,seq=457097,beta=40,bytes=578,rssi=-67,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692516.170343	C3_TX,ts_us=119720927,seq=457137,beta=40,bytes=578,rssi=-67,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692516.324465	C3_TX,ts_us=119873898,seq=457177,beta=40,bytes=579,rssi=-67,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692516.477373	C3_TX,ts_us=120027936,seq=457217,beta=40,bytes=580,rssi=-67,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692516.631405	C3_TX,ts_us=120180892,seq=457257,beta=40,bytes=580,rssi=-67,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692516.784338	C3_TX,ts_us=120334942,seq=457297,beta=40,bytes=577,rssi=-67,heap=131204,pub_us=39,msg_id=-1,connected=0
+1795692516.938232	C3_TX,ts_us=120487894,seq=457337,beta=40,bytes=579,rssi=-67,heap=131204,pub_us=39,msg_id=-1,connected=0
+1795692517.091334	C3_TX,ts_us=120641973,seq=457377,beta=40,bytes=579,rssi=-67,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692517.246328	C3_TX,ts_us=120795329,seq=457417,beta=40,bytes=581,rssi=-66,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692517.399266	C3_TX,ts_us=120949906,seq=457457,beta=40,bytes=576,rssi=-67,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692517.553220	C3_TX,ts_us=121102903,seq=457497,beta=40,bytes=582,rssi=-67,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692517.706314	C3_TX,ts_us=121256959,seq=457537,beta=40,bytes=579,rssi=-66,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692517.860426	C3_TX,ts_us=121409906,seq=457577,beta=40,bytes=578,rssi=-66,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692518.013347	C3_TX,ts_us=121563967,seq=457617,beta=40,bytes=579,rssi=-68,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692518.167363	C3_TX,ts_us=121716903,seq=457657,beta=40,bytes=579,rssi=-66,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692518.320397	C3_TX,ts_us=121870994,seq=457697,beta=40,bytes=581,rssi=-66,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692518.475560	C3_TX,ts_us=122024936,seq=457737,beta=40,bytes=579,rssi=-67,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692518.628252	C3_TX,ts_us=122178982,seq=457777,beta=40,bytes=576,rssi=-67,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692518.782980	C3_TX,ts_us=122332436,seq=457817,beta=40,bytes=582,rssi=-66,heap=131204,pub_us=527,msg_id=-1,connected=0
+1795692518.936151	C3_TX,ts_us=122486947,seq=457857,beta=40,bytes=573,rssi=-67,heap=131204,pub_us=38,msg_id=-1,connected=0
+1795692518.991387	E (123053) esp-tls: [sock=54] select() timeout
+1795692518.996986	E (123054) transport_base: Failed to open a new connection: 32774
+1795692519.002648	E (123055) mqtt_client: Error transport connect
+1795692519.005339	E (123056) c3net: MQTT error
+1795692519.007932	W (123059) c3net: MQTT disconnected
+1795692519.090578	C3_TX,ts_us=122640036,seq=457897,beta=40,bytes=580,rssi=-67,heap=131760,pub_us=38,msg_id=-1,connected=0
+1795692519.244697	C3_TX,ts_us=122794940,seq=457937,beta=40,bytes=580,rssi=-66,heap=131760,pub_us=39,msg_id=-1,connected=0
+1795692519.399534	C3_TX,ts_us=122948946,seq=457977,beta=40,bytes=579,rssi=-66,heap=131788,pub_us=38,msg_id=-1,connected=0
+1795692519.553115	C3_TX,ts_us=123103947,seq=458017,beta=40,bytes=578,rssi=-66,heap=131788,pub_us=38,msg_id=-1,connected=0
+1795692519.707312	C3_TX,ts_us=123256931,seq=458057,beta=40,bytes=582,rssi=-67,heap=131788,pub_us=38,msg_id=-1,connected=0
+1795692519.860291	C3_TX,ts_us=123410955,seq=458097,beta=40,bytes=575,rssi=-67,heap=131788,pub_us=39,msg_id=-1,connected=0
+1795692520.014488	C3_TX,ts_us=123565382,seq=458137,beta=40,bytes=578,rssi=-66,heap=131788,pub_us=38,msg_id=-1,connected=0
+1795692520.168336	C3_TX,ts_us=123718982,seq=458177,beta=40,bytes=576,rssi=-67,heap=131788,pub_us=38,msg_id=-1,connected=0
+1795692520.322416	C3_TX,ts_us=123871887,seq=458217,beta=40,bytes=580,rssi=-67,heap=131788,pub_us=38,msg_id=-1,connected=0
+1795692520.475479	C3_TX,ts_us=124025937,seq=458257,beta=40,bytes=580,rssi=-67,heap=131788,pub_us=39,msg_id=-1,connected=0
+1795692520.629425	C3_TX,ts_us=124178881,seq=458297,beta=40,bytes=577,rssi=-66,heap=131788,pub_us=45,msg_id=-1,connected=0
+1795692520.782193	C3_TX,ts_us=124332943,seq=458337,beta=40,bytes=579,rssi=-66,heap=131788,pub_us=38,msg_id=-1,connected=0
+1795692520.936216	C3_TX,ts_us=124485869,seq=458377,beta=40,bytes=580,rssi=-66,heap=131788,pub_us=44,msg_id=-1,connected=0
+1795692521.089257	C3_TX,ts_us=124640032,seq=458417,beta=40,bytes=579,rssi=-66,heap=131104,pub_us=46,msg_id=-1,connected=0
+1795692521.244261	C3_TX,ts_us=124793911,seq=458457,beta=40,bytes=576,rssi=-66,heap=131104,pub_us=39,msg_id=-1,connected=0
+1795692521.397311	C3_TX,ts_us=124947943,seq=458497,beta=40,bytes=579,rssi=-67,heap=131104,pub_us=38,msg_id=-1,connected=0
+1795692521.551431	C3_TX,ts_us=125100924,seq=458537,beta=40,bytes=578,rssi=-67,heap=131104,pub_us=38,msg_id=-1,connected=0
+1795692521.705208	C3_TX,ts_us=125255936,seq=458577,beta=40,bytes=576,rssi=-67,heap=131104,pub_us=39,msg_id=-1,connected=0
+1795692521.859412	C3_TX,ts_us=125408910,seq=458617,beta=40,bytes=576,rssi=-67,heap=131104,pub_us=38,msg_id=-1,connected=0
+1795692522.014152	C3_TX,ts_us=125564545,seq=458657,beta=40,bytes=578,rssi=-67,heap=131104,pub_us=38,msg_id=-1,connected=0
+1795692522.168378	C3_TX,ts_us=125717944,seq=458697,beta=40,bytes=577,rssi=-68,heap=131104,pub_us=38,msg_id=-1,connected=0
+1795692522.322417	C3_TX,ts_us=125872981,seq=458737,beta=40,bytes=577,rssi=-67,heap=131104,pub_us=38,msg_id=-1,connected=0
+1795692522.476293	C3_TX,ts_us=126025907,seq=458777,beta=40,bytes=578,rssi=-66,heap=131104,pub_us=39,msg_id=-1,connected=0
+1795692522.629203	C3_TX,ts_us=126179915,seq=458817,beta=40,bytes=576,rssi=-67,heap=131104,pub_us=39,msg_id=-1,connected=0
+1795692522.783207	C3_TX,ts_us=126332933,seq=458857,beta=40,bytes=580,rssi=-66,heap=131104,pub_us=38,msg_id=-1,connected=0
+1795692522.937050	C3_TX,ts_us=126487938,seq=458897,beta=40,bytes=577,rssi=-67,heap=131104,pub_us=38,msg_id=-1,connected=0
+1795692523.091369	C3_TX,ts_us=126640968,seq=458937,beta=40,bytes=580,rssi=-67,heap=131236,pub_us=38,msg_id=-1,connected=0
+1795692523.245240	C3_TX,ts_us=126795928,seq=458977,beta=40,bytes=577,rssi=-66,heap=131236,pub_us=38,msg_id=-1,connected=0
+1795692523.399364	C3_TX,ts_us=126949024,seq=459017,beta=40,bytes=580,rssi=-66,heap=131220,pub_us=39,msg_id=-1,connected=0
+1795692523.552971	C3_TX,ts_us=127103965,seq=459057,beta=40,bytes=578,rssi=-67,heap=131220,pub_us=39,msg_id=-1,connected=0
+1795692523.706989	C3_TX,ts_us=127256933,seq=459097,beta=40,bytes=578,rssi=-67,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692523.860412	C3_TX,ts_us=127410944,seq=459137,beta=40,bytes=577,rssi=-66,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692524.016351	C3_TX,ts_us=127566599,seq=459177,beta=40,bytes=581,rssi=-67,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692524.169034	C3_TX,ts_us=127719961,seq=459217,beta=40,bytes=579,rssi=-67,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692524.323153	C3_TX,ts_us=127872929,seq=459257,beta=40,bytes=576,rssi=-67,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692524.477250	C3_TX,ts_us=128027954,seq=459297,beta=40,bytes=581,rssi=-67,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692524.631239	C3_TX,ts_us=128180943,seq=459337,beta=40,bytes=579,rssi=-66,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692524.784159	C3_TX,ts_us=128334975,seq=459377,beta=40,bytes=579,rssi=-67,heap=131220,pub_us=39,msg_id=-1,connected=0
+1795692524.938083	C3_TX,ts_us=128487923,seq=459417,beta=40,bytes=581,rssi=-67,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692525.090992	C3_TX,ts_us=128641956,seq=459457,beta=40,bytes=579,rssi=-67,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692525.245262	C3_TX,ts_us=128794918,seq=459497,beta=40,bytes=578,rssi=-67,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692525.398351	C3_TX,ts_us=128948933,seq=459537,beta=40,bytes=580,rssi=-67,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692525.552165	C3_TX,ts_us=129101929,seq=459577,beta=40,bytes=580,rssi=-66,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692525.704997	C3_TX,ts_us=129255959,seq=459617,beta=40,bytes=578,rssi=-66,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692525.859306	C3_TX,ts_us=129408929,seq=459657,beta=40,bytes=578,rssi=-67,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692526.013901	C3_TX,ts_us=129564737,seq=459697,beta=40,bytes=578,rssi=-66,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692526.168189	C3_TX,ts_us=129717971,seq=459737,beta=40,bytes=579,rssi=-67,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692526.322175	C3_TX,ts_us=129872948,seq=459777,beta=40,bytes=577,rssi=-67,heap=131220,pub_us=39,msg_id=-1,connected=0
+1795692526.476120	C3_TX,ts_us=130025949,seq=459817,beta=40,bytes=577,rssi=-66,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692526.629069	C3_TX,ts_us=130179954,seq=459857,beta=40,bytes=576,rssi=-67,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692526.783314	C3_TX,ts_us=130332924,seq=459897,beta=40,bytes=580,rssi=-67,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692526.937195	C3_TX,ts_us=130487958,seq=459937,beta=40,bytes=577,rssi=-66,heap=131220,pub_us=39,msg_id=-1,connected=0
+1795692527.091398	C3_TX,ts_us=130640978,seq=459977,beta=40,bytes=581,rssi=-67,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692527.245045	C3_TX,ts_us=130795948,seq=460017,beta=40,bytes=579,rssi=-67,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692527.399270	C3_TX,ts_us=130948945,seq=460057,beta=40,bytes=578,rssi=-68,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692527.552988	C3_TX,ts_us=131103960,seq=460097,beta=40,bytes=580,rssi=-66,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692527.707035	C3_TX,ts_us=131256919,seq=460137,beta=40,bytes=580,rssi=-67,heap=131220,pub_us=39,msg_id=-1,connected=0
+1795692527.859982	C3_TX,ts_us=131410947,seq=460177,beta=40,bytes=576,rssi=-67,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692528.014405	C3_TX,ts_us=131564153,seq=460217,beta=40,bytes=578,rssi=-66,heap=131236,pub_us=38,msg_id=-1,connected=0
+1795692528.168216	C3_TX,ts_us=131718962,seq=460257,beta=40,bytes=580,rssi=-67,heap=131236,pub_us=38,msg_id=-1,connected=0
+1795692528.322751	C3_TX,ts_us=131872504,seq=460297,beta=40,bytes=580,rssi=-67,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692528.475976	C3_TX,ts_us=132026906,seq=460337,beta=40,bytes=579,rssi=-67,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692528.630151	C3_TX,ts_us=132179959,seq=460377,beta=40,bytes=577,rssi=-67,heap=131220,pub_us=39,msg_id=-1,connected=0
+1795692528.784028	C3_TX,ts_us=132334936,seq=460417,beta=40,bytes=575,rssi=-66,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692528.937999	C3_TX,ts_us=132487922,seq=460457,beta=40,bytes=578,rssi=-67,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692529.091123	C3_TX,ts_us=132641967,seq=460497,beta=40,bytes=580,rssi=-68,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692529.245394	C3_TX,ts_us=132794933,seq=460537,beta=40,bytes=577,rssi=-68,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692529.398161	C3_TX,ts_us=132948938,seq=460577,beta=40,bytes=579,rssi=-68,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692529.552215	C3_TX,ts_us=133101960,seq=460617,beta=40,bytes=577,rssi=-67,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692529.705969	C3_TX,ts_us=133256931,seq=460657,beta=40,bytes=579,rssi=-68,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692529.859956	C3_TX,ts_us=133409934,seq=460697,beta=40,bytes=575,rssi=-67,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692530.014439	C3_TX,ts_us=133565316,seq=460737,beta=40,bytes=579,rssi=-67,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692530.169196	C3_TX,ts_us=133718938,seq=460777,beta=40,bytes=577,rssi=-67,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692530.322030	C3_TX,ts_us=133872910,seq=460817,beta=40,bytes=578,rssi=-67,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692530.476089	C3_TX,ts_us=134025888,seq=460857,beta=40,bytes=578,rssi=-67,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692530.629095	C3_TX,ts_us=134179943,seq=460897,beta=40,bytes=578,rssi=-67,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692530.783314	C3_TX,ts_us=134332954,seq=460937,beta=40,bytes=577,rssi=-68,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692530.937040	C3_TX,ts_us=134487975,seq=460977,beta=40,bytes=579,rssi=-67,heap=131220,pub_us=39,msg_id=-1,connected=0
+1795692531.006556	E (135068) esp-tls: [sock=54] select() timeout
+1795692531.012078	E (135069) transport_base: Failed to open a new connection: 32774
+1795692531.017483	E (135070) mqtt_client: Error transport connect
+1795692531.020305	E (135072) c3net: MQTT error
+1795692531.023014	W (135074) c3net: MQTT disconnected
+1795692531.091267	C3_TX,ts_us=134640865,seq=461017,beta=40,bytes=579,rssi=-67,heap=131780,pub_us=38,msg_id=-1,connected=0
+1795692531.245029	C3_TX,ts_us=134795950,seq=461057,beta=40,bytes=580,rssi=-67,heap=131780,pub_us=34,msg_id=-1,connected=0
+1795692531.398979	C3_TX,ts_us=134948924,seq=461097,beta=40,bytes=573,rssi=-67,heap=131780,pub_us=38,msg_id=-1,connected=0
+1795692531.551986	C3_TX,ts_us=135102959,seq=461137,beta=40,bytes=577,rssi=-67,heap=131780,pub_us=34,msg_id=-1,connected=0
+1795692531.706000	C3_TX,ts_us=135255907,seq=461177,beta=40,bytes=580,rssi=-67,heap=131780,pub_us=39,msg_id=-1,connected=0
+1795692531.858943	C3_TX,ts_us=135409945,seq=461217,beta=40,bytes=582,rssi=-68,heap=131780,pub_us=34,msg_id=-1,connected=0
+1795692532.014388	C3_TX,ts_us=135565409,seq=461257,beta=40,bytes=577,rssi=-68,heap=131780,pub_us=34,msg_id=-1,connected=0
+1795692532.168156	C3_TX,ts_us=135718937,seq=461297,beta=40,bytes=576,rssi=-68,heap=131780,pub_us=38,msg_id=-1,connected=0
+1795692532.322050	C3_TX,ts_us=135871869,seq=461337,beta=40,bytes=574,rssi=-67,heap=131780,pub_us=45,msg_id=-1,connected=0
+1795692532.474987	C3_TX,ts_us=136025944,seq=461377,beta=40,bytes=579,rssi=-68,heap=131780,pub_us=38,msg_id=-1,connected=0
+1795692532.629088	C3_TX,ts_us=136178892,seq=461417,beta=40,bytes=577,rssi=-67,heap=131780,pub_us=38,msg_id=-1,connected=0
+1795692532.781994	C3_TX,ts_us=136332942,seq=461457,beta=40,bytes=582,rssi=-67,heap=131780,pub_us=39,msg_id=-1,connected=0
+1795692532.935843	C3_TX,ts_us=136485869,seq=461497,beta=40,bytes=578,rssi=-67,heap=131780,pub_us=44,msg_id=-1,connected=0
+1795692533.090175	C3_TX,ts_us=136640087,seq=461537,beta=40,bytes=578,rssi=-68,heap=131220,pub_us=46,msg_id=-1,connected=0
+1795692533.244969	C3_TX,ts_us=136794948,seq=461577,beta=40,bytes=580,rssi=-68,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692533.397907	C3_TX,ts_us=136948952,seq=461617,beta=40,bytes=578,rssi=-68,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692533.551872	C3_TX,ts_us=137101911,seq=461657,beta=40,bytes=578,rssi=-67,heap=131220,pub_us=39,msg_id=-1,connected=0
+1795692533.704955	C3_TX,ts_us=137255923,seq=461697,beta=40,bytes=579,rssi=-67,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692533.859076	C3_TX,ts_us=137408944,seq=461737,beta=40,bytes=579,rssi=-67,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692534.013561	C3_TX,ts_us=137564511,seq=461777,beta=40,bytes=579,rssi=-68,heap=131220,pub_us=39,msg_id=-1,connected=0
+1795692534.168062	C3_TX,ts_us=137717940,seq=461817,beta=40,bytes=579,rssi=-67,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692534.322405	C3_TX,ts_us=137872975,seq=461857,beta=40,bytes=579,rssi=-67,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692534.476175	C3_TX,ts_us=138025964,seq=461897,beta=40,bytes=578,rssi=-67,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692534.629983	C3_TX,ts_us=138180919,seq=461937,beta=40,bytes=576,rssi=-67,heap=131220,pub_us=39,msg_id=-1,connected=0
+1795692534.784092	C3_TX,ts_us=138333930,seq=461977,beta=40,bytes=580,rssi=-67,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692534.937912	C3_TX,ts_us=138488915,seq=462017,beta=40,bytes=580,rssi=-68,heap=131220,pub_us=39,msg_id=-1,connected=0
+1795692535.092113	C3_TX,ts_us=138641995,seq=462057,beta=40,bytes=576,rssi=-67,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692535.245896	C3_TX,ts_us=138796935,seq=462097,beta=40,bytes=577,rssi=-67,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692535.399951	C3_TX,ts_us=138949949,seq=462137,beta=40,bytes=580,rssi=-67,heap=131220,pub_us=39,msg_id=-1,connected=0
+1795692535.553814	C3_TX,ts_us=139104961,seq=462177,beta=40,bytes=579,rssi=-67,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692535.708211	C3_TX,ts_us=139257969,seq=462217,beta=40,bytes=575,rssi=-68,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692535.861760	C3_TX,ts_us=139412924,seq=462257,beta=40,bytes=581,rssi=-67,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692536.014913	C3_TX,ts_us=139565964,seq=462297,beta=40,bytes=577,rssi=-67,heap=131220,pub_us=35,msg_id=-1,connected=0
+1795692536.167932	C3_TX,ts_us=139718954,seq=462337,beta=40,bytes=575,rssi=-68,heap=131220,pub_us=39,msg_id=-1,connected=0
+1795692536.322017	C3_TX,ts_us=139871923,seq=462377,beta=40,bytes=578,rssi=-68,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692536.474963	C3_TX,ts_us=140026095,seq=462417,beta=40,bytes=578,rssi=-68,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692536.630153	C3_TX,ts_us=140179950,seq=462457,beta=40,bytes=580,rssi=-68,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692536.783844	C3_TX,ts_us=140334934,seq=462497,beta=40,bytes=575,rssi=-68,heap=131220,pub_us=39,msg_id=-1,connected=0
+1795692536.937810	C3_TX,ts_us=140487915,seq=462537,beta=40,bytes=578,rssi=-67,heap=131220,pub_us=39,msg_id=-1,connected=0
+1795692537.092018	C3_TX,ts_us=140641988,seq=462577,beta=40,bytes=579,rssi=-67,heap=131220,pub_us=39,msg_id=-1,connected=0
+1795692537.246963	C3_TX,ts_us=140796931,seq=462617,beta=40,bytes=579,rssi=-67,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692537.400940	C3_TX,ts_us=140951964,seq=462657,beta=40,bytes=580,rssi=-67,heap=131220,pub_us=39,msg_id=-1,connected=0
+1795692537.555734	C3_TX,ts_us=141104963,seq=462697,beta=40,bytes=580,rssi=-68,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692537.708817	C3_TX,ts_us=141259944,seq=462737,beta=40,bytes=580,rssi=-68,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692537.863874	C3_TX,ts_us=141412935,seq=462777,beta=40,bytes=576,rssi=-67,heap=131220,pub_us=39,msg_id=-1,connected=0
+1795692538.016880	C3_TX,ts_us=141567966,seq=462817,beta=40,bytes=581,rssi=-67,heap=131240,pub_us=39,msg_id=-1,connected=0
+1795692538.171239	C3_TX,ts_us=141722295,seq=462857,beta=40,bytes=575,rssi=-68,heap=131240,pub_us=34,msg_id=-1,connected=0
+1795692538.324742	C3_TX,ts_us=141875987,seq=462897,beta=40,bytes=577,rssi=-67,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692538.479957	C3_TX,ts_us=142031204,seq=462937,beta=40,bytes=579,rssi=-68,heap=131220,pub_us=34,msg_id=-1,connected=0
+1795692538.633964	C3_TX,ts_us=142184931,seq=462977,beta=40,bytes=579,rssi=-67,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692538.787824	C3_TX,ts_us=142338926,seq=463017,beta=40,bytes=574,rssi=-67,heap=131220,pub_us=34,msg_id=-1,connected=0
+1795692538.940975	C3_TX,ts_us=142492139,seq=463057,beta=40,bytes=577,rssi=-67,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692539.095046	C3_TX,ts_us=142646214,seq=463097,beta=40,bytes=575,rssi=-67,heap=131220,pub_us=34,msg_id=-1,connected=0
+1795692539.248928	C3_TX,ts_us=142799945,seq=463137,beta=40,bytes=579,rssi=-67,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692539.402213	C3_TX,ts_us=142953221,seq=463177,beta=40,bytes=579,rssi=-68,heap=131220,pub_us=34,msg_id=-1,connected=0
+1795692539.555805	C3_TX,ts_us=143106961,seq=463217,beta=40,bytes=577,rssi=-67,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692539.709391	C3_TX,ts_us=143260488,seq=463257,beta=40,bytes=578,rssi=-67,heap=131220,pub_us=35,msg_id=-1,connected=0
+1795692539.862857	C3_TX,ts_us=143413956,seq=463297,beta=40,bytes=577,rssi=-67,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692540.015937	C3_TX,ts_us=143567121,seq=463337,beta=40,bytes=581,rssi=-68,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692540.169940	C3_TX,ts_us=143720958,seq=463377,beta=40,bytes=580,rssi=-67,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692540.323994	C3_TX,ts_us=143874912,seq=463417,beta=40,bytes=576,rssi=-67,heap=131220,pub_us=34,msg_id=-1,connected=0
+1795692540.476817	C3_TX,ts_us=144027931,seq=463457,beta=40,bytes=577,rssi=-68,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692540.630754	C3_TX,ts_us=144181930,seq=463497,beta=40,bytes=580,rssi=-67,heap=131220,pub_us=34,msg_id=-1,connected=0
+1795692540.783859	C3_TX,ts_us=144334900,seq=463537,beta=40,bytes=578,rssi=-67,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692540.937765	C3_TX,ts_us=144489015,seq=463577,beta=40,bytes=574,rssi=-67,heap=131220,pub_us=34,msg_id=-1,connected=0
+1795692541.092059	C3_TX,ts_us=144641970,seq=463617,beta=40,bytes=579,rssi=-67,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692541.245862	C3_TX,ts_us=144796917,seq=463657,beta=40,bytes=579,rssi=-68,heap=131220,pub_us=34,msg_id=-1,connected=0
+1795692541.398643	C3_TX,ts_us=144949919,seq=463697,beta=40,bytes=578,rssi=-67,heap=131220,pub_us=39,msg_id=-1,connected=0
+1795692541.552584	C3_TX,ts_us=145103755,seq=463737,beta=40,bytes=578,rssi=-68,heap=131220,pub_us=34,msg_id=-1,connected=0
+1795692541.705761	C3_TX,ts_us=145256907,seq=463777,beta=40,bytes=579,rssi=-67,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692541.860085	C3_TX,ts_us=145411061,seq=463817,beta=40,bytes=579,rssi=-68,heap=131220,pub_us=34,msg_id=-1,connected=0
+1795692542.013769	C3_TX,ts_us=145565006,seq=463857,beta=40,bytes=577,rssi=-67,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692542.169870	C3_TX,ts_us=145718906,seq=463897,beta=40,bytes=575,rssi=-68,heap=131220,pub_us=34,msg_id=-1,connected=0
+1795692542.325174	C3_TX,ts_us=145875978,seq=463937,beta=40,bytes=578,rssi=-68,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692542.480702	C3_TX,ts_us=146031797,seq=463977,beta=40,bytes=578,rssi=-68,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692542.634714	C3_TX,ts_us=146185351,seq=464017,beta=40,bytes=580,rssi=-67,heap=131220,pub_us=39,msg_id=-1,connected=0
+1795692542.788023	C3_TX,ts_us=146338973,seq=464057,beta=40,bytes=578,rssi=-68,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692542.942068	C3_TX,ts_us=146492903,seq=464097,beta=40,bytes=577,rssi=-67,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692543.021401	E (147083) esp-tls: [sock=54] select() timeout
+1795692543.027078	E (147084) transport_base: Failed to open a new connection: 32774
+1795692543.032318	E (147085) mqtt_client: Error transport connect
+1795692543.034990	E (147087) c3net: MQTT error
+1795692543.037617	W (147089) c3net: MQTT disconnected
+1795692543.095984	C3_TX,ts_us=146647043,seq=464137,beta=40,bytes=573,rssi=-68,heap=131876,pub_us=38,msg_id=-1,connected=0
+1795692543.250161	C3_TX,ts_us=146800877,seq=464177,beta=40,bytes=576,rssi=-68,heap=131876,pub_us=42,msg_id=-1,connected=0
+1795692543.403811	C3_TX,ts_us=146954974,seq=464217,beta=40,bytes=579,rssi=-68,heap=131896,pub_us=38,msg_id=-1,connected=0
+1795692543.557202	C3_TX,ts_us=147107933,seq=464257,beta=40,bytes=578,rssi=-67,heap=131896,pub_us=39,msg_id=-1,connected=0
+1795692543.710940	C3_TX,ts_us=147261938,seq=464297,beta=40,bytes=577,rssi=-67,heap=131896,pub_us=39,msg_id=-1,connected=0
+1795692543.864250	C3_TX,ts_us=147414911,seq=464337,beta=40,bytes=580,rssi=-68,heap=131896,pub_us=39,msg_id=-1,connected=0
+1795692544.017850	C3_TX,ts_us=147568971,seq=464377,beta=40,bytes=577,rssi=-68,heap=131896,pub_us=39,msg_id=-1,connected=0
+1795692544.171108	C3_TX,ts_us=147721973,seq=464417,beta=40,bytes=580,rssi=-67,heap=131896,pub_us=39,msg_id=-1,connected=0
+1795692544.324907	C3_TX,ts_us=147875945,seq=464457,beta=40,bytes=579,rssi=-67,heap=131896,pub_us=39,msg_id=-1,connected=0
+1795692544.478114	C3_TX,ts_us=148028979,seq=464497,beta=40,bytes=581,rssi=-68,heap=131896,pub_us=38,msg_id=-1,connected=0
+1795692544.631691	C3_TX,ts_us=148182944,seq=464537,beta=40,bytes=580,rssi=-68,heap=131896,pub_us=38,msg_id=-1,connected=0
+1795692544.785195	C3_TX,ts_us=148336191,seq=464577,beta=40,bytes=579,rssi=-68,heap=131896,pub_us=38,msg_id=-1,connected=0
+1795692544.938679	C3_TX,ts_us=148489903,seq=464617,beta=40,bytes=580,rssi=-68,heap=131896,pub_us=39,msg_id=-1,connected=0
+1795692545.092506	C3_TX,ts_us=148642991,seq=464657,beta=40,bytes=580,rssi=-67,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692545.246747	C3_TX,ts_us=148797957,seq=464697,beta=40,bytes=579,rssi=-68,heap=131220,pub_us=39,msg_id=-1,connected=0
+1795692545.399978	C3_TX,ts_us=148950964,seq=464737,beta=40,bytes=577,rssi=-67,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692545.553890	C3_TX,ts_us=149104933,seq=464777,beta=40,bytes=574,rssi=-67,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692545.707195	C3_TX,ts_us=149257957,seq=464817,beta=40,bytes=581,rssi=-67,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692545.860696	C3_TX,ts_us=149411932,seq=464857,beta=40,bytes=576,rssi=-67,heap=131220,pub_us=39,msg_id=-1,connected=0
+1795692546.014045	C3_TX,ts_us=149565280,seq=464897,beta=40,bytes=577,rssi=-67,heap=131220,pub_us=38,msg_id=-1,connected=0
+1795692546.167774	C3_TX,ts_us=149718994,seq=464937,beta=40,bytes=581,rssi=-67,heap=131220,pub_us=39,msg_id=-1,connected=0
+1795692546.320993	C3_TX,ts_us=149871911,seq=464977,beta=40,bytes=580,rssi=-67,heap=131220,pub_us=39,msg_id=-1,connected=0
+1795692546.474462	C3_TX,ts_us=150025965,seq=465017,beta=40,bytes=574,rssi=-68,heap=131220,pub_us=39,msg_id=-1,connected=0
