@@ -2463,6 +2463,11 @@ Gate 1–3 (trace ESP32 thật, 3 corpus / 9 profile node) **thất bại** ở 
 có nhiều mẫu rơi tại node: backlog-aware thua `fair_queue` trong một số trace. Đây là
 **ranh giới của claim**, được giữ trong limitations, không phải kết quả bị xoá.
 
+Ranh giới quy mô: chạy 1000 node logic (`-nodes 1000 -rate-mult 0.008`) cho thấy
+`fair_coalesce` vẫn thắng 4/4 workload (+4,5–8,6 pp), nhưng `quota_gapdrop` thua 2,61 pp
+trên `burst` và `quota_gapdrop_coalesce` thua 0,14 pp trên `burst`. Vì thế **không claim
+backlog-aware ở quy mô 1000 node**; claim §9.32 chỉ cho miền 8 node đã đăng ký.
+
 **Không được viết**: "20 seed cho CI" — simulator xác định theo workload, 20 seed cho
 cùng một số. Không được viết "đánh giá trên 1000 ESP32" — 9 profile node suy từ 1 thiết bị
 thật, chưa có M5 đa node phần cứng. Paper `CLOUD-3-CPU.tex/pdf` đã cập nhật claim kèm
