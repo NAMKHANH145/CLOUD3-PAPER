@@ -37,9 +37,8 @@ docker run -d --name c3-realbackend-broker -p 8883:8883 -p 8884:8884 \
   -v testbed/mosquitto-real-node.conf:/mosquitto/config/mosquitto.conf:ro \
   eclipse-mosquitto:2
 
-# backend (homeserver) — đã chạy, healthz/readyz=200
-MQTT_INGRESS_ENABLED=true MQTT_BROKER_URL=ssl://100.89.132.84:8883 \
-MQTT_TLS_CA_FILE=/root/c3backend-ca.crt /root/backend-server
+# backend (homeserver) — systemd, env tại ~/CLOUD3/CLOUD3-SERVER/.env
+ssh root@100.72.161.110 'systemctl status cloud3-server; curl -fsS localhost:8080/healthz'
 ```
 
 ## 3. Kế hoạch thử nghiệm khi có thêm ESP32

@@ -12,12 +12,13 @@ RUNNAME="$(basename "$WORK")"
 BROKER=c3-3host-broker
 JETSON="${JETSON:-long@100.80.1.14}"
 HOMESERVER="${HOMESERVER:-root@100.72.161.110}"
+HS_DIR="${HS_DIR:-/home/namkhanh/CLOUD3/CLOUD3-SERVER/measurements/c3-e2e}"
 LAPIPO="$(tailscale ip -4 | head -1)"
 
 cleanup() {
   docker rm -f "$BROKER" >/dev/null 2>&1 || true
   ssh "$JETSON" 'pkill -TERM -f gwingest-e2e 2>/dev/null || true' >/dev/null 2>&1 || true
-  ssh "$HOMESERVER" 'pkill -TERM -f /root/c3-e2e/backendstub 2>/dev/null || true' >/dev/null 2>&1 || true
+  ssh "$HOMESERVER" "pkill -TERM -f $HS_DIR/backendstub 2>/dev/null || true" >/dev/null 2>&1 || true
 }
 trap cleanup EXIT
 export PATH="${HOME}/sdk/go1.27.4/bin:${PATH}"
@@ -51,17 +52,17 @@ GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -o "$WORK/backendstub" ./cmd/back
 
 ssh "$JETSON" 'mkdir -p ~/c3-e2e' >/dev/null
 scp "$WORK/certs/ca.crt" "$WORK/gwingest-e2e" "$JETSON":~/c3-e2e/ >/dev/null
-ssh "$HOMESERVER" 'mkdir -p /root/c3-e2e' >/dev/null
-scp "$WORK/certs/ca.crt" "$WORK/backendstub" "$HOMESERVER":/root/c3-e2e/ >/dev/null
+ssh "$HOMESERVER" "mkdir -p $HS_DIR" >/dev/null
+scp "$WORK/certs/ca.crt" "$WORK/backendstub" "$HOMESERVER":$HS_DIR/ >/dev/null
 
 COMMON=(-user test -pass test -gateway gw-e2e)
 
 # --- backend stub on HOMESERVER, path 8884 ----------------------------------
-ssh "$HOMESERVER" "cd /root/c3-e2e && ./backendstub \
-  -broker ssl://${LAPIPO}:8884 -ca /root/c3-e2e/ca.crt \
+ssh "$HOMESERVER" "cd $HS_DIR && ./backendstub \
+  -broker ssl://${LAPIPO}:8884 -ca $HS_DIR/ca.crt \
   -user test -pass test -gateway gw-e2e \
-  -db /root/c3-e2e/${RUNNAME}-backend.db -timeout 80s -out /root/c3-e2e/${RUNNAME}-acks.csv \
-  >/root/c3-e2e/${RUNNAME}-backend.log 2>&1" &
+  -db $HS_DIR/${RUNNAME}-backend.db -timeout 80s -out $HS_DIR/${RUNNAME}-acks.csv \
+  >$HS_DIR/${RUNNAME}-backend.log 2>&1" &
 BACK_SSH_PID=$!
 sleep 3
 
@@ -91,15 +92,15 @@ wait "$NODE_PID" || true
 sleep 8
 ssh "$JETSON" 'pkill -TERM -f gwingest-e2e 2>/dev/null || true' >/dev/null 2>&1 || true
 wait "$GW_SSH_PID" 2>/dev/null || true
-ssh "$HOMESERVER" 'pkill -TERM -f /root/c3-e2e/backendstub 2>/dev/null || true' >/dev/null 2>&1 || true
+ssh "$HOMESERVER" "pkill -TERM -f $HS_DIR/backendstub 2>/dev/null || true" >/dev/null 2>&1 || true
 wait "$BACK_SSH_PID" 2>/dev/null || true
 
 scp "$JETSON":~/c3-e2e/${RUNNAME}-epochs.csv "$WORK/epochs.csv" >/dev/null 2>&1 || true
 scp "$JETSON":~/c3-e2e/${RUNNAME}-gateway.log "$WORK/gateway-jetson.log" >/dev/null 2>&1 || true
-scp "$HOMESERVER":/root/c3-e2e/${RUNNAME}-acks.csv "$WORK/acks.csv" >/dev/null 2>&1 || true
-scp "$HOMESERVER":/root/c3-e2e/${RUNNAME}-backend.log "$WORK/backend-homeserver.log" >/dev/null 2>&1 || true
+scp "$HOMESERVER":$HS_DIR/${RUNNAME}-acks.csv "$WORK/acks.csv" >/dev/null 2>&1 || true
+scp "$HOMESERVER":$HS_DIR/${RUNNAME}-backend.log "$WORK/backend-homeserver.log" >/dev/null 2>&1 || true
 scp "$JETSON":~/c3-e2e/${RUNNAME}-ledger.db "$WORK/ledger.db" >/dev/null 2>&1 || true
-scp "$HOMESERVER":/root/c3-e2e/${RUNNAME}-backend.db "$WORK/backend.db" >/dev/null 2>&1 || true
+scp "$HOMESERVER":$HS_DIR/${RUNNAME}-backend.db "$WORK/backend.db" >/dev/null 2>&1 || true
 
 echo "=== artifacts in $WORK ==="
 echo "--- nodesim ---"; tail -2 "$WORK/nodes.log"
