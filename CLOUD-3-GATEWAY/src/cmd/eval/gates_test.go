@@ -283,6 +283,47 @@ func TestHorizonCohortRejectionRule(t *testing.T) {
 	}
 }
 
+// TestQuotaGapCoalesceGate is §9.31 (exploratory 2026-11-25, artifact
+// measurements/coalesce-gap-20261125.csv): gap weights (allocation reacts to
+// the realised service gap 1-s_k) combined with LATEST coalescing, both
+// without lease/floors. Registered conditions: X̃ strictly above fair_queue
+// on every registered workload, node drops not worse, COALESCED counted, no
+// LOST, zero constraint violations.
+func TestQuotaGapCoalesceGate(t *testing.T) {
+	byName := map[string]schedsim.Policy{}
+	for _, p := range policies() {
+		byName[p.Name()] = p
+	}
+	g, fq := byName["quota_gap_coalesce"], byName["fair_queue"]
+	for _, wl := range coalesceWorkloads(7) {
+		t.Run(wl.name, func(t *testing.T) {
+			q, err := schedsim.Run(wl.cfg, g)
+			if err != nil {
+				t.Fatal(err)
+			}
+			f, err := schedsim.Run(wl.cfg, fq)
+			if err != nil {
+				t.Fatal(err)
+			}
+			t.Logf("F4: X̃ quota_gap_coalesce=%.4f fair_queue=%.4f (gap %+.4f); drops %d/%d; p99T %.1f/%.1f",
+				q.XTilde, f.XTilde, q.XTilde-f.XTilde,
+				q.NodeDropped, f.NodeDropped, q.PerClass["T"].LatP99, f.PerClass["T"].LatP99)
+			if q.XTilde < f.XTilde+0.01 {
+				t.Errorf("F4: quota_gap_coalesce X̃ %.4f must exceed fair_queue %.4f by >=0.01", q.XTilde, f.XTilde)
+			}
+			if q.NodeDropped > f.NodeDropped || q.PerClass["E"].Lost > f.PerClass["E"].Lost {
+				t.Errorf("F4: quota_gap_coalesce worse on loss")
+			}
+			if q.PerClass["E"].Coalesced <= 0 {
+				t.Errorf("F4: COALESCED must be counted and >0")
+			}
+			if len(q.Violations) != 0 {
+				t.Errorf("F4: constraint violations = %v", q.Violations)
+			}
+		})
+	}
+}
+
 // TestFairCoalesceGate is §9.29, registered before the confirmation run.
 func TestFairCoalesceGate(t *testing.T) {
 	byName := map[string]schedsim.Policy{}

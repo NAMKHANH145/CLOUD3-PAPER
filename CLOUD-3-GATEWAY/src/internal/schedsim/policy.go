@@ -322,6 +322,9 @@ type Quota struct {
 }
 
 func (q Quota) Name() string {
+	if q.GapWeights && q.CoalesceLatest && q.NoLease && q.NoFloors {
+		return "quota_gap_coalesce"
+	}
 	if q.CoalesceLatest && q.NoLease && q.NoFloors {
 		return "fair_coalesce"
 	}
