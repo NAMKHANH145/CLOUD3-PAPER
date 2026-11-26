@@ -433,6 +433,8 @@ func main() {
 	nodes := flag.Int("nodes", 8, "logical nodes in trace mode")
 	wmin := flag.Float64("wmin", 0.02, "gap-weight floor WMin (trace mode)")
 	escale := flag.Float64("escale", 1, "egress bytes per epoch / measured node bytes (trace2 mode)")
+	rateMult := flag.Float64("rate-mult", 1, "sensitivity: multiply RatePerNode")
+	ebMult := flag.Float64("ebytes-mult", 1, "sensitivity: multiply EbytesPerEpoch")
 	flag.Parse()
 
 	if *mode == "betasweep" {
@@ -557,6 +559,11 @@ func main() {
 		if *mode == "coalesce" {
 			wls = coalesceWorkloads(*seed)
 			label = "coalesce_suite"
+			for i := range wls {
+				wls[i].cfg.RatePerNode = int(float64(wls[i].cfg.RatePerNode) * *rateMult)
+				wls[i].cfg.EbytesPerEpoch = int64(float64(wls[i].cfg.EbytesPerEpoch) * *ebMult)
+				wls[i].name = fmt.Sprintf("%s_r%d_e%d", wls[i].name, int(*rateMult*100), int(*ebMult*100))
+			}
 		}
 		for _, wl := range wls {
 			for _, p := range ps {
