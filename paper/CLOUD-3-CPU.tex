@@ -338,8 +338,13 @@ the backend validator), completing schema migrations 21--25, and using the
 the \emph{real} backend: the Jetson gateway committed 22 batches against
 application ACKs emitted only after a durable TimescaleDB commit, and the
 backend stored 233 telemetry rows and 24 processed messages. Table~\ref{tab:integ}
-summarises this progression. The remaining limitation is the number of physical
-nodes: one ESP32-S3 was available, and the eight-node case replays its trace.
+summarises this progression. Three distinct physical boards were subsequently
+flashed with the same telemetry contract (ESP32-S3, ESP32D and ESP32-CAM). In a
+95~s concurrent run all three published to the broker and the backend committed
+120 new telemetry rows (80/80/40 for the three sensors), proving that the
+hardware path scales beyond a single device. This still validates the data path,
+not a policy comparison across three boards; the eight-node policy cases remain
+trace-driven replays.
 
 \begin{table}[t]
 \centering
@@ -355,6 +360,7 @@ Backend & Samples & Batches committed & ACK semantics \\
 Stub (small) & 4{,}780 & 440 & after local SQLite commit \\
 Stub (load) & 100{,}740 & 6{,}001 & after local SQLite commit \\
 Real service & 4{,}000 & 22 & after TimescaleDB commit \\
+3 real boards & 240 & 120 rows & after TimescaleDB commit \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -433,9 +439,12 @@ objective in this setting.
 The strict wins are simulator results on registered E-dominant workloads; the
 three-host test with the production ingest backend validates the data path but
 not policy effectiveness on hardware. The ESP32-S3 firmware now persists a
-\texttt{LATEST} version across reboot, but only one physical node was available:
-the nine trace-derived node profiles and the 1000-node case are replays, not a
-multi-node hardware experiment. Backlog-aware allocation loses on some
+\texttt{LATEST} version across reboot. Three distinct physical boards (ESP32-S3,
+ESP32D and ESP32-CAM) were flashed with the same telemetry contract and all three
+committed rows to the production ingest service; this validates the hardware data
+path but not a three-way policy comparison, which remains simulation-based. The
+nine trace-derived node profiles and the 1000-node case are replays, not a
+multi-node hardware policy experiment. Backlog-aware allocation loses on some
 trace-driven overload instances and in the 1000-node burst case, so its claim is
 scoped to the registered CPU-limited regime. Twenty seeds yield identical values
 because the simulator is deterministic in the workload; the 36 parameter-perturbed

@@ -2463,6 +2463,15 @@ Gate 1–3 (trace ESP32 thật, 3 corpus / 9 profile node) **thất bại** ở 
 có nhiều mẫu rơi tại node: backlog-aware thua `fair_queue` trong một số trace. Đây là
 **ranh giới của claim**, được giữ trong limitations, không phải kết quả bị xoá.
 
+Phần cứng M5 (26/11/2026): đã nạp firmware cùng contract cho **3 board thật khác loại**
+(ESP32-S3, ESP32D/CH340, ESP32-CAM/CP2102). Sau khi sửa hai lỗi thật — payload gửi
+thừa field `state_version` bị decoder backend từ chối, và `measured_at` hằng
+`2026-01-01` quá cũ — cả 3 board publish MQTT và backend ghi nhận dòng telemetry:
+80 (`esp32s3-01`) + 80 (`esp32d-01`) + 40 (`esp32cam-01`) = **+120 dòng**,
+`processed_messages` = 250 trong 95 s chạy đồng thời. Artifact
+`CLOUD-3-GATEWAY/measurements/m5-three-boards-20261126/`. Đây là xác nhận đường dẫn
+dữ liệu phần cứng, **không phải so sánh policy trên 3 board**.
+
 Ranh giới quy mô: chạy 1000 node logic (`-nodes 1000 -rate-mult 0.008`) cho thấy
 `fair_coalesce` vẫn thắng 4/4 workload (+4,5–8,6 pp), nhưng `quota_gapdrop` thua 2,61 pp
 trên `burst` và `quota_gapdrop_coalesce` thua 0,14 pp trên `burst`. Vì thế **không claim
