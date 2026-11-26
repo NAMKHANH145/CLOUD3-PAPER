@@ -8,7 +8,9 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"path/filepath"
 	"strconv"
+	"strings"
 
 	"cloud3gateway/internal/schedsim"
 )
@@ -154,6 +156,75 @@ func coalesceWorkloads(seed int64) []workload {
 		ws[i].cfg.ELatestFrac = 0.5
 		ws[i].cfg.EbytesPerEpoch = 2 << 20 // E-dominant: ~0.084 core.s/epoch
 		ws[i].name = "coalesce_" + ws[i].name
+	}
+	return ws
+}
+
+// traceParams are measured on the real ESP32-S3 (measurements/esp32-trace-20261126).
+// dtMS includes serial logging and MQTT reconnect overhead, so RatePerNode is a
+// conservative offered rate, not the configured sample generator rate.
+type traceParams struct {
+	name  string
+	beta  int
+	bytes float64
+	dtMS  float64
+}
+
+func loadTraceParams(dir, split string) []traceParams {
+	f, err := os.Open(filepath.Join(dir, "esp32-trace-summary.csv"))
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "load trace params: %v\n", err)
+		os.Exit(1)
+	}
+	defer f.Close()
+	rows, err := csv.NewReader(f).ReadAll()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "parse trace params: %v\n", err)
+		os.Exit(1)
+	}
+	var out []traceParams
+	for _, row := range rows[1:] {
+		calibration := strings.Contains(row[0], "rate100-int100") ||
+			strings.Contains(row[0], "rate200-int50") ||
+			strings.Contains(row[0], "rate500-int100")
+		if (split == "calibration") != calibration {
+			continue
+		}
+		beta, _ := strconv.Atoi(row[2])
+		bytes, _ := strconv.ParseFloat(row[4], 64)
+		dt, _ := strconv.ParseFloat(row[11], 64)
+		if beta > 0 && bytes > 0 && dt > 0 {
+			out = append(out, traceParams{name: row[0], beta: beta, bytes: bytes, dtMS: dt})
+		}
+	}
+	if len(out) == 0 {
+		fmt.Fprintf(os.Stderr, "no trace params for split %s in %s\n", split, dir)
+		os.Exit(1)
+	}
+	return out
+}
+
+// traceWorkloads turns one measured node profile into a CPU-limited,
+// E-dominant workload. BSample is derived from the real JSON wire size.
+func traceWorkloads(seed int64, dir, split string, nodes int, wmin float64) []workload {
+	var ws []workload
+	for _, p := range loadTraceParams(dir, split) {
+		cfg := schedsim.DefaultConfig()
+		cfg.Seed = seed
+		cfg.Nodes = nodes
+		cfg.RatePerNode = int(float64(p.beta) * 1000.0 / p.dtMS)
+		cfg.BetaMax = p.beta
+		cfg.BSample = int64(p.bytes / float64(p.beta))
+		cfg.BNode = 4000
+		cfg.BurstNodes = 0
+		cfg.CCpu = 0.03
+		cfg.RCmd = 0.005
+		cfg.CCtl = 0.001
+		cfg.WMin = wmin
+		cfg.ELatestFrac = 0.5
+		cfg.EbytesPerEpoch = 2 << 20
+		cfg.QueryEvery = 12
+		ws = append(ws, workload{name: split + "_" + p.name, cfg: cfg})
 	}
 	return ws
 }
@@ -318,9 +389,13 @@ func row(mode, name string, seed int64, rate int, p schedsim.Policy, r schedsim.
 }
 
 func main() {
-	mode := flag.String("mode", "suite", "suite|cpu|het|esp32|esp32cpu|realnode|realnode8|fastcpu|coalesce|betasweep|limit|ceilings")
+	mode := flag.String("mode", "suite", "suite|cpu|het|esp32|esp32cpu|realnode|realnode8|fastcpu|coalesce|trace|betasweep|limit|ceilings")
 	out := flag.String("out", "", "CSV path (default stdout)")
 	seed := flag.Int64("seed", 7, "seed recorded with every run")
+	traceDir := flag.String("trace-dir", "", "directory holding esp32-trace-summary.csv")
+	split := flag.String("split", "calibration", "calibration|holdout (trace mode)")
+	nodes := flag.Int("nodes", 8, "logical nodes in trace mode")
+	wmin := flag.Float64("wmin", 0.02, "gap-weight floor WMin (trace mode)")
 	flag.Parse()
 
 	if *mode == "betasweep" {
@@ -379,6 +454,22 @@ func main() {
 
 	ps := policies()
 	switch *mode {
+	case "trace":
+		if *traceDir == "" {
+			fmt.Fprintln(os.Stderr, "trace mode requires -trace-dir")
+			os.Exit(1)
+		}
+		wls := traceWorkloads(*seed, *traceDir, *split, *nodes, *wmin)
+		for _, wl := range wls {
+			for _, p := range ps {
+				r, err := schedsim.Run(wl.cfg, p)
+				if err != nil {
+					fmt.Fprintf(os.Stderr, "%s/%s: %v\n", wl.name, p.Name(), err)
+					os.Exit(1)
+				}
+				w.Write(row("trace_"+*split, wl.name, *seed, wl.cfg.RatePerNode, p, r))
+			}
+		}
 	case "suite", "cpu", "het", "esp32", "esp32cpu", "realnode", "realnode8", "fastcpu", "coalesce":
 		wls := workloads(*seed)
 		label := "suite"
