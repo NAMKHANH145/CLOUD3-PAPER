@@ -2486,6 +2486,11 @@ Table~\ref{tab:sens} (§ results) và 5 trang, 0 lỗi LaTeX.
 
 ### 9.33 Backlog-aware bằng lợi nhuận thực tế trên core·s — phá ranh giới quy mô (26/11/2026)
 
+**Thứ tự đóng góp (chốt theo định hướng thu gọn của giảng viên):** backlog-aware ở mục này
+là **đóng góp chính**; semantic-aware ở §9.29–§9.32 là **đóng góp bổ trợ**, đóng vai trò
+ablation để tách phần (Gate 11). Không cộng tuyến hai phần (interaction âm). Bộ baseline 41
+chính sách, 11 trace thật và 15 cổng đã chạy ổn định nên giữ làm bằng chứng, không cắt.
+
 §9.32 để lại hai ranh giới: (i) gap weights thua `fair_coalesce` ở 1000–2000 node;
 (ii) chưa có CI thật cho `X̃` vì simulator xác định theo workload. §9.33 thay cơ chế
 backlog-aware bằng một quy tắc **không có ngưỡng** và báo CI thật trên 36 instance.

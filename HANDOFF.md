@@ -1,14 +1,16 @@
 # HANDOFF — CLOUD-3 (CPU scheduling backlog-aware + semantic-aware)
 
-Ngày: 27/11/2026. Repo: `/home/namkhanh/VirtualBox VMs/CLOUD-3` (remote `NAMKHANH145/CLOUD3-PAPER`, branch `main`, HEAD `97e64d8` trước đợt commit cuối; nội dung dưới đây đã cập nhật toàn bộ công việc mới).
+Ngày: 27/11/2026. Repo: `/home/namkhanh/VirtualBox VMs/CLOUD-3` (remote `NAMKHANH145/CLOUD3-PAPER`, branch `main`, HEAD `3165149`; working tree sạch). Chỉ sửa tài liệu markdown, không đụng code/LaTeX/thí nghiệm.
 Paper: `/home/namkhanh/Latex/CLOUD-3/CLOUD-3-CPU.{tex,pdf}` (5 trang, IEEEtran, 0 lỗi).
 
 ## 1. Mục tiêu cuối — ĐÃ ĐẠT (27/11/2026)
 
-Claim được **cả hai đóng góp cốt lõi**, mỗi cái có hiệu ứng riêng đo được trên holdout mới:
-1. **Semantic-aware (LATEST coalescing)**: +7,2–8,6 pp `X̃` trên 4 workload đăng ký (§9.29–9.30), +9,64 pp TB trên 36 instance nhiễu tham số.
-2. **Backlog-aware (realised-yield `w_k=y_k/V_k^off`)**: holdout Gate 10 thắng `fair_queue` 16/16, vượt semantic-only trung bình +1,71 pp CI [0,20;3,22] (tiêu chí strict TRƯỢT: 8 thắng/7 hoà/1 thua). Cơ chế gapdrop cũ +6,28 pp TB trên 36 instance (Gate 5).
+Claim được **cả hai đóng góp**, có thứ tự ưu tiên rõ ràng theo định hướng thu gọn của giảng viên:
+1. **Backlog-aware (realised-yield `w_k=y_k/V_k^off`) — đóng góp chính**: holdout Gate 10 thắng `fair_queue` 16/16, vượt semantic-only trung bình +1,71 pp CI [0,20;3,22] (tiêu chí strict TRƯỢT: 8 thắng/7 hoà/1 thua). Riêng phân bổ +16,94 pp (8 node) / +7,58 pp (1000/1600) tại Gate 11. HIL CPU-khan thắng `fair` 3/3 vòng, paired +0,1027. Cơ chế gapdrop cũ +6,28 pp TB trên 36 instance (Gate 5).
+2. **Semantic-aware (LATEST coalescing) — đóng góp bổ trợ/ablation**: +7,2–8,6 pp `X̃` trên 4 workload đăng ký (§9.29–9.30), +9,64 pp TB trên 36 instance nhiễu tham số, dương 11/11 trace thật. Giữ để tách phần, không cộng tuyến.
 3. Kết hợp: `quota_yield_coalesce` = +20,20 pp TB trên lưới 36 instance (**calibration/in-sample**), paired +10,56 pp so với semantic-only.
+
+**Sản phẩm chốt:** (1) journal IEEE-format Q1/Q2 — mục tiêu chính; (2) IEEE conference — sản phẩm đi kèm; (3) mã nguồn `CLOUD3-PAPER`; (4) prototype Edge/IoT Gateway 3 ESP32 + gateway Go + TimescaleDB (giảng viên gọi "Edge AI Gateway", nhưng đề tài không nhắc AI và chưa có workload suy luận → không tuyên bố AI).
 
 Đã hoàn tất (xem `Q1-CLAIM-MAP.md` và §9.34):
 - Gate 11 tách phần: semantic-only +7,21 pp (8 node) / +5,25 pp (quy mô); backlog-only +16,94 / +7,58 pp; kết hợp +19,59 / +7,93 pp; A1–A4 PASS. Phần tách âm ~−4,6 đến −4,9 pp → hai cơ chế chồng lấn, không cộng tuyến.

@@ -1,4 +1,4 @@
-# Q1 — bản đồ claim: hai đóng góp cốt lõi (chốt 27/11/2026)
+# Q1 — bản đồ claim: backlog-aware là chính, semantic-aware là bổ trợ (chốt 27/11/2026)
 
 Mọi số dưới đây được đối chiếu lại trực tiếp từ CSV bằng script; không có số mới,
 không trích §15.3, không citation chưa verify. Paper do người dùng làm sau.
@@ -6,21 +6,27 @@ không trích §15.3, không citation chưa verify. Paper do người dùng làm
 ## Kết luận hiện tại
 
 **Goal đạt: hai đóng góp đều có bằng chứng định lượng riêng biệt trong miền đã đăng ký.**
-Gate 11 đã tách được phần backlog-only khỏi semantic-only trên holdout mới (A1/A2/A3/A4
-đều PASS), M5 đã chạy 24/24 lượt. Vẫn **không** được nâng cấp thành "dominance strict ở
+Đóng góp **chính** là backlog-aware (A1) kèm đường bao vận hành; đóng góp **bổ trợ** là
+semantic-aware (A2), đóng vai trò ablation để tách phần (Gate 11 A1–A4 đều PASS). M5 đã
+chạy 24/24 lượt và M5MECH 18/18 lượt. Vẫn **không** được nâng cấp thành "dominance strict ở
 mọi quy mô" hay "field evaluation" — các ranh giới ở mục 2 được giữ nguyên.
+
+**Sản phẩm chốt:** (1) bài journal định dạng IEEE Q1/Q2 — mục tiêu chính; (2) bài IEEE
+conference — sản phẩm đi kèm; (3) mã nguồn tại `CLOUD3-PAPER`; (4) prototype Edge/IoT
+Gateway (3 ESP32 + gateway Go + TimescaleDB). Giảng viên gọi là "Edge AI Gateway", nhưng
+đề tài không nhắc AI và prototype chưa có workload suy luận, nên không tuyên bố thành phần AI.
 
 ## 1. Ma trận claim
 
 | Claim | Bằng chứng chính | CI / thống kê | Điều kiện phản bác đã đăng ký | Ranh giới phải giữ |
 |---|---|---|---|---|
-| **A. Semantic-aware (LATEST/coalesce)** | 4 workload: +7,22/+8,02/+8,61/+7,50 pp (`coalesce-20261124.csv`); 36 instance: mean +0,0964, 36/36 (`GATE5-CI-RESULT.md`); 20 workload jitter: 4/4 CI dưới >0 (`GATE9-RESULT.md`) | 36 instance CI [+0,0687,+0,1241]; Gate 9 n=20 CI [+0,0591,+0,0767] … [+0,0807,+0,0935] | `TestFairCoalesceGate` PASS; nếu win mất thì test fail | M5 trên telemetry HISTORY **không** phải bằng chứng cho A (coalesce ở đó là mất dữ liệu) |
-| **B. Backlog-aware (yield, `w_k=y_k/V_k^off`)** | Holdout Gate 10 16 instance: thắng `fair_queue` 16/16; replication 1000 node 12 instance: mean +0,0449 | Gate 10 paired yield−semantic mean +0,0171, t-CI [+0,0020,+0,0322], bootstrap [+0,0049,+0,0319]; replication CI [+0,0198,+0,0701] | Gate 10 **tiêu chí 3 TRƯỢT** (8 thắng/7 hoà/1 thua; sign test p=1,00) → chỉ claim **trung bình** | `em=0,5` thua −0,0231; `rm=1`, n=2400/3200 xấp xỉ; subset 1200/1600 là post-hoc |
-| **Kết hợp A+B** | `quota_yield_coalesce` đã gồm `CoalesceLatest`; 36 instance mean +0,2020, 36/36; paired so với A +0,1056, 33/36 | t-CI [+0,1800,+0,2240]; paired [+0,0808,+0,1305]; bootstrap paired [+0,0815,+0,1288] | `TestYieldGate`, `TestYieldScaleGate` PASS | Lưới 36 là **calibration/in-sample** cho B; xác nhận ngoài mẫu là Gate 10 |
+| **A1. Backlog-aware (yield, `w_k=y_k/V_k^off`) — đóng góp chính** | Holdout Gate 10 16 instance: thắng `fair_queue` 16/16; replication 1000 node 12 instance: mean +0,0449 | Gate 10 paired yield−semantic mean +0,0171, t-CI [+0,0020,+0,0322], bootstrap [+0,0049,+0,0319]; replication CI [+0,0198,+0,0701] | Gate 10 **tiêu chí 3 TRƯỢT** (8 thắng/7 hoà/1 thua; sign test p=1,00) → chỉ claim **trung bình** | `em=0,5` thua −0,0231; `rm=1`, n=2400/3200 xấp xỉ; subset 1200/1600 là post-hoc |
+| **A2. Semantic-aware (LATEST/coalesce) — đóng góp bổ trợ** | 4 workload: +7,22/+8,02/+8,61/+7,50 pp (`coalesce-20261124.csv`); 36 instance: mean +0,0964, 36/36 (`GATE5-CI-RESULT.md`); 20 workload jitter: 4/4 CI dưới >0 (`GATE9-RESULT.md`) | 36 instance CI [+0,0687,+0,1241]; Gate 9 n=20 CI [+0,0591,+0,0767] … [+0,0807,+0,0935] | `TestFairCoalesceGate` PASS; nếu win mất thì test fail | M5 trên telemetry HISTORY **không** phải bằng chứng cho A2 (coalesce ở đó là mất dữ liệu) |
+| **Kết hợp A1+A2** | `quota_yield_coalesce` đã gồm `CoalesceLatest`; 36 instance mean +0,2020, 36/36; paired so với A2 +0,1056, 33/36 | t-CI [+0,1800,+0,2240]; paired [+0,0808,+0,1305]; bootstrap paired [+0,0815,+0,1288] | `TestYieldGate`, `TestYieldScaleGate` PASS | Lưới 36 là **calibration/in-sample** cho A1; xác nhận ngoài mẫu là Gate 10 |
 | **C. Tách phần A và B** | Gate 11, 32 instance holdout mới: 8 node semantic +7,21 pp, backlog-only +16,94 pp; quy mô +5,25 / +7,58 pp | Cả 4 CI dưới >0; backlog-only thắng 30/32; phần tách −0,0456 CI [−0,0758,−0,0153] và −0,0490 CI [−0,0650,−0,0330] → **chồng lấn, không cộng tuyến** | A1 ≥30/32, A2 both ≥ max ở cả 2 khối, A3 báo tách kèm CI, A4 ≥28/32 — **đều PASS** | Không cộng +sem +back; backlog-only có 2/32 không thắng (giữ nguyên) |
 | **D. Đường dẫn phần cứng (M5)** | 3 board thật → broker → backend → TimescaleDB; **24/24** lượt, W1 đạt 24/24 | W2 backlog thắng 2/3 vòng (L) và 3/3 (H); W3 âm 12/12 như dự đoán | `M5-PREREG.md` W1/W2/W3; sweep 1 vô hiệu do echo, đã ghi | Không flash firmware; không claim M5 là field evaluation, so sánh 3 lớp hay bằng chứng A/B |
 | **D2. HIL cơ chế (M5MECH)** | gateway chạy cùng `WeightsFromYield`; 18/18 lượt, T/E thật + Q tổng hợp | H (CPU khan): yield thắng fair 3/3, paired +0,1027, commit 14.480 so với 9.547; L: yield thua fair theo `xtilde` do Q trễ 23,33% | M1 FAIL (yield thua backlog), M3 FAIL (late L), M2 một phần, M4 PASS | Không claim HIL xác nhận yield là tốt nhất hay kiểm semantic |
-| **E. Ngoại suy 11 trace thật (Gate 12)** | semantic **11/11** trace dương; backlog-only/both **8/11** | mean semantic +0,0564, backlog +0,0955, both +0,1053 | T1/T2 **trượt** (8/11 < 9/11); T3 PASS; không tune | 4 trace uplink chậm/tải nặng thua nhẹ → limitation cạnh `em=0,5` |
+| **E. Ngoại suy 11 trace thật (Gate 12)** | semantic **11/11** trace dương; backlog-only/both **8/11** | mean semantic +0,0564, backlog +0,0955, both +0,1053 | T1/T2 **trượt** (8/11 < 9/11); T3 PASS; không tune | 3 trace uplink chậm/tải nặng thua nhẹ → limitation cạnh `em=0,5` |
 | **F. Độ nhạy metric (Gate 13)** | H∈{20,40,80}, U ratios 3 mức, 8 instance | cả 3 policy dương ở 18/18 ô; backlog có 3 ô hoà (U_T×2), không ô âm | S1/S3 PASS; S2 báo 3 ô hoà | Không suy ra ngoài miền H/U đã quét |
 | **G. Headroom (Gate 14)** | best-of-policies per instance, **cận trên yếu** | Gate 10: Δ/U = 3,24; Gate 11: 4,50; ci36: 14,29 | Không được gọi là oracle/tối ưu; không tune | 5/16 instance Gate 10 vẫn do `fixed_priority` dẫn → không dominance strict |
 | **H. Đường bao vận hành** | CPU-bound/mẫu cứu được: yield có lợi; uplink-bound: thua nhẹ; T vắng/tải rất cao: hoà | Gate 11 8-node +16,94 pp; HIL H +55 % batch; Gate 12 âm 3 trace | Gate 15: phân loại bằng `s_E<0,5 & drops>0` chỉ khớp 3/11, 2/32, 7/16 → **FAIL**, không claim predictive | Đường bao là **mô tả**, chưa tiên đoán được; không cộng +sem+back (interaction −4,56/−4,90 pp) |
@@ -49,7 +55,7 @@ trên phần cứng. Đây là thiết kế chuẩn; không được gọi là "
 - Gate 2/3/4: chỉ có prereg + prose, **không có result artifact** (`GATE-ARTIFACT-GAPS.md`).
 - 20 seed xác định cho `X̃` giống hệt — không gọi là CI; Gate 4 prereg còn dòng
   `1,96·SE/20 seed` nhưng chưa từng chạy.
-- Gate 12: backlog-only/both thua ở 4 trace uplink chậm (`rate1000-int250`,
+- Gate 12: backlog-only/both thua ở 3 trace uplink chậm (`rate1000-int250`,
   `rate1000-int500`, `rate2000-int100`) — giữ nguyên, không tune.
 - Gate 13: 3 ô backlog-only hoà exact 0,0000 khi `U_T×2` — giữ nguyên.
 - Gate 14: cận trên là best-of-policies, **không** phải oracle; không claim tối ưu.
@@ -57,7 +63,7 @@ trên phần cứng. Đây là thiết kế chuẩn; không được gọi là "
   trong `STATS-ROBUSTNESS.md` (cận dưới vẫn > 0 ở cả 3 paired).
 - Gate 15: phân loại CPU/uplink-bound bằng counter thất bại (3/11, 2/32, 7/16) →
   **không** gọi đường bao là tiên đoán được.
-- Gate 12 là limitation trung tâm của đóng góp 2, không được chôn: semantic bền 11/11,
+- Gate 12 là limitation trung tâm của đóng góp chính (backlog-aware), không được chôn: semantic bền 11/11,
   backlog chỉ 8/11 trên trace thật.
 - Gate 11 interaction âm: ở 1000/1600 `both − backlog = +0,35 pp`, CI [−0,75,+1,44], 7/16
   → coalescing gần như không thêm gì trên nền yield ở quy mô lớn. Không cộng hai phần.

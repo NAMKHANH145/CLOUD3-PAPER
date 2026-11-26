@@ -1,16 +1,16 @@
 ĐỀ CƯƠNG NGHIÊN CỨU (BẢN TIẾN ĐỘ — 27/11/2026)
 
-Lập lịch CPU nhận biết ngữ nghĩa và đường bao vận hành cho các tác vụ tiếp nhận, truyền dữ liệu và truy vấn trên gateway IoT
+Lập lịch CPU backlog-aware và đường bao vận hành cho gateway IoT — cơ chế ngữ nghĩa LATEST là đóng góp bổ trợ
 
-Mô tả đề tài: Nghiên cứu phân bổ CPU giữa các tác vụ tiếp nhận dữ liệu cảm biến, truyền dữ liệu lên đám mây và xử lý truy vấn trên gateway IoT. Bộ lập lịch hoạt động theo chu kỳ, kết hợp xử lý luồng dữ liệu theo ngữ nghĩa với phân bổ CPU theo lợi nhuận phục vụ thực tế đo được trên từng lớp. Đề tài gồm mô phỏng thuật toán, nguyên mẫu ba nút ESP32 vật lý – gateway Go – backend TimescaleDB, đánh giá theo các cổng đã đăng ký trước, và xác nhận đường dẫn dữ liệu phần cứng. Bản thảo bài báo đã được hoãn theo kế hoạch riêng, không nằm trong tiến độ báo cáo này.
+Mô tả đề tài: Nghiên cứu phân bổ CPU giữa các tác vụ tiếp nhận dữ liệu cảm biến, truyền dữ liệu lên đám mây và xử lý truy vấn trên gateway IoT. **Đóng góp chính** là bộ lập lịch phân bổ CPU theo lợi nhuận phục vụ thực tế đo được trên từng lớp, kèm đường bao vận hành mô tả khi nào quy tắc đúng và khi nào sai. **Đóng góp bổ trợ** là xử lý luồng dữ liệu theo ngữ nghĩa HISTORY/LATEST, được đo riêng như một phép ablation để tách phần đóng góp. Đề tài gồm mô phỏng thuật toán, nguyên mẫu ba nút ESP32 vật lý – gateway Go – backend TimescaleDB, đánh giá theo các cổng đã đăng ký trước, và xác nhận đường dẫn dữ liệu phần cứng. Bộ baseline 41 chính sách, 11 trace thật và 15 cổng đã chạy ổn định được giữ nguyên làm bằng chứng; không cắt bớt để đáp ứng tiến độ. Bản thảo bài báo đã được hoãn theo kế hoạch riêng, không nằm trong tiến độ báo cáo này.
 
 Tóm tắt đề xuất
 
 Gateway IoT công nghiệp có năng lực tính toán và bộ nhớ hữu hạn, nhưng phải đồng thời tiếp nhận dữ liệu cảm biến (T), truyền dữ liệu lên đám mây (E), xử lý truy vấn (Q), chuyển lệnh điều khiển (C) và thực hiện các chức năng điều phối (X). Các nhóm công việc khác nhau về thời hạn, mức độ ưu tiên và khả năng trì hoãn. Khi tải tăng hoặc kết nối mạng gián đoạn, cách phân bổ CPU và quản lý dữ liệu chờ truyền ảnh hưởng đến thời gian hoàn tất, lượng công việc tồn đọng và dữ liệu được xử lý.
 
-Đề tài nghiên cứu bộ lập lịch CPU theo chu kỳ (epoch) cho gateway IoT, tập trung vào hai cơ chế. Thứ nhất, bộ lập lịch sử dụng ngữ nghĩa của luồng truyền dữ liệu: dữ liệu lịch sử (HISTORY) được giữ đầy đủ và truyền đúng thứ tự; với luồng trạng thái mới nhất (LATEST), các cập nhật chưa gửi có thể được thay thế bằng bản mới hơn nếu ứng dụng chỉ cần trạng thái hiện tại. Số bản bị thay thế được thống kê riêng là COALESCED, không tính là dữ liệu mất. Thứ hai, bộ lập lịch phân bổ CPU theo lợi nhuận thực tế trên mỗi đơn vị CPU đã tiêu: `w_k = (earned_k / work_k) / V_k^off`, trong đó `earned_k` là utility đã cam kết của lớp k, `work_k` là CPU đã tiêu cho lớp đó, và `V_k^off` là utility được chào ban đầu. Quy tắc này không có ngưỡng phải tinh chỉnh; nó tự co lại khi lớp tương ứng không đổi CPU thành utility cam kết (mẫu rơi tại node, batch hết hạn, egress bị uplink chặn, truy vấn trễ hạn). Trước khi lớp kiếm được utility, mật độ lý thuyết `U_k/c_k` được dùng làm prior để tránh đói khởi động. Hai cơ chế được đánh giá riêng và khi kết hợp, so sánh với chính sách đối chứng `fair_queue` trong mô phỏng đã hiệu chuẩn bằng tham số đo từ phần cứng thật.
+Đề tài nghiên cứu bộ lập lịch CPU theo chu kỳ (epoch) cho gateway IoT, với **hai cơ chế có thứ tự ưu tiên rõ ràng**. Thứ nhất — **đóng góp chính** — bộ lập lịch phân bổ CPU theo lợi nhuận thực tế trên mỗi đơn vị CPU đã tiêu: `w_k = (earned_k / work_k) / V_k^off`, trong đó `earned_k` là utility đã cam kết của lớp k, `work_k` là CPU đã tiêu cho lớp đó, và `V_k^off` là utility được chào ban đầu. Quy tắc này không có ngưỡng phải tinh chỉnh; nó tự co lại khi lớp tương ứng không đổi CPU thành utility cam kết (mẫu rơi tại node, batch hết hạn, egress bị uplink chặn, truy vấn trễ hạn). Trước khi lớp kiếm được utility, mật độ lý thuyết `U_k/c_k` được dùng làm prior để tránh đói khởi động. Thứ hai — **đóng góp bổ trợ** — bộ lập lịch sử dụng ngữ nghĩa của luồng truyền dữ liệu: dữ liệu lịch sử (HISTORY) được giữ đầy đủ và truyền đúng thứ tự; với luồng trạng thái mới nhất (LATEST), các cập nhật chưa gửi có thể được thay thế bằng bản mới hơn nếu ứng dụng chỉ cần trạng thái hiện tại. Số bản bị thay thế được thống kê riêng là COALESCED, không tính là dữ liệu mất. Hai cơ chế được đánh giá riêng và khi kết hợp, so sánh với chính sách đối chứng `fair_queue` trong mô phỏng đã hiệu chuẩn bằng tham số đo từ phần cứng thật. Phép tách phần (Gate 11) cho thấy cơ chế thứ hai đóng vai trò ablation cần thiết để định nghĩa đường bao của cơ chế thứ nhất.
 
-Kết quả đạt được đến thời điểm báo cáo: trên 36 cấu hình nhiễu tham số (8 nút logic), cơ chế ngữ nghĩa cải thiện `X̃` trung bình +9,64 điểm phần trăm (CI 95% [+6,87, +12,41], thắng 36/36); cơ chế phân bổ theo lợi nhuận thực tế đạt +20,20 điểm phần trăm khi kết hợp ngữ nghĩa (CI [+18,00, +22,40], thắng 36/36), và phần đóng góp riêng so với ngữ nghĩa là +10,56 điểm phần trăm (CI [+8,08, +13,05], 33/36). Trên tập holdout độc lập 32 cấu hình, phân tích tách phần cho thấy riêng ngữ nghĩa +7,21 pp (8 nút) và +5,25 pp (quy mô 1000/1600), riêng phân bổ +16,94 pp và +7,58 pp, còn kết hợp +19,59 pp và +7,93 pp. Hai cơ chế chồng lấn, không cộng tuyến: phần tương tác là −4,56 pp và −4,90 pp.
+Kết quả đạt được đến thời điểm báo cáo: trên 36 cấu hình nhiễu tham số (8 nút logic), cơ chế phân bổ theo lợi nhuận thực tế đạt +20,20 điểm phần trăm khi kết hợp ngữ nghĩa (CI [+18,00, +22,40], thắng 36/36), trong khi cơ chế ngữ nghĩa đứng riêng cải thiện +9,64 điểm phần trăm (CI 95% [+6,87, +12,41], thắng 36/36); phần đóng góp riêng của phân bổ so với ngữ nghĩa là +10,56 điểm phần trăm (CI [+8,08, +13,05], 33/36). Trên tập holdout độc lập 32 cấu hình, phân tích tách phần cho thấy riêng phân bổ +16,94 pp (8 nút) và +7,58 pp (quy mô 1000/1600), riêng ngữ nghĩa +7,21 pp và +5,25 pp, còn kết hợp +19,59 pp và +7,93 pp. Hai cơ chế chồng lấn, không cộng tuyến: phần tương tác là −4,56 pp và −4,90 pp.
 
 Đề tài không tuyên bố "phân bổ thắng trong mọi tình huống". Kết quả trên 11 trace MQTT thu thập từ ba board thật cho thấy ngữ nghĩa dương ở 11/11 trace, trong khi phân bổ theo lợi nhuận chỉ dương ở 8/11; ba trace thua đều là chế độ uplink chậm và tải nặng. Vì vậy đóng góp được trình bày như một **đường bao vận hành**: quy tắc đúng khi CPU là nút thắt và mẫu rơi tại node vẫn còn cứu được, sai khi uplink là nút thắt. Không được cộng +7,2 + 16,9; không được gọi là dominance strict từng instance; không được suy ra kết quả trên phần cứng nhiều hơn ba board.
 
@@ -196,13 +196,13 @@ Trên mô phỏng, tỷ lệ luồng LATEST được khai báo trong tải (`ELa
 
 5. Đóng góp nghiên cứu
 
-5.1 Đóng góp 1 — xử lý dữ liệu truyền đi theo ngữ nghĩa
+5.1 Đóng góp 1 (chính) — phân bổ CPU theo lợi nhuận thực tế và đường bao vận hành
 
-Phân biệt luồng HISTORY giữ đầy đủ với luồng LATEST chỉ cần trạng thái mới nhất; bản bị thay được thống kê riêng. Bằng chứng: +7,22/+8,02/+8,61/+7,50 pp trên bốn tải đăng ký; +9,64 pp trung bình trên 36 cấu hình (CI [+6,87, +12,41], 36/36); bốn CI 95% dương trên 20 workload instance jitter; dương 11/11 trên trace thật; không đảo dấu khi quét `H ∈ {20,40,80}` và ba tỉ lệ `U`. `TestFairCoalesceGate` khoá win này trong mã.
+Thay trọng số khoảng thiếu hụt danh nghĩa bằng lợi nhuận đã cam kết trên mỗi core·s. Bằng chứng: riêng phân bổ +16,94 pp (8 nút) và +7,58 pp (1000/1600) trên holdout 32 cấu hình; thắng `fair_queue` 16/16 trên Gate 10; kết hợp với ngữ nghĩa đạt +20,20 pp trên lưới 36. Trên HIL, ở mức CPU khan (`ccpu = 0,008`) nhánh phân bổ commit nhiều hơn đối chứng chia đều khoảng 55%, đúng với dự đoán rằng trọng số chỉ ràng buộc khi CPU là nút thắt. Phần này là nội dung trọng tâm của đề tài; các kết quả âm được giữ nguyên cùng với nó.
 
-5.2 Đóng góp 2 — phân bổ CPU theo lợi nhuận thực tế và đường bao vận hành
+5.2 Đóng góp 2 (bổ trợ) — xử lý dữ liệu truyền đi theo ngữ nghĩa
 
-Thay trọng số khoảng thiếu hụt danh nghĩa bằng lợi nhuận đã cam kết trên mỗi core·s. Bằng chứng: riêng phân bổ +16,94 pp (8 nút) và +7,58 pp (1000/1600) trên holdout 32 cấu hình; thắng `fair_queue` 16/16 trên Gate 10; kết hợp với ngữ nghĩa đạt +20,20 pp trên lưới 36. Trên HIL, ở mức CPU khan (`ccpu = 0,008`) nhánh phân bổ commit nhiều hơn đối chứng chia đều khoảng 55%, đúng với dự đoán rằng trọng số chỉ ràng buộc khi CPU là nút thắt.
+Phân biệt luồng HISTORY giữ đầy đủ với luồng LATEST chỉ cần trạng thái mới nhất; bản bị thay được thống kê riêng. Bằng chứng: +7,22/+8,02/+8,61/+7,50 pp trên bốn tải đăng ký; +9,64 pp trung bình trên 36 cấu hình (CI [+6,87, +12,41], 36/36); bốn CI 95% dương trên 20 workload instance jitter; dương 11/11 trên trace thật; không đảo dấu khi quét `H ∈ {20,40,80}` và ba tỉ lệ `U`. `TestFairCoalesceGate` khoá win này trong mã. Cơ chế này được giữ như phép ablation bắt buộc để tách phần đóng góp của cơ chế chính (Gate 11), không được cộng tuyến với cơ chế chính.
 
 Đường bao vận hành (khung claim được chốt):
 
@@ -251,7 +251,7 @@ Các cổng đã đăng ký và kết quả:
 | 14 | cận trên best-of-policy | Δ/U = 3,24 trên holdout; cận trên yếu |
 | 15 | tiên đoán đường bao bằng counter | FAIL (3/11, 2/32, 7/16) |
 
-M5 plumbing: 24/24 lượt hợp lệ, W1 sạch. M5 cơ chế (HIL): đang hoàn tất 18 lượt; kết quả sẽ được chèn tại Mục 7.5 ngay sau khi sweep kết thúc.
+M5 plumbing: 24/24 lượt hợp lệ, W1 sạch. M5 cơ chế (HIL): 18/18 lượt hoàn tất; kết quả trình bày tại Mục 7.5.
 
 6.4 Chỉ số đánh giá
 
@@ -321,17 +321,22 @@ giữ nguyên và đưa vào limitations. Chi tiết tại `GATE-M5MECH-RESULT.m
 - Hoàn tất tách đóng góp, bootstrap theo cụm, độ nhạy metric, cận trên và đường bao mô tả.
 - Đồng bộ hồ sơ: `ARCHITECTURE-PAPER.md` (§9.33–§9.37), `Q1-CLAIM-MAP.md`, `ENVELOPE.md`, các `GATE*-RESULT.md`, `HANDOFF.md`.
 
-Còn lại theo thứ tự:
-- Hoàn tất sweep HIL cơ chế, ghi `GATE-M5MECH-RESULT.md`, điền Mục 7.5 và commit/push.
-- Đóng băng toàn bộ số liệu; không chỉnh policy hay ngưỡng sau khi đọc kết quả HIL.
-- Theo yêu cầu riêng của người dùng, bản thảo bài báo được hoãn: mở rộng 5 → 8–10 trang, 6–8 hình (đường bao, ablation, `s_k` theo lớp, động học trọng số, HIL, scatter trace), related work lên 30–40 mục với chín DOI còn lại cần verify, threats to validity theo claim matrix, và một lệnh tái lập toàn bộ cổng. Đây là việc riêng, không nằm trong báo cáo tiến độ này.
+Còn lại theo thứ tự (bằng chứng đã hoàn tất và đóng băng, không chỉnh policy hay ngưỡng):
+- Hoàn thiện bản thảo theo định dạng IEEE journal: mở rộng 5 → 8–10 trang, 6–8 hình (đường bao, ablation, `s_k` theo lớp, động học trọng số, HIL, scatter trace), related work lên 30–40 mục với chín DOI còn lại cần verify, threats to validity theo claim matrix, và một lệnh tái lập toàn bộ cổng.
+- Chốt sản phẩm nộp theo Mục 9; bản thảo chi tiết được hoãn theo kế hoạch riêng của người dùng, không nằm trong báo cáo tiến độ này.
 
-9. Sản phẩm dự kiến
+Bộ baseline 41 chính sách, 11 trace và 15 cổng đã được chạy ổn định nên **giữ nguyên làm bằng chứng**, không cắt bớt để rút ngắn tiến độ. Trọng tâm của 3–6 tháng tới là viết và nộp, không phải sinh thêm thí nghiệm lớn.
 
-- Bộ mã nguồn gồm bộ lập lịch, môi trường mô phỏng, công cụ chạy thí nghiệm và hướng dẫn tái lập kết quả; lưu tại `https://github.com/NAMKHANH145/CLOUD3-PAPER`.
-- Nguyên mẫu gateway IoT với ba nút ESP32 vật lý, backend TimescaleDB và xác nhận sau ghi dữ liệu; gateway chạy cùng quy tắc phân bổ với mô phỏng.
-- Báo cáo thực nghiệm mô tả cấu hình, tải, chính sách đối chứng, kết quả mô phỏng, 15 cổng, M5 plumbing và M5 cơ chế. Kết luận về chính sách trên phần cứng chỉ giới hạn ở phạm vi ba board đã đo.
-- Bản thảo bài báo khoa học về thiết kế, hiện thực và đánh giá bộ lập lịch; hoãn theo kế hoạch riêng.
+9. Sản phẩm chốt (để nộp tiến độ)
+
+Sản phẩm được chốt theo đúng định dạng journal IEEE và theo lời nhắc của giảng viên hướng dẫn:
+
+1. **Bài journal định dạng IEEE (mục tiêu chính):** `IEEEtran`, 8–10 trang, hướng tới tạp chí Q1/Q2 (cần verify quartile hiện tại trước khi ghi cụ thể). Nội dung tập trung vào đóng góp 1 — backlog-aware CPU scheduling và đường bao vận hành; đóng góp 2 (ngữ nghĩa LATEST) giữ vai trò ablation/bổ trợ. Mọi kết quả âm (Gates 2/3/6/7/8/15, M5MECH M1/M3) được giữ trong limitations.
+2. **Bài IEEE conference (sản phẩm đi kèm theo yêu cầu):** triển khai từ cùng bộ bằng chứng, tập trung hẹp hơn vào cơ chế phân bổ và HIL.
+3. **Mã nguồn:** bộ lập lịch, môi trường mô phỏng, công cụ chạy thí nghiệm và hướng dẫn tái lập; lưu tại `https://github.com/NAMKHANH145/CLOUD3-PAPER`.
+4. **Prototype Edge/IoT Gateway:** ba nút ESP32 vật lý (S3, ESP32D/CH340, ESP32-CAM/CP2102) → broker → gateway Go → backend TimescaleDB với xác nhận sau ghi dữ liệu; gateway chạy cùng quy tắc phân bổ với mô phỏng. *Ghi chú trung thực:* giảng viên gọi là "Edge AI Gateway", nhưng đề tài không nhắc đến AI và prototype hiện chưa có workload suy luận; vì vậy văn bản dùng tên "Edge/IoT Gateway" và không tuyên bố thành phần AI.
+
+Báo cáo thực nghiệm mô tả cấu hình, tải, 41 chính sách đối chứng, 15 cổng, M5 plumbing (24/24) và M5 cơ chế (18/18). Kết luận về chính sách trên phần cứng chỉ giới hạn ở phạm vi ba board đã đo. Bản thảo chi tiết được hoãn theo kế hoạch riêng.
 
 10. Giới hạn nghiên cứu
 
