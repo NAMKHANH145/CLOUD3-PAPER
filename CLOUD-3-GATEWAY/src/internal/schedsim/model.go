@@ -173,8 +173,11 @@ type Config struct {
 	HoldCost  float64 `json:"hold_cost_per_sample_epoch"`
 	LMax      float64 `json:"l_max_s"`
 	WMin      float64 `json:"w_min"`
-	Eps       float64 `json:"eps_starvation"`
-	SMax      int     `json:"s_max_epochs"`
+	// GapDensityFloor bounds a gap weight from below by this fraction of the
+	// utility-density prior. Zero keeps the original gap allocation unchanged.
+	GapDensityFloor float64 `json:"gap_density_floor"`
+	Eps             float64 `json:"eps_starvation"`
+	SMax            int     `json:"s_max_epochs"`
 }
 
 // DefaultConfig returns a configuration anchored to the measured constants of

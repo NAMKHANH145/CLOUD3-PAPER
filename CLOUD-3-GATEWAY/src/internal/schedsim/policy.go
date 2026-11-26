@@ -1,6 +1,7 @@
 package schedsim
 
 import (
+	"fmt"
 	"math"
 	"sort"
 )
@@ -329,6 +330,13 @@ type Quota struct {
 	// overload T's gap is unrecoverable (samples already dropped), so moving
 	// CPU to T cannot raise X̃; E/Q gaps can.
 	EGapWeights bool
+	// GapFloor applies cfg.GapDensityFloor as a lower bound on each gap weight,
+	// expressed as a fraction of the utility-density prior. It protects a class
+	// whose gap is already ~0 (e.g. Q at full completion) from being stripped
+	// of CPU during a burst, which is what made backlog-aware allocation lose
+	// at 1000 nodes.
+	GapFloor   bool
+	FloorRatio float64 // used only when GapFloor is set
 	// SelectiveLease applies the lease only to nodes whose arrival rate is not
 	// above the median and whose deadline is not below the median. Those are
 	// the nodes where saving c_f cannot push samples past D_T (§6.4 step 4).
@@ -338,6 +346,9 @@ type Quota struct {
 }
 
 func (q Quota) Name() string {
+	if q.GapFloor && q.GapWeights && q.DropAwareGaps && q.CoalesceLatest && q.NoLease && q.NoFloors {
+		return fmt.Sprintf("quota_gapdrop_floor%02d_coalesce", int(q.FloorRatio*100))
+	}
 	if q.EGapWeights && q.CoalesceLatest && q.NoLease && q.NoFloors {
 		return "quota_egap_coalesce"
 	}
@@ -407,7 +418,10 @@ func (q Quota) Decide(cfg Config, st State) Decision {
 		weights = [3]float64{1.0 / 3, 1.0 / 3, 1.0 / 3}
 	}
 	if q.GapWeights {
-		if q.HybridWeights {
+		if q.GapFloor {
+			cfg.GapDensityFloor = q.FloorRatio
+			weights = gapWeights(cfg, st, q.DropAwareGaps)
+		} else if q.HybridWeights {
 			weights = hybridWeights(cfg, st, q.DropAwareGaps)
 		} else {
 			weights = gapWeights(cfg, st, q.DropAwareGaps)
@@ -828,6 +842,15 @@ func gapWeights(cfg Config, st State, dropAware bool) [3]float64 {
 		}
 		if w[k] < cfg.WMin {
 			w[k] = cfg.WMin
+		}
+	}
+	if cfg.GapDensityFloor > 0 {
+		_, _, density := demandOf(cfg, st)
+		for k := 0; k < 3; k++ {
+			floor := cfg.GapDensityFloor * density[k]
+			if w[k] < floor {
+				w[k] = floor
+			}
 		}
 	}
 	var sum float64
