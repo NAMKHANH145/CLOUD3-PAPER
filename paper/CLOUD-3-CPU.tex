@@ -32,7 +32,7 @@ class, with a density prior for cold start and a starvation floor. We derive the
 rule from the epoch model and characterise an operating envelope: it helps when
 CPU is the bottleneck and node drops remain remediable, and loses mildly when the
 uplink is the bottleneck. The secondary contribution is a semantic-aware ablation:
-declared LATEST streams supersede unsent older values, counted as coalesced rather
+declared latest streams supersede unsent older values, counted as coalesced rather
 than lost. On 36 parameter-perturbed instances the combination improves the
 normalised utility by 20.20 percentage points over fair queueing, with a 95\%
 confidence interval of 18.00 to 22.40; semantic-only gains 9.64 points and the
@@ -45,7 +45,7 @@ three rounds with a paired gain of 0.1027. All negative gates are preserved.
 \end{abstract}
 
 \begin{IEEEkeywords}
-IoT gateway, CPU scheduling, backlog-aware allocation, LATEST coalescing, edge computing, operating envelope.
+IoT gateway, CPU scheduling, backlog-aware allocation, latest coalescing, edge computing, operating envelope.
 \end{IEEEkeywords}
 
 \section{Introduction}
@@ -90,7 +90,7 @@ when CPU is the bottleneck, draws even or loses when the uplink is the bottlenec
 and is neutral when telemetry is absent.
 
 The secondary contribution is a semantic-aware ablation. For streams declared
-LATEST, an unsent older value can be superseded by a newer one and is counted as
+latest, an unsent older value can be superseded by a newer one and is counted as
 coalesced, not as lost. We keep this mechanism because it is necessary to separate
 how much of the combined gain comes from semantics. It is not a claim about
 delaying batches in general, and it is not measurable on the present hardware
@@ -160,7 +160,7 @@ latency in cloud and edge settings are reported in~\cite{mqttedge2025,mqttrtt202
 Age of Information and freshness-aware scheduling measure the timeliness of the
 newest delivered state~\cite{yates2021,aoimec2024,aoiIoT2024,freshness2024,fresh2024,aoidt2025}. MQTT
 retained messages keep the last value at the broker but still deliver every update
-to subscribers. In contrast, the LATEST mechanism removes an unsent older value
+to subscribers. In contrast, the latest mechanism removes an unsent older value
 before transmission, counts it as coalesced, and removes its offered utility, so
 it reduces work rather than relocating it. An AoI-oriented system would keep
 transmitting the newest value to minimise age, whereas our goal is to avoid
@@ -184,7 +184,7 @@ they assume more capable orchestration than a single constrained gateway.
 Freshness-aware scheduling is also active. Satellite edge systems optimise task
 offloading with freshness objectives~\cite{fresh2024}, and digital-twin-enabled
 industrial IoT scheduling uses age-of-information-aware decisions~\cite{aoidt2025}.
-Such work treats freshness as an objective to be optimised; our LATEST semantics
+Such work treats freshness as an objective to be optimised; our latest semantics
 instead declares which values the application no longer distinguishes, and removes
 superseded work before transmission. The two views are complementary but should
 not be conflated: minimising age and removing redundant updates can lead to
@@ -223,7 +223,7 @@ TopFull, Rajomon & request & admission & no \\
 BatchIT~\cite{wang2024batchit} & IoT batch & single layer & no \\
 Bouncer~\cite{xu2024bouncer} & query & query only & no \\
 INVAR~\cite{invar2024} & job & inversion-aware & no \\
-This work & T/E/Q job & realised yield & LATEST \\
+This work & T/E/Q job & realised yield & latest \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -235,7 +235,7 @@ contract. Fair queueing literature chooses weights from demand or queue length;
 ours chooses weights from realised returns, which are zero when an external
 bottleneck prevents utility creation~\cite{fedrl2024,marl2024}. Systems for overload control admit or shed
 requests; our scheduler keeps all declared work but changes the CPU share and,
-for LATEST streams only, removes values the application no longer distinguishes.
+for latest streams only, removes values the application no longer distinguishes.
 These are complementary mechanisms, and the evaluation keeps them separate so
 that the source of each gain can be identified.
 
@@ -275,7 +275,7 @@ $[t_0,t_0+H)$:
 \tilde{X}=\frac{s_T+s_E+s_Q}{3},\qquad s_k=\frac{V_k}{V_k^{off}}.
 \end{equation}
 Jobs arriving during drain may complete but do not enter the denominator. A
-superseded LATEST update is not a distinct offered value, so both its offered
+superseded latest update is not a distinct offered value, so both its offered
 utility and its work disappear from the accounting. Telemetry and egress complete
 only at the backend acknowledgement emitted after a durable commit; queries
 complete on an on-time answer.
@@ -391,7 +391,7 @@ queries rather than on a real-time guarantee the platform cannot provide.
 \subsection{Sensitivity of the objective}
 The objective can be written as the mean of per-class service ratios. For class
 $k$, the ratio $s_k=V_k/V_k^{off}$ is bounded by one when the offered utility is
-declared correctly. A superseded LATEST update has its offered utility removed,
+declared correctly. A superseded latest update has its offered utility removed,
 so coalescing cannot artificially raise $s_E$. Conversely, a node-side drop
 reduces the offered utility that can ever be earned through telemetry; if the
 offered denominator were not adjusted, a class with unrecoverable loss would keep
@@ -507,12 +507,12 @@ tests run against both paths, so a difference in outcome comes from the workload
 or the measurement source, not from a different decision procedure.
 
 \subsection{Semantic-aware coalescing}
-Each egress stream is declared history or LATEST. History preserves every byte in
-order. For LATEST, only the newest value per application key must remain. When a
+Each egress stream is declared history or latest-value. History preserves every byte in
+order. For a latest stream, only the newest value per application key must remain. When a
 newer pending update exists, unsent bytes of the older update are removed from the
 durable ledger, counted as coalesced, and their offered utility is removed. The
 decision is made before egress within the granted egress quota. The experimental
-suite declares half of egress streams as LATEST. The simulator does not yet
+suite declares half of egress streams as latest. The simulator does not yet
 maintain per-application state keys, which is a simplification stated later. The
 semantic mechanism is therefore an ablation that reduces avoidable work, not a
 claim about delaying arbitrary batches.
@@ -523,7 +523,7 @@ and pending queries with deadlines. It first computes offered and earned counter
 from these sets and cumulative work counters from process-level CPU measurements.
 It then evaluates the decision rule and obtains a core share for each class.
 Within the egress share, it iterates over pending rows in order. For a history row,
-all stored bytes remain eligible. For a LATEST row, if a newer unsent value for the
+all stored bytes remain eligible. For a latest row, if a newer unsent value for the
 same declared key exists, the older row is removed from the ledger and counted as
 coalesced, and its offered utility is removed from the cumulative counter. The
 remaining rows are transmitted up to the quota measured in core-seconds. At
@@ -1051,7 +1051,7 @@ Hardware mechanism & first and third criteria fail \\
 \toprule
 Claim & Supports & Limits \\
 \midrule
-Semantic gain & grid, ensemble, traces & no LATEST stream on hardware \\
+Semantic gain & grid, ensemble, traces & no latest stream on hardware \\
 Backlog gain & scale holdout, scarce hardware & strict gate, traces, low egress \\
 Combination & grid and fresh ablation & negative interaction \\
 Envelope & traces, nominal versus scarce & classifier fails \\
@@ -1115,7 +1115,7 @@ throughput gain from demand-proportional weights, but only after a contending
 query class was added did the utility trade-off become visible.
 
 These lessons are specific to the registered model. A different utility contract,
-a storage-bound gateway, or firmware that declares LATEST streams could change the
+a storage-bound gateway, or firmware that declares latest streams could change the
 conclusion. We therefore state the envelope rather than a universal rule.
 
 \subsection{Raw hardware rounds}
@@ -1268,7 +1268,7 @@ controlled CPU increment, which is future work.
 \label{sec:conclusion}
 We presented a backlog-aware epoch scheduler for fixed-capacity IoT gateways. Its
 weights follow the utility actually committed per core-second rather than a nominal
-backlog gap, and a semantic-aware LATEST ablation isolates the part attributable
+backlog gap, and a semantic-aware latest ablation isolates the part attributable
 to superseding stale values. On 36 parameter instances the combined gain is 20.20
 points; on a fresh holdout the backlog-specific part is 16.94 points at eight nodes
 and 7.58 points at 1000 to 1600 nodes, with a positive but modest average effect at
@@ -1278,7 +1278,7 @@ timeliness at nominal load; both outcomes are retained.
 
 Future work has three directions. A counter-based online detector should decide
 when to enable the rule, and its decision latency and false-positive rate should
-be registered before evaluation. Firmware should emit a versioned LATEST stream so
+be registered before evaluation. Firmware should emit a versioned latest stream so
 that the semantic contribution can be measured on hardware. Repeated independent
 workload instances and a larger physical deployment are needed before any claim
 beyond three boards. A stronger upper bound would also help interpret headroom.
@@ -1326,7 +1326,7 @@ The contributions can be stated compactly. First, we derived and implemented a
 backlog-aware CPU allocation rule whose weights come from realised utility per
 core-second rather than nominal backlog. The rule is threshold-free, has a
 cold-start prior, respects a starvation floor, and is shared by simulator and
-gateway. Second, we separated this rule from a semantic-aware LATEST coalescing
+gateway. Second, we separated this rule from a semantic-aware latest coalescing
 ablation using a fresh 32-instance holdout, and showed that the two parts are
 sub-additive rather than additive. Third, we characterised an operating envelope
 with three regimes and showed that the envelope is supported by physical-board
