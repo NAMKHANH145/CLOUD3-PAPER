@@ -573,7 +573,7 @@ func main() {
 			for i := range wls {
 				wls[i].cfg.RatePerNode = int(float64(wls[i].cfg.RatePerNode) * *rateMult)
 				wls[i].cfg.EbytesPerEpoch = int64(float64(wls[i].cfg.EbytesPerEpoch) * *ebMult)
-				wls[i].name = fmt.Sprintf("%s_r%d_e%d", wls[i].name, int(*rateMult*100), int(*ebMult*100))
+				wls[i].name = fmt.Sprintf("%s_n%d_r%d_e%d", wls[i].name, *nodes, int(*rateMult*1000), int(*ebMult*100))
 			}
 		}
 		if *nodes != 8 {
