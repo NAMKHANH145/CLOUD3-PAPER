@@ -768,8 +768,76 @@ Ba con số ở trên trả lời ba câu hỏi khác nhau và không được t
 
 Các cách viết sau không được phép: cộng `+7,2` và `+16,9` điểm phần trăm; claim thắng từng trường hợp ở quy mô lớn; claim thắng ở `em ≤ 0,5`; gọi đây là thực nghiệm hiện trường; dùng M5 làm bằng chứng cho đóng góp ngữ nghĩa; hay gọi đường bao là tiên đoán được. Mọi lượt thất bại và mọi giới hạn nêu trong các bảng trên đều được giữ nguyên trong phần limitations.
 
-## 6. Future work
+## 6. Future work — Hướng nghiên cứu tiếp theo
 
-Ba hướng tiếp theo được xác định từ chính ranh giới đã đo. Thứ nhất, cần detector trực tuyến quyết định khi nào bật quy tắc. Gate 15 cho thấy bộ phân loại một bước bằng counter tĩnh thất bại; detector mới nên quan sát sự đổi của `s_E` khi tăng cấp phát có kiểm soát, và độ trễ cùng tỉ lệ cảnh báo sai phải được đăng ký trước khi đánh giá. Thứ hai, firmware cần phát luồng latest có version để đóng góp ngữ nghĩa được đo trên cùng đường phần cứng; điều này đòi counter phiên bản sống qua reboot và hợp đồng backend không coi supersession là mất dữ liệu. Thứ ba, cần lặp workload độc lập và triển khai vật lý lớn hơn ba board trước khi tuyên bố ngoài phạm vi đã đo. Cận trên chặt hơn best-of-policy cũng sẽ giúp diễn giải headroom.
+Mục 5 kết thúc bằng ba con số ở ba nghĩa khác nhau và một danh sách các ranh giới. Mục này biến từng ranh giới đó thành một việc cụ thể cần làm tiếp. Nguyên tắc vẫn giữ nguyên: mỗi hướng phải xuất phát từ một giới hạn đã đo được, phải có bản đăng ký trước khi đo, và không được làm thay đổi con số nào đã báo cáo ở mục 5. Không kết quả nào trong các hướng dưới đây được ước lượng trước.
 
-Bản thảo journal hiện đạt 15 trang, 12 hình, 19 bảng và 40 tài liệu tham khảo, đã đưa vào repo và đồng bộ GitHub. Các kết quả âm được giữ nguyên trong limitations; bằng chứng đóng băng và có thể tái tạo từ mã nguồn công bố cùng bài.
+### 6.1. Từ giới hạn đã đo sang việc cần làm
+
+| Giới hạn đã đo ở mục 5 | Hướng tiếp theo | Điều thay đổi nếu hướng đó đạt |
+|---|---|---|
+| Bộ phân loại bằng bộ đếm tĩnh chỉ khớp 3/11 bản ghi thật, 2/32 cấu hình và 7/16 trường hợp quy mô | Nhận diện trạng thái trực tuyến | Đường bao từ mô tả sang tiên đoán, gateway tự quyết định bật hay nhường |
+| Firmware phát chuỗi đầy đủ, nên nhánh gộp trên phần cứng chỉ là kiểm tra hợp lệ | Firmware phát luồng kèm số phiên bản | Đóng góp ngữ nghĩa được đo trên cùng đường phần cứng với đóng góp chính |
+| Chỉ có ba board vật lý; mọi kết quả 1000 đến 3200 nút là mô phỏng đã hiệu chuẩn | Lặp tập tải độc lập và triển khai vật lý lớn hơn | Được phép nói về phạm vi rộng hơn ba board |
+| Lưới 36 cấu hình là hiệu chuẩn; bản đăng ký quy mô có 12/16 trường hợp thoái hóa | Đăng ký mới sạch hơn với tập kiểm tra độc lập riêng | Ước lượng ngoài mẫu không còn phụ thuộc vào tập con sau sự kiện |
+| Cận trên theo chính sách tốt nhất từng trường hợp còn yếu, tỉ lệ 3,24 | Cận trên chặt hơn | Diễn giải được khoảng còn có thể cải thiện mà không gọi là tối ưu |
+| Lợi nhuận thực tế là giá trị trung bình, phản ứng chậm ngay sau khi đường truyền phục hồi | Ước lượng cận biên với cửa sổ đăng ký | Phản ứng nhanh hơn khi nút thắt đổi chỗ |
+| Ở tải danh nghĩa, 23,33% truy vấn trễ hạn dù số dòng ghi là lớn nhất | Thử hợp đồng giá trị và thời hạn khác | Có khuyến nghị rõ về đánh đổi, không còn đánh đổi ngầm |
+
+### 6.2. Hướng một: nhận diện trạng thái để bật hoặc nhường cơ chế
+
+**Cần làm gì.** Xây dựng một bộ nhận diện chạy trực tuyến, quyết định thời điểm bật phân bổ theo lợi nhuận thực tế và thời điểm quay lại chia đều. Bộ này không được dùng bộ đếm tĩnh như cổng trước, mà phải quan sát sự đổi của tỉ lệ hoàn thành của lớp dữ liệu đã lưu khi tăng cấp phát có kiểm soát trong một vài chu kỳ.
+
+**Vì sao cần làm.** Cổng thử nghiệm cuối cùng thất bại rõ rệt: ba trên mười một bản ghi thật, hai trên ba mươi hai cấu hình và bảy trên mười sáu trường hợp quy mô. Vì vậy hiện tại quyết định bật hay nhường vẫn do người vận hành cấu hình thủ công, và đường bao chỉ là mô tả sau khi đo. Đây là lý do trực tiếp khiến đóng góp chính chưa thể tự vận hành.
+
+**Đăng ký trước khi đo.** Độ trễ ra quyết định, tỉ lệ cảnh báo sai và số chu kỳ quan sát phải được ghi trước khi chạy tập kiểm tra độc lập. Không được chọn cửa sổ quan sát sau khi đã thấy kết quả.
+
+**Kết quả mong đợi và điều sẽ thay đổi.** Bộ nhận diện mới phải khớp tốt hơn bộ phân loại cũ trên cả ba tập đã dùng, đồng thời không làm giảm phần cải thiện hiện có. Nếu đạt, đường bao trở thành một công cụ tiên đoán đã kiểm chứng và gateway tự quyết định được; nếu không đạt, kết quả âm tiếp tục được giữ và khuyến nghị thủ công ở mục 6.7 vẫn là kết luận chính.
+
+### 6.3. Hướng hai: firmware phát luồng dữ liệu kèm số phiên bản
+
+**Cần làm gì.** Sửa firmware để mỗi bản cập nhật của luồng chỉ cần giá trị mới nhất mang một số phiên bản sống qua cả lần khởi động lại. Phía gateway phải lưu số phiên bản cùng dòng dữ liệu, và máy chủ phải có hợp đồng rõ rằng việc bản mới thay bản cũ không được tính là mất dữ liệu.
+
+**Vì sao cần làm.** Trên phần cứng hiện tại, firmware phát chuỗi đầy đủ, nên nhánh gộp giá trị chỉ được kiểm tra hợp lệ chứ không tạo ra bằng chứng cho đóng góp ngữ nghĩa. Trong khi đó, trên mô phỏng phần này dương ở mười một trên mười một bản ghi thật — bền hơn cả đóng góp chính. Đây là khoảng trống lớn nhất giữa hai nguồn bằng chứng.
+
+**Đăng ký trước khi đo.** Hợp đồng giữa gateway và máy chủ, cách đếm bản bị thay, và cách đối chiếu số dòng cam kết phải được ghi trước khi chạy. Phải chứng minh được rằng cùng một chu kỳ được đo bằng cùng một luật gộp ở cả hai đường.
+
+**Kết quả mong đợi và điều sẽ thay đổi.** Kỳ vọng là phần cải thiện của ngữ nghĩa trên phần cứng cùng dấu với mô phỏng. Nếu đạt, đóng góp phụ có bằng chứng vật lý ngang đường với đóng góp chính; nếu không đạt, đề tài tiếp tục xếp nó ở vai trò phép thử tách phần và không nâng cấp claim.
+
+### 6.4. Hướng ba: lặp tập tải độc lập và triển khai lớn hơn ba board
+
+**Cần làm gì.** Tạo thêm các phiên bản tập tải độc lập ngoài cơ chế nhiễu tham số đã dùng, rồi lặp lại phép đo trên số board lớn hơn ba. Bản đăng ký mới phải sửa lỗi `rm=8/n` làm tốc độ trên mỗi nút bằng không trước khi chạy, chứ không sửa sau khi đã có kết quả.
+
+**Vì sao cần làm.** Tập quy mô lớn hiện có mười hai trong mười sáu trường hợp thoái hóa do lỗi đăng ký, nên tập con 1200 và 1600 nút chỉ mang tính mô tả. Thêm vào đó, toàn bộ kết quả quy mô là mô phỏng đã hiệu chuẩn bằng chi phí đo được từ ba board; đề tài chưa có bằng chứng vật lý nào ngoài ba board đó.
+
+**Đăng ký trước khi đo.** Số board, số nút logic, mức tải, tiêu chí thắng và cách xử lý trường hợp thoái hóa phải được ghi trước khi chạy. Các tiêu chí cũ được giữ nguyên để so sánh, không đổi ngưỡng cho đẹp.
+
+**Kết quả mong đợi và điều sẽ thay đổi.** Kỳ vọng là hiệu ứng trung bình dương vẫn đứng vững trên tập sạch và trên phần cứng lớn hơn. Nếu đạt, đề tài được phép nói về phạm vi rộng hơn; nếu một trong hai không đạt, ranh giới hiện tại được giữ nguyên và ghi rõ trong limitations.
+
+### 6.5. Hướng bốn: cận trên chặt hơn và ước lượng cận biên
+
+**Cần làm gì.** Thay cận trên lấy từ chính sách tốt nhất từng trường hợp bằng một cận trên chặt hơn, đồng thời thử một bộ ước lượng cận biên dựa trên vài chu kỳ gần đây với độ dài cửa sổ được đăng ký trước.
+
+**Vì sao cần làm.** Cận trên hiện cho thấy phần cải thiện thực lớn hơn khoảng còn có thể cải thiện khoảng 3,24 lần, nhưng đây là cận yếu và năm trong mười sáu trường hợp vẫn do chính sách ưu tiên cố định dẫn đầu, nên không được gọi là chuẩn tối ưu biết trước. Song song đó, lợi nhuận thực tế là giá trị trung bình: ngay sau khi đường truyền phục hồi, giá trị kiếm được của lớp dữ liệu đã lưu bắt đầu tăng chỉ sau các xác nhận đầu tiên, nên quy tắc còn thấy lợi nhuận thấp và tiếp tục giữ bộ xử lý lại. Đây là lý do đường bao chỉ nên đọc như vùng vận hành ổn định.
+
+**Đăng ký trước khi đo.** Độ dài cửa sổ và tiêu chí so sánh với quy tắc trung bình phải được ghi trước. Không được thêm tham số mới sau khi đã quan sát tập kiểm tra độc lập.
+
+**Kết quả mong đợi và điều sẽ thay đổi.** Kỳ vọng là cận trên giúp diễn giải khoảng còn có thể cải thiện trung thực hơn và bộ cận biên phản ứng nhanh hơn ngay sau khi đổi chế độ. Nếu đạt, phần thảo luận về đường bao được mở rộng sang cả giai đoạn chuyển tiếp; nếu không đạt, quy tắc không có tham số tinh chỉnh được giữ nguyên như hiện tại.
+
+### 6.6. Hướng năm: hợp đồng giá trị và thời hạn của truy vấn
+
+**Cần làm gì.** Thử các hợp đồng giá trị khác với hợp đồng ba lớp bằng nhau hiện tại, đặc biệt với trường hợp coi trọng độ trễ truy vấn hơn, rồi đo lại ở cả tải danh nghĩa và tải khan CPU.
+
+**Vì sao cần làm.** Ba hệ số bằng nhau là lựa chọn thiết kế, không phải tính chất đo được của tập tải. Độ nhạy cho thấy dấu của phần cải thiện giữ nguyên trong phạm vi đã quét, nhưng không chứng minh được kết quả độc lập với mọi lựa chọn đo. Mặt khác, trên phần cứng ở tải danh nghĩa, quy tắc ghi được nhiều dòng nhất nhưng có 23,33% truy vấn trễ hạn và chỉ số gateway thấp nhất. Đây là một đánh đổi có thật, chưa được đưa vào khuyến nghị vận hành.
+
+**Đăng ký trước khi đo.** Bộ tỉ lệ giá trị mới, ngưỡng trễ truy vấn và tiêu chí chấp nhận phải được ghi trước khi chạy.
+
+**Kết quả mong đợi và điều sẽ thay đổi.** Kỳ vọng là có một hợp đồng làm rõ đánh đổi thay vì để nó ẩn trong một con số trung bình. Nếu đạt, đề tài có thêm khuyến nghị theo mục đích triển khai; nếu không đạt, hợp đồng bằng nhau hiện tại tiếp tục được nêu rõ là lựa chọn, không phải kết luận tối ưu.
+
+### 6.7. Khuyến nghị vận hành hiện tại
+
+Trước khi các hướng trên hoàn thành, chỉ một quy tắc hẹp được phép đưa ra. Bật phân bổ theo lợi nhuận thực tế khi bộ xử lý tiếp nhận đang bão hòa, dữ liệu cảm biến tồn đọng kéo dài và số byte dữ liệu đã lưu tăng lên khi được cấp thêm bộ xử lý. Trong chế độ khan CPU trên bàn ba board, quy tắc thắng chia đều ở ba trên ba vòng. Khi đường truyền lên bão hòa và số byte đã lưu không tăng dù được cấp bộ xử lý, nên tắt quy tắc hoặc dùng giới hạn theo đường truyền lên. Nhánh ngữ nghĩa không được bật trên luồng giữ toàn bộ. Vì cổng nhận diện trạng thái thất bại, quyết định bật hay nhường hiện vẫn do người vận hành cấu hình, chưa tự động.
+
+### 6.8. Trạng thái sản phẩm và bằng chứng
+
+Bản thảo journal hiện đạt 15 trang, 12 hình, 19 bảng và 40 tài liệu tham khảo, đã đưa vào kho mã nguồn và đồng bộ với GitHub. Bằng chứng được đóng băng trước khi viết; các thay đổi sau đó chỉ ảnh hưởng đến lời văn, không ảnh hưởng đến số đo hay quy tắc quyết định. Mọi kết quả âm, cổng thất bại và lượt đo bị hủy được giữ nguyên trong phần limitations, và toàn bộ dữ liệu có thể tái tạo từ mã nguồn công bố cùng bài. Các hướng nêu trên chưa được ước lượng trong bất kỳ con số nào của đề tài này.
