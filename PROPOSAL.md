@@ -57,7 +57,7 @@ Bảng trên cho thấy phương pháp đề xuất không thay thế các hư�
 
 Phần trước đã chỉ ra khoảng trống mà đề tài cần lấp: trọng số phải lấy từ kết quả thực tế chứ không từ độ dài hàng đợi. Phần này đặt nền tảng cho lựa chọn đó. Động cơ của đề tài không phải là thêm một trọng số tùy ý vào bộ lập lịch, mà là trả lời một câu hỏi rất cụ thể: dồn thêm bộ xử lý cho một công việc có tạo ra kết quả hay không. Câu trả lời chỉ có thể đưa ra sau khi định nghĩa bốn thứ theo đúng thứ tự: chu kỳ điều khiển, mục tiêu cần đạt, chi phí của từng thao tác, và giá trị mà công việc kiếm được. Toàn bộ quy tắc ở các phần sau chỉ là hệ quả của bốn định nghĩa này.
 
-Để tiện đối chiếu, mỗi công thức được đánh số liên tục từ (1) đến (21), và ngay bên dưới là chú thích từng ký hiệu xuất hiện trong công thức đó. Các con số dùng trong công thức đều lấy từ bản thảo đã đóng băng, không có giá trị mới được tạo khi viết đề cương này.
+Để tiện đối chiếu, mỗi công thức được đánh số liên tục từ (1) đến (23), và ngay bên dưới là chú thích từng ký hiệu xuất hiện trong công thức đó. Mục 4 vì thế chỉ trình bày thuật toán, không viết lại công thức. Các con số dùng trong công thức đều lấy từ bản thảo đã đóng băng, không có giá trị mới được tạo khi viết đề cương này.
 
 ### 3.1. Chu kỳ điều khiển và ngân sách xử lý
 
@@ -165,7 +165,18 @@ Khi giá trị được chào được khai báo đúng, mỗi tỉ lệ nằm t
 
 - Dữ liệu cảm biến hoặc dữ liệu đã lưu chỉ được coi là hoàn tất khi máy chủ gửi xác nhận sau khi đã ghi bền; truy vấn chỉ được tính khi có câu trả lời trước hạn.
 - Công việc đến trong giai đoạn xả dữ liệu tồn đọng có thể hoàn tất nhưng không nằm trong mẫu số của cửa sổ đang xét.
-- Một bản dữ liệu bị bản mới thay thế không được xem là một giá trị được chào riêng, nên cả giá trị lẫn khối lượng công việc của nó đều bị loại khỏi kế toán. Vì vậy cơ chế giữ giá trị mới nhất không thể làm chỉ số (8) tăng giả tạo.
+- Một bản dữ liệu bị bản mới thay thế không được xem là một giá trị được chào riêng, nên cả giá trị lẫn khối lượng công việc của nó đều bị loại khỏi kế toán. Vì vậy cơ chế giữ giá trị mới nhất không thể làm chỉ số (8) tăng giả tạo. Kế toán của riêng lớp truy vấn được viết gọn là:
+
+```
+V_Q^off ← V_Q^off + 1     khi truy vấn có thời hạn được tạo       (22a)
+V_Q     ← V_Q + 1          chỉ khi câu trả lời về trước hạn       (22b)
+```
+
+- `V_Q^off` — giá trị được chào của lớp truy vấn, tăng ngay lúc tạo việc.
+- `V_Q` — giá trị hoàn thành của lớp truy vấn; trễ hạn thì không tăng, dù công việc vẫn tiêu bộ xử lý.
+- `1` — mỗi truy vấn mang một đơn vị giá trị theo hợp đồng `(6c)`.
+
+Hệ quả là một truy vấn trễ hạn để lại dấu vết kép trong công thức `(18a)`: công việc đã tiêu `W_Q^tot` nhưng `E_Q` không tăng, nên lợi nhuận thực tế của lớp truy vấn giảm và chu kỳ sau nó được cấp ít bộ xử lý hơn.
 
 Các kết quả cuối cùng được giữ riêng thay vì gộp vào một bộ đếm: đã ghi nhận, đã trả lời đúng hạn, hết hạn, bị từ chối, bị rơi tại nút, và đã bị thay. Phân biệt chúng là cần thiết vì một lớp tiêu bộ xử lý vào công việc hết hạn hay mất mẫu sẽ có tỉ lệ giá trị trên công việc thấp, trong khi lớp có công việc kết thúc bằng xác nhận thì tỉ lệ này cao. Gộp tất cả vào một bộ đếm "trễ" sẽ xóa sạch sự khác biệt ấy, và quy tắc ở mục 3.5 sẽ không còn gì để bám vào.
 
@@ -244,6 +255,16 @@ Các hằng số dùng trong cả mô phỏng và gateway đều được hiệu
 | Truy vấn | 791,25 µs | Đăng ký |
 | Tỉ lệ giá trị | 1 : 0,02 : 400 | Đăng ký |
 | Sàn chống đói, cửa sổ | 0,02; 40 chu kỳ | Đăng ký |
+
+Ngân sách cho phép gửi dữ liệu đã lưu trong một chu kỳ bị chặn bởi phần xử lý đã cấp cho lớp đó:
+
+```
+cost(prefix) ≤ f_E · T_epoch                                    (23)
+```
+
+- `cost(prefix)` — chi phí ước tính để gửi đoạn đầu đang xét, gồm phần cố định và phần biên theo `(10)`.
+- `f_E` — phần xử lý đã cấp cho lớp dữ liệu đã lưu theo `(15)`.
+- `T_epoch` — độ dài chu kỳ; hai đại lượng ở vế phải tạo thành ngân sách tính bằng lõi·giây của chu kỳ.
 
 ### 3.4. Phân bổ theo max-min có trọng số
 
@@ -355,127 +376,272 @@ Từ các định nghĩa trên có ba tính chất thiết kế. An toàn khởi
 
 ## 4. Implementation — Triển khai
 
-Mục trước định nghĩa quy tắc bằng công thức; mục này mô tả chính xác quy tắc ấy được hiện thực hóa thế nào, số liệu được lấy ở đâu và trình tự một chu kỳ diễn ra ra sao. Nguyên tắc dẫn dắt xuyên suốt là: **một hàm quyết định, hai nguồn số liệu, cùng một tập kiểm tra**. Người đọc vì thế kiểm tra được từng bước mà không phải đoán xem bản mô phỏng và bản chạy trên phần cứng có cùng một luật hay không. Các số công thức `(1)` đến `(23)` được giữ nguyên để đối chiếu với mục 3.
+Mục 3 đã chứa toàn bộ công thức, từ `(1)` đến `(23)`. Mục này không viết lại công thức mà chỉ mô tả **thuật toán**: trình tự thao tác, dữ liệu vào, dữ liệu ra và cách các bộ đếm được cập nhật. Mọi ký hiệu trong mã giả bên dưới đã được định nghĩa ở mục 3, nên người đọc chỉ cần đối chiếu số công thức khi muốn kiểm tra nguồn gốc của một đại lượng. Nguyên tắc dẫn dắt vẫn là một hàm quyết định, hai nguồn số liệu, cùng một tập kiểm tra.
 
-### 4.1. Nguyên tắc: một hàm quyết định, hai nguồn số liệu
+### 4.1. Bản đồ thuật toán
 
-Bộ lập lịch được viết thành một hàm thuần: với cùng một đầu vào, hàm luôn trả cùng một đầu ra, không đọc đồng hồ, không giữ trạng thái và không dùng biến toàn cục. Đầu vào gồm các nhóm số liệu đã định nghĩa ở mục 3, đầu ra là ba phần xử lý `f_T`, `f_E`, `f_Q` cộng với một cờ báo trường hợp không khả thi. Việc đưa cả độ dài chu kỳ `T_epoch` vào danh sách đối số là cố ý: nếu hàm tự đọc giá trị này từ nơi khác, nó không còn là hàm thuần và không thể kiểm tra với một chu kỳ khác.
+| Thuật toán | Việc cần làm | Dữ liệu vào | Dữ liệu ra | Nơi chạy |
+|---|---|---|---|---|
+| 1 | Tính trọng số từ lợi nhuận thực tế | Giá trị được chào, giá trị kiếm được, công việc đã tiêu, mật độ khởi đầu, sàn | Ba trọng số | Cả hai đường |
+| 2 | Phân bổ CPU | Nhu cầu, việc khẩn, ngân sách, trọng số, số chu kỳ đói | Ba phần xử lý và cờ báo không khả thi | Cả hai đường |
+| 3 | Cập nhật bộ đếm | Sự kiện tiếp nhận, xác nhận, gửi, hoàn tất truy vấn | Bộ đếm tích lũy | Gateway |
+| 4 | Một chu kỳ tại gateway | Bộ đếm, sổ cái chờ gửi | Phần xử lý, dòng đã gửi, xác nhận | Gateway |
+| 5 | Gộp giá trị mới nhất | Dòng chờ gửi, khóa của ứng dụng | Dòng bị bỏ, giá trị được chào bị xóa | Gateway |
+| 6 | Một chu kỳ mô phỏng | Trạng thái công việc | Phần xử lý và kết quả từng việc | Simulator |
+| 7 | Suy tập tải từ bản ghi thật | Bản ghi tín hiệu | Tốc độ, byte trên mẫu, thể tích dữ liệu gửi | Simulator |
+| 8 | Kiểm bất biến | Dòng kết quả | Dòng hợp lệ hoặc bị loại | Cả hai đường |
+| 9 | Viết lại mã định danh lô | Mã do firmware phát, số thứ tự lô | Mã mới không trùng | Gateway |
 
-Hai nguồn số liệu đi vào cùng một hàm. Bản mô phỏng lấy giá trị từ trạng thái công việc gồm đơn hàng đã tạo, công việc đã phục vụ và thời gian xử lý đã dùng trong từng chu kỳ. Bản gateway lấy giá trị từ các bộ đếm được tăng tại bốn điểm sự kiện: tiếp nhận dữ liệu từ board, xác nhận từ máy chủ, gửi dữ liệu đã lưu và hoàn tất truy vấn.
+Thuật toán 1 và 2 là lõi quyết định và được gọi chung từ cả hai đường. Các thuật toán 3 đến 6 mô tả đường chạy trên phần cứng, các thuật toán 7 và 8 mô tả đường mô phỏng. Vì lõi là dùng chung, một khác biệt về kết quả chỉ có thể đến từ nguồn số liệu hoặc từ tập tải.
 
-Vì quy tắc là một hàm duy nhất, một khác biệt trong kết quả chỉ có thể đến từ nguồn số liệu hoặc từ tập tải, chứ không thể đến từ hai cách hiện thực khác nhau của cùng một luật. Một bài kiểm tra trong mã khóa ba bất biến: cùng đầu ra cho cùng đầu vào, lớp đã đóng khoảng thiếu hụt theo `(21)` nhận trọng số không, và sàn chống đói trong `(20)` luôn được tôn trọng. Đây là biện pháp ngăn lỗi thường gặp là bản mô phỏng và bản triển khai cùng ý tưởng nhưng khác chi tiết nhỏ.
+### 4.2. Thuật toán 1 — tính trọng số từ lợi nhuận thực tế
 
-### 4.2. Dữ liệu vào và bốn bước tính trọng số
-
-Hàm quyết định nhận các trường sau cho mỗi lớp `k`:
-
-| Đối số | Ký hiệu ở mục 3 | Ý nghĩa |
-|---|---|---|
-| Giá trị được chào | `V_k^off` | Tổng giá trị của công việc đã đăng ký; mẫu số của `(7)` và `(19)` |
-| Giá trị đã kiếm | `E_k` | Giá trị đã được xác nhận hoặc trả lời đúng hạn |
-| Công việc đã tiêu | `W_k^tot` | Tổng bộ xử lý đã dùng, tính bằng lõi·giây; mẫu số của `(18a)` |
-| Mật độ khởi đầu | `u_k/c_k` | Giá trị trên chi phí của lớp, dùng ở nhánh `(18b)` |
-| Sàn chống đói | `ε` | 0,02, dùng trong `(20)` |
-| Nhu cầu hiện tại | `d_k` | Khối lượng công việc trong chu kỳ, lấy từ `(3)` |
-| Độ dài chu kỳ | `T_epoch` | 500 mili-giây trên phần cứng, dùng để đổi công việc sang lõi |
-
-Bốn bước tính trọng số đi đúng thứ tự đã trình bày ở mục 3.5:
-
-1. Loại bỏ lớp không có giá trị được chào hoặc đã đóng khoảng thiếu hụt theo `(21)`.
-2. Với lớp còn lại, lấy `y_k = E_k/W_k^tot` theo `(18a)`; nếu chưa kiếm được gì, rơi về `u_k/c_k` theo `(18b)`.
-3. Chia cho `V_k^off` theo `(19)`, rồi chặn dưới bởi `ε = 0,02` theo `(20)`.
-4. Chuẩn hóa cho tổng bằng một, rồi đưa vào phép max-min có trọng số `(15)` và `(16)` để được `f_T`, `f_E`, `f_Q`.
-
-Phép tính này tốn thời gian không đổi cho mỗi chu kỳ, và phép rót nước ba lớp rất nhỏ so với một chu kỳ 500 mili-giây, nên chi phí của chính bộ lập lịch không đáng kể trong khoản `c_ctl` của công thức `(1)`.
-
-### 4.3. Bộ đếm tại gateway: kế toán giá trị được chào và kiếm được
-
-Điểm dễ sai nhất không nằm ở công thức mà nằm ở chỗ tăng bộ đếm. Bảng sau nêu đúng thời điểm tăng cho từng lớp:
-
-| Lớp | Giá trị được chào tăng khi | Giá trị kiếm được tăng khi |
-|---|---|---|
-| Dữ liệu cảm biến | Một lô từ board được chấp nhận | Xác nhận từ máy chủ xóa đúng một dòng sổ cái |
-| Dữ liệu đã lưu | Một lô chuyển sang trạng thái chờ gửi, tức đã ghi bền | Xác nhận từ máy chủ xóa đúng một dòng sổ cái |
-| Truy vấn | Một truy vấn có thời hạn được tạo | Câu trả lời về trước hạn |
-
-Hai chi tiết cần nhấn mạnh. Thứ nhất, giá trị được chào của dữ liệu đã lưu tăng lúc dữ liệu trở thành **chờ gửi**, không phải lúc dữ liệu được gửi đi. Lý do là công việc gửi dữ liệu đã tồn tại ngay sau khi ghi bền; nếu đợi đến lúc gửi thành công mới tính, trong các chu kỳ sớm quy tắc sẽ thấy lớp này không có nhu cầu và không bao giờ cấp cho nó phần xử lý. Đây là một lỗi từng mắc phải và đã sửa trước khi chạy lượt đo hợp lệ. Thứ hai, giá trị kiếm được chỉ tăng khi một dòng sổ cái **thực sự bị xóa** bởi xác nhận, nên xác nhận trùng không làm tăng bộ đếm lần thứ hai.
-
-Với riêng lớp truy vấn, kế toán được viết gọn là:
+Hàm này nhận năm mảng, một cho mỗi lớp, và trả ba trọng số đã chuẩn hóa. Nó là hàm thuần: không đọc đồng hồ, không giữ trạng thái và không dùng biến toàn cục.
 
 ```
-V_Q^off ← V_Q^off + 1     khi truy vấn có thời hạn được tạo       (22a)
-V_Q     ← V_Q + 1          chỉ khi câu trả lời về trước hạn       (22b)
+THUẬT_TOÁN 1  WeightsFromYield(offered, earned, work, prior, floor)
+1   cho k trong [T, E, Q]:
+2       w[k] ← 0
+3       nếu offered[k] ≤ 0: tiếp tục          // lớp không có việc, bỏ qua
+4       nếu earned[k] / offered[k] ≥ 1: tiếp tục   // đã đóng khoảng thiếu hụt
+5       y ← prior[k]                          // mật độ khởi đầu
+6       nếu earned[k] > 0 và work[k] > 0:
+7           y ← earned[k] / work[k]           // lợi nhuận thực tế đo được
+8       w[k] ← y / offered[k]
+9       nếu w[k] < floor: w[k] ← floor        // sàn chống đói
+10  S ← w[T] + w[E] + w[Q]
+11  nếu S ≤ 0: trả (1/3, 1/3, 1/3)
+12  trả (w[T]/S, w[E]/S, w[Q]/S)
 ```
 
-- `V_Q^off` — giá trị được chào của lớp truy vấn, tăng ngay lúc tạo việc.
-- `V_Q` — giá trị hoàn thành của lớp truy vấn; trễ hạn thì không tăng, dù công việc vẫn tiêu bộ xử lý.
-- `1` — mỗi truy vấn mang một đơn vị giá trị theo hợp đồng `(6c)`.
+Giải thích từng quyết định trong thuật toán:
 
-Hệ quả là một truy vấn trễ hạn để lại dấu vết kép trong công thức `(18a)`: công việc đã tiêu `W_Q^tot` nhưng `E_Q` không tăng, nên lợi nhuận thực tế của lớp truy vấn giảm và chu kỳ sau nó được cấp ít bộ xử lý hơn. Đây chính là cơ chế phản hồi mà mục 3 muốn thiết lập.
+- Dòng 3 bỏ lớp không có giá trị được chào. Đây là trường hợp không có việc để phân bổ, không phải trường hợp bị đói; nếu giữ lại, lớp này sẽ chiếm một phần ngân sách vô ích.
+- Dòng 4 bỏ lớp đã đóng khoảng thiếu hụt. Thêm bộ xử lý vào lớp này không làm tăng mục tiêu, nên nó phải nhận trọng số không. Đây là khác biệt giữa "chưa có kết quả" và "đã xong việc": hai trạng thái này được xử lý ở hai dòng khác nhau.
+- Dòng 5 đến 7 là nguồn của trọng số. Khi lớp đã kiếm được giá trị, đề tài dùng chính tỉ lệ giữa giá trị kiếm được và bộ xử lý đã tiêu, thay vì một ngưỡng suy diễn. Khi chưa kiếm được gì, dùng mật độ giá trị trên chi phí đã đăng ký để công việc đầu tiên đắt không bị đói.
+- Dòng 8 chia cho giá trị được chào. Đây là bước làm quy tắc thích ứng quy mô; nếu bỏ dòng này, lớp có giá trị được chào nhỏ sẽ luôn thắng.
+- Dòng 9 chặn dưới bởi sàn cố định 0,02. Sàn không được chỉnh trên tập kiểm tra độc lập.
+- Dòng 11 là trường hợp phòng thủ khi mọi lớp đều bị loại; chia đều ba phần là hành vi mặc định, không phải một quy tắc được tối ưu.
+- Độ phức tạp là không đổi: vòng lặp chạy đúng ba lần, bất kể số nút trong tập tải.
 
-### 4.4. Trình tự một chu kỳ tại gateway
+### 4.3. Thuật toán 2 — phân bổ CPU và rót nước có trọng số
 
-Gateway chạy bộ đếm thời gian 500 mili-giây. Mỗi lần kích hoạt gồm bốn bước theo thứ tự cố định:
-
-1. **Chụp bộ đếm.** Tất cả bộ đếm về giá trị, công việc và truy vấn được đọc dưới cùng một khóa, bảo đảm chúng thu về một thời điểm. Nếu đọc rời rạc, giá trị được chào và giá trị kiếm được có thể thuộc hai nhịp khác nhau và phép chia `(19)` sai.
-2. **Đánh giá quy tắc.** Dữ liệu từ bước một, cộng với công việc đã tiêu từ phép đo CPU của tiến trình, đi vào hàm thuần ở mục 4.1 để ra ba phần `f_T`, `f_E`, `f_Q`.
-3. **Gửi một đoạn đầu của dữ liệu đã lưu.** Gateway duyệt các dòng chờ gửi theo thứ tự và chọn một đoạn đầu có chi phí ước tính nằm trong phần đã cấp:
+Thuật toán này nhận đầu ra của Thuật toán 1, cộng với nhu cầu và các thông tin thời hạn, rồi trả ba phần xử lý. Nó gồm một thân hàm chính và ba tiến trình phụ.
 
 ```
-cost(prefix) ≤ f_E · T_epoch                                    (23)
+THUẬT_TOÁN 2  AllocateCPU(demand, urgent, budget, epoch, weights, starve, floor, sMax)
+1   cho k trong [T, E, Q]: d[k] ← demand[k] / epoch
+2   nếu d[T] + d[E] + d[Q] ≤ budget:
+3       trả (d[T], d[E], d[Q])                // nhu cầu vừa ngân sách
+4   f ← WaterFill(d, weights, budget)          // tiến trình 2a
+5   cho k: floor[k] ← urgent[k] / epoch
+6   f ← RaiseToFloors(f, floor)                // tiến trình 2b
+7   nếu tồn tại k với f[k] < floor[k]: đánh dấu không khả thi
+8   nếu floor[T] + floor[E] + floor[Q] > budget:
+9       scale ← budget / tổng floor
+10      cho k: f[k] ← floor[k] × scale
+11      đánh dấu không khả thi và trả f
+12  cho k với starve[k] ≥ sMax:                // tiến trình 2c
+13      want ← sàn × budget
+14      nếu f[k] < want và tồn tại lớp cho vay có phần dư lớn nhất:
+15          lấy phần thiếu từ lớp cho vay đó và cộng vào f[k]
+16          nếu vẫn thiếu: đánh dấu không khả thi
+17  trả f
 ```
 
-- `cost(prefix)` — chi phí ước tính để gửi đoạn đầu đang xét, gồm phần cố định và phần biên theo `(10)`.
-- `f_E` — phần xử lý đã cấp cho lớp dữ liệu đã lưu theo `(15)`.
-- `T_epoch` — độ dài chu kỳ, nên `f_E · T_epoch` là ngân sách tính bằng lõi·giây trong chu kỳ này.
+Tiến trình 2a — rót nước có trọng số:
 
-4. **Xử lý xác nhận.** Khi xác nhận tới, dòng tương ứng bị xóa và giá trị kiếm được tăng; xác nhận trùng hoặc xác nhận trễ sau cửa sổ đo không được tính.
+```
+WaterFill(d, weights, capacity)
+1   active[k] ← đúng với mọi k; remaining ← capacity
+2   lặp tối đa 4 lần:
+3       nếu remaining ≈ 0: assign 0 cho lớp còn active; dừng
+4       asum ← tổng weights[k] của lớp còn active
+5       cho k còn active: f[k] ← weights[k] × remaining / asum
+6       cho k còn active theo thứ tự cố định T, E, Q:
+7           nếu d[k] < f[k]: f[k] ← d[k]; remaining ← remaining − f[k]; active[k] ← sai
+8       nếu không có lớp nào bị đông lạnh ở lần này: dừng
+9   trả f
+```
 
-Ba chi tiết thời gian đã được hiệu chỉnh trong quá trình triển khai. Xác nhận của một dòng đã ghi có thể đến sau khi tiến trình kết thúc một nhịp, nên cửa sổ đo luôn chờ các xác nhận còn sót lại trước khi chốt số liệu. Gateway phát dữ liệu cảm biến lên chính họ chủ đề mà nó đăng ký nhận, vì vậy nó lưu lại mã định danh đã gửi và bỏ các bản phản hồi của chính mình; nếu không, tiến trình sẽ tự tiếp nhận rồi tự gửi lại chính kết quả của nó, làm phình cả bộ đếm lẫn công việc CPU. Bản mô phỏng đi theo cùng trình tự chu kỳ nhưng bỏ qua độ trễ của MQTT và cơ sở dữ liệu: nó tạo công việc đến, đánh giá hàm phân bổ, phục vụ công việc trong hạn ngạch và ghi kết quả.
+Tiến trình 2b — nâng lên sàn thời hạn:
 
-Ba bất biến được kiểm tra trên **mọi dòng** dữ liệu ghi lại: chỉ số của gateway bằng trung bình ba tỉ lệ phục vụ trong `(8)`; số truy vấn được chào bằng số truy vấn trả lời đúng hạn cộng với số trễ hạn; và kiểm tra đường dẫn dữ liệu không có lô sai định dạng, đồng thời đủ ba mã định danh của ba board.
+```
+RaiseToFloors(f, floor)
+1   cho k theo thứ tự cố định:
+2       nếu f[k] < floor[k]:
+3           need ← floor[k] − f[k]
+4           lấy need từ các lớp đang có f[j] > floor[j], nhiều nhất trước
+5           nếu không đủ phần dư: giữ nguyên và báo thiếu
+```
 
-### 4.5. Cơ chế gộp giá trị mới nhất trước khi gửi
+Tiến trình 2c — bảo hiểm đói:
 
-Mỗi luồng dữ liệu đã lưu được khai báo là một trong hai loại. Với luồng **giữ toàn bộ**, mọi byte được bảo toàn theo đúng thứ tự. Với luồng **chỉ giữ giá trị mới nhất**, tại một thời điểm chỉ cần tồn tại giá trị cuối cho mỗi khóa của ứng dụng. Trong bộ thử nghiệm, một nửa số luồng được khai báo theo loại thứ hai.
+```
+StarvationInsurance(f, starve, floor, budget, sMax, want)
+1   cho k với starve[k] ≥ sMax:
+2       nếu f[k] ≥ want: tiếp tục
+3       donor ← lớp có phần dư f[j] − floor[j] lớn nhất
+4       nếu donor không tồn tại: báo không khả thi
+5       chuyển từ donor sang k một lượng bằng phần thiếu, nhưng không vượt phần dư
+6       nếu vẫn thiếu: báo không khả thi
+```
 
-Trình tự xử lý nằm ngay trước bước gửi dữ liệu đã lưu ở mục 4.4. Gateway duyệt các dòng chờ gửi theo thứ tự; với một dòng thuộc luồng giữ toàn bộ, mọi byte đã lưu đều đủ điều kiện gửi. Với một dòng thuộc luồng chỉ giữ giá trị mới nhất, nếu tồn tại một bản cập nhật mới hơn cho cùng khóa mà vẫn chưa gửi, các byte chưa gửi của bản cũ bị xóa khỏi sổ cái bền, được đếm riêng là đã gộp, và giá trị được chào tương ứng bị loại khỏi bộ đếm tích lũy. Phần còn lại mới được truyền trong hạn ngạch `(23)`. Việc gộp được quyết định trước khi gửi, trong cùng phần xử lý đã được cấp, không phải sau khi gửi.
+Các điểm cần hiểu khi đọc thuật toán này:
 
-Điều này giải thích trực tiếp nhận xét cuối mục 3.6. Gộp giá trị làm thay đổi cả giá trị được chào lẫn giá trị kiếm được của lớp dữ liệu đã lưu **trước khi** bộ lập lịch nhìn thấy chúng ở chu kỳ sau. Bộ lập lịch vì thế thấy một nhu cầu nhỏ hơn nhưng trung thực hơn. Khi sau đó quy tắc phân bổ lại bộ xử lý và đạt thêm phần cải thiện, một phần của phần đó đã được tạo ra bởi quyết định gộp ở trên; hai cơ chế chồng lấn nên phần cải thiện tổng hợp không được cộng từng phần.
+- Dòng 1 đến 3 của thuật toán chính là đường nhanh: khi tổng nhu cầu không vượt ngân sách, không cần rót nước, mỗi lớp nhận đúng nhu cầu của mình.
+- Rót nước đông lạnh một lớp ngay khi nó không dùng hết phần chia của mình, rồi chia lại phần dư cho các lớp còn lại. Thứ tự đông lạnh cố định theo T, E, Q để kết quả không phụ thuộc vào thứ tự duyệt của một cấu trúc dữ liệu.
+- Vòng lặp bị giới hạn bốn lần, đủ cho ba lớp. Đây là giới hạn có chủ đích, không phải tham số cần chỉnh.
+- Cờ không khả thi được trả về thay vì giả vờ rằng lớp đã nhận được bảo đảm thời hạn. Đây là lựa chọn trung thực: hệ thống báo giới hạn của chính nó.
+- Sàn thời hạn và bảo hiểm đói được cấp bằng cách lấy từ lớp đang có phần dư, không phải bằng cách cắt lớp đang bị thiếu. Cách này tránh chuyển thiếu hụt từ lớp này sang lớp khác.
 
-Cần nêu rõ hai giới hạn. Bản mô phỏng hiện chưa duy trì khóa trạng thái riêng cho từng ứng dụng, nên nhánh này trên đường mô phỏng là một đơn giản hóa đã được công bố. Firmware trên phần cứng thử nghiệm vẫn phát chuỗi đầy đủ, nên nhánh gộp trên phần cứng chỉ là phép kiểm tra hợp lệ, không phải bằng chứng cho đóng góp ngữ nghĩa. Vì vậy cơ chế này được xếp như một phép thử tách phần, không phải đóng góp ngang hàng với bộ lập lịch.
+### 4.4. Thuật toán 3 — cập nhật bộ đếm theo từng sự kiện
 
-### 4.6. Mô phỏng và phát lại bản ghi tín hiệu
+Bộ đếm là nguồn số liệu của gateway. Mỗi sự kiện chỉ được phép tăng đúng một bộ đếm, tại đúng thời điểm.
 
-Bộ mô phỏng nhận hai loại tập tải. Tập tải tổng hợp được tạo từ tốc độ, thể tích dữ liệu đã lưu và lịch đợt tăng tải hoặc mất kết nối đã đăng ký. Tập tải phát lại được suy từ mười một bản ghi tín hiệu MQTT thu được: tốc độ trên mỗi nút lấy từ kích thước lô đã khai báo và thời gian giữa hai lô đo được, còn số byte trên mỗi mẫu lấy từ kích thước payload thật. Ở chế độ phát lại thứ hai, thể tích dữ liệu đã lưu được suy từ lưu lượng của nút thay vì một con số cố định.
+```
+THUẬT_TOÁN 3  OnEvent(event)
+1   nếu event là "lô từ board được chấp nhận":
+2       offered[T] ← offered[T] + số mẫu × giá trị trên mỗi mẫu
+3       ghi các dòng vào sổ cái bền
+4   nếu event là "dòng chuyển sang chờ gửi":
+5       offered[E] ← offered[E] + số byte × giá trị trên mỗi byte
+6       // tăng lúc ghi bền, không đợi gửi thành công
+7   nếu event là "truy vấn có thời hạn được tạo":
+8       offered[Q] ← offered[Q] + 1
+9   nếu event là "xác nhận từ máy chủ":
+10      deleted ← xóa dòng tương ứng trong sổ cái
+11      nếu deleted = đúng: earned[T hoặc E] ← earned[T hoặc E] + giá trị dòng đó
+12      nếu deleted = sai: bỏ qua       // xác nhận trùng hoặc mã không tồn tại
+13  nếu event là "truy vấn trả lời trước hạn":
+14      earned[Q] ← earned[Q] + 1
+15  nếu event là "bản tin đi về chính mình":
+16      bỏ qua nếu mã định danh nằm trong danh sách đã gửi
+```
 
-Hai chế độ dùng chung một hàm phân bổ và cùng một tập kiểm tra. Do đó nếu kết quả khác nhau, nguyên nhân nằm ở tập tải hoặc nguồn số liệu, không nằm ở quy tắc quyết định. Cấu hình của tập tải mang tính xác định: hai mươi lần chạy với giá trị khởi tạo ngẫu nhiên khác nhau trên cùng một tập tải cho cùng một kết quả, nên sự biến thiên trong thử nghiệm được tạo có chủ đích bằng nhiễu tham số và các phiên bản tập tải có nhiễu thời gian, chứ không phải bằng việc đổi giá trị khởi tạo cho đến khi ra kết quả đẹp.
+Hai dòng cần nhấn mạnh. Dòng 5 tăng giá trị được chào của dữ liệu đã lưu **lúc ghi bền**, không phải lúc gửi thành công; nếu đợi đến lúc gửi, trong các chu kỳ sớm bộ lập lịch sẽ thấy lớp này không có nhu cầu và không bao giờ cấp cho nó bộ xử lý. Dòng 11 chỉ tăng khi một dòng thực sự bị xóa, nên xác nhận trùng không được tính lần thứ hai. Dòng 16 chặn trường hợp gateway phát lên chính chủ đề nó đăng ký nhận: nếu không có danh sách đã gửi, tiến trình sẽ tự tiếp nhận rồi tự gửi lại kết quả của nó, làm phình cả bộ đếm lẫn công việc.
 
-### 4.7. Prototype và đường dẫn dữ liệu trên phần cứng
+### 4.5. Thuật toán 4 — một chu kỳ tại gateway
 
-Bàn thử nghiệm gồm ba board vật lý, một máy trung chuyển nhận dữ liệu qua kết nối bảo mật đi qua một forwarder, một gateway viết bằng Go với sổ cái SQLite và chu kỳ 500 mili-giây, cùng một dịch vụ đám mây ghi vào cơ sở dữ liệu chuỗi thời gian và chỉ gửi xác nhận sau khi ghi bền. Ba board dùng ba mã định danh cảm biến khác nhau. Tải truy vấn tổng hợp gồm hai truy vấn có thời hạn mỗi giây; hai mức tải được đo là tải danh nghĩa và tải khan CPU.
+Bộ đếm thời gian kích hoạt sau mỗi 500 mili-giây. Mỗi lần kích hoạt chạy theo trình tự cố định sau.
 
-| Thành phần | Cấu hình |
-|---|---|
-| Ba board | ESP32-S3; ESP32D kèm CH340; ESP32-CAM kèm CP2102 |
-| Mã định danh cảm biến | Ba mã khác nhau, một cho mỗi board |
-| Máy trung chuyển | Kết nối bảo mật trên máy đo, chuyển tiếp qua forwarder |
-| Gateway | Go, sổ cái SQLite bền, chu kỳ 500 mili-giây |
-| Máy chủ | Cơ sở dữ liệu chuỗi thời gian, xác nhận sau khi ghi bền |
-| Mức tải | Danh nghĩa và khan CPU |
-| Truy vấn tổng hợp | Hai truy vấn có thời hạn mỗi giây |
+```
+THUẬT_TOÁN 4  GatewayEpoch()
+1   khóa bộ đếm; chụp offered, earned, work, truy vấn; mở khóa
+2   weights ← WeightsFromYield(...)         // Thuật toán 1
+3   parts ← AllocateCPU(...)                // Thuật toán 2
+4   remaining ← ngân sách đã cấp cho lớp dữ liệu đã lưu
+5   rows ← các dòng chờ gửi, theo thứ tự trong sổ cái
+6   cho mỗi row trong rows:
+7       nếu row thuộc luồng chỉ giữ giá trị mới nhất:
+8           chuyển sang Thuật toán 5; nếu bị gộp thì tiếp tục
+9       nếu chi phí ước tính của row vượt remaining: dừng vòng
+10      gửi row; remaining ← remaining − chi phí đã ước tính
+11  chờ các xác nhận còn sót lại trước khi chốt cửa sổ đo
+12  với mỗi xác nhận: chạy Thuật toán 3
+13  chạy Thuật toán 8 trên dòng kết quả của chu kỳ này
+```
 
-### 4.8. Lỗi tích hợp và lượt đo bị hủy
+Giải thích trình tự:
 
-Bốn lỗi tích hợp được phát hiện và sửa trước khi đo. Máy chủ từ chối timestamp có quá sáu chữ số thập phân. Lược đồ cơ sở dữ liệu phải bao gồm đủ bước chuyển đổi. Hậu tố chủ đề phải lấy mã định danh cảm biến từ nội dung gói tin thay vì một chuỗi cố định. Cuối cùng, firmware tạo mã định danh lô từ một giá trị ngẫu nhiên mỗi lần khởi động, nên mọi lô trong cùng một lần khởi động ban đầu trùng mã; gateway viết lại mã này từ số thứ tự của lô trước khi lưu và chuyển tiếp, mà không cần đổi firmware. Nếu không sửa, cơ sở dữ liệu sẽ coi mọi lô sau lô đầu là bản trùng.
+- Dòng 1 chụp mọi bộ đếm dưới cùng một khóa. Nếu đọc rời rạc, giá trị được chào và giá trị kiếm được có thể thuộc hai nhịp khác nhau, làm sai phép chia trong Thuật toán 1.
+- Dòng 2 và 3 gọi đúng hai hàm lõi dùng chung với mô phỏng; gateway không có quy tắc riêng.
+- Dòng 4 đến 10 giới hạn việc gửi bằng phần xử lý đã cấp. Hệ quả của việc giới hạn này là một dòng có thể phải đợi chu kỳ sau, và sổ cái bền giữ nó lại trong lúc chờ.
+- Dòng 11 là hiệu chỉnh thời gian: xác nhận của một dòng đã ghi có thể đến sau khi vòng gửi kết thúc, nên cửa sổ đo phải chờ các xác nhận sót lại trước khi chốt số liệu.
+- Dòng 13 kiểm ba bất biến ngay trong lúc ghi kết quả, để một dòng sai không bao giờ lọt vào tập dữ liệu dùng để báo cáo.
 
-Hai lượt đo cũ bị hủy và được giữ lại cùng đính chính. Lượt thứ nhất dùng một cờ boolean sai cú pháp khiến các tham số đứng sau bị bỏ qua, nên thời gian chạy ngắn hơn mức đã đăng ký, không có tải truy vấn và không có tệp kết quả theo từng chu kỳ. Lượt thứ hai đọc bộ đếm truy vấn sau vòng gửi dữ liệu trong khi bộ đếm các lớp khác được chụp trước vòng đó, khiến tỉ lệ phục vụ của lớp truy vấn không khớp với số truy vấn đúng hạn và trễ hạn của chính nó. Cả hai lỗi đều đổi cách đo, không đổi quy tắc; không lượt nào đóng góp số liệu được báo cáo, và mỗi bản sửa được ghi thành phụ lục của đăng ký tương ứng trước khi lượt đo hợp lệ bắt đầu. Các lượt hợp lệ thỏa ba bất biến đã nêu ở mục 4.4 trên từng dòng dữ liệu.
+### 4.6. Thuật toán 5 — gộp giá trị mới nhất
 
-### 4.9. Các cơ chế đã thử nhưng bị loại
+Thuật toán này chạy ngay trước khi gửi, trong cùng phần xử lý đã được cấp.
 
-Trước khi chốt lợi nhuận thực tế, đề tài thử ba họ cách tiếp cận tự nhiên trong bối cảnh này. Cho mượn nguồn tại nút cảm biến dời một lô sang chu kỳ sau để phân bổ dần chi phí cố định; dưới tranh chấp, bộ xử lý tiết kiệm được quá ít và việc hoàn tất bị đẩy về phía giai đoạn xả, làm giảm mục tiêu `(8)`. Sàn hạn theo thời hạn dành một phần xử lý tối thiểu cho lớp gần đến hạn nhất; phần đó bị lấy từ các lớp vốn đã bị đường truyền hoặc bộ ghi giới hạn, nên tổng giá trị lại giảm. Trọng số khoảng thiếu hụt coi mọi thiếu hụt đều có thể cứu bằng bộ xử lý; khi mẫu đã rơi tại nút, bộ xử lý thêm vào bị lãng phí. Biến thể nhạy rơi và biến thể thích ứng cải thiện một số trường hợp nhưng vẫn thua nhánh chỉ dùng ngữ nghĩa ở quy mô 1000 đến 2000 nút. Bộ chọn chế độ thắng đối chứng ở cùng dải quy mô nhưng giá trị trung bình theo cặp lại âm so với nhánh chỉ dùng ngữ nghĩa.
+```
+THUẬT_TOÁN 5  CoalesceLatest(row, pendingRows)
+1   nếu row không thuộc luồng chỉ giữ giá trị mới nhất: giữ nguyên row
+2   key ← khóa ứng dụng của row
+3   newer ← bản cập nhật có cùng key, mới hơn và vẫn chưa gửi
+4   nếu không tồn tại newer: giữ nguyên row
+5   xóa các byte chưa gửi của row khỏi sổ cái bền
+6   tăng bộ đếm "đã gộp" lên một
+7   offered[E] ← offered[E] − giá trị được chào của các byte đã xóa
+8   work[E] ← work[E] − chi phí đã tính cho các byte đó
+9   trả "đã gộp" cho Thuật toán 4
+```
 
-Những thất bại này dẫn trực tiếp đến lợi nhuận thực tế: thay vì ước tính khả năng cứu được bằng một công thức, quy tắc `(18)` quan sát xem bộ xử lý có thực sự được chuyển hóa thành giá trị đã xác nhận hay không. Các cơ chế trên được giữ làm đối chứng hoặc hồ sơ tiêu cực, không được trình bày như đóng góp. Phần tiếp theo báo cáo kết quả đo được từ đúng đường triển khai vừa mô tả.
+Các điểm cần hiểu:
+
+- Dòng 1 phân biệt hai loại luồng. Với luồng giữ toàn bộ, mọi byte được bảo toàn theo thứ tự; không có dòng nào trong thuật toán này được áp dụng cho luồng đó.
+- Dòng 5 xóa khỏi **sổ cái bền**, không chỉ khỏi hàng đợi trong bộ nhớ. Vì vậy bản cũ không thể được gửi lại ở chu kỳ sau.
+- Dòng 6 đếm riêng là đã gộp, không tính là mất dữ liệu. Đây là khác biệt then chốt với trường hợp dữ liệu gộp thật sự bị mất.
+- Dòng 7 và 8 sửa cả giá trị được chào lẫn công việc đã tiêu trước khi Thuật toán 1 chạy ở chu kỳ sau. Đây là lý do cơ chế ngữ nghĩa và cơ chế phân bổ chồng lấn: phần cải thiện sau đó một phần đã được tạo ra bởi quyết định gộp này.
+- Bộ mô phỏng hiện chưa duy trì khóa ứng dụng riêng, nên dòng 3 là một đơn giản hóa đã công bố. Firmware trên phần cứng vẫn phát chuỗi đầy đủ, nên toàn bộ thuật toán này trên phần cứng chỉ là phép kiểm tra hợp lệ.
+
+### 4.7. Thuật toán 6 — một chu kỳ trong mô phỏng
+
+```
+THUẬT_TOÁN 6  SimEpoch(state, workload)
+1   tạo công việc đến theo workload của chu kỳ này
+2   cập nhật offered, earned, work từ trạng thái công việc
+3   weights ← WeightsFromYield(...)          // cùng Thuật toán 1
+4   parts ← AllocateCPU(...)                 // cùng Thuật toán 2
+5   cho mỗi lớp: phục vụ công việc trong phần đã cấp, ghi kết quả
+6   ghi lại hoàn tất, hết hạn, rơi tại nút, đã gộp, trễ truy vấn
+7   trả trạng thái mới
+```
+
+Mô phỏng đi theo cùng trình tự chu kỳ nhưng bỏ qua độ trễ của máy trung chuyển và cơ sở dữ liệu. Khác biệt giữa hai đường vì thế nằm ở nguồn số liệu và ở tập tải, không nằm ở Thuật toán 1 và 2. Cấu hình của tập tải mang tính xác định: hai mươi lần chạy với giá trị khởi tạo ngẫu nhiên khác nhau trên cùng một tập tải cho kết quả giống hệt. Sự biến thiên trong thử nghiệm được tạo có chủ đích bằng nhiễu tham số và các phiên bản tập tải có nhiễu thời gian, không phải bằng việc đổi giá trị khởi tạo cho đến khi ra kết quả đẹp.
+
+### 4.8. Thuật toán 7 — suy tập tải từ bản ghi thật
+
+```
+THUẬT_TOÁN 7  DeriveWorkload(trace, mode)
+1   cho mỗi nút trong trace:
+2       rate ← kích thước lô đã khai báo / thời gian giữa hai lô đo được
+3       bytePerSample ← kích thước payload thật / số mẫu trong lô
+4   nếu mode = lượng gửi cố định:
+5       volume ← giá trị đã đăng ký
+6   nếu mode = suy từ lưu lượng nút:
+7       volume ← tổng lưu lượng các nút chuyển sang byte cần gửi
+8   trả (rate, bytePerSample, volume)
+```
+
+Thuật toán này tạo ra mười một tập tải từ mười một bản ghi tín hiệu thu được, gồm năm bản ghi đợt đầu và ba bản ghi ở mỗi đợt sau. Cả hai chế độ đều đưa vào cùng Thuật toán 6 và cùng Thuật toán 8, nên nếu kết quả khác nhau thì nguyên nhân nằm ở tập tải, không nằm ở quy tắc quyết định.
+
+### 4.9. Thuật toán 8 — kiểm bất biến trên từng dòng kết quả
+
+```
+THUẬT_TOÁN 8  CheckInvariants(row)
+1   nếu chỉ số gateway của row ≠ trung bình ba tỉ lệ phục vụ: loại
+2   nếu số truy vấn được chào ≠ số đúng hạn + số trễ hạn: loại
+3   nếu tồn tại lô sai định dạng: loại
+4   nếu không đủ ba mã định danh cảm biến: loại
+5   nếu cùng một đầu vào cho hai phần xử lý khác nhau: loại
+6   nếu lớp đã đóng khoảng thiếu hụt nhận trọng số khác không: loại
+7   nếu sàn chống đói bị vi phạm: loại
+8   trả "hợp lệ"
+```
+
+Dòng 1 đến 4 kiểm dữ liệu đo; dòng 5 đến 7 kiểm chính hàm quyết định. Việc đặt cả hai nhóm trong cùng một thuật toán giúp một lỗi ở bản mô phỏng hoặc bản gateway bị phát hiện ngay cả khi con số báo cáo nhìn có vẻ hợp lý.
+
+### 4.10. Thuật toán 9 — viết lại mã định danh lô
+
+```
+THUẬT_TOÁN 9  RewriteBatchID(batch, sequence)
+1   id ← mã do firmware phát
+2   nếu id trùng mã của một lô đã lưu trong cùng lần khởi động:
+3       id ← mã ghép từ mã board và số thứ tự sequence
+4   ghi id mới vào sổ cái và dùng id mới khi chuyển tiếp
+5   giữ nguyên nội dung dữ liệu
+```
+
+Firmware tạo mã lô từ một giá trị ngẫu nhiên mỗi lần khởi động, nên mọi lô trong cùng một lần khởi động ban đầu trùng mã. Nếu không sửa, cơ sở dữ liệu sẽ coi mọi lô sau lô đầu là bản trùng. Thuật toán này sửa ở phía gateway, không đổi firmware, và được chạy trước khi ghi vào sổ cái.
+
+### 4.11. Các bước sửa lỗi và các biến thể thuật toán bị loại
+
+Bốn lỗi tích hợp được sửa trước khi đo: máy chủ từ chối timestamp có quá sáu chữ số thập phân; lược đồ cơ sở dữ liệu phải gồm đủ bước chuyển đổi; hậu tố chủ đề phải lấy mã cảm biến từ nội dung gói tin thay vì chuỗi cố định; và mã lô trùng nhau được sửa bằng Thuật toán 9.
+
+Hai lượt đo cũ bị hủy. Lượt thứ nhất dùng cờ boolean sai cú pháp khiến các tham số đứng sau bị bỏ qua, nên thời gian chạy ngắn hơn mức đã đăng ký, không có tải truy vấn và không có tệp kết quả theo từng chu kỳ. Lượt thứ hai đọc bộ đếm truy vấn sau vòng gửi dữ liệu trong khi bộ đếm các lớp khác được chụp trước vòng đó, khiến kiểm tra ở dòng 2 của Thuật toán 8 không khớp. Cả hai lỗi đổi cách đo, không đổi quy tắc; không lượt nào đóng góp số liệu được báo cáo, và mỗi bản sửa được ghi thành phụ lục của đăng ký tương ứng trước khi lượt đo hợp lệ bắt đầu.
+
+Trước khi chốt Thuật toán 1 và 2, đề tài hiện thực và thử ba họ biến thể. Biến thể cho mượn nguồn tại nút cảm biến dời một lô sang chu kỳ sau để phân bổ dần chi phí cố định; dưới tranh chấp, bộ xử lý tiết kiệm được quá ít và việc hoàn tất bị đẩy về giai đoạn xả. Biến thể sàn hạn theo thời hạn dành phần xử lý tối thiểu cho lớp gần đến hạn nhất bằng cách lấy từ các lớp đã bị đường truyền hoặc bộ ghi giới hạn. Biến thể trọng số khoảng thiếu hụt coi mọi thiếu hụt đều cứu được bằng bộ xử lý; các phiên bản nhạy rơi và thích ứng cải thiện một số trường hợp nhưng vẫn thua nhánh chỉ dùng ngữ nghĩa ở quy mô lớn. Bộ chọn chế độ thắng đối chứng ở dải 1500 đến 2000 nút nhưng giá trị trung bình theo cặp lại âm. Các biến thể này được giữ làm đối chứng hoặc hồ sơ tiêu cực, không được trình bày như đóng góp; phần tiếp theo báo cáo kết quả đo từ đúng chín thuật toán vừa mô tả.
 
 ## 5. Result and discussion — Kết quả và thảo luận
 
