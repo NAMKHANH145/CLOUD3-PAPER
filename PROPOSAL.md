@@ -390,27 +390,27 @@ Từ các định nghĩa trên có ba tính chất thiết kế.
 
 Đây là tính chất của quy tắc, không phải chứng minh tối ưu. Khi cửa sổ H trong (7) và tỉ lệ giá trị trong (6) được thay đổi trong phạm vi đã đăng ký, dấu của phần cải thiện không đổi nhưng độ lớn thay đổi; vì vậy kết quả được trình bày như một đường bao chứ không phải một tỉ lệ cố định.
 
-## 4. Implementation — Triển khai
+## 4. Implementation
 
-Mục 3 đã chứa toàn bộ công thức, từ `(1)` đến `(23)`. Mục này không viết lại công thức mà chỉ mô tả **thuật toán**: trình tự thao tác, dữ liệu vào, dữ liệu ra và cách các bộ đếm được cập nhật. Mọi ký hiệu trong mã giả bên dưới đã được định nghĩa ở mục 3, nên người đọc chỉ cần đối chiếu số công thức khi muốn kiểm tra nguồn gốc của một đại lượng. Nguyên tắc dẫn dắt vẫn là một hàm quyết định, hai nguồn số liệu, cùng một tập kiểm tra.
+Mô tả thuật toán: trình tự thao tác, dữ liệu vào, dữ liệu ra và cách các bộ đếm được cập nhật. Mọi ký hiệu trong mã giả bên dưới đã được định nghĩa ở mục 3, nên cần đối chiếu số công thức khi muốn kiểm tra nguồn gốc của một đại lượng.
 
 ### 4.1. Bản đồ thuật toán
 
 | Thuật toán | Việc cần làm | Dữ liệu vào | Dữ liệu ra | Nơi chạy |
 |---|---|---|---|---|
-| 1 | Tính trọng số từ lợi nhuận thực tế | Giá trị được chào, giá trị kiếm được, công việc đã tiêu, mật độ khởi đầu, sàn | Ba trọng số | Cả hai đường |
-| 2 | Phân bổ CPU | Nhu cầu, việc khẩn, ngân sách, trọng số, số chu kỳ đói | Ba phần xử lý và cờ báo không khả thi | Cả hai đường |
+| 1 | Tính trọng số từ lợi nhuận thực tế | Giá trị được chào, giá trị kiếm được, công việc đã tiêu, mật độ khởi đầu, sàn | Ba trọng số | Cả hai |
+| 2 | Phân bổ CPU | Nhu cầu, việc khẩn, ngân sách, trọng số, số chu kỳ đói | Ba phần xử lý và cờ báo không khả thi | Cả hai |
 | 3 | Cập nhật bộ đếm | Sự kiện tiếp nhận, xác nhận, gửi, hoàn tất truy vấn | Bộ đếm tích lũy | Gateway |
-| 4 | Một chu kỳ tại gateway | Bộ đếm, sổ cái chờ gửi | Phần xử lý, dòng đã gửi, xác nhận | Gateway |
+| 4 | Một chu kỳ tại gateway | Bộ đếm, sổ chờ gửi | Phần xử lý, dòng đã gửi, xác nhận | Gateway |
 | 5 | Gộp giá trị mới nhất | Dòng chờ gửi, khóa của ứng dụng | Dòng bị bỏ, giá trị được chào bị xóa | Gateway |
 | 6 | Một chu kỳ mô phỏng | Trạng thái công việc | Phần xử lý và kết quả từng việc | Simulator |
 | 7 | Suy tập tải từ bản ghi thật | Bản ghi tín hiệu | Tốc độ, byte trên mẫu, thể tích dữ liệu gửi | Simulator |
-| 8 | Kiểm bất biến | Dòng kết quả | Dòng hợp lệ hoặc bị loại | Cả hai đường |
+| 8 | Kiểm bất biến | Dòng kết quả | Dòng hợp lệ hoặc bị loại | Cả hai |
 | 9 | Viết lại mã định danh lô | Mã do firmware phát, số thứ tự lô | Mã mới không trùng | Gateway |
 
 Thuật toán 1 và 2 là lõi quyết định và được gọi chung từ cả hai đường. Các thuật toán 3 đến 6 mô tả đường chạy trên phần cứng, các thuật toán 7 và 8 mô tả đường mô phỏng. Vì lõi là dùng chung, một khác biệt về kết quả chỉ có thể đến từ nguồn số liệu hoặc từ tập tải.
 
-### 4.2. Thuật toán 1 — tính trọng số từ lợi nhuận thực tế
+### 4.2. Thuật toán 1 - tính trọng số từ lợi nhuận thực tế
 
 Hàm này nhận năm mảng, một cho mỗi lớp, và trả ba trọng số đã chuẩn hóa. Nó là hàm thuần: không đọc đồng hồ, không giữ trạng thái và không dùng biến toàn cục.
 
@@ -424,7 +424,7 @@ THUẬT_TOÁN 1  WeightsFromYield(offered, earned, work, prior, floor)
 6       nếu earned[k] > 0 và work[k] > 0:
 7           y ← earned[k] / work[k]           // lợi nhuận thực tế đo được
 8       w[k] ← y / offered[k]
-9       nếu w[k] < floor: w[k] ← floor        // sàn chống đói
+9       nếu w[k] < floor: w[k] ← floor        // Starvation floor
 10  S ← w[T] + w[E] + w[Q]
 11  nếu S ≤ 0: trả (1/3, 1/3, 1/3)
 12  trả (w[T]/S, w[E]/S, w[Q]/S)
@@ -438,9 +438,10 @@ Giải thích từng quyết định trong thuật toán:
 - Dòng 8 chia cho giá trị được chào. Đây là bước làm quy tắc thích ứng quy mô; nếu bỏ dòng này, lớp có giá trị được chào nhỏ sẽ luôn thắng.
 - Dòng 9 chặn dưới bởi sàn cố định 0,02. Sàn không được chỉnh trên tập kiểm tra độc lập.
 - Dòng 11 là trường hợp phòng thủ khi mọi lớp đều bị loại; chia đều ba phần là hành vi mặc định, không phải một quy tắc được tối ưu.
-- Độ phức tạp là không đổi: vòng lặp chạy đúng ba lần, bất kể số nút trong tập tải.
 
-### 4.3. Thuật toán 2 — phân bổ CPU và rót nước có trọng số
+Độ phức tạp là không đổi: vòng lặp chạy đúng ba lần, bất kể số nút trong tập tải.
+
+### 4.3. Thuật toán 2 - phân bổ CPU
 
 Thuật toán này nhận đầu ra của Thuật toán 1, cộng với nhu cầu và các thông tin thời hạn, rồi trả ba phần xử lý. Nó gồm một thân hàm chính và ba tiến trình phụ.
 
@@ -465,7 +466,7 @@ THUẬT_TOÁN 2  AllocateCPU(demand, urgent, budget, epoch, weights, starve, flo
 17  trả f
 ```
 
-Tiến trình 2a — rót nước có trọng số:
+Tiến trình 2a:
 
 ```
 WaterFill(d, weights, capacity)
@@ -476,11 +477,11 @@ WaterFill(d, weights, capacity)
 5       cho k còn active: f[k] ← weights[k] × remaining / asum
 6       cho k còn active theo thứ tự cố định T, E, Q:
 7           nếu d[k] < f[k]: f[k] ← d[k]; remaining ← remaining − f[k]; active[k] ← sai
-8       nếu không có lớp nào bị đông lạnh ở lần này: dừng
+8       nếu không có lớp nào bị đóng băng ở lần này: dừng
 9   trả f
 ```
 
-Tiến trình 2b — nâng lên sàn thời hạn:
+Tiến trình 2b:
 
 ```
 RaiseToFloors(f, floor)
@@ -491,7 +492,7 @@ RaiseToFloors(f, floor)
 5           nếu không đủ phần dư: giữ nguyên và báo thiếu
 ```
 
-Tiến trình 2c — bảo hiểm đói:
+Tiến trình 2c:
 
 ```
 StarvationInsurance(f, starve, floor, budget, sMax, want)
@@ -505,13 +506,13 @@ StarvationInsurance(f, starve, floor, budget, sMax, want)
 
 Các điểm cần hiểu khi đọc thuật toán này:
 
-- Dòng 1 đến 3 của thuật toán chính là đường nhanh: khi tổng nhu cầu không vượt ngân sách, không cần rót nước, mỗi lớp nhận đúng nhu cầu của mình.
-- Rót nước đông lạnh một lớp ngay khi nó không dùng hết phần chia của mình, rồi chia lại phần dư cho các lớp còn lại. Thứ tự đông lạnh cố định theo T, E, Q để kết quả không phụ thuộc vào thứ tự duyệt của một cấu trúc dữ liệu.
+- Dòng 1 đến 3 của thuật toán chính là đường nhanh: khi tổng nhu cầu không vượt ngân sách, không cần WaterFill, mỗi lớp nhận đúng nhu cầu của mình.
+- WaterFill đóng băng một lớp ngay khi nó không dùng hết phần chia của mình, rồi chia lại phần dư cho các lớp còn lại. Thứ tự đóng băng cố định theo T, E, Q để kết quả không phụ thuộc vào thứ tự duyệt của một cấu trúc dữ liệu.
 - Vòng lặp bị giới hạn bốn lần, đủ cho ba lớp. Đây là giới hạn có chủ đích, không phải tham số cần chỉnh.
-- Cờ không khả thi được trả về thay vì giả vờ rằng lớp đã nhận được bảo đảm thời hạn. Đây là lựa chọn trung thực: hệ thống báo giới hạn của chính nó.
-- Sàn thời hạn và bảo hiểm đói được cấp bằng cách lấy từ lớp đang có phần dư, không phải bằng cách cắt lớp đang bị thiếu. Cách này tránh chuyển thiếu hụt từ lớp này sang lớp khác.
+- Cờ không khả thi được trả về. Hệ thống báo giới hạn của chính nó.
+- RaiseToFloor và StarvationInsurance được cấp bằng cách lấy từ lớp đang có phần dư, không phải bằng cách cắt lớp đang bị thiếu. Cách này tránh chuyển thiếu hụt từ lớp này sang lớp khác.
 
-### 4.4. Thuật toán 3 — cập nhật bộ đếm theo từng sự kiện
+### 4.4. Thuật toán 3 - cập nhật bộ đếm theo từng sự kiện
 
 Bộ đếm là nguồn số liệu của gateway. Mỗi sự kiện chỉ được phép tăng đúng một bộ đếm, tại đúng thời điểm.
 
@@ -519,14 +520,14 @@ Bộ đếm là nguồn số liệu của gateway. Mỗi sự kiện chỉ đư�
 THUẬT_TOÁN 3  OnEvent(event)
 1   nếu event là "lô từ board được chấp nhận":
 2       offered[T] ← offered[T] + số mẫu × giá trị trên mỗi mẫu
-3       ghi các dòng vào sổ cái bền
+3       ghi các dòng vào sổ bền
 4   nếu event là "dòng chuyển sang chờ gửi":
 5       offered[E] ← offered[E] + số byte × giá trị trên mỗi byte
 6       // tăng lúc ghi bền, không đợi gửi thành công
 7   nếu event là "truy vấn có thời hạn được tạo":
 8       offered[Q] ← offered[Q] + 1
 9   nếu event là "xác nhận từ máy chủ":
-10      deleted ← xóa dòng tương ứng trong sổ cái
+10      deleted ← xóa dòng tương ứng trong sổ
 11      nếu deleted = đúng: earned[T hoặc E] ← earned[T hoặc E] + giá trị dòng đó
 12      nếu deleted = sai: bỏ qua       // xác nhận trùng hoặc mã không tồn tại
 13  nếu event là "truy vấn trả lời trước hạn":
@@ -535,9 +536,9 @@ THUẬT_TOÁN 3  OnEvent(event)
 16      bỏ qua nếu mã định danh nằm trong danh sách đã gửi
 ```
 
-Hai dòng cần nhấn mạnh. Dòng 5 tăng giá trị được chào của dữ liệu đã lưu **lúc ghi bền**, không phải lúc gửi thành công; nếu đợi đến lúc gửi, trong các chu kỳ sớm bộ lập lịch sẽ thấy lớp này không có nhu cầu và không bao giờ cấp cho nó bộ xử lý. Dòng 11 chỉ tăng khi một dòng thực sự bị xóa, nên xác nhận trùng không được tính lần thứ hai. Dòng 16 chặn trường hợp gateway phát lên chính chủ đề nó đăng ký nhận: nếu không có danh sách đã gửi, tiến trình sẽ tự tiếp nhận rồi tự gửi lại kết quả của nó, làm phình cả bộ đếm lẫn công việc.
+Hai dòng cần nhấn mạnh. Dòng 5 tăng giá trị được chào của dữ liệu đã lưu lúc ghi, không phải lúc gửi thành công; nếu đợi đến lúc gửi, trong các chu kỳ sớm bộ lập lịch sẽ thấy lớp này không có nhu cầu và không bao giờ cấp cho nó bộ xử lý. Dòng 11 chỉ tăng khi một dòng thực sự bị xóa, nên xác nhận trùng không được tính lần thứ hai. Dòng 16 chặn trường hợp gateway phát lên chính chủ đề nó đăng ký nhận: nếu không có danh sách đã gửi, tiến trình sẽ tự tiếp nhận rồi tự gửi lại kết quả của nó, làm phình cả bộ đếm lẫn công việc.
 
-### 4.5. Thuật toán 4 — một chu kỳ tại gateway
+### 4.5. Thuật toán 4 - một chu kỳ tại gateway
 
 Bộ đếm thời gian kích hoạt sau mỗi 500 mili-giây. Mỗi lần kích hoạt chạy theo trình tự cố định sau.
 
@@ -562,11 +563,11 @@ Giải thích trình tự:
 
 - Dòng 1 chụp mọi bộ đếm dưới cùng một khóa. Nếu đọc rời rạc, giá trị được chào và giá trị kiếm được có thể thuộc hai nhịp khác nhau, làm sai phép chia trong Thuật toán 1.
 - Dòng 2 và 3 gọi đúng hai hàm lõi dùng chung với mô phỏng; gateway không có quy tắc riêng.
-- Dòng 4 đến 10 giới hạn việc gửi bằng phần xử lý đã cấp. Hệ quả của việc giới hạn này là một dòng có thể phải đợi chu kỳ sau, và sổ cái bền giữ nó lại trong lúc chờ.
+- Dòng 4 đến 10 giới hạn việc gửi bằng phần xử lý đã cấp. Hệ quả của việc giới hạn này là một dòng có thể phải đợi chu kỳ sau, và sổ bền giữ nó lại trong lúc chờ.
 - Dòng 11 là hiệu chỉnh thời gian: xác nhận của một dòng đã ghi có thể đến sau khi vòng gửi kết thúc, nên cửa sổ đo phải chờ các xác nhận sót lại trước khi chốt số liệu.
 - Dòng 13 kiểm ba bất biến ngay trong lúc ghi kết quả, để một dòng sai không bao giờ lọt vào tập dữ liệu dùng để báo cáo.
 
-### 4.6. Thuật toán 5 — gộp giá trị mới nhất
+### 4.6. Thuật toán 5 - gộp giá trị mới nhất
 
 Thuật toán này chạy ngay trước khi gửi, trong cùng phần xử lý đã được cấp.
 
@@ -583,15 +584,16 @@ THUẬT_TOÁN 5  CoalesceLatest(row, pendingRows)
 9   trả "đã gộp" cho Thuật toán 4
 ```
 
-Các điểm cần hiểu:
+Các điểm cần biết:
 
 - Dòng 1 phân biệt hai loại luồng. Với luồng giữ toàn bộ, mọi byte được bảo toàn theo thứ tự; không có dòng nào trong thuật toán này được áp dụng cho luồng đó.
-- Dòng 5 xóa khỏi **sổ cái bền**, không chỉ khỏi hàng đợi trong bộ nhớ. Vì vậy bản cũ không thể được gửi lại ở chu kỳ sau.
+- Dòng 5 xóa khỏi sổ bền, không chỉ khỏi hàng đợi trong bộ nhớ. Vì vậy bản cũ không thể được gửi lại ở chu kỳ sau.
 - Dòng 6 đếm riêng là đã gộp, không tính là mất dữ liệu. Đây là khác biệt then chốt với trường hợp dữ liệu gộp thật sự bị mất.
 - Dòng 7 và 8 sửa cả giá trị được chào lẫn công việc đã tiêu trước khi Thuật toán 1 chạy ở chu kỳ sau. Đây là lý do cơ chế ngữ nghĩa và cơ chế phân bổ chồng lấn: phần cải thiện sau đó một phần đã được tạo ra bởi quyết định gộp này.
-- Bộ mô phỏng hiện chưa duy trì khóa ứng dụng riêng, nên dòng 3 là một đơn giản hóa đã công bố. Firmware trên phần cứng vẫn phát chuỗi đầy đủ, nên toàn bộ thuật toán này trên phần cứng chỉ là phép kiểm tra hợp lệ.
 
-### 4.7. Thuật toán 6 — một chu kỳ trong mô phỏng
+Bộ mô phỏng hiện chưa duy trì khóa ứng dụng riêng, nên dòng 3 là một quy trình đơn giản hóa. Firmware trên phần cứng vẫn phát chuỗi đầy đủ, nên toàn bộ thuật toán này trên phần cứng chỉ là phép kiểm tra hợp lệ.
+
+### 4.7. Thuật toán 6 - một chu kỳ trong mô phỏng
 
 ```
 THUẬT_TOÁN 6  SimEpoch(state, workload)
@@ -604,9 +606,9 @@ THUẬT_TOÁN 6  SimEpoch(state, workload)
 7   trả trạng thái mới
 ```
 
-Mô phỏng đi theo cùng trình tự chu kỳ nhưng bỏ qua độ trễ của máy trung chuyển và cơ sở dữ liệu. Khác biệt giữa hai đường vì thế nằm ở nguồn số liệu và ở tập tải, không nằm ở Thuật toán 1 và 2. Cấu hình của tập tải mang tính xác định: hai mươi lần chạy với giá trị khởi tạo ngẫu nhiên khác nhau trên cùng một tập tải cho kết quả giống hệt. Sự biến thiên trong thử nghiệm được tạo có chủ đích bằng nhiễu tham số và các phiên bản tập tải có nhiễu thời gian, không phải bằng việc đổi giá trị khởi tạo cho đến khi ra kết quả đẹp.
+Mô phỏng đi theo cùng trình tự chu kỳ nhưng bỏ qua độ trễ của máy trung chuyển và cơ sở dữ liệu. Khác biệt giữa hai đường vì thế nằm ở nguồn số liệu và ở tập tải, không nằm ở Thuật toán 1 và 2. Cấu hình của tập tải mang tính xác định: hai mươi lần chạy với giá trị khởi tạo ngẫu nhiên khác nhau trên cùng một tập tải cho kết quả giống hệt. Sự biến thiên trong thử nghiệm được tạo có chủ đích bằng nhiễu tham số và các phiên bản tập tải có nhiễu thời gian.
 
-### 4.8. Thuật toán 7 — suy tập tải từ bản ghi thật
+### 4.8. Thuật toán 7 - suy tập tải từ bản ghi thật
 
 ```
 THUẬT_TOÁN 7  DeriveWorkload(trace, mode)
@@ -622,7 +624,7 @@ THUẬT_TOÁN 7  DeriveWorkload(trace, mode)
 
 Thuật toán này tạo ra mười một tập tải từ mười một bản ghi tín hiệu thu được, gồm năm bản ghi đợt đầu và ba bản ghi ở mỗi đợt sau. Cả hai chế độ đều đưa vào cùng Thuật toán 6 và cùng Thuật toán 8, nên nếu kết quả khác nhau thì nguyên nhân nằm ở tập tải, không nằm ở quy tắc quyết định.
 
-### 4.9. Thuật toán 8 — kiểm bất biến trên từng dòng kết quả
+### 4.9. Thuật toán 8 - kiểm bất biến trên từng dòng kết quả
 
 ```
 THUẬT_TOÁN 8  CheckInvariants(row)
@@ -636,9 +638,9 @@ THUẬT_TOÁN 8  CheckInvariants(row)
 8   trả "hợp lệ"
 ```
 
-Dòng 1 đến 4 kiểm dữ liệu đo; dòng 5 đến 7 kiểm chính hàm quyết định. Việc đặt cả hai nhóm trong cùng một thuật toán giúp một lỗi ở bản mô phỏng hoặc bản gateway bị phát hiện ngay cả khi con số báo cáo nhìn có vẻ hợp lý.
+Dòng 1 đến 4 kiểm dữ liệu đo; dòng 5 đến 7 kiểm chính hàm quyết định. Việc đặt cả hai nhóm trong cùng một thuật toán giúp một lỗi ở bản mô phỏng hoặc bản gateway bị phát hiện ngay cả khi con số báo cáo có vẻ hợp lý.
 
-### 4.10. Thuật toán 9 — viết lại mã định danh lô
+### 4.10. Thuật toán 9 - viết lại mã định danh lô
 
 ```
 THUẬT_TOÁN 9  RewriteBatchID(batch, sequence)
@@ -649,15 +651,19 @@ THUẬT_TOÁN 9  RewriteBatchID(batch, sequence)
 5   giữ nguyên nội dung dữ liệu
 ```
 
-Firmware tạo mã lô từ một giá trị ngẫu nhiên mỗi lần khởi động, nên mọi lô trong cùng một lần khởi động ban đầu trùng mã. Nếu không sửa, cơ sở dữ liệu sẽ coi mọi lô sau lô đầu là bản trùng. Thuật toán này sửa ở phía gateway, không đổi firmware, và được chạy trước khi ghi vào sổ cái.
+Firmware tạo mã lô từ một giá trị ngẫu nhiên mỗi lần khởi động, nên mọi lô trong cùng một lần khởi động ban đầu trùng mã. Nếu không sửa, cơ sở dữ liệu sẽ coi mọi lô sau lô đầu là bản trùng. Thuật toán này sửa ở phía gateway, không đổi firmware, và được chạy trước khi ghi vào sổ.
 
-### 4.11. Các bước sửa lỗi và các biến thể thuật toán bị loại
+### 4.11. Các biến thể thuật toán bị loại
 
-Bốn lỗi tích hợp được sửa trước khi đo: máy chủ từ chối timestamp có quá sáu chữ số thập phân; lược đồ cơ sở dữ liệu phải gồm đủ bước chuyển đổi; hậu tố chủ đề phải lấy mã cảm biến từ nội dung gói tin thay vì chuỗi cố định; và mã lô trùng nhau được sửa bằng Thuật toán 9.
+Trước khi chốt Thuật toán 1 và 2, đề tài hiện thực và thử ba họ biến thể.
 
-Hai lượt đo cũ bị hủy. Lượt thứ nhất dùng cờ boolean sai cú pháp khiến các tham số đứng sau bị bỏ qua, nên thời gian chạy ngắn hơn mức đã đăng ký, không có tải truy vấn và không có tệp kết quả theo từng chu kỳ. Lượt thứ hai đọc bộ đếm truy vấn sau vòng gửi dữ liệu trong khi bộ đếm các lớp khác được chụp trước vòng đó, khiến kiểm tra ở dòng 2 của Thuật toán 8 không khớp. Cả hai lỗi đổi cách đo, không đổi quy tắc; không lượt nào đóng góp số liệu được báo cáo, và mỗi bản sửa được ghi thành phụ lục của đăng ký tương ứng trước khi lượt đo hợp lệ bắt đầu.
+Biến thể cho mượn nguồn tại nút cảm biến dời một lô sang chu kỳ sau để phân bổ dần chi phí cố định; dưới tranh chấp, bộ xử lý tiết kiệm được quá ít và việc hoàn tất bị đẩy về giai đoạn xả.
 
-Trước khi chốt Thuật toán 1 và 2, đề tài hiện thực và thử ba họ biến thể. Biến thể cho mượn nguồn tại nút cảm biến dời một lô sang chu kỳ sau để phân bổ dần chi phí cố định; dưới tranh chấp, bộ xử lý tiết kiệm được quá ít và việc hoàn tất bị đẩy về giai đoạn xả. Biến thể sàn hạn theo thời hạn dành phần xử lý tối thiểu cho lớp gần đến hạn nhất bằng cách lấy từ các lớp đã bị đường truyền hoặc bộ ghi giới hạn. Biến thể trọng số khoảng thiếu hụt coi mọi thiếu hụt đều cứu được bằng bộ xử lý; các phiên bản nhạy rơi và thích ứng cải thiện một số trường hợp nhưng vẫn thua nhánh chỉ dùng ngữ nghĩa ở quy mô lớn. Bộ chọn chế độ thắng đối chứng ở dải 1500 đến 2000 nút nhưng giá trị trung bình theo cặp lại âm. Các biến thể này được giữ làm đối chứng hoặc hồ sơ tiêu cực, không được trình bày như đóng góp; phần tiếp theo báo cáo kết quả đo từ đúng chín thuật toán vừa mô tả.
+Biến thể sàn hạn theo thời hạn dành phần xử lý tối thiểu cho lớp gần đến hạn nhất bằng cách lấy từ các lớp đã bị đường truyền hoặc bộ ghi giới hạn.
+
+Biến thể trọng số khoảng thiếu hụt coi mọi thiếu hụt đều cứu được bằng bộ xử lý; các phiên bản nhạy rơi và thích ứng cải thiện một số trường hợp nhưng vẫn thua nhánh chỉ dùng ngữ nghĩa ở quy mô lớn.
+
+Bộ chọn chế độ thắng baseline ở dải 1500 đến 2000 nút nhưng giá trị trung bình theo cặp lại âm. Các biến thể này được giữ làm đối chứng, không được trình bày như đóng góp; phần tiếp theo báo cáo kết quả đo từ đúng chín thuật toán vừa mô tả.
 
 ## 5. Result and discussion — Kết quả và thảo luận
 
