@@ -355,17 +355,127 @@ Từ các định nghĩa trên có ba tính chất thiết kế. An toàn khởi
 
 ## 4. Implementation — Triển khai
 
-Bộ lập lịch là hàm thuần nhận offered utility, earned utility, work luỹ kế, prior, sàn và demand, trả về ba phần ngân sách. Simulator dựng input từ trạng thái job; gateway dựng input từ counter tăng tại ingress, ACK, egress và hoàn tất query. Hai đường cùng gọi một hàm quyết định nên phép so sánh đo nguồn số và workload, không phải hai hiện thực khác nhau của cùng quy tắc. Một test trong mã khóa ba bất biến: cùng input cho cùng output, gap đóng nhận trọng số không và sàn được tôn trọng.
+Mục trước định nghĩa quy tắc bằng công thức; mục này mô tả chính xác quy tắc ấy được hiện thực hóa thế nào, số liệu được lấy ở đâu và trình tự một chu kỳ diễn ra ra sao. Nguyên tắc dẫn dắt xuyên suốt là: **một hàm quyết định, hai nguồn số liệu, cùng một tập kiểm tra**. Người đọc vì thế kiểm tra được từng bước mà không phải đoán xem bản mô phỏng và bản chạy trên phần cứng có cùng một luật hay không. Các số công thức `(1)` đến `(23)` được giữ nguyên để đối chiếu với mục 3.
 
-Counter của gateway được phân lớp rõ. Offered telemetry tăng khi batch từ board được chấp nhận; earned telemetry chỉ tăng khi ACK xóa đúng một dòng ledger. Offered egress tăng khi batch vào trạng thái pending, không phải lúc egress, vì job egress tồn tại ngay sau khi ghi bền. Earned egress tăng tại ACK. Offered query tăng khi truy vấn có deadline được tạo; earned query chỉ tăng nếu trả lời trước hạn. Một lỗi từng mắc phải là tăng offered egress chỉ sau egress thành công, khiến quy tắc thấy không có cầu egress và không bao giờ cấp CPU cho egress; lỗi này đã sửa trước khi chạy sweep hợp lệ.
+### 4.1. Nguyên tắc: một hàm quyết định, hai nguồn số liệu
 
-Mỗi epoch ở gateway bắt đầu bằng snapshot counter dưới cùng một khóa, sau đó đánh giá quy tắc và gửi prefix ledger nằm trong quota egress. ACK đến sau khi process thoát vẫn được chờ trong cửa sổ đo; ACK trùng không tăng earned. Gateway phát telemetry vào chính họ topic nó subscribe nên phải ghi nhớ id đã gửi và bỏ echo. Với luồng history, mọi byte được giữ; với luồng latest, bản cũ chưa gửi bị thay và offered utility bị xóa. Coalescing làm thay đổi cái allocator nhìn thấy ở epoch sau, giải thích tại sao hai cơ chế chồng lấn.
+Bộ lập lịch được viết thành một hàm thuần: với cùng một đầu vào, hàm luôn trả cùng một đầu ra, không đọc đồng hồ, không giữ trạng thái và không dùng biến toàn cục. Đầu vào gồm các nhóm số liệu đã định nghĩa ở mục 3, đầu ra là ba phần xử lý `f_T`, `f_E`, `f_Q` cộng với một cờ báo trường hợp không khả thi. Việc đưa cả độ dài chu kỳ `T_epoch` vào danh sách đối số là cố ý: nếu hàm tự đọc giá trị này từ nơi khác, nó không còn là hàm thuần và không thể kiểm tra với một chu kỳ khác.
 
-Prototype gồm ba board vật lý ESP32-S3, ESP32D/CH340 và ESP32-CAM/CP2102, broker TLS qua forwarder Jetson, gateway Go với ledger SQLite và cloud service ghi TimescaleDB rồi ACK sau commit. Ba lỗi tích hợp được sửa trước đo: backend chỉ nhận timestamp tối đa sáu chữ số thập phân, schema phải đủ migration, và topic suffix phải lấy sensor id từ payload. Firmware dùng một message id cho cả boot nên gateway viết lại id theo first_sequence. Hai sweep vô hiệu được giữ kèm đính chính: một sweep dùng cờ boolean sai cú pháp khiến các flag sau bị bỏ qua, sweep kia đọc counter query ở thời điểm khác counter lớp. Cả hai không đóng góp số liệu.
+Hai nguồn số liệu đi vào cùng một hàm. Bản mô phỏng lấy giá trị từ trạng thái công việc gồm đơn hàng đã tạo, công việc đã phục vụ và thời gian xử lý đã dùng trong từng chu kỳ. Bản gateway lấy giá trị từ các bộ đếm được tăng tại bốn điểm sự kiện: tiếp nhận dữ liệu từ board, xác nhận từ máy chủ, gửi dữ liệu đã lưu và hoàn tất truy vấn.
 
-Simulator nhận workload tổng hợp và trace-driven. Trace derive rate từ batch size và p95 inter-arrival đo được, byte-per-sample từ payload thật. Chế độ trace thứ hai suy egress từ traffic node thay vì volume cố định. Cả hai chạy cùng allocator và cùng gate test, nên khác kết quả đến từ workload hoặc nguồn số, không đến từ quy tắc quyết định.
+Vì quy tắc là một hàm duy nhất, một khác biệt trong kết quả chỉ có thể đến từ nguồn số liệu hoặc từ tập tải, chứ không thể đến từ hai cách hiện thực khác nhau của cùng một luật. Một bài kiểm tra trong mã khóa ba bất biến: cùng đầu ra cho cùng đầu vào, lớp đã đóng khoảng thiếu hụt theo `(21)` nhận trọng số không, và sàn chống đói trong `(20)` luôn được tôn trọng. Đây là biện pháp ngăn lỗi thường gặp là bản mô phỏng và bản triển khai cùng ý tưởng nhưng khác chi tiết nhỏ.
 
-Các cơ chế bị bác bỏ được trình bày như phần giải thích thiết kế. Lease dời công việc về phía drain nhưng tiết kiệm quá ít fixed cost. Sàn thời hạn lấy CPU từ egress hoặc query vốn đã bị giới hạn bởi tài nguyên khác. Gap weight coi mọi thiếu hụt đều có thể bù bằng CPU; drop-aware và adaptive cải thiện một số ca nhưng thua semantic-only ở quy mô lớn. Regime selector thắng baseline ở 1500–2000 nút nhưng paired mean âm so với semantic-only. Những thất bại này dẫn đến quy tắc lợi nhuận thực tế.
+### 4.2. Dữ liệu vào và bốn bước tính trọng số
+
+Hàm quyết định nhận các trường sau cho mỗi lớp `k`:
+
+| Đối số | Ký hiệu ở mục 3 | Ý nghĩa |
+|---|---|---|
+| Giá trị được chào | `V_k^off` | Tổng giá trị của công việc đã đăng ký; mẫu số của `(7)` và `(19)` |
+| Giá trị đã kiếm | `E_k` | Giá trị đã được xác nhận hoặc trả lời đúng hạn |
+| Công việc đã tiêu | `W_k^tot` | Tổng bộ xử lý đã dùng, tính bằng lõi·giây; mẫu số của `(18a)` |
+| Mật độ khởi đầu | `u_k/c_k` | Giá trị trên chi phí của lớp, dùng ở nhánh `(18b)` |
+| Sàn chống đói | `ε` | 0,02, dùng trong `(20)` |
+| Nhu cầu hiện tại | `d_k` | Khối lượng công việc trong chu kỳ, lấy từ `(3)` |
+| Độ dài chu kỳ | `T_epoch` | 500 mili-giây trên phần cứng, dùng để đổi công việc sang lõi |
+
+Bốn bước tính trọng số đi đúng thứ tự đã trình bày ở mục 3.5:
+
+1. Loại bỏ lớp không có giá trị được chào hoặc đã đóng khoảng thiếu hụt theo `(21)`.
+2. Với lớp còn lại, lấy `y_k = E_k/W_k^tot` theo `(18a)`; nếu chưa kiếm được gì, rơi về `u_k/c_k` theo `(18b)`.
+3. Chia cho `V_k^off` theo `(19)`, rồi chặn dưới bởi `ε = 0,02` theo `(20)`.
+4. Chuẩn hóa cho tổng bằng một, rồi đưa vào phép max-min có trọng số `(15)` và `(16)` để được `f_T`, `f_E`, `f_Q`.
+
+Phép tính này tốn thời gian không đổi cho mỗi chu kỳ, và phép rót nước ba lớp rất nhỏ so với một chu kỳ 500 mili-giây, nên chi phí của chính bộ lập lịch không đáng kể trong khoản `c_ctl` của công thức `(1)`.
+
+### 4.3. Bộ đếm tại gateway: kế toán giá trị được chào và kiếm được
+
+Điểm dễ sai nhất không nằm ở công thức mà nằm ở chỗ tăng bộ đếm. Bảng sau nêu đúng thời điểm tăng cho từng lớp:
+
+| Lớp | Giá trị được chào tăng khi | Giá trị kiếm được tăng khi |
+|---|---|---|
+| Dữ liệu cảm biến | Một lô từ board được chấp nhận | Xác nhận từ máy chủ xóa đúng một dòng sổ cái |
+| Dữ liệu đã lưu | Một lô chuyển sang trạng thái chờ gửi, tức đã ghi bền | Xác nhận từ máy chủ xóa đúng một dòng sổ cái |
+| Truy vấn | Một truy vấn có thời hạn được tạo | Câu trả lời về trước hạn |
+
+Hai chi tiết cần nhấn mạnh. Thứ nhất, giá trị được chào của dữ liệu đã lưu tăng lúc dữ liệu trở thành **chờ gửi**, không phải lúc dữ liệu được gửi đi. Lý do là công việc gửi dữ liệu đã tồn tại ngay sau khi ghi bền; nếu đợi đến lúc gửi thành công mới tính, trong các chu kỳ sớm quy tắc sẽ thấy lớp này không có nhu cầu và không bao giờ cấp cho nó phần xử lý. Đây là một lỗi từng mắc phải và đã sửa trước khi chạy lượt đo hợp lệ. Thứ hai, giá trị kiếm được chỉ tăng khi một dòng sổ cái **thực sự bị xóa** bởi xác nhận, nên xác nhận trùng không làm tăng bộ đếm lần thứ hai.
+
+Với riêng lớp truy vấn, kế toán được viết gọn là:
+
+```
+V_Q^off ← V_Q^off + 1     khi truy vấn có thời hạn được tạo       (22a)
+V_Q     ← V_Q + 1          chỉ khi câu trả lời về trước hạn       (22b)
+```
+
+- `V_Q^off` — giá trị được chào của lớp truy vấn, tăng ngay lúc tạo việc.
+- `V_Q` — giá trị hoàn thành của lớp truy vấn; trễ hạn thì không tăng, dù công việc vẫn tiêu bộ xử lý.
+- `1` — mỗi truy vấn mang một đơn vị giá trị theo hợp đồng `(6c)`.
+
+Hệ quả là một truy vấn trễ hạn để lại dấu vết kép trong công thức `(18a)`: công việc đã tiêu `W_Q^tot` nhưng `E_Q` không tăng, nên lợi nhuận thực tế của lớp truy vấn giảm và chu kỳ sau nó được cấp ít bộ xử lý hơn. Đây chính là cơ chế phản hồi mà mục 3 muốn thiết lập.
+
+### 4.4. Trình tự một chu kỳ tại gateway
+
+Gateway chạy bộ đếm thời gian 500 mili-giây. Mỗi lần kích hoạt gồm bốn bước theo thứ tự cố định:
+
+1. **Chụp bộ đếm.** Tất cả bộ đếm về giá trị, công việc và truy vấn được đọc dưới cùng một khóa, bảo đảm chúng thu về một thời điểm. Nếu đọc rời rạc, giá trị được chào và giá trị kiếm được có thể thuộc hai nhịp khác nhau và phép chia `(19)` sai.
+2. **Đánh giá quy tắc.** Dữ liệu từ bước một, cộng với công việc đã tiêu từ phép đo CPU của tiến trình, đi vào hàm thuần ở mục 4.1 để ra ba phần `f_T`, `f_E`, `f_Q`.
+3. **Gửi một đoạn đầu của dữ liệu đã lưu.** Gateway duyệt các dòng chờ gửi theo thứ tự và chọn một đoạn đầu có chi phí ước tính nằm trong phần đã cấp:
+
+```
+cost(prefix) ≤ f_E · T_epoch                                    (23)
+```
+
+- `cost(prefix)` — chi phí ước tính để gửi đoạn đầu đang xét, gồm phần cố định và phần biên theo `(10)`.
+- `f_E` — phần xử lý đã cấp cho lớp dữ liệu đã lưu theo `(15)`.
+- `T_epoch` — độ dài chu kỳ, nên `f_E · T_epoch` là ngân sách tính bằng lõi·giây trong chu kỳ này.
+
+4. **Xử lý xác nhận.** Khi xác nhận tới, dòng tương ứng bị xóa và giá trị kiếm được tăng; xác nhận trùng hoặc xác nhận trễ sau cửa sổ đo không được tính.
+
+Ba chi tiết thời gian đã được hiệu chỉnh trong quá trình triển khai. Xác nhận của một dòng đã ghi có thể đến sau khi tiến trình kết thúc một nhịp, nên cửa sổ đo luôn chờ các xác nhận còn sót lại trước khi chốt số liệu. Gateway phát dữ liệu cảm biến lên chính họ chủ đề mà nó đăng ký nhận, vì vậy nó lưu lại mã định danh đã gửi và bỏ các bản phản hồi của chính mình; nếu không, tiến trình sẽ tự tiếp nhận rồi tự gửi lại chính kết quả của nó, làm phình cả bộ đếm lẫn công việc CPU. Bản mô phỏng đi theo cùng trình tự chu kỳ nhưng bỏ qua độ trễ của MQTT và cơ sở dữ liệu: nó tạo công việc đến, đánh giá hàm phân bổ, phục vụ công việc trong hạn ngạch và ghi kết quả.
+
+Ba bất biến được kiểm tra trên **mọi dòng** dữ liệu ghi lại: chỉ số của gateway bằng trung bình ba tỉ lệ phục vụ trong `(8)`; số truy vấn được chào bằng số truy vấn trả lời đúng hạn cộng với số trễ hạn; và kiểm tra đường dẫn dữ liệu không có lô sai định dạng, đồng thời đủ ba mã định danh của ba board.
+
+### 4.5. Cơ chế gộp giá trị mới nhất trước khi gửi
+
+Mỗi luồng dữ liệu đã lưu được khai báo là một trong hai loại. Với luồng **giữ toàn bộ**, mọi byte được bảo toàn theo đúng thứ tự. Với luồng **chỉ giữ giá trị mới nhất**, tại một thời điểm chỉ cần tồn tại giá trị cuối cho mỗi khóa của ứng dụng. Trong bộ thử nghiệm, một nửa số luồng được khai báo theo loại thứ hai.
+
+Trình tự xử lý nằm ngay trước bước gửi dữ liệu đã lưu ở mục 4.4. Gateway duyệt các dòng chờ gửi theo thứ tự; với một dòng thuộc luồng giữ toàn bộ, mọi byte đã lưu đều đủ điều kiện gửi. Với một dòng thuộc luồng chỉ giữ giá trị mới nhất, nếu tồn tại một bản cập nhật mới hơn cho cùng khóa mà vẫn chưa gửi, các byte chưa gửi của bản cũ bị xóa khỏi sổ cái bền, được đếm riêng là đã gộp, và giá trị được chào tương ứng bị loại khỏi bộ đếm tích lũy. Phần còn lại mới được truyền trong hạn ngạch `(23)`. Việc gộp được quyết định trước khi gửi, trong cùng phần xử lý đã được cấp, không phải sau khi gửi.
+
+Điều này giải thích trực tiếp nhận xét cuối mục 3.6. Gộp giá trị làm thay đổi cả giá trị được chào lẫn giá trị kiếm được của lớp dữ liệu đã lưu **trước khi** bộ lập lịch nhìn thấy chúng ở chu kỳ sau. Bộ lập lịch vì thế thấy một nhu cầu nhỏ hơn nhưng trung thực hơn. Khi sau đó quy tắc phân bổ lại bộ xử lý và đạt thêm phần cải thiện, một phần của phần đó đã được tạo ra bởi quyết định gộp ở trên; hai cơ chế chồng lấn nên phần cải thiện tổng hợp không được cộng từng phần.
+
+Cần nêu rõ hai giới hạn. Bản mô phỏng hiện chưa duy trì khóa trạng thái riêng cho từng ứng dụng, nên nhánh này trên đường mô phỏng là một đơn giản hóa đã được công bố. Firmware trên phần cứng thử nghiệm vẫn phát chuỗi đầy đủ, nên nhánh gộp trên phần cứng chỉ là phép kiểm tra hợp lệ, không phải bằng chứng cho đóng góp ngữ nghĩa. Vì vậy cơ chế này được xếp như một phép thử tách phần, không phải đóng góp ngang hàng với bộ lập lịch.
+
+### 4.6. Mô phỏng và phát lại bản ghi tín hiệu
+
+Bộ mô phỏng nhận hai loại tập tải. Tập tải tổng hợp được tạo từ tốc độ, thể tích dữ liệu đã lưu và lịch đợt tăng tải hoặc mất kết nối đã đăng ký. Tập tải phát lại được suy từ mười một bản ghi tín hiệu MQTT thu được: tốc độ trên mỗi nút lấy từ kích thước lô đã khai báo và thời gian giữa hai lô đo được, còn số byte trên mỗi mẫu lấy từ kích thước payload thật. Ở chế độ phát lại thứ hai, thể tích dữ liệu đã lưu được suy từ lưu lượng của nút thay vì một con số cố định.
+
+Hai chế độ dùng chung một hàm phân bổ và cùng một tập kiểm tra. Do đó nếu kết quả khác nhau, nguyên nhân nằm ở tập tải hoặc nguồn số liệu, không nằm ở quy tắc quyết định. Cấu hình của tập tải mang tính xác định: hai mươi lần chạy với giá trị khởi tạo ngẫu nhiên khác nhau trên cùng một tập tải cho cùng một kết quả, nên sự biến thiên trong thử nghiệm được tạo có chủ đích bằng nhiễu tham số và các phiên bản tập tải có jitter, chứ không phải bằng việc đổi giá trị khởi tạo cho đến khi ra kết quả đẹp.
+
+### 4.7. Prototype và đường dẫn dữ liệu trên phần cứng
+
+Bàn thử nghiệm gồm ba board vật lý, một máy trung chuyển nhận dữ liệu qua kết nối bảo mật đi qua một forwarder, một gateway viết bằng Go với sổ cái SQLite và chu kỳ 500 mili-giây, cùng một dịch vụ đám mây ghi vào cơ sở dữ liệu chuỗi thời gian và chỉ gửi xác nhận sau khi ghi bền. Ba board dùng ba mã định danh cảm biến khác nhau. Tải truy vấn tổng hợp gồm hai truy vấn có thời hạn mỗi giây; hai mức tải được đo là tải danh nghĩa và tải khan CPU.
+
+| Thành phần | Cấu hình |
+|---|---|
+| Ba board | ESP32-S3; ESP32D kèm CH340; ESP32-CAM kèm CP2102 |
+| Mã định danh cảm biến | Ba mã khác nhau, một cho mỗi board |
+| Máy trung chuyển | Kết nối bảo mật trên máy đo, chuyển tiếp qua forwarder |
+| Gateway | Go, sổ cái SQLite bền, chu kỳ 500 mili-giây |
+| Máy chủ | Cơ sở dữ liệu chuỗi thời gian, xác nhận sau khi ghi bền |
+| Mức tải | Danh nghĩa và khan CPU |
+| Truy vấn tổng hợp | Hai truy vấn có thời hạn mỗi giây |
+
+### 4.8. Lỗi tích hợp và lượt đo bị hủy
+
+Bốn lỗi tích hợp được phát hiện và sửa trước khi đo. Máy chủ từ chối timestamp có quá sáu chữ số thập phân. Lược đồ cơ sở dữ liệu phải bao gồm đủ bước chuyển đổi. Hậu tố chủ đề phải lấy mã định danh cảm biến từ nội dung gói tin thay vì một chuỗi cố định. Cuối cùng, firmware tạo mã định danh lô từ một giá trị ngẫu nhiên mỗi lần khởi động, nên mọi lô trong cùng một lần khởi động ban đầu trùng mã; gateway viết lại mã này từ số thứ tự của lô trước khi lưu và chuyển tiếp, mà không cần đổi firmware. Nếu không sửa, cơ sở dữ liệu sẽ coi mọi lô sau lô đầu là bản trùng.
+
+Hai lượt đo cũ bị hủy và được giữ lại cùng đính chính. Lượt thứ nhất dùng một cờ boolean sai cú pháp khiến các tham số đứng sau bị bỏ qua, nên thời gian chạy ngắn hơn mức đã đăng ký, không có tải truy vấn và không có tệp kết quả theo từng chu kỳ. Lượt thứ hai đọc bộ đếm truy vấn sau vòng gửi dữ liệu trong khi bộ đếm các lớp khác được chụp trước vòng đó, khiến tỉ lệ phục vụ của lớp truy vấn không khớp với số truy vấn đúng hạn và trễ hạn của chính nó. Cả hai lỗi đều đổi cách đo, không đổi quy tắc; không lượt nào đóng góp số liệu được báo cáo, và mỗi bản sửa được ghi thành phụ lục của đăng ký tương ứng trước khi lượt đo hợp lệ bắt đầu. Các lượt hợp lệ thỏa ba bất biến đã nêu ở mục 4.4 trên từng dòng dữ liệu.
+
+### 4.9. Các cơ chế đã thử nhưng bị loại
+
+Trước khi chốt lợi nhuận thực tế, đề tài thử ba họ cách tiếp cận tự nhiên trong bối cảnh này. Cho mượn nguồn tại nút cảm biến dời một lô sang chu kỳ sau để phân bổ dần chi phí cố định; dưới tranh chấp, bộ xử lý tiết kiệm được quá ít và việc hoàn tất bị đẩy về phía giai đoạn xả, làm giảm mục tiêu `(8)`. Sàn hạn theo thời hạn dành một phần xử lý tối thiểu cho lớp gần đến hạn nhất; phần đó bị lấy từ các lớp vốn đã bị đường truyền hoặc bộ ghi giới hạn, nên tổng giá trị lại giảm. Trọng số khoảng thiếu hụt coi mọi thiếu hụt đều có thể cứu bằng bộ xử lý; khi mẫu đã rơi tại nút, bộ xử lý thêm vào bị lãng phí. Biến thể nhạy rơi và biến thể thích ứng cải thiện một số trường hợp nhưng vẫn thua nhánh chỉ dùng ngữ nghĩa ở quy mô 1000 đến 2000 nút. Bộ chọn chế độ thắng đối chứng ở cùng dải quy mô nhưng giá trị trung bình theo cặp lại âm so với nhánh chỉ dùng ngữ nghĩa.
+
+Những thất bại này dẫn trực tiếp đến lợi nhuận thực tế: thay vì ước tính khả năng cứu được bằng một công thức, quy tắc `(18)` quan sát xem bộ xử lý có thực sự được chuyển hóa thành giá trị đã xác nhận hay không. Các cơ chế trên được giữ làm đối chứng hoặc hồ sơ tiêu cực, không được trình bày như đóng góp. Phần tiếp theo báo cáo kết quả đo được từ đúng đường triển khai vừa mô tả.
 
 ## 5. Result and discussion
 
