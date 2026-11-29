@@ -55,13 +55,202 @@ Bảng trên cho thấy phương pháp đề xuất không thay thế các hư�
 
 ## 3. Mathematical foundation
 
-Mỗi chu kỳ dài `T_epoch` có ngân sách `P_opt = C_cpu − R_C − c_ctl`, trong đó `R_C` là phần dành riêng cho lệnh và `c_ctl` là chi phí điều phối. Cấu hình cuối giữ khoản cho mượn của lệnh bằng không; biến thể cho mượn đã bị bác bỏ vì CPU đã tiêu không thu hồi được và độ trễ thu hồi có đuôi dài. Nhu cầu `W_k` đổi thành `d_k = W_k / T_epoch`. Khi tổng nhu cầu vượt ngân sách, bộ lập lịch giải `f_k = min(d_k, w_k·θ)` với `Σf_k = P` bằng rót nước theo lớp.
+Phần trước đã chỉ ra khoảng trống mà đề tài cần lấp: trọng số phải lấy từ kết quả thực tế chứ không từ độ dài hàng đợi. Phần này đặt nền tảng cho lựa chọn đó. Động cơ của đề tài không phải là thêm một trọng số tùy ý vào bộ lập lịch, mà là trả lời một câu hỏi rất cụ thể: dồn thêm bộ xử lý cho một công việc có tạo ra kết quả hay không. Câu trả lời chỉ có thể đưa ra sau khi định nghĩa bốn thứ theo đúng thứ tự: chu kỳ điều khiển, mục tiêu cần đạt, chi phí của từng thao tác, và giá trị mà công việc kiếm được. Toàn bộ quy tắc ở các phần sau chỉ là hệ quả của bốn định nghĩa này.
 
-Chỉ số mục tiêu tính trên cohort job đến trong `[t_0, t_0+H)`: `X̃ = (s_T + s_E + s_Q)/3`, với `s_k = V_k / V_k^off`. Job đến trong drain có thể hoàn tất nhưng không nằm trong mẫu số. Một bản latest bị thay không phải giá trị offered riêng nên cả utility được chào và công việc tương ứng đều bị loại khỏi kế toán. Node-side drop được đếm riêng vì mẫu rơi trước khi tới gateway không thể cứu bằng CPU.
+### 3.1. Chu kỳ điều khiển và ngân sách xử lý
 
-Chi phí ingest theo lô là `c(β) = c_f + β·c_m`. Năng lực giới hạn bởi CPU, bộ ghi và uplink: `X_cap = min(X_cpu, X_writer, R_up/b_sample)`, với `X_cpu(β) = f_T/(c_f/β + c_m)`. Các hằng số hiệu chuẩn từ thiết bị thật gồm `c_f = 158,25 µs`, `c_m = 10,81 µs`, writer khoảng 72.300 mẫu/giây, egress `200 µs` cố định và `40 ns/byte`, query `791,25 µs`, tỉ lệ utility `1:0.02:400`, sàn `0,02` và horizon 40 epoch.
+Bộ lập lịch không quyết định liên tục mà làm việc theo từng chu kỳ dài `T_epoch`. Trên phần cứng thử nghiệm, bộ đếm thời gian kích hoạt sau mỗi 500 mili-giây. Ở mỗi lần kích hoạt, gateway chụp đồng thời các bộ đếm dưới cùng một khóa, áp dụng quy tắc, rồi mới gửi một phần dữ liệu đã lưu nằm trong phần xử lý được cấp. Việc chụp đồng thời bảo đảm các số liệu về giá trị, công việc và truy vấn cùng thu về một thời điểm.
 
-Quy tắc lợi nhuận thực tế định nghĩa `y_k = E_k/W_k^tot` khi lớp đã kiếm được utility, ngược lại dùng prior `U_k/c_k`. Trọng số là `w_k = y_k/V_k^off`, chuẩn hóa và chặn dưới bằng sàn chống đói. Lớp có `E_k/V_k^off ≥ 1` được coi là đã đóng gap và không nhận thêm CPU. Chia cho offered utility đổi utility thô thành phần đóng góp vào `X̃`, làm quy tắc tự thích ứng quy mô: cùng một core·s chiếm phần lớn offered utility ở tám nút nhưng phần nhỏ ở 1500 nút. Quy tắc có ba tính chất thiết kế: an toàn khởi động, bão hòa khi gap đóng và thích ứng quy mô. Đây là tính chất của quy tắc, không phải chứng minh tối ưu.
+Trong mỗi chu kỳ, ngân sách xử lý dành cho ba lớp được tối ưu là:
+
+```
+P_opt = C_cpu − R_C − c_ctl
+```
+
+Trong đó `C_cpu` là năng lực xử lý toàn bộ của gateway, `R_C` là phần dành riêng cho lệnh điều khiển và `c_ctl` là chi phí điều phối của chính bộ lập lịch. Phần `R_C` luôn được bảo vệ và không bao giờ bị cắt. Cấu hình cuối giữ khoản cho mượn của lệnh bằng không. Biến thể từng cho mượn dùng `P = P_opt + b_C`, trong đó `b_C` là phần mượn và được thu hồi ở ranh giới chu kỳ sau. Biến thể này bị loại vì bộ xử lý đã tiêu thì không thu hồi lại được, còn độ trễ thu hồi có đuôi dài: khoảng 434 mili-giây trong một lượt tranh chấp, so với 0,037 mili-giây trong lượt nhẹ. Con số này được giữ lại như bằng chứng tiêu cực, không phải thông số cần chỉnh.
+
+Nhu cầu của lớp `k` trong một chu kỳ được đổi sang số lõi tương đương:
+
+```
+d_k = W_k / T_epoch
+```
+
+với `W_k` là khối lượng công việc đã đăng ký của lớp đó, tính bằng lõi·giây. Tổng nhu cầu của ba lớp là:
+
+```
+D = Σ_k d_k
+```
+
+Nếu `D ≤ P_opt`, mọi lớp đều nhận đủ `d_k` và không cần phân bổ. Tranh chấp chỉ xuất hiện khi `D > P_opt`. Khi đó bộ lập lịch phải chọn phần `f_k` thực sự cấp cho từng lớp sao cho:
+
+```
+Σ_k f_k = P_opt
+```
+
+Đây chính là điểm mà một quy tắc phân bổ trở nên cần thiết, và cũng là điểm mà cách phân bổ cố định ở phần Introduction bắt đầu thất bại.
+
+### 3.2. Mục tiêu: giá trị phục vụ chuẩn hóa
+
+Ba lớp công việc có đơn vị hoàn toàn khác nhau, nên để so sánh chúng đề tài đưa tất cả về cùng một thước đo gọi là giá trị phục vụ. Mỗi đơn vị công việc có mức giá trị đã đăng ký:
+
+```
+u_T = 1     cho mỗi mẫu dữ liệu cảm biến
+u_E = 0,02  cho mỗi byte dữ liệu đã lưu
+u_Q = 400   cho mỗi truy vấn
+```
+
+Tương ứng với chi phí xử lý `c_k` của từng lớp, mật độ giá trị trên chi phí là `u_k / c_k`. Tỉ lệ `1 : 0,02 : 400` trong các bảng thông số chính là ba số trên, theo thứ tự dữ liệu cảm biến, dữ liệu đã lưu và truy vấn. Đây là hợp đồng đã khai báo, không phải kết quả đo của một tập tải cụ thể.
+
+Mục tiêu được tính trên tập công việc đến trong cửa sổ `[t_0, t_0 + H)`, với `H = 40` chu kỳ. Với lớp `k`, gọi `V_k^off` là giá trị được chào và `V_k` là giá trị thực sự hoàn thành. Tỉ lệ phục vụ của lớp là:
+
+```
+s_k = V_k / V_k^off
+```
+
+và chỉ số tổng hợp là trung bình của ba tỉ lệ:
+
+```
+X̃ = (s_T + s_E + s_Q) / 3
+```
+
+Ba hệ số bằng nhau phản ánh hợp đồng vừa nêu. Khi giá trị được chào được khai báo đúng, mỗi tỉ lệ nằm trong đoạn `0 ≤ s_k ≤ 1`, suy ra `0 ≤ X̃ ≤ 1`. Đây là lý do `V_k^off` phải được kế toán cẩn thận: nếu giá trị được chào bị tính sai, toàn bộ thước đo mất ý nghĩa.
+
+Ba quy ước cần nêu rõ ngay từ đầu vì chúng quyết định `V_k` và `V_k^off`:
+
+- Dữ liệu cảm biến hoặc dữ liệu đã lưu chỉ được coi là hoàn tất khi máy chủ gửi xác nhận sau khi đã ghi bền; truy vấn chỉ được tính khi có câu trả lời trước hạn.
+- Công việc đến trong giai đoạn xả dữ liệu tồn đọng có thể hoàn tất nhưng không nằm trong mẫu số của cửa sổ đang xét.
+- Một bản dữ liệu bị bản mới thay thế không được xem là một giá trị được chào riêng, nên cả giá trị lẫn khối lượng công việc của nó đều bị loại khỏi kế toán. Vì vậy cơ chế giữ giá trị mới nhất không thể làm chỉ số tăng giả tạo.
+
+Các kết quả cuối cùng được giữ riêng thay vì gộp vào một bộ đếm: đã ghi nhận, đã trả lời đúng hạn, hết hạn, bị từ chối, bị rơi tại nút, và đã bị thay. Phân biệt chúng là cần thiết vì một lớp tiêu bộ xử lý vào công việc hết hạn hay mất mẫu sẽ có tỉ lệ giá trị trên công việc thấp, trong khi lớp có công việc kết thúc bằng xác nhận thì tỉ lệ này cao. Gộp tất cả vào một bộ đếm "trễ" sẽ xóa sạch sự khác biệt ấy, và quy tắc ở mục 3.5 sẽ không còn gì để bám vào.
+
+### 3.3. Chi phí xử lý và giới hạn vật lý
+
+Lý do đề tài không thể chỉ tăng kích thước lô nằm ở mô hình chi phí. Với kích thước lô `β`, chi phí xử lý một lô gồm một phần cố định và một phần tỉ lệ với số mẫu:
+
+```
+c(β) = c_f + β · c_m
+```
+
+Chia cho `β` ta được chi phí trên mỗi mẫu:
+
+```
+c_sample(β) = c_f / β + c_m
+```
+
+Khi lớp dữ liệu cảm biến nhận phần xử lý `f_T`, tốc độ tiếp nhận giới hạn bởi CPU là:
+
+```
+X_cpu(β) = f_T / (c_f/β + c_m)
+```
+
+Tăng `β` chỉ làm giảm số hạng `c_f/β`. Giới hạn của nó là:
+
+```
+lim(β→∞) X_cpu(β) = f_T / c_m
+```
+
+Nói cách khác, tăng lô không bao giờ xóa được chi phí `c_m` trên từng mẫu. Hơn nữa, tốc độ đầu cuối còn bị chặn bởi bộ ghi và đường truyền lên:
+
+```
+X_cap = min{ X_cpu, X_writer, R_up / b_sample }
+```
+
+trong đó `X_writer` là năng lực ghi của kho dữ liệu, `R_up` là băng thông đường truyền lên và `b_sample` là số byte trên mỗi mẫu. Từ công thức này suy ra ba chế độ:
+
+| Chế độ | Điều kiện | Dồn thêm CPU có tăng tốc độ không |
+|---|---|---|
+| Giới hạn bởi CPU | `X_cpu < X_writer` và `X_cpu < R_up/b_sample` | Có, cho đến khi chạm một trần khác |
+| Giới hạn bởi bộ ghi | `X_writer < X_cpu` và `X_writer < R_up/b_sample` | Không |
+| Giới hạn bởi đường truyền lên | `R_up/b_sample < min(X_cpu, X_writer)` | Không |
+
+Bảng này là cơ sở toán học cho nhận xét ở phần Introduction: khi nút thắt không nằm ở bộ xử lý, dồn thêm bộ xử lý cho một công việc không làm nó nhanh hơn. Một bộ lập lịch không biết trạng thái của `X_writer` và `R_up` sẽ nhầm một giới hạn lưu trữ thành một thiếu hụt CPU và cấp nhầm tài nguyên. Đây là lý do đề tài không tối đa hóa kích thước lô một cách vô điều kiện.
+
+Các hằng số dùng trong cả mô phỏng và gateway đều được hiệu chuẩn hoặc đăng ký trước:
+
+| Hằng số | Giá trị | Nguồn |
+|---|---|---|
+| `c_f`, `c_m` | 158,25 µs; 10,81 µs | Đo trên Go/SQLite tại Jetson |
+| Năng lực bộ ghi | khoảng 72.300 mẫu/giây | Đo được |
+| Gửi dữ liệu đã lưu | 200 µs cố định + 40 ns/byte | Đăng ký |
+| Truy vấn | 791,25 µs | Đăng ký |
+| Tỉ lệ giá trị | 1 : 0,02 : 400 | Đăng ký |
+| Sàn chống đói, cửa sổ | 0,02; 40 chu kỳ | Đăng ký |
+
+### 3.4. Phân bổ theo max-min có trọng số
+
+Khi `D > P_opt`, đề tài dùng phép phân bổ max-min có trọng số. Với trọng số `w_k` của mỗi lớp, phần cấp phát `f_k` được xác định bởi hệ thức:
+
+```
+f_k = min(d_k, w_k · θ)
+Σ_k f_k = P_opt
+```
+
+`θ` là mức nước chung được tăng dần. Một lớp nhận `w_k·θ` cho đến khi chạm đúng nhu cầu `d_k`; lúc đó lớp này bị đông lạnh tại `d_k` và phần còn lại được chia tiếp cho các lớp chưa bão hòa. Hai trường hợp giới hạn dễ thấy:
+
+```
+Nếu Σ_k d_k ≫ P_opt thì f_k ≈ w_k · P_opt
+Nếu Σ_k d_k ≤ P_opt   thì f_k = d_k
+```
+
+Nghĩa là khi nhu cầu vượt xa ngân sách, phép chia thực chất là chia theo trọng số; khi nhu cầu nhỏ, mỗi lớp nhận đúng nhu cầu của mình. Đây là quy tắc phân bổ, không phải tuyên bố tối ưu toàn cục. Đường lệnh điều khiển nằm ngoài phép chia này: nó nhận phần `R_C` đã bảo lưu và không bao giờ bị tự cắt. Cách tách đó giữ cho phép so sánh trên phần cứng tập trung vào tương tác giữa ba lớp được tối ưu, thay vì một bảo đảm thời gian thực mà nền tảng không cung cấp được.
+
+### 3.5. Lợi nhuận thực tế: nguồn của trọng số
+
+Đây là phần cốt lõi của cơ sở toán học. Với lớp `k`, gọi `V_k^off` là giá trị được chào, `E_k` là giá trị đã kiếm được và `W_k^tot` là tổng bộ xử lý đã tiêu, tính bằng lõi·giây. Lợi nhuận thực tế trên mỗi lõi·giây là:
+
+```
+y_k = E_k / W_k^tot     khi E_k > 0 và W_k^tot > 0
+y_k = u_k / c_k          trong mọi trường hợp còn lại
+```
+
+Nhánh thứ hai là giá trị khởi đầu suy từ mật độ giá trị trên chi phí của lớp. Nó được dùng khi lớp chưa kiếm được gì, chẳng hạn ngay sau khi khởi động, để một lớp có công việc đầu tiên đắt không bị đói chỉ vì chưa có kết quả.
+
+Trọng số thô của lớp là lợi nhuận thực tế chia cho giá trị được chào:
+
+```
+w_k^raw = y_k / V_k^off
+```
+
+Quy trình trong mỗi chu kỳ gồm bốn bước, nối tiếp đúng thứ tự:
+
+1. Loại bỏ các lớp không có giá trị được chào hoặc đã đóng khoảng thiếu hụt.
+2. Tính `y_k` theo hai nhánh ở trên, rơi về mật độ `u_k/c_k` khi chưa có kết quả.
+3. Chia cho `V_k^off` và chặn dưới bởi sàn chống đói `ε = 0,02`.
+4. Chuẩn hóa rồi đưa vào phép max-min ở mục 3.4:
+
+```
+w_k = max(w_k^raw, ε) / Σ_j max(w_j^raw, ε)
+```
+
+Một lớp được coi là đã đóng khoảng thiếu hụt khi:
+
+```
+E_k / V_k^off ≥ 1  →  w_k = 0
+```
+
+vì thêm bộ xử lý cũng không thể làm tăng mục tiêu qua lớp này nữa. Sàn chống đói và điều kiện đóng khoảng thiếu hụt là hai cơ chế ngược chiều nhưng bổ trợ: cái đầu bảo vệ lớp chưa có kết quả, cái sau ngăn lãng phí vào lớp đã xong việc.
+
+Vì sao lại chia cho `V_k^off`? Nếu chỉ dùng `y_k`, một lớp có giá trị được chào nhỏ sẽ luôn thắng một lớp có giá trị được chào lớn, dù đóng góp của chúng vào `X̃` như nhau. Chia cho `V_k^off` đổi lợi nhuận thô thành phần đóng góp vào trung bình ba tỉ lệ. Hệ quả là quy tắc tự thích ứng với quy mô: cùng một lõi·giây chiếm phần lớn giá trị được chào của dữ liệu cảm biến ở tám nút, nhưng chỉ chiếm phần nhỏ ở 1500 nút, khiến trọng số tự dịch sang lớp khác mà không cần đổi thông số.
+
+Ví dụ minh họa. Giả sử dữ liệu cảm biến được chào 100 đơn vị, đã kiếm 20 đơn vị sau 0,5 lõi·giây; dữ liệu đã lưu được chào 50 đơn vị, đã kiếm 10 đơn vị sau 0,2 lõi·giây; truy vấn đã kiếm đủ giá trị được chào. Khi đó:
+
+```
+y_T = 20 / 0,5 = 40
+y_E = 10 / 0,2 = 50
+w_T^raw = 40 / 100 = 0,40
+w_E^raw = 50 / 50  = 1,00
+w_T ≈ 0,29 ;  w_E ≈ 0,71 ;  w_Q = 0
+```
+
+Nếu byte dữ liệu đã lưu bị đường truyền lên chặn, `E_E` ngừng tăng trong khi `W_E^tot` vẫn tăng, nên `y_E` giảm và bộ xử lý dịch về dữ liệu cảm biến. Nếu mẫu cảm biến rơi ngay tại nút, `y_T` giảm và bộ xử lý dịch về dữ liệu đã lưu. Trong cả hai trường hợp, quy tắc tự phản ứng mà không cần ngưỡng phải chỉnh tay. Đây là điểm khác biệt then chốt với hướng phân bổ theo hàng đợi đã nêu ở phần Related work.
+
+### 3.6. Từ công thức đến đường bao vận hành
+
+Các phiên bản trước từng dùng một ngưỡng để quyết định lớp nào không còn cứu được: tỉ lệ mẫu rơi, ngưỡng thích ứng, hoặc chuyển chế độ theo mật độ dữ liệu tồn đọng. Mỗi phiên bản đưa thêm một hằng số phải chọn trên dữ liệu hiệu chuẩn rồi kiểm tra lại trên tập kiểm tra độc lập, và hằng số đó không còn đúng khi sang tập mới. Công thức lợi nhuận thực tế thay ngưỡng bằng một phép đo: một lớp mất bộ xử lý đúng khi giá trị kiếm được trên mỗi lõi·giây đang thấp. Điều này không bảo đảm phép đo lúc nào cũng đúng, nhưng loại bỏ một nguồn quá khớp.
+
+Đường bao vận hành suy ra trực tiếp từ lợi nhuận cận biên. Một phép chia hiệu quả sẽ làm bằng nhau lợi nhuận cận biên của bộ xử lý giữa các lớp còn khoảng thiếu hụt. Quy tắc ở đây dùng lợi nhuận trung bình làm xấp xỉ của đại lượng đó. Xấp xỉ này tốt khi một lớp đang chuyển bộ xử lý thành giá trị được xác nhận với nhịp ổn định, tức là chế độ giới hạn bởi CPU. Khi một nút thắt bên ngoài kẹp giá trị kiếm được, thêm bộ xử lý không làm `E_k` đổi, lợi nhuận trung bình giảm và quy tắc tự rút bộ xử lý về. Đây là giải thích toán học cho điều đã nêu ở phần Related work: cơ chế giữ giá trị mới nhất đã loại bớt công việc không cứu được trước khi bộ lập lịch nhìn vào, nên hai phần cải thiện chồng lấn và không được cộng.
+
+Từ các định nghĩa trên có ba tính chất thiết kế. An toàn khởi động: lớp chưa kiếm được gì dùng mật độ `u_k/c_k` thay vì trọng số không. Bão hòa khi đóng khoảng thiếu hụt: lớp đã xong việc bị loại. Thích ứng quy mô: cùng một lõi·giây tương ứng với một phần khác nhau của giá trị được chào khi số nút thay đổi. Đây là tính chất của quy tắc, không phải chứng minh tối ưu. Khi cửa sổ `H` và tỉ lệ giá trị được thay đổi trong phạm vi đã đăng ký, dấu của phần cải thiện không đổi nhưng độ lớn thay đổi; vì vậy kết quả được trình bày như một đường bao chứ không phải một tỉ lệ cố định. Phần tiếp theo mô tả cách các công thức này được hiện thực hóa thành một hàm quyết định dùng chung cho cả mô phỏng và gateway.
 
 ## 4. Implementation — Triển khai
 
