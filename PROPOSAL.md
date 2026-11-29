@@ -449,7 +449,7 @@ Cần nêu rõ hai giới hạn. Bản mô phỏng hiện chưa duy trì khóa t
 
 Bộ mô phỏng nhận hai loại tập tải. Tập tải tổng hợp được tạo từ tốc độ, thể tích dữ liệu đã lưu và lịch đợt tăng tải hoặc mất kết nối đã đăng ký. Tập tải phát lại được suy từ mười một bản ghi tín hiệu MQTT thu được: tốc độ trên mỗi nút lấy từ kích thước lô đã khai báo và thời gian giữa hai lô đo được, còn số byte trên mỗi mẫu lấy từ kích thước payload thật. Ở chế độ phát lại thứ hai, thể tích dữ liệu đã lưu được suy từ lưu lượng của nút thay vì một con số cố định.
 
-Hai chế độ dùng chung một hàm phân bổ và cùng một tập kiểm tra. Do đó nếu kết quả khác nhau, nguyên nhân nằm ở tập tải hoặc nguồn số liệu, không nằm ở quy tắc quyết định. Cấu hình của tập tải mang tính xác định: hai mươi lần chạy với giá trị khởi tạo ngẫu nhiên khác nhau trên cùng một tập tải cho cùng một kết quả, nên sự biến thiên trong thử nghiệm được tạo có chủ đích bằng nhiễu tham số và các phiên bản tập tải có jitter, chứ không phải bằng việc đổi giá trị khởi tạo cho đến khi ra kết quả đẹp.
+Hai chế độ dùng chung một hàm phân bổ và cùng một tập kiểm tra. Do đó nếu kết quả khác nhau, nguyên nhân nằm ở tập tải hoặc nguồn số liệu, không nằm ở quy tắc quyết định. Cấu hình của tập tải mang tính xác định: hai mươi lần chạy với giá trị khởi tạo ngẫu nhiên khác nhau trên cùng một tập tải cho cùng một kết quả, nên sự biến thiên trong thử nghiệm được tạo có chủ đích bằng nhiễu tham số và các phiên bản tập tải có nhiễu thời gian, chứ không phải bằng việc đổi giá trị khởi tạo cho đến khi ra kết quả đẹp.
 
 ### 4.7. Prototype và đường dẫn dữ liệu trên phần cứng
 
@@ -477,26 +477,130 @@ Trước khi chốt lợi nhuận thực tế, đề tài thử ba họ cách ti
 
 Những thất bại này dẫn trực tiếp đến lợi nhuận thực tế: thay vì ước tính khả năng cứu được bằng một công thức, quy tắc `(18)` quan sát xem bộ xử lý có thực sự được chuyển hóa thành giá trị đã xác nhận hay không. Các cơ chế trên được giữ làm đối chứng hoặc hồ sơ tiêu cực, không được trình bày như đóng góp. Phần tiếp theo báo cáo kết quả đo được từ đúng đường triển khai vừa mô tả.
 
-## 5. Result and discussion
+## 5. Result and discussion — Kết quả và thảo luận
 
-Bảng dưới đây tóm tắt các kết quả chính. Các số được đối chiếu trực tiếp từ CSV đóng băng; không số mới được tạo khi viết đề cương này.
+Mục trước mô tả đề tài đã triển khai cái gì; mục này trả lời bốn câu hỏi tiếp theo: kiểm tra những gì, kiểm tra ở đâu, môi trường kiểm tra gồm những thành phần nào, và mỗi môi trường đó kiểm tra yếu tố nào, vì sao kiểm yếu tố đó, kết quả mong đợi là gì, kết quả thực tế là gì và kết luận được rút ra là gì. Mọi con số dưới đây được đối chiếu trực tiếp từ các tệp kết quả đã đóng băng; không có số mới được tạo khi viết đề cương này.
 
-| Tập đo | Semantic-only | Backlog-only | Kết hợp |
-|---|---:|---:|---:|
-| 36 cấu hình nhiễu tham số | +0,0964 | — | +0,2020 |
-| Holdout 32 cấu hình, 8 nút | +0,0721 | +0,1694 | +0,1959 |
-| Holdout 32 cấu hình, 1000/1600 nút | +0,0525 | +0,0758 | +0,0793 |
-| 11 trace board thật | +0,0564 | +0,0955 | +0,1053 |
+### 5.1. Nguyên tắc kiểm thử, nhánh so sánh và thước đo
 
-Trên lưới 36 cấu hình, bootstrap theo cụm chín ô cho các cận dưới dương, nên kết luận không phụ thuộc vào giả định 36 ô độc lập. Tuy lưới này là calibration cho quy tắc yield, nó cho thấy gain không phải artefact của một workload và vẫn đứng vững trước EDF, backpressure và BatchIT. Trên holdout mới, bốn nhánh ablation cho thấy riêng semantic +7,21 và +5,25 điểm phần trăm, riêng backlog +16,94 và +7,58, còn kết hợp +19,59 và +7,93. Hai phần chồng lấn: interaction là −4,56 và −4,90 điểm phần trăm, âm ở 14/16 ô, nên các gain không được cộng.
+Mỗi cổng kiểm thử đều có một bản đăng ký được viết **trước khi đo**. Sau khi nhìn kết quả của tập kiểm tra độc lập, đề tài không đổi chính sách, không đổi giá trị khởi tạo ngẫu nhiên, không đổi ngưỡng và không đổi thông số tập tải. Các lượt thất bại vẫn được giữ lại và dùng để xác định ranh giới của claim, chứ không bị xóa khỏi hồ sơ. Nguyên tắc này là lý do các con số trong mục này có thể được đọc cùng nhau mà không sợ bị chỉnh sau.
 
-Ở quy mô 1200–3200 nút, kết hợp thắng fair_queue 16/16 nhưng tiêu chí strict so với semantic-only trượt: tám thắng, bảy hòa, một thua, paired mean +0,0171 với CI [0,0020, 0,0322] và sign test 8/16. Đăng ký có lỗi khi `rm=8/n` làm rate mỗi node bằng không ở 2400/3200, khiến 12/16 instance thoái hóa. Tập con 1200/1600 cho mean +0,0351 và CI [0,0098, 0,0604] nhưng chỉ mang tính mô tả. Ở `em=0,5` quy tắc thua −2,31 điểm; ở tải rất cao `rm=1` hai chính sách xấp xỉ nhau.
+Đối chứng là cách chia đều theo trọng số mật độ giá trị cố định. Bốn nhánh chính của phép so sánh là: chia đều, chỉ dùng ngữ nghĩa, chỉ dùng lợi nhuận thực tế, và kết hợp cả hai. Ngoài ra còn một bộ mở rộng 41 chính sách. Các đối chứng mạnh như xử lý theo thời hạn sớm nhất, điều khiển theo áp lực vàbatch động thắng 15 trong 36 trường hợp trên lưới thông số, nhưng thua trung bình 1,12 điểm phần trăm.
 
-Trace thật là ranh giới quan trọng nhất. Semantic dương 11/11 trace, backlog và kết hợp chỉ dương 8/11. Ba trace thua gồm `rate1000-int250`, `rate1000-int500` và `rate2000-int100`, đều là uplink chậm và rơi mẫu nặng. Đây không phải lỗi đo mà là điểm dữ liệu xác nhận biên của đường bao. Độ nhạy metric qua `H ∈ {20,40,80}` và ba tỉ lệ utility giữ nguyên dấu ở 18/18 ô. Cận trên best-of-policy cho thấy gain thực lớn hơn khoảng headroom còn lại 3,24 lần trên holdout, nhưng không phải oracle. Bộ phân loại đường bao bằng counter đơn giản chỉ khớp 3/11, 2/32 và 7/16, nên đường bao hiện là mô tả, chưa tiên đoán được.
+Thước đo chính là giá trị phục vụ chuẩn hóa `X̃` trong công thức `(8)`. Các thước đo phụ gồm tỉ lệ hoàn thành từng lớp, độ trễ theo phân vị, số mẫu rơi tại nút, số bản bị gộp và số vi phạm. Trên phần cứng, thước đo đối chứng độc lập là số dòng đã được ghi vào cơ sở dữ liệu sau khi máy chủ xác nhận — một con số đếm được, không phải một giá trị suy từ bộ lập lịch.
 
-M5 plumbing chạy 24/24 lượt hợp lệ: mỗi batch đúng 40 dòng, không batch lỗi, đủ ba sensor. Ở tải khan, nhánh xấp xỉ tỉ lệ cầu commit 22.587 mẫu so với 14.587 của chia đều, tăng 55%; ở tải danh nghĩa gần bằng nhau. Nhánh semantic và both commit ít hơn 17–70% vì gộp history là mất dữ liệu, đúng dự đoán kiểm tra hợp lệ. M5 cơ chế chạy 18/18 lượt. Ở tải khan, yield thắng fair 3/3 vòng với paired +0,1027 và commit 14.480 so với 9.547 dòng. Ở tải danh nghĩa, yield commit nhiều nhất 19.787 dòng nhưng `X̃_gw` thấp nhất 0,7675 do 23,33% query trễ hạn. Tiêu chí M1 và M3 trượt; M2 đạt một phần; M4 đạt. Xấp xỉ tỉ lệ cầu dẫn `X̃_gw` ở cả hai tải. HIL vì thế xác nhận yield thắng chia đều khi CPU khan, không xác nhận yield là chính sách tốt nhất trên phần cứng.
+Về thống kê, phép so sánh theo cặp báo giá trị trung bình và khoảng tin cậy 95% theo phân bố t. Vì lưới 36 cấu hình thực chất chỉ có chín ô độc lập về tốc độ và thể tích dữ liệu, đề tài lấy mẫu lại theo cụm 10.000 lần và dùng khoảng phần trăm; cách này tránh giả định 36 ô độc lập. Riêng các claim thắng từng trường hợp dùng kiểm tra dấu, trong đó trường hợp hòa không được tính là thắng. Hai mươi lần chạy với giá trị khởi tạo ngẫu nhiên khác nhau trên cùng một tập tải cho kết quả giống hệt, nên chúng không được gọi là khoảng tin cậy; sự biến thiên được tạo có chủ đích bằng nhiễu tham số và tập tải có nhiễu thời gian.
 
-Thảo luận nên đọc các con số như ba câu trả lời khác nhau. Gain in-sample 20,20 điểm là calibration. Gain holdout 0,0171 điểm là ước lượng ngoài mẫu so với baseline mạnh nhất. Gain HIL 0,1027 là thước đo trên CPU thật so với chia đều trong chế độ khan. Đường bao nối ba con số này lại và là đóng góp được phép viết. Không được viết cộng +7,2 + 16,9, dominance strict, thắng ở `em ≤ 0,5`, field evaluation, hay bằng chứng semantic trên HIL.
+### 5.2. Môi trường một: lưới 36 cấu hình trong mô phỏng hiệu chuẩn
+
+**Kiểm tra cái gì và ở đâu.** Kiểm tra xem cơ chế kết hợp có thắng đối chứng trong điều kiện tranh chấp CPU hay không, và phần cải thiện có phải là hiện tượng riêng của một tập tải hay không. Môi trường là bộ mô phỏng đã hiệu chuẩn bằng các hằng số đo được ở mục 3.3 và bằng kích thước payload thật. Lưới gồm ba mức tốc độ nhân ba mức thể tích dữ liệu đã lưu, tức 36 cấu hình, chạy trên bốn loại tải: gần ngân sách, đợt tăng tải đồng thời, mất đường truyền lên trong tám chu kỳ và quá tải kéo dài.
+
+| Yếu tố kiểm tra | Lý do cần kiểm | Kết quả mong đợi | Kết quả thực tế | Kết luận |
+|---|---|---|---|---|
+| Kết hợp so với chia đều | Cơ chế phải có lợi khi CPU là nút thắt | Dương ở cả 36 cấu hình | `+0,2020`, tức 20,20 điểm phần trăm; khoảng `[0,1800, 0,2240]`; thắng 36/36 | Xác nhận có lợi trong miền đã đăng ký, nhưng đây là dữ liệu hiệu chuẩn, chứ không phải ngoài mẫu |
+| Riêng ngữ nghĩa | Có tách được phần của cơ chế phụ không | Dương và nhỏ hơn kết hợp | `+0,0964`, khoảng `[0,0687, 0,1241]` | Ngữ nghĩa tự nó có phần cải thiện đo được |
+| Kết hợp trừ ngữ nghĩa | Phần của lợi nhuận thực tế có hiện diện không | Dương | `+0,1056`, khoảng `[0,0808, 0,1305]` | Cơ chế chính đóng góp phần riêng biệt |
+| Chín ô độc lập | Tránh kết luận sai do coi 36 ô là độc lập | Cận dưới bootstrap vẫn dương | Kết hợp `[18,03, 22,53]`; ngữ nghĩa `[4,85, 14,97]`; phần riêng `[7,31, 13,62]` điểm phần trăm | Kết luận không phụ thuộc vào giả định độc lập |
+| Đối chứng mạnh | Phần cải thiện không được là hiệu ứng của đối chứng yếu | Vẫn thắng trung bình | EDF, áp lực và batch động thắng 15/36 nhưng thua trung bình 1,12 điểm | Cơ chế vẫn đứng vững trước đối chứng mạnh |
+| Tập tải có nhiễu thời gian | Phần cải thiện không được gắn với một tập tải cố định | Các khoảng dương | 12 khoảng dương trong tập 20 phiên bản có nhiễu | Mở rộng được sang biến thiên ngẫu nhiên có đăng ký |
+
+### 5.3. Môi trường hai: tập kiểm tra độc lập 32 cấu hình và tách đóng góp
+
+**Kiểm tra cái gì và ở đâu.** Đây là nơi quyết định xem phần cải thiện có đứng ngoài dữ liệu hiệu chuẩn hay không, và có tách được phần của từng cơ chế hay không. Môi trường vẫn là mô phỏng, nhưng dùng 32 cấu hình mới chưa từng dùng để chọn thông số, chia thành hai khối: tám nút và 1000 đến 1600 nút. Bốn nhánh được đo riêng trong cùng một cấu hình.
+
+| Yếu tố kiểm tra | Lý do cần kiểm | Kết quả mong đợi | Kết quả thực tế | Kết luận |
+|---|---|---|---|---|
+| Bốn nhánh ở tám nút | Tách phần ngữ nghĩa và phần lợi nhuận thực tế | Cả bốn dương | Ngữ nghĩa `+0,0721`, riêng lợi nhuận `+0,1694`, kết hợp `+0,1959` | Cả hai cơ chế đều có phần riêng, nhưng phần lớn thuộc về cơ chế chính |
+| Bốn nhánh ở 1000/1600 nút | Kiểm tra tách phần ở quy mô lớn hơn | Cả bốn dương | `+0,0525`, `+0,0758`, `+0,0793` theo thứ tự trên | Vẫn dương nhưng độ lớn co lại rõ rệt |
+| Tính cộng của hai phần | Quyết định có được phép cộng các phần cải thiện hay không | Cộng được nếu không chồng lấn | Tương tác `−4,56` và `−4,90` điểm phần trăm, âm ở 14/16 ô | Không được cộng; hai phần chồng lấn |
+| Số trường hợp thắng | Tránh claim quá mức | Riêng lợi nhuận thắng ít nhất 30/32 | 30/32; hai trường hợp còn lại được giữ nguyên | Chấp nhận được, nhưng không viết "thắng mọi nơi" |
+
+Đây là điểm quan trọng để đọc toàn bộ kết quả: phần đóng góp của ngữ nghĩa trên nền lợi nhuận thực tế gần như bằng không ở quy mô lớn, nên đóng góp ngữ nghĩa chỉ được xếp ở vai trò phụ.
+
+### 5.4. Môi trường ba: quy mô 1200 đến 3200 nút
+
+**Kiểm tra cái gì và ở đâu.** Kiểm tra khả năng thích ứng quy mô đã nêu ở công thức `(19)`: cùng một lõi·giây chiếm phần nhỏ hơn của giá trị được chào khi số nút tăng, nên trọng số phải tự dịch. Môi trường là mô phỏng quy mô lớn, đối chứng là nhánh chỉ dùng ngữ nghĩa — đối chứng mạnh nhất trong môi trường này.
+
+| Yếu tố kiểm tra | Lý do cần kiểm | Kết quả mong đợi | Kết quả thực tế | Kết luận |
+|---|---|---|---|---|
+| Thắng chia đều | Cơ chế vẫn phải có ích ở quy mô lớn | 16/16 | 16/16 | Vẫn tốt hơn đối chứng chia đều |
+| Tiêu chí nghiêm ngặt so với ngữ nghĩa | Không được claim thắng từng trường hợp khi bằng chứng không đủ | Thắng ít nhất 14/16 | 8 thắng, 7 hòa, 1 thua; giá trị trung bình theo cặp `+0,0171`, khoảng `[0,0020, 0,0322]`; kiểm tra dấu 8/16 | Tiêu chí trượt; chỉ được claim hiệu ứng trung bình dương |
+| Quá trình theo quy mô | Xác nhận cơ chế suy yếu dần khi dữ liệu cảm biến không còn là nút thắt | Giảm dần theo số nút | 1200: `+0,0504`; 1600: `+0,0201`; 2400: xấp xỉ không; 3200: `−0,0193` | Khớp giải thích cận biên ở mục 3.6 |
+| Thể tích dữ liệu nhỏ | Kiểm biên dưới của đường bao | Không thua | `em=0,5` thua `−2,31` điểm phần trăm | Đây là một cạnh của đường bao, không được viết "thắng ở mọi mức" |
+| Tải rất cao và telemetry vắng | Kiểm biên trên | Hai chính sách xấp xỉ nhau | `rm=1` với 2400 và 3200 nút cho kết quả gần như nhau | Không có lý do bật cơ chế trong vùng này |
+
+Một lỗi trong bản đăng ký quy mô lớn phải được nói rõ: công thức `rm=8/n` làm tốc độ trên mỗi nút bằng không ở 2400 và 3200 nút, khiến 12 trong 16 trường hợp bị thoái hóa. Đề tài không sửa cổng sau khi đã thấy kết quả. Tập con 1200 và 1600 nút cho giá trị trung bình `+0,0351` với khoảng `[0,0098, 0,0604]`, nhưng đây là phân tích sau sự kiện và chỉ mang tính mô tả, không được dùng làm bằng chứng chính.
+
+### 5.5. Môi trường bốn: mười một bản ghi thu từ board thật
+
+**Kiểm tra cái gì và ở đâu.** Kiểm tra tính ngoại suy sang dữ liệu có nhiễu vật lý, không do bộ tạo tập tải tổng hợp. Môi trường là mô phỏng chạy trên mười một bản ghi tín hiệu MQTT thu từ ba board, gồm năm bản ghi đợt đầu và ba bản ghi ở mỗi đợt sau. Tốc độ mỗi nút lấy từ kích thước lô và thời gian giữa hai lô đo được; số byte trên mỗi mẫu lấy từ payload thật.
+
+| Yếu tố kiểm tra | Lý do cần kiểm | Kết quả mong đợi | Kết quả thực tế | Kết luận |
+|---|---|---|---|---|
+| Ngữ nghĩa trên bản ghi thật | Đây là phần bền nhất, cần kiểm trước | Dương ở tất cả | 11/11, trung bình `+0,0564` | Đóng góp phụ vững hơn trên dữ liệu thật |
+| Lợi nhuận thực tế trên bản ghi thật | Kiểm ranh giới của đóng góp chính | Ít nhất 9/11 theo đăng ký | 8/11, trung bình `+0,0955`; kết hợp `+0,1053` cũng 8/11 | Tiêu chí trượt; đây là limitation trung tâm của đóng góp chính |
+| Ba bản ghi thua | Xác định nguyên nhân thua | Không được bỏ qua | `rate1000-int250`, `rate1000-int500`, `rate2000-int100`; đều là đường truyền lên chậm và rơi mẫu nặng | Không phải lỗi đo, mà là điểm xác nhận cạnh bị đường truyền lên kẹp của đường bao |
+
+Ba bản ghi thua được giữ nguyên, không đổi thông số để làm chúng thắng. Chúng là lý do đề tài kết luận đường bao vận hành thay vì kết luận cơ chế thắng mọi nơi.
+
+### 5.6. Môi trường năm: độ nhạy của thước đo và phần headroom
+
+**Kiểm tra cái gì và ở đâu.** Kiểm tra xem kết luận có phụ thuộc vào các lựa chọn đo lường hay không, và phần cải thiện đã lớn đến mức nào so với phần còn có thể cải thiện. Môi trường là mô phỏng với cửa sổ `H` nhận ba giá trị 20, 40 và 80 chu kỳ, cùng ba bộ tỉ lệ giá trị, tức 18 ô; thêm phép so sánh với chính sách tốt nhất từng trường hợp.
+
+| Yếu tố kiểm tra | Lý do cần kiểm | Kết quả mong đợi | Kết quả thực tế | Kết luận |
+|---|---|---|---|---|
+| Cửa sổ và tỉ lệ giá trị | Tránh claim phụ thuộc vào một thiết lập đo | Dấu của phần cải thiện không đổi | 18/18 ô giữ nguyên dấu; riêng lợi nhuận thực tế có 3 ô hòa khi nhân đôi giá trị telemetry | Kết quả được viết như đường bao, không phải tỉ lệ cố định |
+| Cận trên theo từng trường hợp | Ước lượng khoảng còn lại để cải thiện | Chỉ là cận trên, không phải chuẩn tối ưu biết trước | Phần cải thiện thực lớn hơn khoảng headroom 3,24 lần trên tập quy mô | Không được gọi là tối ưu hay chuẩn biết trước; 5/16 trường hợp vẫn do chính sách ưu tiên cố định dẫn đầu |
+
+### 5.7. Môi trường sáu: bàn thử nghiệm vật lý, kiểm đường dẫn dữ liệu
+
+**Kiểm tra cái gì và ở đâu.** Kiểm tra đường dẫn từ ba board qua máy trung chuyển, gateway và máy chủ có hoạt động đúng và có tạo ra dữ liệu đếm được hay không. Môi trường gồm ba board ESP32, forwarder, gateway Go với sổ cái SQLite và dịch vụ ghi cơ sở dữ liệu chuỗi thời gian. Đây là kiểm tra đường dẫn, không phải kiểm tra chất lượng lập lịch.
+
+| Yếu tố kiểm tra | Lý do cần kiểm | Kết quả mong đợi | Kết quả thực tế | Kết luận |
+|---|---|---|---|---|
+| Tính hợp lệ của lô | Nếu lô sai thì mọi số sau đó vô nghĩa | 24/24 lượt hợp lệ | 24/24; mỗi lô đúng 40 dòng, không lô sai định dạng, đủ ba mã cảm biến | Đường dẫn dữ liệu sạch, đủ để làm bằng chứng |
+| Số dòng được ghi ở tải khan | Cần một thước đo độc lập với `X̃` | Cơ chế commit nhiều hơn chia đều | Nhánh xấp xỉ tỉ lệ cầu commit 22.587 mẫu so với 14.587, tăng 55% | Có thêm bộ xử lý thì có thêm dữ liệu được ghi — đúng cơ chế |
+| So sánh ở tải danh nghĩa | Tránh hiểu nhầm rằng lúc nào cũng tăng | Gần bằng nhau | Gần bằng nhau | Lợi ích chỉ rõ khi CPU là nút thắt |
+| Nhánh ngữ nghĩa và kết hợp | Kiểm tra hợp lệ, không phải kiểm đóng góp | Commit ít hơn vì gộp lịch sử là mất dữ liệu | Ít hơn 17 đến 70% | Đúng dự đoán kiểm tra hợp lệ; không được coi là bằng chứng cho đóng góp ngữ nghĩa trên phần cứng |
+
+### 5.8. Môi trường bảy: phần cứng, kiểm cơ chế lập lịch
+
+**Kiểm tra cái gì và ở đâu.** Kiểm tra quy tắc lợi nhuận thực tế chạy trên CPU thật có thắng chia đều khi bộ xử lý khan hay không. Môi trường là cùng bàn thử nghiệm ở mục 5.7, nhưng gateway dùng chung hàm quyết định đã mô tả ở mục 4.1; dữ liệu cảm biến và dữ liệu đã lưu là thật, truy vấn là tải tổng hợp có thời hạn. Có 18 lượt hợp lệ, mỗi điều kiện chạy ba vòng.
+
+| Tải và chính sách | Chỉ số gateway | Dòng đã ghi | Tỷ lệ truy vấn trễ | So với chia đều theo cặp |
+|---|---:|---:|---:|---:|
+| Danh nghĩa, chia đều | 0,8341 | 13.867 | 3,83% | — |
+| Danh nghĩa, xấp xỉ tỉ lệ cầu | 0,9515 | 13.027 | 4,62% | `+0,1173` |
+| Danh nghĩa, lợi nhuận thực tế | 0,7675 | 19.787 | 23,33% | `−0,0666` |
+| Khan CPU, chia đều | 0,5418 | 9.547 | 0% | — |
+| Khan CPU, xấp xỉ tỉ lệ cầu | 0,7903 | 22.613 | 0% | `+0,2485` |
+| Khan CPU, lợi nhuận thực tế | 0,6445 | 14.480 | 0% | `+0,1027` |
+
+| Yếu tố kiểm tra | Lý do cần kiểm | Kết quả mong đợi | Kết quả thực tế | Kết luận |
+|---|---|---|---|---|
+| M1: không thua cả chia đều lẫn xấp xỉ | Không được claim cơ chế tốt nhất khi có đối chứng mạnh hơn | Đạt | Trượt: xấp xỉ tỉ lệ cầu dẫn chỉ số ở cả hai tải | Không claim cơ chế là chính sách tốt nhất trên phần cứng |
+| M2: thắng chia đều ít nhất 2/3 vòng | Xác nhận chiều của hiệu ứng | Đạt | Một phần; ở tải khan thắng 3/3 | Hiệu ứng đúng chiều khi CPU khan |
+| M3: tỷ lệ truy vấn trễ không quá 10% | Bảo vệ thời hạn, tránh đánh đổi ngầm | Đạt | Trượt ở tải danh nghĩa: 23,33% | Ở tải danh nghĩa, commit nhiều nhất nhưng chỉ số thấp nhất |
+| M4: số dòng ít nhất 0,9 lần chia đều | Đảm bảo không mất dữ liệu | Đạt | Đạt | Cơ chế không làm mất dữ liệu |
+| Đo độc lập bằng dòng đã ghi | Đối chiếu với chỉ số gateway | Khớp chiều | Tải khan: 14.480 so với 9.547 dòng | Xác nhận cơ chế thắng chia đều khi CPU khan |
+
+Kết luận của môi trường này phải được viết đúng mức: phần cứng xác nhận lợi nhuận thực tế thắng chia đều trong chế độ khan CPU, nhưng **không** xác nhận nó là chính sách tốt nhất, và **không** kiểm tra được đóng góp ngữ nghĩa vì firmware phát chuỗi đầy đủ.
+
+### 5.9. Môi trường tám: thử dự đoán đường bao
+
+**Kiểm tra cái gì và ở đâu.** Kiểm tra xem có thể nhận diện trực tuyến thời điểm nên bật cơ chế hay nên quay lại chia đều bằng một bộ phân loại đơn giản dựa trên bộ đếm hay không. Môi trường gồm ba tập: mười một bản ghi thật, 32 cấu hình kiểm tra độc lập và 16 trường hợp quy mô lớn.
+
+| Yếu tố kiểm tra | Lý do cần kiểm | Kết quả mong đợi | Kết quả thực tế | Kết luận |
+|---|---|---|---|---|
+| Độ khớp của bộ phân loại | Nếu đạt thì đường bao thành công cụ tự động | Khớp cao | 3/11 bản ghi thật, 2/32 cấu hình, 7/16 trường hợp quy mô | Thất bại; không được claim đường bao tiên đoán được |
+
+Vì cổng này trượt, quyết định bật hay nhường vẫn do người vận hành cấu hình, và đưa detector trực tuyến vào hướng nghiên cứu tiếp theo. Đường bao hiện là mô tả rút từ số liệu, không phải bộ dự báo đã kiểm chứng.
+
+### 5.10. Cách đọc ba con số và ranh giới của claim
+
+Ba con số ở trên trả lời ba câu hỏi khác nhau và không được thay thế cho nhau. `+0,2020` trên lưới 36 cấu hình là hiệu chuẩn trong mẫu. `+0,0171` trên tập kiểm tra độc lập là ước lượng ngoài mẫu so với đối chứng mạnh nhất. `+0,1027` trên phần cứng là thước đo trong chế độ khan CPU so với chia đều. Đường bao vận hành nối ba con số này lại và là đóng góp được phép viết: cơ chế lập lịch là chính, đường bao là phần đi sau nêu rõ nơi bật và nơi giữ chia đều.
+
+Các cách viết sau không được phép: cộng `+7,2` và `+16,9` điểm phần trăm; claim thắng từng trường hợp ở quy mô lớn; claim thắng ở `em ≤ 0,5`; gọi đây là thực nghiệm hiện trường; dùng M5 làm bằng chứng cho đóng góp ngữ nghĩa; hay gọi đường bao là tiên đoán được. Mọi lượt thất bại và mọi giới hạn nêu trong các bảng trên đều được giữ nguyên trong phần limitations.
 
 ## 6. Future work
 
