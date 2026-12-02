@@ -1,7 +1,7 @@
 # HANDOFF — CLOUD-3 (CPU scheduling backlog-aware + semantic-aware)
 
-Ngày: 27/11/2026. Repo: `/home/namkhanh/VirtualBox VMs/CLOUD-3` (remote `NAMKHANH145/CLOUD3-PAPER`, branch `main`, HEAD `3165149`; working tree sạch). Chỉ sửa tài liệu markdown, không đụng code/LaTeX/thí nghiệm.
-Paper: `/home/namkhanh/Latex/CLOUD-3/CLOUD-3-CPU.{tex,pdf}` (5 trang, IEEEtran, 0 lỗi).
+Ngày: 27/11/2026. Repo: `/home/namkhanh/VirtualBox VMs/CLOUD-3` (remote `NAMKHANH145/CLOUD3-PAPER`, branch `main`, HEAD `c20effc` + Phase A docs cục bộ; không đẩy lên remote trong goal này). Bằng chứng đóng băng tại commit `4fcf644`; không đổi số đo, ngưỡng, seed, tập tải, policy hay `measurements/`.
+Paper: `paper/CLOUD-3-CPU.{tex,pdf}` (15 trang, IEEEtran, 0 lỗi; 12 hình; 19 bảng; 40/40 refs; `./reproduce.sh` sạch).
 
 ## 1. Mục tiêu cuối — ĐÃ ĐẠT (27/11/2026)
 
@@ -19,8 +19,8 @@ Claim được **cả hai đóng góp**, có thứ tự ưu tiên rõ ràng theo
 - Gate 6/7/8 thua của gap weights và Gate 10 trượt strict vẫn giữ nguyên trong limitations. Không tune ngược.
 
 Việc còn lại (ngoài phạm vi Q1, defer theo yêu cầu người dùng):
-- Paper 5 → 8–10 trang, verify 9 DOI còn lại; §15.3 không được trích. Người dùng sẽ tự làm.
-- Paper dài 8–10 trang + kiểm chứng nốt citation (3 DOI đã verify: luo2021, xu2024bouncer, wang2024batchit; 9 mục còn lại chưa verify; §15.3 của ARCHITECTURE-PAPER không được trích).
+- Q1-candidate Phase A: paper 15 trang, 12 hình, 19 bảng, 40/40 refs verified, `./reproduce.sh` sạch, PROPOSAL↔IEEE không mâu thuẫn; §15.3 của ARCHITECTURE-PAPER không được trích; không thêm citation chưa verify.
+- Phase B (B1-B5): tách artifact/branch, đăng ký trước, không sửa Phase A và không sửa số cũ.
 - Thêm CI thật từ workload ngẫu nhiên đã có (Gate 9) — xong.
 
 ## 2. Trạng thái repo và commit chính
@@ -76,8 +76,8 @@ Cần:
 ### B. Seed variance / CI
 Đã có Gate 9 với ensemble ±20%. Nếu muốn CI cho chính 4 workload đã đăng ký, phải thêm jitter vào `coalesceWorkloads()` rồi đăng ký gate mới **trước** khi chạy. Không được reuse seed list 1..20 của Gate 9 như 20 lần lặp của cùng workload.
 
-### C. Paper dài 8–10 trang + citation
-- `paper/CLOUD-3-CPU.tex` hiện 5 trang. Cần thêm related work, methodology, ablation, threats to validity từ `ARCHITECTURE-PAPER.md`.
+### C. Paper Q1-candidate + citation
+- `paper/CLOUD-3-CPU.tex` hiện 15 trang, 12 hình, 19 bảng, 40/40 refs. Không thêm claim/số; không thêm citation chưa verify; không trích §15.3.
 - Chỉ trích các mục đã verify DOI. 3 mục đã verify (`luo2021`, `xu2024bouncer`, `wang2024batchit`); còn lại phải verify qua Crossref trước khi đưa vào bibliography. **Không trích §15.3** (danh sách chưa xác thực).
 
 ### D. Nếu muốn claim dominance ở quy mô lớn
@@ -142,13 +142,14 @@ docker ps --format '{{.Names}}' | grep c3-realbackend || echo BROKER_DOWN
 
 ## 9. Definition of Done (goal)
 
-Goal đạt khi có thể viết vào paper:
-- Semantics-aware cải thiện `X̃` +7,2–8,6 pp trên 4 workload đăng ký và +9,64 pp TB trên 36 instance nhiễu tham số, CI thật 95% cho cả hai đóng góp (Gate 9).
-- Backlog-aware cải thiện +6,28 pp TB trên 36 instance, CI thật (Gate 9).
-- Kết hợp +15,25 pp TB, 36/36 thắng, vượt baseline mạnh.
-- M5: so sánh policy trên ≥3 ESP32 vật lý cho thấy semantic và/hoặc backlog vượt fair queue (chưa làm — hiện chỉ có data path).
-- Paper 8–10 trang IEEE journal + citation đã verify.
-- `go build/vet/test ./...` xanh, gate test pass.
+Goal Phase A đạt khi PROPOSAL.md + paper IEEE Q1-candidate tái lập và không mâu thuẫn:
+- Bằng chứng đóng băng `4fcf644`; không đổi số/policy/seed/tập tải; không bịa số/citation; không trích §15.3.
+- Ba số không thay thế nhau: `+0,2020` hiệu chuẩn 36 cấu hình; `+0,0171` ngoài mẫu vs đối chứng mạnh nhất; `+0,1027` HIL khan CPU vs chia đều. Không cộng; không nâng claim.
+- Giữ kết quả âm: Gate10 strict FAIL; 3 trace uplink thua; `em=0,5` âm; M5MECH M1/M3 FAIL; Gate15 3/11&2/32&7/16; Gate11 scale `12/16` `rm=8/n`.
+- Paper 15 trang; 12 hình; 19 bảng; 40/40 refs; `./reproduce.sh` sạch; paper compile 0 lỗi.
+- `go build/vet/test ./...` xanh; M5 24/24; M5MECH 18/18; deterministic; cửa sổ chốt sau ack sót lại.
+- Q1-CLAIM-MAP/HANDOFF/README cập nhật; `measurements/` không đụng; git sạch.
+- Phase B (B1-B5) tách artifact; đăng ký trước; không sửa Phase A.
 
 ## 10. No-go / không được làm
 

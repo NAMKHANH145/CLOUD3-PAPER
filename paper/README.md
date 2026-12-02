@@ -18,3 +18,9 @@ cd paper
 ```
 
 Bằng chứng đóng băng tại commit `4fcf644`. Các commit sau chỉ đổi prose, hình, tài liệu tham khảo và đưa paper vào repo; không đổi số liệu hay policy. Mọi kết quả âm được giữ trong Limitations.
+
+## Phase A verification
+
+- `paper/./reproduce.sh` -> PDF 15 trang; 12 hình trong bài; 19 bảng; 40/40 refs; không undefined citation/reference; không `!` lỗi trong log.
+- PROPOSAL.md ↔ `CLOUD-3-CPU.tex`: không thêm claim/số; không đổi số đo/policy/seed/tập tải; không trích §15.3; không thêm citation chưa verify; kết quả âm giữ nguyên.
+- Go module `CLOUD-3-GATEWAY/src`: `go build ./...`, `go vet ./...`, `go test ./...` xanh với Go 1.27.2; không đụng `measurements/`.

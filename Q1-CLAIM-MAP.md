@@ -35,7 +35,7 @@ Gateway (3 ESP32 + gateway Go + TimescaleDB). Giảng viên gọi là "Edge AI G
 
 | Tham số | Nguồn đo thật | Dùng trong simulator ở đâu |
 |---|---|---|
-| `c_T = 10,81e-6` core·s/mẫu | ESP32-S3 + gateway thật, §9.2.1 | `Config.CM`, `yieldWeights` prior |
+| `c_f = 158,25e-6`, `c_m = 10,81e-6` core·s/mẫu | Go/SQLite tại Jetson, paper Table constants | `Config.CF`, `Config.CM`, `yieldWeights` prior; không gọi `c_m` là toàn bộ `c_T` |
 | `c_E = 40e-9` core·s/byte + `CEF=200e-6` | gateway/backend thật, §9.2.1 | `Config.CEM/CEF`, prior |
 | `c_Q = 791,25e-6` core·s/query | calibration đăng ký | `Config.CQ`, `YieldDefaults()` |
 | 11 trace MQTT (5+3+3) | 3 board thật | `-mode trace`, Gate 1/12 |
@@ -79,17 +79,18 @@ trên phần cứng. Đây là thiết kế chuẩn; không được gọi là "
 | `STATS-ROBUSTNESS.md` | ✅ Xong (bootstrap 10k + sign test) |
 | `GATE-ARTIFACT-GAPS.md` | ✅ Xong |
 | §9.34 trong `ARCHITECTURE-PAPER.md` | ✅ Đã viết |
-| `HANDOFF.md` HEAD/trạng thái | ✅ Cập nhật xong, khớp commit Q1 `4699f87` |
-| Commit/push | ✅ `4699f87` đã push `main`; working tree sạch (các commit sau chỉ chốt tài liệu) |
+| `HANDOFF.md` HEAD/trạng thái | ✅ Cập nhật Phase A Q1-candidate; bằng chứng `4fcf644`, không đổi số/policy |
+| Commit | ✅ Phase A chỉ sửa prose/docs/citation/hình; không đụng `measurements/`; không tuyên bố Q1 accepted |
 
-Ngoài phạm vi Q1 (defer theo yêu cầu người dùng): paper 5 → 8–10 trang và verify
-9 DOI còn lại; §15.3 của `ARCHITECTURE-PAPER.md` không được trích.
+Q1-candidate Phase A: paper 15 trang, 12 hình, 19 bảng, 40/40 refs; `./reproduce.sh` sạch;
+PROPOSAL↔IEEE không mâu thuẫn; §15.3 của `ARCHITECTURE-PAPER.md` không được trích.
+Phase B tách artifact, không sửa Phase A.
 
 ## 4. Kiểm tra nhanh
 
 ```bash
 cd "CLOUD-3-GATEWAY/src"
-export PATH=$HOME/sdk/go1.27.4/bin:$PATH
+export PATH=/tmp/opencode/go/bin:$PATH
 go build ./... && go vet ./... && go test ./... -count=1
 go test ./cmd/eval -run 'TestYield|TestYieldScale|TestYieldAblation' -count=1
 ```

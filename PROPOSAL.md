@@ -790,7 +790,7 @@ Các cách viết sau không được phép: cộng +7,2 và +16,9 điểm phầ
 
 ## 6. Future work
 
-Bốn hướng dưới đây đều bắt nguồn từ giới hạn đã đo ở mục 5; không con số nào trong đó được ước lượng trước.
+Ba hướng dưới đây đều bắt nguồn từ giới hạn đã đo ở mục 5; không con số nào trong đó được ước lượng trước.
 
 ### 6.1. Các hướng
 
