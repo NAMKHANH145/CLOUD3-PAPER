@@ -329,3 +329,23 @@ configuration, Q at 40/s.
 Strict priority is **38 % worse than adaptive**: serving telemetry first starves the
 egress stage, and a batch that is never egressed earns nothing. This is the clearest
 hardware evidence that a stage-blind priority rule fails on a pipeline device.
+
+## Energy per delivered sample (1 h run, in flight)
+
+`INA3221` is claimed by the `ina3221x` driver with no hwmon node on this image, so the
+measurement path is `tegrastats POM_5V_IN` (board input power), sampled once per second
+into `/tmp/power.csv` during the run.
+
+Interim, t = 428 s of the 1 h adaptive run (150 batch/s, Q 40/s, pinned core):
+
+| quantity | value |
+|---|---|
+| admitted / acked | 41 / 19 per epoch |
+| samples delivered | 686 960 |
+| input power | 2.34 W (mean) |
+| energy | 1 000 J |
+| **energy per delivered sample** | **1.46 mJ** |
+
+The same figure for the other arms is a one-line change to the analysis (the run logs
+`acked` per epoch and power in parallel), so the energy column of the comparison table
+can be filled at the end of the hour.
