@@ -89,3 +89,28 @@ gives it 1/3 of the budget per class and there is only one class present, so two
 of the budget is idle. That is an artefact of running a three-class allocator on a
 one-class workload, not a property of the rule, and it must be fixed (unused quota has
 to be redistributed) before any coupled-regime claim is made.
+
+## Negative result: quota redistribution is not a free win (reverted)
+
+`AllocateCPU` was given a "return the share of a class with no demand" rule, in Go and
+in the Batsim decision process. Two effects, both measured:
+
+1. **Bug first.** The Python version computed the pool as `sum(slots)` and then granted
+   `pool - used` again, so it over-admitted: `burst` fair fell from 0.3489 to 0.1158.
+   Fixed by returning only the base share of classes with an empty queue.
+2. **After the fix the effect is mixed, not positive.**
+
+| workload | fair before | fair after | yield before | yield after |
+|---|---:|---:|---:|---:|
+| burst | 0.3489 | 0.3638 | 0.3608 | 0.3615 |
+| near_budget | 0.3896 | 0.4865 | 0.6693 | 0.6693 |
+| sustained_overload | 0.3479 | 0.3065 | 0.3223 | 0.2985 |
+
+Fair gains where the idle class is Q (near_budget) and loses where E has a backlog
+(sustained), because the returned share goes to T and starves E further. On hardware
+the change made no measurable difference (all classes always had demand).
+
+**Decision: reverted in both implementations.** The validated behaviour is restored and
+the frozen tables match the code again (burst 0.3489, near_budget 0.3896/0.6693,
+sustained 0.3479/0.3223). The idea is kept in this file as a negative result, not in the
+code.

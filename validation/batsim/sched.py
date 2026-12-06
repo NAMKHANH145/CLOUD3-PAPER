@@ -152,17 +152,6 @@ class Scheduler:
             slots = {c: int(math.floor(P_OPT * w[c] / SLOT_CORE)) for c in CLASSES}
             for c in CLASSES:
                 slots[c] = max(0, slots[c] - self.running_count[c])
-            # Unused share must be returned to classes that still have a backlog,
-            # otherwise a class with no demand holds CPU idle (same fix as
-            # schedsim.AllocateCPU).
-            total = sum(int(math.floor(P_OPT * w[c] / SLOT_CORE)) for c in CLASSES)
-            have = [c for c in CLASSES if self.pending[c]]
-            used = sum(min(slots[c], len(self.pending[c])) for c in have)
-            if have and used < total:
-                extra = total - used
-                per = extra // len(have)
-                for i, c in enumerate(have):
-                    slots[c] += per if i < len(have) - 1 else extra - per * (len(have) - 1)
             for c in CLASSES:
                 while slots[c] > 0 and self.pending[c] and self.free:
                     jid = self.pending[c].pop(0)
