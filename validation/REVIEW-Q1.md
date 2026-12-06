@@ -111,7 +111,7 @@ adaptive 0.2427) so every published number stays reproducible.
 | 3 | weak statistics | **closed** for the headline comparison (CI95 and Welch test) |
 | 4 | thin baselines | **closed** (fair, yield, edf, greedy, max_weight, strict-priority measured on hardware; strict priority -38%) |
 | 5 | scale / energy | **running**: a 1 h pinned run (adaptive, Q 40/s, 150 batch/s) is in flight with tegrastats `POM_5V_IN` logged once per second; `INA3221` itself is claimed by the `ina3221x` driver with no hwmon node, so tegrastats is the measurement path |
-| 6 | calibration | **closed enough**: c_E/c_T at idle, 120/s, 150/s |
+| 6 | calibration | **NOT closed** — see below: 3 load points on one device, and c_E varies 13x between idle and load |
 | 7 | no finite-sample theory | **open** (Hoeffding bound on X~ still to be written) |
 
 ### Interim from the long run (t = 2m15s)
@@ -126,3 +126,26 @@ active), weights w_T = 0.004 / w_E = 0.996, mean input power 2.31 W.
   re-freeze of the evidence tables after the allocator change. No open modelling
   question remains: the coupled-regime disagreement that blocked Q1 is resolved by the
   fused-job model plus the quota-redistribution fix.
+
+### Why calibration is not closed (correction)
+
+`c_E` measured so far: 2.73 ms at idle, 0.210 ms at 120 batch/s, 0.259 ms at
+150 batch/s x 256 samples. `c_T`: 1.37 ms idle, 0.110 ms at 120/s, 0.444 ms at 150/s.
+
+That is **not** a calibration, for four reasons:
+
+1. **No cost model.** The paper assumes a constant `a_c` per batch. The measurement
+   says `c_E` spans 13x with concurrency, so the constant is wrong by an order of
+   magnitude somewhere in the operating range. A cost model `c_E(payload, concurrency)`
+   with residuals is needed, not three point values.
+2. **One device, two payloads.** All points come from one Jetson Nano; the 558 B and
+   15 KB payloads are the only two sizes.
+3. **No repetitions.** Each point is a single run, so there is no CI on the constants.
+4. **The paper's locked parameter is still the assumed one.** The frozen tables use
+   `c_E = 0.5 ms` while the measured range is 0.21-2.73 ms, so the evidence and the
+   parameter disagree.
+
+To close it: a sweep over >= 8 (rate, payload) cells with >= 5 repetitions each, fit
+`c_E = alpha + beta/payload + gamma*concurrency` (or an empirical table), report
+residuals, then re-freeze the paper with the fitted value and a sensitivity band over
+the measured range.
