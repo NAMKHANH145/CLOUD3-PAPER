@@ -114,3 +114,20 @@ the change made no measurable difference (all classes always had demand).
 the frozen tables match the code again (burst 0.3489, near_budget 0.3896/0.6693,
 sustained 0.3479/0.3223). The idea is kept in this file as a negative result, not in the
 code.
+
+## 5-seed matrix (arrival jitter +/-10 %), after the revert
+
+150 cells: 5 seeds x 6 policies x 5 workloads. Mean +/- SD.
+
+| workload | fair | yield | adaptive | edf | greedy | max_weight |
+|---|---:|---:|---:|---:|---:|---:|
+| near_budget | 0.3897 | **0.6693** | **0.6693** | 0.1470 | 0.3583 | 0.0250 |
+| burst | 0.3491 | 0.3573 | 0.3573 | 0.1138 | 0.3583 | 0.0250 |
+| outage | 0.3647 | **0.6020** | **0.6020** | 0.1394 | 0.3583 | 0.0250 |
+| sustained_overload | 0.3465 | 0.3402 +/- 0.011 | 0.3402 | 0.0781 | 0.3583 | 0.0250 |
+| uplink_bound | 0.3470 | 0.3375 +/- 0.038 | 0.3375 | 0.0931 | 0.3401 | 0.0068 |
+
+Dispersion is below 0.001 everywhere except the two regimes where the yield arm is
+marginal (`sustained_overload` +/-0.011, `uplink_bound` +/-0.038), so the
++0.279 / +0.237 gains on near_budget and outage are two orders of magnitude above the
+seed spread, and the small losses there are within it.
