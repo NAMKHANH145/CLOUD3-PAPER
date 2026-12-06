@@ -48,6 +48,25 @@ type AllocResult struct {
 func AllocateCPU(in AllocInput) AllocResult {
 	var out AllocResult
 
+	// A class with no demand must not hold a share. Otherwise its weight leaves
+	// that fraction of P_opt idle, which is what made a three-class allocator lose
+	// 2/3 of the CPU on a one-class workload. Renormalise over classes that ask.
+	var wsum float64
+	for k := 0; k < 3; k++ {
+		if in.W[k] > 0 {
+			wsum += in.Weights[k]
+		}
+	}
+	if wsum > 0 && wsum < 1-1e-12 {
+		for k := 0; k < 3; k++ {
+			if in.W[k] > 0 {
+				in.Weights[k] /= wsum
+			} else {
+				in.Weights[k] = 0
+			}
+		}
+	}
+
 	// Step 1: demand fits, hand out exactly what is asked.
 	sum := in.W[0] + in.W[1] + in.W[2]
 	if sum/in.TEpoch <= in.POpt+1e-12 {
@@ -120,6 +139,23 @@ func AllocateCPU(in AllocInput) AllocResult {
 		f[k] += take
 		if take < need {
 			out.Infeasible = true
+		}
+	}
+
+	// Redistribute any remaining slack to classes that still need CPU, capped by
+	// their own demand so no class is over-granted.
+	if slack := in.POpt - (f[0] + f[1] + f[2]); slack > 1e-12 {
+		var need [3]float64
+		var total float64
+		for k := 0; k < 3; k++ {
+			need[k] = math.Max(0, in.W[k]/in.TEpoch-f[k])
+			total += need[k]
+		}
+		if total > 0 {
+			give := math.Min(slack, total)
+			for k := 0; k < 3; k++ {
+				f[k] += give * need[k] / total
+			}
 		}
 	}
 

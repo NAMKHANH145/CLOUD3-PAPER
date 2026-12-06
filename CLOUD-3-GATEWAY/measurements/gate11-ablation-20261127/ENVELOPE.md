@@ -28,6 +28,10 @@ Bộ khoá: `s_E(fair_queue)<0,5 và node_dropped>0` → dự đoán uplink-boun
 `ngưỡng không đổi sau khi thấy số`. Kết luận: cần counter khác (ví dụ **độ tăng của `s_E`
 khi tăng cấp phát**) và gate mới đăng ký trước mới được gọi là predictive.
 
+**Cập nhật 03/12:** ứng viên D1 dùng `s_T == 0 AND node_dropped > 0` tách đúng 3/3 ca âm
+và 0/108 ca dương trên 111 instance hồi cứu; Gate 15 vẫn FAIL. Chưa prospective — xem
+`ENVELOPE-DETECTOR.md` mục 4–5.
+
 ## Dữ liệu cho hình envelope
 
 `envelope-figure.csv` — 59 dòng, cột:
@@ -45,3 +49,15 @@ Nguồn: Gate 11 (32), Gate 10 (16), Gate 12 (11). Không có số mới.
   (1000/1600), 14/16 âm.
 - "both thắng ở quy mô lớn": ở 1000/1600 `both − backlog = +0,35 pp`,
   CI [−0,75,+1,44], 7/16 → không có ý nghĩa.
+## 5. Mức claim chốt (03/12/2026)
+
+- Đường bao: **mô tả + biên cơ chế** (`DropAwareGaps`), không phải bộ tiên đoán.
+- Guard D1 (`s_T==0 & node_dropped>0`): hồi cứu 3/3 ca âm, 0/108 dương oan; S1 guard
+  **+0,00192 X̃**, n=123, p=0,041, CI [+0,00000,+0,00440] — bảo hiểm đuôi, không phải
+  tăng trung bình.
+- P1 FAIL (0/11 ca âm, gain 0), P2 FAIL (+0,0000, accuracy 0,435), P3 FAIL (0,6012 < 0,6036):
+  fine-switch và portfolio switch **không có bằng chứng**.
+- 3 board: data path 24/24, không có per-policy `X̃`; chỉ `pub_us` 2209/4590/4207 µs.
+- Chi tiết: `P1-RESULT.md`, `P2-RESULT.md`, `P3-RESULT.md`, `CALIBRATION-GAP.md`.
+- P4 pilot 8 epoch: n=6 `+0,0255`; mở rộng n=150 còn `+0,0038`, CI [−0,0005;0,0081] →
+  chưa đủ; lý thuyết ở `THEORY-ENVELOPE.md`, cần đo `W_c` per-class.

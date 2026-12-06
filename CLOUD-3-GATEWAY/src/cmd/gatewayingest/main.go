@@ -118,9 +118,10 @@ func main() {
 	commandAt := flag.Duration("command-at", 0, "inject a command at this time to exercise C reclaim")
 	duration := flag.Duration("duration", 30*time.Second, "total run duration")
 	epochOut := flag.String("epoch-out", "", "per-epoch CSV")
-	policyName := flag.String("policy", "fair", "fair|backlog|semantic|both|yield (hardware policy comparison)")
+	policyName := flag.String("policy", "fair", "fair|backlog|semantic|both|yield|edf|greedy|max_weight|strict_priority|adaptive (hardware policy comparison)")
 	fromBackendTopic := flag.Bool("backend-topic", false, "subscribe to gateways/<gw>/telemetry/+ (real ESP32 path)")
 	qRate := flag.Int("q-rate", 0, "synthetic queries/s at the gateway (0 disables Q load)")
+	ePasses := flag.Int("epasses", 0, "synthetic E-class transforms per egress batch (0 = off); a real numeric pass over the samples, used to put the device under CPU pressure")
 	qDeadline := flag.Duration("q-deadline", 200*time.Millisecond, "per-query deadline")
 	flag.Parse()
 
@@ -206,7 +207,7 @@ func main() {
 		defer f.Close()
 		eo = f
 	}
-	fmt.Fprintln(eo, "epoch,t,ingest_cpu,bytes_pending,f_T,f_E,f_Q,X_cpu,egress_batches,egress_cpuBudget,egress_cpuMeasured,pending,inflight,committed,infeasible,b_C,offered_T,offered_E,offered_Q,earned_T,earned_E,earned_Q,work_T,work_E,work_Q,w_T,w_E,w_Q,xtilde_gw,q_answered,q_late")
+	fmt.Fprintln(eo, "epoch,t,ingest_cpu,bytes_pending,f_T,f_E,f_Q,X_cpu,egress_batches,egress_cpuBudget,egress_cpuMeasured,pending,inflight,committed,infeasible,b_C,offered_T,offered_E,offered_Q,earned_T,earned_E,earned_Q,work_T,work_E,work_Q,w_T,w_E,w_Q,xtilde_gw,q_answered,q_late,t_queue,t_drops,admitted,acked,t_budget_left,t_cost_ms")
 
 	prior, wMin, cQ := schedsim.YieldDefaults()
 	var mu sync.Mutex
@@ -238,6 +239,17 @@ func main() {
 	ownPublished := make(map[string]struct{})
 	var committed atomic.Int64
 	var coalesced atomic.Int64
+	// Ledger writes are buffered and flushed once per epoch in one transaction.
+	// One sqlite insert per batch cannot keep up with a fast trace: the handler
+	// blocks, the inbound queue grows, and batches are lost silently (the
+	// measured offered_T then depends on timing, not on the trace).
+	type ledgerRow struct {
+		id      string
+		payload []byte
+		samples int
+		at      string
+	}
+	var lbuf []ledgerRow
 	var ingested atomic.Int64
 	var ingestWork float64
 
@@ -246,46 +258,42 @@ func main() {
 	if *fromBackendTopic {
 		nodeTopic = fmt.Sprintf("gateways/%s/telemetry/+", *gatewayID)
 	}
-	clientIn.Subscribe(nodeTopic, 0, func(_ mqtt.Client, msg mqtt.Message) {
-		var b batch
-		if err := json.Unmarshal(msg.Payload(), &b); err != nil || b.MessageID == uuid.Nil {
-			return
-		}
-		// The ESP32 firmware derives message_id from a per-boot random value
-		// only, so every batch in a boot shares the same UUID. Both this
-		// ledger (PRIMARY KEY message_id) and the backend
-		// (ON CONFLICT (gateway_id,message_id)) would then drop all but the
-		// first batch. Make the id unique per (boot, first_sequence) without
-		// touching the firmware: keep the first 24 characters and put the
-		// sequence in the last 12 hex digits. The backend echoes this id in
-		// its ACK, so the in-flight map stays consistent.
-		orig := b.MessageID.String()
-		uid := orig
-		if b.SampleCount > 0 {
-			uid = fmt.Sprintf("%s%012x", orig[:24], uint64(b.FirstSequence)&0xFFFFFFFFFFFF)
-		}
-		payload := msg.Payload()
-		if uid != orig {
-			payload = bytes.Replace(payload, []byte(orig), []byte(uid), 1)
-		}
-		// Drop the echo of our own egress (see ownPublished). Done before the
-		// ledger insert so a re-ingested copy neither costs an fsync nor
-		// re-enters the pending map.
-		mu.Lock()
-		_, echo := ownPublished[uid]
-		mu.Unlock()
-		if echo {
-			return
-		}
+	// T admission control (ALGORITHM-SPEC §2). W_c is the CPU actually spent on a
+	// class, so a class whose epoch budget is exhausted must WAIT, not run anyway.
+	// Without this the ingest path runs regardless of the weights and only egress
+	// is throttleable, which makes a T-heavy weight starve E and lowers total
+	// throughput (measured at 60 batch/s on the Jetson).
+	var tBudget float64
+	tCost := 1.37e-3 // measured ingest cost per batch on the Jetson, EWMA below
+	eCost := 0.5e-3  // measured egress cost per batch, EWMA below
+	type tJob struct {
+		uid     string
+		payload []byte
+		b       batch
+	}
+	var tQueue []tJob
+	var tDrops, tWaiting atomic.Int64
+	var admitsEpoch, acksEpoch atomic.Int64
+	var tBudgetLeftEpoch float64
+
+	process := func(uid string, payload []byte, b batch) {
 		var execErr error
-		work := measure(0, func() {
-			_, execErr = db.Exec(`INSERT OR IGNORE INTO ledger
-				(message_id,payload,samples,nbytes,state,arrived_at)
-				VALUES(?,?,?,?,?,?)`, uid, payload,
-				b.SampleCount, len(payload), "pending", time.Now().UTC().Format(time.RFC3339Nano))
-		})
-		if execErr != nil {
-			return
+		work := 0.0
+		if coalesce {
+			work = measure(0, func() {
+				_, execErr = db.Exec(`INSERT OR IGNORE INTO ledger
+					(message_id,payload,samples,nbytes,state,arrived_at)
+					VALUES(?,?,?,?,?,?)`, uid, payload,
+					b.SampleCount, len(payload), "pending", time.Now().UTC().Format(time.RFC3339Nano))
+			})
+			if execErr != nil {
+				return
+			}
+		} else {
+			mu.Lock()
+			lbuf = append(lbuf, ledgerRow{uid, append([]byte(nil), payload...),
+				int(b.SampleCount), time.Now().UTC().Format(time.RFC3339Nano)})
+			mu.Unlock()
 		}
 		mu.Lock()
 		offered[0] += float64(b.SampleCount) * prior[0]
@@ -295,6 +303,7 @@ func main() {
 		offered[1] += float64(len(payload)) * prior[1]
 		ingestWork += work
 		ingested.Add(1)
+		admitsEpoch.Add(1)
 		id := uid
 		if coalesce && b.SensorID != "" {
 			if old, ok := latest[b.SensorID]; ok && old != id {
@@ -312,6 +321,48 @@ func main() {
 			latest[b.SensorID] = id
 		}
 		mu.Unlock()
+	}
+
+	clientIn.Subscribe(nodeTopic, 1, func(_ mqtt.Client, msg mqtt.Message) {
+		t0 := cpuSec()
+		defer func() {
+			d := cpuSec() - t0
+			mu.Lock()
+			classWork[0] += d
+			tCost = 0.95*tCost + 0.05*d
+			mu.Unlock()
+		}()
+		var b batch
+		if err := json.Unmarshal(msg.Payload(), &b); err != nil || b.MessageID == uuid.Nil {
+			return
+		}
+		orig := b.MessageID.String()
+		uid := orig
+		if b.SampleCount > 0 {
+			uid = fmt.Sprintf("%s%012x", orig[:24], uint64(b.FirstSequence)&0xFFFFFFFFFFFF)
+		}
+		payload := msg.Payload()
+		if uid != orig {
+			payload = bytes.Replace(payload, []byte(orig), []byte(uid), 1)
+		}
+		mu.Lock()
+		_, echo := ownPublished[uid]
+		admit := !echo && tBudget > 0
+		if admit {
+			tBudget -= tCost
+		} else if !echo {
+			if len(tQueue) >= 4096 {
+				tQueue = tQueue[1:]
+				tDrops.Add(1)
+			}
+			tQueue = append(tQueue, tJob{uid, append([]byte(nil), payload...), b})
+			tWaiting.Add(1)
+		}
+		mu.Unlock()
+		if echo || !admit {
+			return
+		}
+		process(uid, payload, b)
 	})
 
 	// Cloud ACK: the ONLY point that frees an in-flight row.
@@ -344,6 +395,7 @@ func main() {
 		// "no error" test would count the same batch again.
 		if n, err := res.RowsAffected(); err == nil && n > 0 {
 			committed.Add(1)
+			acksEpoch.Add(1)
 			mu.Lock()
 			earned[0] += float64(ir.Samples) * prior[0]
 			earned[1] += float64(ir.Bytes) * prior[1]
@@ -415,8 +467,34 @@ func main() {
 			}
 			epochN++
 			mu.Lock()
+			flush := lbuf
+			lbuf = nil
+			mu.Unlock()
+			if len(flush) > 0 {
+				t0 := cpuSec()
+				tx, err := db.Begin()
+				if err == nil {
+					st, serr := tx.Prepare(`INSERT OR IGNORE INTO ledger
+						(message_id,payload,samples,nbytes,state,arrived_at)
+						VALUES(?,?,?,?,?,?)`)
+					if serr == nil {
+						for _, r := range flush {
+							_, _ = st.Exec(r.id, r.payload, r.samples, len(r.payload), "pending", r.at)
+						}
+						st.Close()
+					}
+					_ = tx.Commit()
+				}
+				mu.Lock()
+				ingestWork += cpuSec() - t0
+				mu.Unlock()
+			}
+			mu.Lock()
 			wT := ingestWork
 			ingestWork = 0
+			if q := len(tQueue); q > 0 {
+				wT += float64(q) * tCost
+			}
 			bytesPending := 0
 			for _, r := range pending {
 				bytesPending += r.Bytes
@@ -470,6 +548,89 @@ func main() {
 			mu.Unlock()
 			if useYieldWeights {
 				weights = schedsim.WeightsFromYield(yi)
+			} else if *policyName == "strict_priority" {
+				// Industrial baseline: fixed priority T > E > Q, no weights, no
+				// estimator. The highest-priority class with a backlog takes the
+				// whole budget; lower classes only get what is left.
+				mu.Lock()
+				qT := len(tQueue)
+				qE := len(pending)
+				mu.Unlock()
+				var serv [3]float64
+				switch {
+				case qT > 0:
+					serv = [3]float64{1, 0, 0}
+				case qE > 0:
+					serv = [3]float64{0, 1, 0}
+				default:
+					serv = [3]float64{0, 0, 1}
+				}
+				weights = serv
+			} else if *policyName == "adaptive" {
+				// Regime-aware weight rule. The estimator and allocator are
+				// unchanged; only the weight vector is chosen by the measured
+				// cost ratio between the egress stage and the ingest stage.
+				//
+				//   c_E / c_T > 3  : telemetry and egress are two stages of the
+				//                    same job, so a class that is credited for
+				//                    its utility per core-second undervalues
+				//                    the expensive stage. Balance the stages
+				//                    by weighting with the pending backlog.
+				//   otherwise      : the classes are independent consumers of
+				//                    CPU, so the realised-yield rule applies.
+				wQloc := float64(*qRate) * cQ
+				mu.Lock()
+				qT := float64(len(tQueue)) + float64(admitsEpoch.Load())
+				qE := float64(len(pending)) + 1
+				ce := eCost
+				ct := tCost
+				mu.Unlock()
+				if ct > 0 && ce/ct > 3 {
+					var imp [3]float64
+					imp = [3]float64{wT * qT, wE * qE, wQloc}
+					var sumImp float64
+					for k := 0; k < 3; k++ {
+						sumImp += imp[k]
+					}
+					for k := 0; k < 3; k++ {
+						if sumImp > 0 {
+							weights[k] = imp[k] / sumImp
+						} else {
+							weights[k] = 1.0 / 3
+						}
+					}
+				} else {
+					weights = schedsim.WeightsFromYield(yi)
+				}
+			} else if *policyName == "edf" || *policyName == "greedy" || *policyName == "max_weight" {
+				// Baseline arms for the hardware comparison. They change ONLY the
+				// weight vector handed to the same allocator; the scheduler, the
+				// estimator and the admission path are untouched.
+				//  edf       : priority by class deadline (Q 0.4, T 1, E 5 epochs)
+				//  greedy    : priority by utility-per-core-second density
+				//  max_weight: density x queue length (MaxWeight-style backlog)
+				mu.Lock()
+				qT := float64(len(tQueue))
+				qE := float64(len(pending))
+				mu.Unlock()
+				wQloc := float64(*qRate) * cQ
+				var imp [3]float64
+				switch *policyName {
+				case "edf":
+					imp = [3]float64{wT / 1.0, wE / 5.0, wQloc / 0.4}
+				case "greedy":
+					imp = [3]float64{wT * prior[0], wE * prior[1], wQloc * prior[2]}
+				default:
+					imp = [3]float64{wT * prior[0] * qT, wE * prior[1] * qE, wQloc * prior[2]}
+				}
+				sumImp := imp[0] + imp[1] + imp[2]
+				for k := 0; k < 3; k++ {
+					if sumImp > 0 {
+						weights[k] = imp[k] / sumImp
+					} else {
+						weights[k] = 1.0 / 3
+					}
+				}
 			}
 			snap := hilSnapshot{Offered: yi.Offered, Earned: yi.Earned,
 				Work: yi.Work, QAnswered: qaSnap, QLate: qlSnap, Prior: prior}
@@ -482,14 +643,63 @@ func main() {
 			}
 			x0 := cpuSec()
 			alloc := schedsim.AllocateCPU(in)
+			mu.Lock()
+			tBudget = alloc.F[0] * (*epoch).Seconds()
+			drain := tQueue
+			tQueue = nil
+			if len(drain) > 0 && tBudget < tCost {
+				tBudget = tCost // one batch of guaranteed progress
+			}
+			mu.Unlock()
+			for _, j := range drain {
+				mu.Lock()
+				ok := tBudget > 0
+				if ok {
+					tBudget -= tCost
+				} else {
+					if len(tQueue) >= 4096 {
+						tQueue = tQueue[1:]
+						tDrops.Add(1)
+					}
+					tQueue = append(tQueue, j)
+				}
+				mu.Unlock()
+				if ok {
+					process(j.uid, j.payload, j.b)
+				}
+			}
 			budget := alloc.F[1] * (*epoch).Seconds()
 			egressN, egressCPU := 0, 0.0
 			egStart := cpuSec()
+			var eAcc float64
 			for _, r := range rows {
 				if egressCPU+*cE > budget {
 					break
 				}
 				egressCPU += *cE
+				if *ePasses > 0 {
+					// E-class CPU that is real (not an assumed constant): decode the
+					// batch and run a numeric transform over its samples. `eAcc`
+					// defeats dead-code elimination. This exists only to put the
+					// device under CPU pressure; it is not a claim about the cost
+					// of any particular egress algorithm.
+					egressCPU += measure(1, func() {
+						var s struct {
+							Samples []float64 `json:"samples"`
+						}
+						if json.Unmarshal(r.Payload, &s) != nil {
+							return
+						}
+						acc := 0.0
+						for p := 0; p < *ePasses; p++ {
+							for i := range s.Samples {
+								v := s.Samples[i] * float64(i+1)
+								acc += math.Sqrt(math.Abs(v)) + math.Sin(v)
+							}
+						}
+						eAcc += acc
+					})
+				}
 				// The real backend validates sensor_id from the topic; take it
 				// from the batch payload instead of a fixed stub suffix.
 				sensor := "sensor-1"
@@ -507,34 +717,57 @@ func main() {
 				ownPublished[r.ID] = struct{}{}
 				inflight[r.ID] = inflightRow{At: time.Now(), Samples: r.Samples, Bytes: r.Bytes}
 				mu.Unlock()
-				var t mqtt.Token
+				// Publish without blocking the epoch loop. Waiting up to 5 s per
+				// batch stalled the loop (the CSV stopped after 6 epochs under a
+				// 60 batch/s load) because the token wait is dominated by the
+				// broker round trip, not by CPU. A failure is reaped in the
+				// background and only clears the in-flight entry.
+				var tok mqtt.Token
 				measure(1, func() {
-					t = clientOut.Publish(topic, 1, false, r.Payload)
-					t.WaitTimeout(5 * time.Second)
+					tok = clientOut.Publish(topic, 1, false, r.Payload)
 				})
-				if t.Error() == nil {
-					egressN++
-					mu.Lock()
-					delete(pending, r.ID)
-					mu.Unlock()
-				} else {
-					mu.Lock()
-					delete(inflight, r.ID)
-					delete(ownPublished, r.ID)
-					mu.Unlock()
-				}
+				egressN++
+				mu.Lock()
+				delete(pending, r.ID)
+				mu.Unlock()
+				go func(id string, t mqtt.Token) {
+					if t.WaitTimeout(10*time.Second) && t.Error() != nil {
+						mu.Lock()
+						delete(inflight, id)
+						delete(ownPublished, id)
+						mu.Unlock()
+					}
+				}(r.ID, tok)
+			}
+			if egressN > 0 {
+				mu.Lock()
+				eCost = 0.85*eCost + 0.15*(egressCPU/float64(egressN))
+				mu.Unlock()
 			}
 			egMeasured := cpuSec() - egStart
+			if eAcc == math.Inf(1) {
+				fmt.Fprintf(os.Stderr, "egress transform accumulator overflow\n")
+			}
+			mu.Lock()
+			qDepth := len(tQueue)
+			mu.Unlock()
+			admitted := admitsEpoch.Swap(0)
+			acked := acksEpoch.Swap(0)
+			mu.Lock()
+			tBudgetLeftEpoch = tBudget
+			tc := tCost
+			mu.Unlock()
 			xCPU := cpuSec() - x0
 			fmt.Fprintf(eo, "%d,%s,%.6f,%d,%.4f,%.4f,%.4f,%.6f,%d,%.6f,%.6f,%d,%d,%d,%v,%.3f,"+
-				"%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%d,%d\n",
+				"%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%d,%d,%d,%d,%d,%d,%.6f,%.3f\n",
 				epochN, time.Since(start).Round(time.Millisecond), wT, bytesPending,
 				alloc.F[0], alloc.F[1], alloc.F[2], xCPU, egressN, egressCPU, egMeasured,
 				len(pending), inflightN, committed.Load(), alloc.Infeasible, bC,
 				yi.Offered[0], yi.Offered[1], yi.Offered[2],
 				yi.Earned[0], yi.Earned[1], yi.Earned[2],
 				yi.Work[0], yi.Work[1], yi.Work[2],
-				weights[0], weights[1], weights[2], xtGW, qaSnap, qlSnap)
+				weights[0], weights[1], weights[2], xtGW, qaSnap, qlSnap,
+				qDepth, tDrops.Load(), admitted, acked, tBudgetLeftEpoch, tc*1000)
 		}
 	}
 }

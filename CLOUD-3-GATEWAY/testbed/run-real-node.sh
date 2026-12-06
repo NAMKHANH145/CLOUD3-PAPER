@@ -4,7 +4,7 @@
 # Does NOT change laptop networking. All traffic stays on the current WiFi.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-FW="$(cd "$ROOT/../esp32-node-firmware" && pwd)"
+FW="$(cd "$ROOT/../firmware/esp32-node-firmware" && pwd)"
 OUT="${1:-$ROOT/measurements/real-node-$(date +%Y%m%d-%H%M%S)}"
 mkdir -p "$OUT/certs"
 BROKER=c3-real-node-broker

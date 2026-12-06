@@ -1,0 +1,8 @@
+SET=T1 n=11 correct=3/11 enable=0 false_pos=0 false_neg=8 zero=0 mean_gated_minus_fair=+0.000000 mean_gated_minus_yield=-0.105349
+SET=T2 n=32 correct=0/32 enable=0 false_pos=0 false_neg=32 zero=0 mean_gated_minus_fair=+0.000000 mean_gated_minus_yield=-0.128452
+SET=T3 n=16 correct=0/16 enable=0 false_pos=0 false_neg=16 zero=0 mean_gated_minus_fair=+0.000000 mean_gated_minus_yield=-0.093822
+SET=S1 n=8 correct=0/8 enable=0 false_pos=0 false_neg=8 zero=0 mean_gated_minus_fair=+0.000000 mean_gated_minus_yield=-0.137227
+SET=T1 n=11 correct=3/11 enable=0 false_pos=0 false_neg=8 zero=0 mean_gated_minus_fair=+0.000000 mean_gated_minus_yield=-0.105349
+SET=T2 n=32 correct=0/32 enable=0 false_pos=0 false_neg=32 zero=0 mean_gated_minus_fair=+0.000000 mean_gated_minus_yield=-0.128452
+SET=T3 n=16 correct=0/16 enable=0 false_pos=0 false_neg=16 zero=0 mean_gated_minus_fair=+0.000000 mean_gated_minus_yield=-0.066590
+SET=S1 n=8 correct=0/8 enable=0 false_pos=0 false_neg=8 zero=0 mean_gated_minus_fair=+0.000000 mean_gated_minus_yield=-0.137227

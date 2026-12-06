@@ -59,6 +59,7 @@ type cand struct {
 	arrival  int
 	deadline int
 	cost     float64
+	qlen     float64 // queued work used by queue-aware baselines
 }
 
 // greedyBy builds the candidate list, sorts it by key, and serves in order until
@@ -84,6 +85,7 @@ func greedyBy(cfg Config, st State, key func(cand) float64, caps ...func(Config,
 			class: ClassT, node: i, job: -1,
 			arrival: oldest, deadline: oldest + cfg.nodeDT(i),
 			cost: cfg.BatchCost(avail),
+			qlen: float64(avail),
 		})
 	}
 	for _, idx := range st.JobsByClass(ClassQ) {
@@ -91,6 +93,7 @@ func greedyBy(cfg Config, st State, key func(cand) float64, caps ...func(Config,
 		cands = append(cands, cand{
 			class: ClassQ, node: -1, job: idx,
 			arrival: j.Arrival, deadline: j.Deadline, cost: j.Cost,
+			qlen: 1,
 		})
 	}
 	for _, idx := range st.JobsByClass(ClassE) {
@@ -103,6 +106,7 @@ func greedyBy(cfg Config, st State, key func(cand) float64, caps ...func(Config,
 			class: ClassE, node: -1, job: idx,
 			arrival: j.Arrival, deadline: j.Deadline,
 			cost: float64(pend) * cfg.CEM,
+			qlen: float64(pend),
 		})
 	}
 	sort.SliceStable(cands, func(a, b int) bool {
@@ -283,6 +287,94 @@ func (GreedyDensity) Decide(cfg Config, st State) Decision {
 	})
 }
 
+// MaxWeight is a queue-aware max-weight baseline: utility times queued work
+// per core-second. It knows backlog but not the realised yield.
+type MaxWeight struct{}
+
+func (MaxWeight) Name() string { return "max_weight" }
+
+func (MaxWeight) Decide(cfg Config, st State) Decision {
+	return greedyBy(cfg, st, func(c cand) float64 {
+		var u float64
+		switch c.class {
+		case ClassT:
+			u = cfg.UTelemetry
+		case ClassE:
+			u = cfg.UHistory
+		case ClassQ:
+			u = cfg.UQuery
+		}
+		return -u * c.qlen / (c.cost + 1e-12) // higher weighted backlog first
+	})
+}
+
+// StarvationGuard is the runtime form of the P8 fallback. It serves telemetry
+// with the realised-yield policy, but falls back to fair coalescing when the
+// cumulative telemetry share s_T drops below Threshold after one deadline of
+// warm-up. The warm-up prevents the first epochs, where no ack can have
+// arrived, from looking like starvation. This is a deployed policy, not a
+// per-cell oracle: the same rule is applied at every epoch.
+type StarvationGuard struct {
+	Threshold float64
+	// Warmup overrides the default DT + AckDelay + 2 epochs. Zero keeps the
+	// default; positive values exist only for the guard sweep.
+	Warmup int
+}
+
+func (g StarvationGuard) Name() string {
+	t := g.Threshold
+	if t <= 0 {
+		t = 0.30
+	}
+	name := fmt.Sprintf("quota_guard%02d", int(t*100+0.5))
+	if g.Warmup > 0 {
+		name += fmt.Sprintf("_w%02d", g.Warmup)
+	}
+	return name + "_yield_coalesce"
+}
+
+func (g StarvationGuard) Decide(cfg Config, st State) Decision {
+	threshold := g.Threshold
+	if threshold <= 0 {
+		threshold = 0.30
+	}
+	warmup := g.Warmup
+	if warmup <= 0 {
+		warmup = cfg.DT + cfg.AckDelay + 2
+	}
+	if warmup < 2 {
+		warmup = 2
+	}
+	yield := Quota{YieldWeights: true, CoalesceLatest: true, NoLease: true, NoFloors: true}
+	if st.T < warmup || telemetryShare(cfg, st) >= threshold {
+		return yield.Decide(cfg, st)
+	}
+	fair := Quota{CoalesceLatest: true, NoLease: true, NoFloors: true}
+	return fair.Decide(cfg, st)
+}
+
+// telemetryShare returns the cumulative realised telemetry share s_T. It uses
+// the same numerator and denominator as yieldWeights, so the guard and the
+// allocator cannot disagree about what "starved" means.
+func telemetryShare(cfg Config, st State) float64 {
+	offered := float64(st.OfferedSamples) * cfg.UTelemetry
+	if offered <= 0 {
+		return 1
+	}
+	earned := 0.0
+	for i := range st.Jobs {
+		j := &st.Jobs[i]
+		if j.Class != ClassT {
+			continue
+		}
+		switch j.Outcome {
+		case OutcomeCommitted, OutcomeAnswered, OutcomeAcked:
+			earned += j.Utility
+		}
+	}
+	return earned / offered
+}
+
 // --- The proposed policy ---------------------------------------------------
 
 // Quota is the two-layer policy of §6.4 and §7.7: allocate_cpu() produces hard
@@ -363,9 +455,28 @@ type Quota struct {
 	SelectiveLease bool
 	// CoalesceLatest enables §5.3 supersession of unsent LATEST E values.
 	CoalesceLatest bool
+	// TCap caps class T at this fraction of P_opt after allocation. Zero
+	// disables the cap. Used by the backlog-aware quota candidate.
+	TCap float64
+	// TMatch is the theorem-driven cap: class T gets only the CPU needed to
+	// match egress capacity, U = B/(lambda_T*b), instead of a fixed fraction.
+	// This is the fluid-limit quota min(1,U)*demand_T/P_opt.
+	TMatch bool
+	// TMatchK scales U for burst headroom: min(1, K*U). Zero means 1.
+	TMatchK float64
 }
 
 func (q Quota) Name() string {
+	if q.TMatch && q.YieldWeights && q.CoalesceLatest && q.NoLease && q.NoFloors {
+		k := q.TMatchK
+		if k <= 0 {
+			k = 1
+		}
+		return fmt.Sprintf("quota_match%02d_yield_coalesce", int(k*10))
+	}
+	if q.TCap > 0 && q.YieldWeights && q.CoalesceLatest && q.NoLease && q.NoFloors {
+		return fmt.Sprintf("quota_cap%02d_yield_coalesce", int(q.TCap*100))
+	}
 	if q.YieldWeights && q.CoalesceLatest && q.NoLease && q.NoFloors {
 		return "quota_yield_coalesce"
 	}
@@ -520,6 +631,56 @@ func (q Quota) Decide(cfg Config, st State) Decision {
 		Eps:     cfg.Eps,
 		SMax:    cfg.SMax,
 	})
+	if q.TCap > 0 || q.TMatch {
+		var limit float64
+		if q.TMatch {
+			rate := float64(cfg.RatePerNode * cfg.Nodes)
+			if sum := 0; len(cfg.NodeRates) > 0 {
+				for _, r := range cfg.NodeRates {
+					sum += r
+				}
+				rate = float64(sum)
+			}
+			u := 1.0
+			if denom := rate * float64(cfg.BSample); denom > 0 {
+				u = float64(cfg.EbytesPerEpoch) / denom
+			}
+			if u > 1 {
+				u = 1
+			}
+			if u < 0 {
+				u = 0
+			}
+			k := q.TMatchK
+			if k <= 0 {
+				k = 1
+			}
+			if u*k > 1 {
+				u = 1 / k
+			}
+			limit = k * u * demand[0] / cfg.TEpoch
+			if limit > cfg.POpt() {
+				limit = cfg.POpt()
+			}
+		} else {
+			limit = q.TCap * cfg.POpt()
+		}
+		if floorT := urgent[0] / cfg.TEpoch; floorT > limit {
+			limit = floorT
+		}
+		if alloc.F[0] > limit+1e-12 {
+			excess := alloc.F[0] - limit
+			alloc.F[0] = limit
+			base := alloc.F[1] + alloc.F[2]
+			if base > 0 {
+				alloc.F[1] += excess * alloc.F[1] / base
+				alloc.F[2] += excess * alloc.F[2] / base
+			} else {
+				alloc.F[1] += excess / 2
+				alloc.F[2] += excess / 2
+			}
+		}
+	}
 	dec := Decision{
 		Quota:          alloc.F,
 		TotalCap:       cfg.BOpt(),

@@ -6,7 +6,9 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
-BASE = "/home/namkhanh/VirtualBox VMs/CLOUD-3/CLOUD-3-GATEWAY/measurements"
+BASE = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+    "CLOUD-3-GATEWAY", "measurements")
 G = BASE + "/gate11-ablation-20261127"
 M = BASE + "/coalesce-multiseed-20261126"
 H = BASE + "/m5-policy-hardware-20261126"
@@ -82,6 +84,30 @@ for xi,inter in zip(x,[-0.0456,-0.0490]):
 ax.set_xticks(x); ax.set_xticklabels(labels); ax.set_ylabel(r"mean $\Delta\tilde{X}$ vs fair queue")
 ax.legend(fontsize=6.5); ax.set_title("Ablation: parts are sub-additive")
 save(fig,"f3-ablation.pdf")
+
+# F13 - synthetic phase diagram
+rows = list(csv.DictReader(open(G + "/synth-coupled-grid.csv")))
+us = sorted(set(float(r["U"]) for r in rows))
+ds = sorted(set(float(r["D"]) for r in rows))
+z = np.zeros((len(ds), len(us)))
+for r in rows:
+    z[ds.index(float(r["D"])), us.index(float(r["U"]))] = 100.0 * float(r["delta"])
+fig, ax = plt.subplots(figsize=(4.6, 3.0))
+lim = max(abs(z).max(), 0.1)
+im = ax.imshow(z, origin="lower", aspect="auto", cmap="RdBu",
+               vmin=-lim, vmax=lim,
+               extent=[min(us), max(us), min(ds), max(ds)])
+ax.set_xticks(us); ax.set_yticks(ds)
+ax.set_xlabel(r"egress headroom $U=B/(b\lambda_T)$")
+ax.set_ylabel(r"telemetry deadline $D$ (epochs)")
+for i, d in enumerate(ds):
+    for j, u in enumerate(us):
+        ax.text(u, d, "%+.1f" % z[i, j], ha="center", va="center",
+                fontsize=6.2,
+                color="white" if abs(z[i, j]) > 0.7 * lim else "black")
+ax.set_title("Synthetic phase diagram: yield minus fair (pp)")
+fig.colorbar(im, ax=ax, label="delta (pp)")
+save(fig, "f13-phase.pdf")
 
 # F4/F5 - HIL dynamics
 def load_epoch(cfg,pol,rnd=1):

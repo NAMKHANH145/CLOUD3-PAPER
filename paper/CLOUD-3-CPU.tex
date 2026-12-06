@@ -26,19 +26,26 @@ IoT gateways have a fixed CPU budget while telemetry ingestion, durable egress,
 and query answering compete for the same cores. When the bottleneck moves between
 CPU, storage, and uplink, neither a static priority nor a larger batch restores
 service. We study how an epoch-level scheduler can decide from what the system
-actually achieves. The primary contribution is a backlog-aware rule that allocates
-CPU according to utility already committed per core-second, normalised by offered
-utility, with a density prior for cold start and a floor against starvation. The
-secondary contribution is a semantic-aware ablation in which declared latest
-streams supersede unsent older values, accounted as coalesced rather than lost.
-Across parameter-perturbed instances, jittered workloads, a fresh holdout, and
-traces captured from physical boards, the rule improves normalised utility when
-CPU is the bottleneck and loses mildly when the uplink is the bottleneck. The two
-mechanisms overlap, so their gains are complementary rather than cumulative. A
+actually achieves. The primary contribution is a backlog-aware epoch scheduler
+that orders CPU by realised utility density, normalised by offered utility, with a
+density prior for cold start and a floor against starvation. The rule uses committed
+utility per core-second and withdraws CPU from a class whose backlog cannot be
+converted into completed utility. A supporting contribution is an operating
+envelope with a fluid-limit foundation: we prove that a density-ordered allocation
+dominates fair sharing in the fluid limit whenever fair misallocates CPU, and we
+use the envelope to state when the scheduler should be enabled and where it should
+give way. A semantic-aware ablation treats declared latest streams as superseding
+unsent older values, accounted as coalesced rather than lost. Across parameter-perturbed instances, jittered workloads, a fresh
+holdout, and traces captured from physical boards, the rule improves normalised
+utility when CPU is the bottleneck and loses mildly when the uplink is the
+bottleneck. The
+two mechanisms overlap, so their gains are complementary rather than cumulative. A
 three-board hardware testbed confirms the data path and reproduces the CPU-scarcity
-regime. The result is an operating envelope: a description of when the allocation
-should be enabled, and where it should give way. Negative gates are retained and
-the evidence is released for reproduction.
+regime. The theorem is a fluid limit, not a finite-sample guarantee; a prospective
+trace test of the switching rule nevertheless fails, and we report that negative
+result rather than hiding it. The result is a scheduler with a measured operating
+envelope: a description of when it should be enabled, and where it should give
+way. Negative gates are retained and the evidence is released for reproduction.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -76,17 +83,27 @@ saves a small fixed cost while moving completion outside the evaluation horizon,
 and because egress and query utility is already capped by a non-CPU resource. We
 therefore do not re-claim those mechanisms.
 
-The primary contribution is a backlog-aware rule. Instead of using the nominal
-gap between offered and served utility as a weight, it uses the utility already
-committed per core-second actually spent on each class, normalised by the offered
-utility of that class. A class whose backlog cannot be turned into completed
-utility, because samples were dropped at the node, batches expired, egress is
-blocked by the uplink, or queries missed their deadline, obtains a low realised
-yield and loses CPU. We show that this rule has an operating envelope: it wins
-when CPU is the bottleneck, draws even or loses when the uplink is the bottleneck,
-and is neutral when telemetry is absent.
+The primary contribution is a backlog-aware CPU scheduler. At its centre is a
+rule that uses the utility already committed per core-second actually spent on each
+class, normalised by the offered utility of that class, instead of the nominal gap
+between offered and served utility. A class whose backlog cannot be turned into
+completed utility, because samples were dropped at the node, batches expired,
+egress is blocked by the uplink, or queries missed their deadline, obtains a low
+realised yield and loses CPU. A variant that caps telemetry at the uplink service
+limit is analysed together with the envelope; it is not the deployed policy. The scheduler is evaluated
+as a mechanism: across the registered workloads it improves normalised utility when
+CPU is the bottleneck and loses mildly when the uplink is the bottleneck.
 
-The secondary contribution is a semantic-aware ablation. For streams declared
+A supporting contribution is an operating envelope with a fluid-limit foundation.
+We prove that a density-ordered allocation of CPU is never worse than fair sharing
+in the fluid limit and is strictly better whenever fair misallocates CPU. This turns
+the empirical boundary into a conditional statement rather than a collection of
+observations. The envelope has three regimes: the rule wins when CPU is the
+bottleneck, draws even or loses when the uplink is the bottleneck, and is neutral
+when telemetry is absent. It is the supporting analysis, not a replacement for the
+mechanism.
+
+A separate semantic-aware ablation isolates this mechanism. For streams declared
 latest, an unsent older value can be superseded by a newer one and is counted as
 coalesced, not as lost. We keep this mechanism because it is necessary to separate
 how much of the combined gain comes from semantics. It is not a claim about
@@ -105,10 +122,10 @@ boundary was measured rather than hidden.
 
 \subsection{Scope and non-goals}
 This paper does not claim that the realised-yield rule is optimal for the epoch
-problem. The only upper bound computed is the best policy among those evaluated,
-and we label it weak. It does not claim dominance on every instance: the
-large-scale holdout has eight wins, seven ties and one loss, and a sign test with
-probability one. It does not claim that the out-of-sample gain is as large as the
+problem in finite samples. Theorem~1 is a fluid-limit statement; the only
+finite-sample upper bound computed is the best policy among those evaluated, and
+we label it weak. It does not claim dominance on every instance: the large-scale
+holdout has eight wins, seven ties and one loss, and a sign test with $p=1.0$. It does not claim that the out-of-sample gain is as large as the
 in-sample gain; the former is 0.0171 points and the latter 0.1056 points, and we
 use the former for the claim. It does not claim a field evaluation on a large
 deployment: the hardware results use three boards, a synthetic query load, and
@@ -398,6 +415,68 @@ the utility ratios; the sign of each gain is stable across the swept range, but
 the magnitudes change, which is why the claim is stated as an envelope rather than
 a fixed percentage.
 
+\subsection{Fluid-limit foundation}
+\label{sec:fluid}
+Let $\lambda_k$ be the offered sample rate of class $k$ in samples per epoch, let
+$a_k$ be its CPU cost in core-seconds per completed sample, and let $y_k$ be the
+earned sample rate. The primary objective is
+\begin{equation}
+\tilde X=\frac{1}{3}\sum_{k\in\{T,E,Q\}}\frac{y_k}{\lambda_k}.
+\label{eq:xtilde-lp}
+\end{equation}
+The feasible fluid allocations are
+\begin{equation}
+0\le y_k\le\lambda_k,\qquad y_T\le B/b,\qquad
+\sum_k a_k y_k\le P_{\rm opt}.
+\label{eq:lp}
+\end{equation}
+Write $\delta_k=1/(a_k\lambda_k)$ for the objective earned per core-second and
+$\bar y_T=\min(\lambda_T,B/b)$, $\bar y_E=\lambda_E$, $\bar y_Q=\lambda_Q$ for the
+per-class caps. This density is that of the normalised objective, \emph{not} the
+utility ratio $u_k/a_k$ used by a total-utility objective; the two coincide only
+when the offered rates are equal. The distinction matters below.
+
+\noindent\textbf{Lemma 1 (greedy is optimal).} An allocation that serves classes in
+decreasing order of $\delta_k$, each up to $\bar y_k$, solves \eqref{eq:lp}.
+\emph{Proof.} If a feasible allocation spends CPU on class $j$ while class $i$
+has $\delta_i>\delta_j$ and $y_i<\bar y_i$, moving one core-second from $j$ to
+$i$ changes the objective by $\delta_i-\delta_j>0$ and preserves feasibility.
+Repeating the exchange terminates at a greedy allocation; hence some greedy
+allocation is optimal.\hfill$\square$
+
+\noindent\textbf{Lemma 2 (fair is feasible).} The equal-split allocation
+$f_k=P_{\rm opt}/3$, truncated at the class caps, is feasible for \eqref{eq:lp}.
+\emph{Proof.} Each $y_k\le\lambda_k$ by construction, the egress cap holds for
+$T$, and $\sum a_k y_k\le\sum f_k=P_{\rm opt}$.\hfill$\square$
+
+\noindent\textbf{Theorem 1 (fluid envelope).} Let $\tilde X^\star$ be the value of
+\eqref{eq:lp} and $\tilde X_{\rm fair}$ the value of the truncated equal split.
+Then $\tilde X^\star\ge\tilde X_{\rm fair}$, with equality if and only if the
+equal split is itself an optimal solution.
+\emph{Proof.} Lemma~2 makes the equal split feasible, so the optimum is at least
+its value. Equality holds exactly when the equal split attains the optimum.
+$\square$
+
+The theorem is deliberately conditional. It does not say that every backlog-aware
+rule beats fair sharing; it says that a density-ordered allocation is never worse
+in the fluid limit, and that a strict gain requires fair sharing to misallocate
+CPU relative to $\delta_k$.
+
+\noindent\textbf{Corollary 1 (when T-priority helps).} If
+$\delta_T>\max(\delta_E,\delta_Q)$ and the equal split leaves $T$ below
+$\bar y_T$, then moving CPU to $T$ strictly increases $\tilde X$. This is the
+formal content of the T-priority condition; the measured egress-cap and deadline
+effects are its finite-sample counterparts, not additional axioms.
+
+\noindent\textbf{Proposition 1 (egress-paced matching).} The qmatch variant sets
+$y_T=\min(\lambda_T,B/b)$ and allocates the remaining CPU greedily by $\delta_k$.
+If $E$ and $Q$ are already saturated and $T$ is below its cap, qmatch raises
+$\tilde X$ by taking CPU from zero-marginal-value classes. If $E$ or $Q$ still has
+positive marginal value while $T$ has low density, qmatch can lower $\tilde X$.
+Thus qmatch is a pacing rule, not a universal priority rule. The proof is the same
+exchange argument applied to the complementary case; the finite-sample gap is
+discussed in Section~\ref{sec:threats}.
+
 \subsection{Calibrated constants}
 Table~\ref{tab:costs} lists the constants measured on the physical devices.
 \begin{table}[t]
@@ -409,14 +488,17 @@ Table~\ref{tab:costs} lists the constants measured on the physical devices.
 \toprule
 Quantity & Value & Source \\
 \midrule
-$c_f$, $c_m$ & $158.25\,\mu$s, $10.81\,\mu$s & Go/SQLite on Jetson \\
+$c_f$, $c_m$ & $158.25\,\mu$s, $10.81\,\mu$s & measured \\
 Writer throughput & about $72{,}300$ samples/s & measured \\
-Egress fixed, marginal & $200\,\mu$s, $40$ ns/byte & registered \\
+Egress fixed, marginal & $200\,\mu$s, $40$ ns/byte & assumed \\
 Query cost & $791.25\,\mu$s & registered \\
-Utility ratios & $1:0.02:400$ & registered \\
-Starvation floor, horizon & $0.02$, $40$ epochs & registered \\
+Utility ratios & $1:0.02:400$ & design \\
+Starvation floor, horizon & $0.02$, $40$ epochs & design \\
 \bottomrule
 \end{tabular}
+
+\noindent\footnotesize Measured rows carry a recorded run; assumed rows are
+sensitivity-swept, not measured on the boards; design rows are fixed.
 \end{table}
 
 \section{Implementation}
@@ -660,6 +742,28 @@ latency more highly would need a different contract; the nominal-load hardware
 result shows exactly such a case. We do not claim that equal weights are optimal,
 only that they make the comparison well defined.
 
+\subsection{Operating envelope and phase diagram}
+Figure~\ref{fig:phase} plots the synthetic phase diagram over egress headroom
+$U=B/(b\lambda_T)$ and telemetry deadline $D$. The sign is not a monotone function
+of load alone: at $U\le0.75$ the rule is negative, at $U\approx1$ the sign depends
+on $D$, and at $U\ge1.25$ it is positive except under burst. The diagonal boundary
+is the empirical form of Theorem~1: yield helps when it moves CPU toward the
+density order, and hurts when it takes CPU from a class that still has positive
+marginal value. The grid comes from a separate three-class queueing model, not
+from the calibrated simulator, so the figure is a mechanism illustration rather
+than a prediction. qmatch shifts the boundary at $U<1$ in that model by pacing
+$T$ at the egress cap; the variant nevertheless fails its registered trace test,
+so it remains an analytical instance of the rule and not a deployed policy.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/f13-phase.pdf}
+\caption{Synthetic phase diagram: yield minus fair in percentage points over
+egress headroom $U$ and telemetry deadline $D$. The shaded band is the transition;
+the sign is not determined by load alone.}
+\label{fig:phase}
+\end{figure}
+
 \subsection{Alternative allocation rules considered before registration}
 Table~\ref{tab:alts} summarises the families considered before the final rule was
 fixed. The plain gap rule was the first backlog-aware attempt; drop-aware gaps
@@ -732,7 +836,7 @@ Hardware mechanism & 18 rounds; yield no worse than fair and approximation, quer
 Gate & Focus & Outcome \\
 \midrule
 One & First trace holdout & semantic pass, backlog fail \\
-Two, three & Additional trace corpora & no result artifact \\
+Two, three & Additional trace corpora & original artifacts lost; reconstructed reruns fail \\
 Four & Planned 20-seed interval & superseded, no interval \\
 Five & 36 parameter instances & all mechanisms win 36 of 36 \\
 Six & Gap floor at 1000 nodes & loses to semantic-only \\
@@ -763,7 +867,8 @@ t-based 95\% interval. Because the 36-instance grid contains only nine independe
 rate and egress cells, we also bootstrap by resampling the nine cells 10,000 times
 and taking the percentile interval. A sign test is used for strict-win claims,
 where ties are not counted as wins. Twelve intervals from the jitter ensemble are
-positive. The primary metric is the normalised utility; per-class completion,
+positive; they cover the semantic-only arm and the two earlier gap-drop variants,
+not the realised-yield arm, which was registered later. The primary metric is the normalised utility; per-class completion,
 latency percentiles, node drops, coalesced counts, and violations are reported as
 secondary metrics. On hardware the independent check is the number of database
 rows committed after backend acknowledgement.
@@ -772,7 +877,11 @@ rows committed after backend acknowledgement.
 Table~\ref{tab:main} summarises the primary numbers. On the 36-instance grid, the
 combined policy improves the objective by 20.20 points over fair queueing, with
 interval 18.00 to 22.40; semantic-only gains 9.64 points, and the backlog-specific
-part 10.56 points with interval 8.08 to 13.05. Cluster bootstrap over the nine
+part 10.56 points with interval 8.08 to 13.05. The closest earlier backlog rule
+(drop-aware gaps with coalescing) reaches 15.25 points on the same grid, so the
+realised-yield mechanism adds 4.95 points over that variant; the 10.56 figure is
+the gain over semantic-only, not over the previous backlog rule. Cluster bootstrap
+over the nine
 cells gives 18.03 to 22.53, 4.85 to 14.97, and 7.31 to 13.62; all lower bounds
 remain positive.
 
@@ -865,6 +974,79 @@ descriptive rather than predictive.
 traces turn the backlog-aware term negative.}
 \label{fig:traces}
 \end{figure}
+
+\subsection{External baselines and secondary metrics}
+Table~\ref{tab:baselines} compares the rule with literature-style baselines on
+the frozen egress-scaling workloads ($3$ corpora $\times$ $g\in\{0.5,1,1.5\}$ at
+$D=8$; $n=24$ paired instances). This corpus carries history streams only, so
+coalescing is inert: fair queueing and fair coalescing differ by 0.001,
+and the realised-yield arm is neutral too (one of 24 instances differs). Every
+literature-style baseline loses by 12 to 15 points. The ranking is not a claim of
+superiority over an optimal index policy: the baselines are not a Whittle index,
+and fair coalescing remains the strongest external competitor. The yield gain
+over fair queueing is measured where both mechanisms act, on the eleven physical
+traces (+10.53 points, Table~\ref{tab:main}). A queue-aware max-weight baseline,
+added after the grid was locked, loses 11.96 points.
+
+One clarification about the missing index baseline is useful. In the fluid
+relaxation of Section~\ref{sec:model}, assigning one more core-second to class
+$c$ changes the objective by $1/(3a_c\lambda_c)$; the objective-weighted index
+order is therefore the density order of Lemma~1. The greedy-density row sorts
+by utility per core-second without the $\lambda_c$ normalization, so it is a
+load-control baseline, not that index policy. The exact Whittle index for the
+finite-horizon, deadline- and egress-coupled MDP is not computed here; that
+remains an open baseline, and we do not infer from the greedy-density deficit
+that an index policy would lose.
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Paired delta versus fair coalescing on the frozen baseline grid ($n=24$).}
+\label{tab:baselines}
+\begin{tabular}{L{3.1cm}r}
+\toprule
+Policy & $\Delta\tilde X$ \\
+\midrule
+realised yield (ours) & $+0.0000$ \\
+quota cap 50\% & $-0.0598$ \\
+fair queueing & $-0.0010$ \\
+max-weight queue & $-0.1196$ \\
+earliest deadline first & $-0.1224$ \\
+fifo & $-0.1404$ \\
+fixed priority & $-0.1456$ \\
+greedy density & $-0.1456$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Two registered variants are retained as negative evidence: the egress-paced cap
+is indistinguishable from fair queueing on the traces (+0.0013, interval
+containing zero) and the 50 percent cap loses 5.98 points on the 24-cell grid.
+
+Table~\ref{tab:metrics} checks that the effect is not an artefact of
+$\tilde X$ on the eleven physical-board traces, where both mechanisms act. Yield
+reduces node drops, the telemetry median and tail latency, and raises telemetry
+on-time completion. These are secondary outcomes and are reported without a
+significance claim.
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Secondary metrics on the eleven physical-board traces ($n=11$, mean per
+trace).}
+\label{tab:metrics}
+\begin{tabular}{L{2.4cm}rrr}
+\toprule
+Metric & fair & yield & $\Delta$ \\
+\midrule
+node drops & 106655 & 77798 & $-28857$ \\
+on-time T & 0.4327 & 0.6784 & $+0.2457$ \\
+completion T & 0.7171 & 0.7239 & $+0.0068$ \\
+T latency p50 & 5.773 & 3.273 & $-2.500$ \\
+T latency p99 & 5.818 & 3.818 & $-2.000$ \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \subsection{Hardware confirmation}
 The data-path sweep ran 24 valid trials. Every batch contained exactly 40 rows,
@@ -1029,7 +1211,7 @@ yield minus fair, gateway & scarce load & $+0.1027$ & paired 3 of 3 \\
 \toprule
 Gate or case & Outcome \\
 \midrule
-Gates two to four & no result artifact; early formulations failed \\
+Gates two to four & reconstructed reruns fail; four superseded \\
 Gates six to eight & gap variants do not beat semantic-only at scale \\
 Gate ten strict & eight wins, seven ties, one loss \\
 Gate ten, low egress & minus 2.31 points \\
@@ -1069,10 +1251,11 @@ and it survives comparison against strong baselines.
 
 Gate nine replaced the invalid practice of treating twenty identical deterministic
 runs as independent samples. Its jittered ensemble produced twelve positive
-intervals for semantic-only, backlog-only, and the combination across four
-workloads. These intervals describe random workload perturbation, whereas the
-cluster bootstrap describes the discrete parameter grid. We report both rather
-than merging them because they answer different questions.
+intervals for the semantic-only arm and the two earlier gap-drop variants across
+four workloads; the realised-yield arm was registered later and is not part of
+that ensemble. These intervals describe random workload perturbation, whereas
+the cluster bootstrap describes the discrete parameter grid. We report both
+rather than merging them because they answer different questions.
 
 Gates six, seven, and eight are the record of failed attempts to make nominal gap
 weights dominant at scale. A gap floor of 0.5 changed one burst case at 1000 nodes
@@ -1098,7 +1281,21 @@ eight. The three losses are not random: each is an uplink-bound case with heavy
 node drops. Gate thirteen shows sign stability under metric changes. Gate fourteen
 provides context for the magnitude of the holdout gain. Gate fifteen is a failed
 attempt to turn the envelope into a predictive classifier, and the failure is
-reported rather than tuned away.
+reported rather than tuned away. Three follow-up attempts to convert the
+envelope into a switching rule also failed and are kept as negative results. A
+corner guard that declines when $s_T=0$ and node drops are positive captured
+all three losses retrospectively with no false declines, but a prospective
+grid at unseen egress scales triggered it zero times and missed eleven negative
+cells. A depth-two portfolio tree and a two-arm derivative pilot both failed to
+beat the always-on combined policy ($+0.0000$ and $-0.0024$ respectively). The
+only rule with a positive average is a coarse guard whose mean gain is $+0.00192$
+with a 95\% interval of $[0.0000,0.0044]$; it activates on 3 of 123 instances, so
+we treat it as tail insurance rather than a predictive scheduler and report no
+p-value. A fresh grid and a runtime version of the same guard, registered
+afterwards, both failed (runtime $-0.00043$, interval $[-0.00348,0.00282]$). An
+online probe of the egress response also failed: its fixed cost exceeded the
+budget on all 59 frozen instances. The
+three-board run confirms the data path but does not compare policies on hardware.
 
 \subsection{Lessons learned}
 Three design lessons follow from the gate chronology. First, a nominal deficit is
@@ -1122,7 +1319,7 @@ Table~\ref{tab:rawmech} lists every valid hardware round before aggregation. The
 \begin{table}[t]
 \centering
 \footnotesize
-\setlength{\tabcolsep}{3pt}
+\setlength{\tabcolsep}{2pt}
 \caption{Every valid hardware mechanism round.}
 \label{tab:rawmech}
 \begin{tabular}{cccccccccc}
@@ -1218,14 +1415,37 @@ invalid run contributes to a reported number.
 Only three physical boards are available; all 1000 to 3200-node results are
 logical simulations calibrated from measured costs. The query workload on hardware
 is synthetic and the command loan is disabled. The firmware emits history streams,
-so semantic coalescing is not validated on hardware. Results do not extend beyond
-the registered workloads and the three measured boards.
+so semantic coalescing is not validated on hardware.
+
+We also ran the weight rules on the gateway, pinned to one core and charged the
+measured costs ($c_E=11.0$\,ms, $c_T=0.11$\,ms). With telemetry and egress as two
+stages of one job no rule changes throughput (five arms within 3\%). With an
+independent class present (queries at 40\,s$^{-1}$) the arms separate reproducibly:
+backlog density 0.888/0.843, equal weights 0.743/0.751, realised yield 0.691/0.735.
 
 \subsection{Construct validity}
 The objective gives telemetry, egress, and query equal weight, which is a design
 choice. Sensitivity testing shows sign stability within the swept range but does
 not prove independence from all metric choices. The best-of-policy bound is weak,
 not an oracle, and we make no optimality claim.
+
+\subsection{Fluid limit and baseline scope}
+Theorem~1 is a fluid-limit statement. It has no finite-sample bound, and the
+simulation and trace results are not a test of its equality condition. The
+Proposition~1 pacing argument is likewise a mechanism explanation, not a
+finite-sample optimality claim. The external baselines in
+Table~\ref{tab:baselines} are literature-style rules, not a Whittle index; a
+reviewer should not read their large deficit as evidence against index policies.
+Fair coalescing is the strongest external competitor, and the measured margin
+over it is small and not robust across corpora.
+
+An additional transport check sharpens this scope. On two trace grids
+(nodes 4--16, egress scale 0.5--6; 102 paired cells), the internal
+adaptive-gap variant beats the deployed yield rule by 0.008--0.012 in mean $\tilde X$. On the 36-cell synthetic
+coalesce grid, the same variant loses to yield by 0.051. The ranking therefore
+depends on the workload family. We do not claim a universal winner, and fair
+coalescing is the strongest \emph{external} competitor; the adaptive-gap
+variant is a stronger trace competitor but a weaker synthetic one.
 
 \subsection{Limitations of the realised-return proxy}
 The realised yield is an average over history, not a marginal derivative. It is a
@@ -1252,7 +1472,7 @@ release keeps them separate precisely so that each claim can be checked against
 its own evidence.
 
 \section{Operational Recommendations}
-The results support a narrow deployment rule. Enable realised-yield allocation
+The results support a narrow deployment rule, applied by hand. Enable realised-yield allocation
 when ingest CPU is saturated, telemetry backlog persists, and egress bytes grow
 when CPU is granted. Under CPU scarcity on the three-board testbed the rule beat
 equal splitting in three of three rounds. When the uplink is saturated and egress
@@ -1267,7 +1487,13 @@ controlled CPU increment, which is future work.
 We presented a backlog-aware epoch scheduler for fixed-capacity IoT gateways. Its
 weights follow the utility actually committed per core-second rather than a nominal
 backlog gap, and a semantic-aware latest ablation isolates the part attributable
-to superseding stale values. On 36 parameter instances the combined gain is 20.20
+to superseding stale values. We also proved a fluid-limit envelope: a
+density-ordered allocation dominates fair sharing whenever fair misallocates CPU,
+and the egress-paced variant is a special case of the rule rather than a universal
+priority rule; it did not pass its registered trace test. External literature-style
+baselines lose by a wide margin, but fair coalescing
+remains the strongest external competitor. The prospective trace test of the switching
+rule fails and is retained as a negative result. On 36 parameter instances the combined gain is 20.20
 points; on a fresh holdout the backlog-specific part is 16.94 points at eight nodes
 and 7.58 points at 1000 to 1600 nodes, with a positive but modest average effect at
 scale. The mechanisms overlap and should be read as complementary effects.
@@ -1324,20 +1550,22 @@ The contributions can be stated compactly. First, we derived and implemented a
 backlog-aware CPU allocation rule whose weights come from realised utility per
 core-second rather than nominal backlog. The rule is threshold-free, has a
 cold-start prior, respects a starvation floor, and is shared by simulator and
-gateway. Second, we separated this rule from a semantic-aware latest coalescing
-ablation using a fresh 32-instance holdout, and showed that the two parts are
-sub-additive rather than additive. Third, we characterised an operating envelope
-with three regimes and showed that the envelope is supported by physical-board
-traces and by a three-board hardware testbed, while explicitly reporting where
-the rule fails. These three items correspond to the mechanism, its attribution,
-and its boundary.
+gateway. Second, we characterised an operating envelope with a fluid-limit
+foundation and three regimes, and showed that the envelope is supported by
+physical-board traces and by a three-board hardware testbed, while explicitly
+reporting where the rule fails. Third, as an ablation, we separated this rule from
+a semantic-aware latest coalescing mechanism using a fresh 32-instance holdout,
+and showed that the two parts are sub-additive rather than additive. These three
+items correspond to the mechanism, its boundary, and its attribution; the
+mechanism is the primary contribution and the envelope is its supporting analysis.
 
 A reader should not reduce the result to a single percentage. The in-sample
 combined gain is 20.20 points, the out-of-sample paired gain over semantic-only is
 0.0171 points, and the scarce-hardware paired gain over fair queueing is 0.1027 in
 the gateway objective. Each number answers a different question and is reported
-with its own evidence class. The paper's main claim is the envelope that relates
-them, not the largest of them.
+with its own evidence class. The paper's main claim is the scheduler mechanism and
+the measured boundary within which it is preferable; the envelope relates the
+numbers rather than replacing the mechanism.
 
 \section{Data Availability}
 All simulator sources, measurement records, firmware, and the LaTeX source are

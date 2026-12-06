@@ -1,0 +1,91 @@
+# RESULT — first run on Batsim 4.2.1 / SimGrid 3.35
+
+Date: 2026-12. Engine: Batsim 4.2.1 on SimGrid 3.35 (validated DEVS simulator).
+Scheduler: `sched.py`, an independent epoch-quota implementation of
+`ALGORITHM-SPEC.md` §3 (JSON over ZeroMQ; Batsim owns submissions and completions).
+One seed, 8 logical nodes, horizon 40, 24 slots x 0.001 core.
+
+## Result (artifact: `results/matrix2.jsonl`, E chunk = 64 KiB)
+
+| workload | fair | yield | yield - fair |
+|---|---:|---:|---:|
+| near budget | 0.3896 | 0.6693 | **+0.2797** |
+| burst | 0.3489 | 0.3608 | **+0.0119** |
+| outage | 0.3646 | 0.6016 | **+0.2370** |
+| sustained overload | 0.3479 | 0.3223 | **-0.0256** |
+
+(First run with 256 KiB E chunks is kept in `results/matrix.jsonl`: same signs, the
+burst gain was ~0. The 64 KiB chunk reduces the E-batching gap and is the version used.)
+
+Direction: yield is above fair on three workloads and **below** fair on sustained
+overload. That is the paper's envelope: a gain while CPU is the binding constraint and
+a mild loss when the offered load is far above capacity.
+
+`schedsim` for the same four workloads (coalesce suite, 8 nodes): +0.0891, +0.1281,
++0.1091, +0.1174. Sign agreement is 3/4; sustained differs in sign (paper: +0.117,
+Batsim: -0.033).
+
+## Port gaps (documented, not tuned)
+
+1. **E batching.** Each E job is a 256 KiB chunk of 10.7 slot-epochs; the scheduler
+   admits whole chunks, so E is starved (`s_E = 0` under yield). `schedsim` batches E
+   to the remaining quota, so `s_E` is ~0.29 there. This is the largest gap.
+2. **No node buffer.** Node-side drops are absent, so the burst regime cannot behave
+   as in `schedsim`.
+3. **No uplink model.** The uplink-bound regime (A2) is still untested on Batsim.
+4. **Q deadline.** Under fair, Q reaches 1.0 after the running-count fix, but the
+   quota is enforced by running counts, not by a reserved slot per epoch.
+
+## Verdict
+
+- Batsim is now the **primary** external platform (it owns time and completion;
+  the scheduler cannot self-confirm).
+- This run is a **pipeline proof and a directional check**, not the pre-registered
+  V3 result: A1 is partially met, A2 and A3 are not run.
+- No parameter was tuned after seeing these numbers.
+
+## Next (in order)
+
+1. E split-to-quota in `sched.py` (same rule as `schedsim`), then re-run the four
+   workloads and require the yield-vs-fair sign to be stable.
+2. Add the non-yield baselines (edf, greedy, max_weight) as Batsim policies.
+3. Add an uplink-bound workload and a byte budget (A2).
+4. Only then write the supplement paragraph.
+
+## Blended arm (realised yield x backlog), beta = 1 — tested and rejected
+
+Because the hardware winner was a backlog-density weight, the same estimator was given
+one extra factor (pending backlog) as `yield_backlog`. The plain rule is `beta = 0`, so
+the original algorithm is untouched.
+
+| workload | fair | yield (beta=0) | yield_backlog (beta=1) |
+|---|---:|---:|---:|
+| near_budget | 0.3896 | **0.6693** | 0.4839 |
+| outage | 0.3646 | **0.6016** | 0.3758 |
+| sustained_overload | 0.3479 | **0.3223** | 0.3000 |
+
+The blended arm is worse than the plain rule on all three, so it is **not** adopted and
+no beta sweep was run (a sweep would only be tuning to a preferred answer).
+
+## Coupled (pipeline) workload: the paired-job model failed, the fused model runs
+
+Two attempts:
+
+1. **Paired jobs** (one E job per T job, held until the partner is served): all 320 E
+   jobs were promoted and none completed, because the port's platform is 24 x 0.001
+   core, so an 11 ms egress job costs ~11.6 epoch-slots and the E quota cannot drain
+   320 of them. Disabled.
+2. **Fused job** (`hil_fused`): one job whose cost is `c_T + c_E` and whose utility is
+   `u_T + u_E`, which is what a pipeline deployment actually is. It runs:
+
+| policy | X~ | T |
+|---|---:|---:|
+| fair | 0.0167 | 0.05 |
+| yield / greedy / adaptive / strict_priority | 0.0750 | 0.225 |
+
+All non-fair arms are identical, which matches the hardware finding (no weight rule
+changes pipeline throughput). The fair arm is lower because the three-class allocator
+gives it 1/3 of the budget per class and there is only one class present, so two thirds
+of the budget is idle. That is an artefact of running a three-class allocator on a
+one-class workload, not a property of the rule, and it must be fixed (unused quota has
+to be redistributed) before any coupled-regime claim is made.

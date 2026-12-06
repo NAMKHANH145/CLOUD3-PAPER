@@ -1,0 +1,331 @@
+# HIL calibration: real board constants -> simulator -> device limit
+
+## What the boards actually do (measured on the broker, 70 s)
+
+| item | value |
+|---|---|
+| active boards | **1** (esp32s3-01); esp32d-01 and esp32cam-01 publish nothing |
+| topic | `gateways/gw-test/telemetry/esp32s3-01` (boards publish straight to the telemetry path) |
+| batches | 345 in 70 s = **4.93 batch/s** |
+| samples per batch | 40 |
+| payload | 558 B |
+| gateway ingest CPU (T) | 1.37 ms/batch |
+| gateway **egress** CPU (E) | **2.73 ms/batch** (epoch CSV, `egress_cpuMeasured/egress_batches`) |
+| committed | 169 of 345 (the rest still in flight: egress is the bottleneck, not ingest) |
+
+The model had been using **c_E = 0.5 ms/batch**. The measured value is **2.73 ms**, i.e.
+the scheduler believed egress was 5.5x cheaper than it is. That is a real calibration
+result, not a tuning choice.
+
+> Note: the boards are configured for `mqtt://192.168.1.2:1886`, which is this laptop,
+> not the Jetson (`192.168.1.5`). A plain-text listener on 1886 plus a bridge to the
+> Jetson broker (`/tmp/c3broker/bridge.conf`) is what makes the HIL loop work. The
+> broker on the Jetson gained a `listener 1886` for the same reason.
+
+## Simulator calibrated with those constants
+
+`validation/batsim/gen.py` now has `hil_measured` (5 batch/s, 558 B, c_E = 2.73 ms) and
+`hil_x{2,4,8,16,32,64}` which scale only the offered load.
+
+| offered load | fair X | yield X | T (fair/yield) | E |
+|---|---:|---:|---|---:|
+| 1x (5 batch/s) | 0.6667 | 0.6667 | 1.00 / 1.00 | 1.00 |
+| 2x | 0.6667 | 0.6667 | 1.00 / 1.00 | 1.00 |
+| 4x | 0.6667 | 0.6667 | 1.00 / 1.00 | 1.00 |
+| 8x (~40 batch/s) | 0.6667 | 0.6667 | 1.00 / 1.00 | 1.00 |
+| **16x (~80 batch/s)** | 0.3833 | 0.3927 | 0.150 / 0.178 | 1.00 |
+| 32x | 0.3833 | 0.3771 | 0.150 / 0.131 | 1.00 |
+| 64x | 0.3500 | 0.3396 | 0.050 / 0.019 | 1.00 |
+
+## The limit, and why the hardware cannot show a benefit
+
+- **Capacity limit: ~40 batch/s** of this payload (8x one board, about 30 boards). One
+  board uses 12.5 % of that; the measured gateway CPU is 2.4 % of one core.
+- Saturation begins between 8x and 16x, and there **T** is the class that degrades
+  (E stays at 1.00). Below 16x every policy is identical, which is exactly what the
+  hardware runs showed.
+- Where the device saturates, fair and yield differ by +0.009 (16x), -0.006 (32x) and
+  -0.010 (64x): random sign, one-batch scale. The rule has nothing to gain because T's
+  work (1.37 ms/batch) is dominated by E's (2.73 ms/batch), so the only scarce resource
+  is egress, and both policies fill it.
+- **Therefore**: a real-system benefit would need a device where *two classes* compete
+  for CPU. With one board and this payload mix, that regime is unreachable, and the
+  simulator says so quantitatively rather than by assertion.
+
+## Pushing the Jetson to its real limit (on-device load generator)
+
+Publishing from another machine was the bottleneck, not the device. `cmd/loadgen` runs
+**on the Jetson**, holds one persistent TLS connection and publishes at a fixed rate;
+`-interval-us` must satisfy `samples * interval ≤ 1/rate`, otherwise the backend rejects
+the whole trace as `sequence_overlap` (this is what made earlier "limits" look lower).
+
+| offered | fair: samples delivered | yield: samples delivered |
+|---|---:|---:|
+| 20 batch/s (299 batches) | not run | 12 680 of ~12 000 (complete) |
+| **60 batch/s (1 199 batches)** | 14 560 of 47 960 (30 %) | **4 200 of 47 960 (9 %)** |
+
+So the real capacity of this gateway for this payload is **between 20 and 60 batch/s**
+(the simulator put it at 40-80 batch/s from the measured per-batch costs).
+
+At 60 batch/s the two policies separate strongly, and in the opposite direction to the
+simulator: the realised-yield rule is **3x worse**. The reason is structural, not a
+tuning artefact:
+
+- Only **egress** can be throttled by the scheduler. Ingest work (T) happens in the
+  broker callback whatever the weights say, so granting T 62 % of the CPU does not
+  reduce T's CPU use; it only removes CPU from E, which is the one class that *is*
+  throttled. A T-heavy weight therefore lowers total throughput.
+- The simulator cannot show this because it treats every class's work as allocated by
+  the quota; on the real gateway T is outside the scheduler's control.
+
+Consequence for the paper: the hardware result is not "the rule is neutral"; at
+saturation the rule **loses**, because the deployment has only one throttleable class.
+That is a real finding and it must be reported as a negative result (one run each so
+far: repeat three pairs before quoting any number).
+
+## Making T throttleable (implementation now matches ALGORITHM-SPEC §2)
+
+The spec defines `W_c` as the CPU **actually spent** on a class, so a class whose epoch
+budget is exhausted must wait. The gateway did the opposite for T: the broker callback
+processed every batch regardless of the weights, so only egress was throttleable.
+
+Implemented in `cmd/gatewayingest`:
+
+- `tBudget` = `F[0] * T_epoch` reset every epoch; each admitted batch charges the
+  measured cost (EWMA of the handler's own CPU, starting at 1.37 ms).
+- Batches that arrive with no budget left go to a bounded queue (4096) and are dropped
+  oldest-first beyond that (`t_drops` in the CSV). The queue length is added to the T
+  demand so the allocator sees the backlog instead of granting zero, and one batch of
+  progress per epoch is guaranteed to avoid a deadlock.
+- CSV gained `t_queue,t_drops`.
+
+Verified locally at 60 batch/s (899 sent): 899 admitted, 543 still queued, 0 drops, so
+the quota is what limits T and not the broker.
+
+## HIL at 60 batch/s with T throttling — not yet usable
+
+| run | policy | samples delivered | xtilde_gw |
+|---|---|---:|---:|
+| 1 | fair | 2 480 / 47 960 | 0.000 |
+| 1 | yield | 2 200 / 47 960 | 0.000 |
+| 2 | fair | 3 920 / 47 960 | 0.173 |
+| 2 | yield | 3 840 / 47 960 | 0.000 |
+
+Delivery is 5-8 % of the trace and varies by a factor of 1.6 between identical runs of
+the same policy, with `xtilde_gw` often 0 (acks lag behind). The bottleneck is now the
+ledger+ack loop of the gateway, not the allocation rule, and the epoch CSV does not yet
+say which limit binds (`F`, `tBudget`, egress budget, or queue drain rate).
+
+**Conclusion: SIM and HIL cannot be compared at saturation yet.** The next step is
+instrumentation, not more runs: export `F[0..2]`, `tBudget` used/left, admitted and
+egress-completed per epoch, then a controlled sweep (30/45/60 batch/s, 3 runs each)
+before any claim.
+
+## After the blocking-publish fix: the real capacity is much higher
+
+`validation/hil/env_check.sh` now gates every run (broker 8883+1886, board bridge,
+backend `readyz`, binary md5, loadgen, registered sensor, no stale process).
+
+Three defects found by instrumenting the epoch CSV, all fixed:
+
+1. **Egress publish blocked the epoch loop.** Each publish waited up to 5 s on the MQTT
+   token, so under 60 batch/s the loop produced only 6 epochs in 25 s and almost nothing
+   was delivered. Publishing is now asynchronous (failure reaped in the background).
+2. **The T backlog was not fed to the allocator.** Queue length now enters the T demand,
+   with one batch of guaranteed progress per epoch, so the queue always drains.
+3. **`t_queue` reported a cumulative counter** instead of the queue depth.
+
+Measured with the environment check passing and an identical offered load
+(`offered_T` equal to the last digit) at 15-20 s per run:
+
+| offered | fair delivered | yield delivered | fair X̃ | yield X̃ |
+|---|---:|---:|---:|---:|
+| 60 batch/s | 47 960 / 47 960 | 47 960 / 47 960 | 0.6661 | 0.6533 |
+| 90 batch/s | 71 960 / 71 960 | 71 960 / 71 960 | 0.6496 | 0.6663 |
+| 120 batch/s | 95 960 / 95 960 | 95 960 / 95 960 | 0.6303 | 0.6161 |
+| 200 batch/s | 103 520 / 120 000 | 102 160 / 120 000 | 0.4434 | 0.4973 |
+| 300 batch/s | 41 760 / 180 000 | 72 200 / 180 000 | 0.1442 | 0.2475 |
+| 300 batch/s (repeat) | 109 440 | 93 640 | 0.3371 | 0.3291 |
+
+- **Capacity is ~200 batch/s**, not the 40-80 batch/s the simulator predicted from a
+  single low-load `c_E` measurement. At high concurrency the per-batch egress cost is
+  much lower than the idle-load figure, so the calibrated model is conservative.
+- Up to 120 batch/s the policy difference is within noise and its sign changes
+  (-0.013, +0.017, -0.014), which matches the simulator's "no effect below capacity".
+- Above capacity (300 batch/s) repeat runs of the *same* policy differ by 2.6x, so no
+  comparison is valid there: the run is limited by drain timing, not by the rule.
+
+## Recalibration at load, and the ceiling of this device
+
+The 2.73 ms/batch figure was measured at idle (first-call TLS and cold-cache effects
+included). Measured again under load:
+
+| load | c_E | c_T (ingest) |
+|---|---:|---:|
+| 120 batch/s x 40 samples | **0.210 ms** | 0.110 ms |
+| 150 batch/s x 256 samples | 0.259 ms | 0.444 ms |
+
+So the model was **13x conservative** on `c_E`; `gen.py` now uses 0.21 ms for
+`hil_measured` / `hil_x*`. With that value the simulator no longer saturates anywhere
+near the measured ceiling, because CPU is not what limits this device.
+
+## Where the device actually saturates
+
+| load | delivered | note |
+|---|---:|---|
+| 120 batch/s x 40 | 95 960 / 95 960 (100 %) | CPU ~2 % of a core |
+| 200 batch/s x 40 | 217 120 / 240 000 (90 %) mean | inflight grows |
+| 300 batch/s x 40 | 41 760-109 440 (23-61 %) | not repeatable |
+| 150 batch/s x 256 | 530 944 / 768 000 (69 %) | `inflight`=925, `pending`=0 |
+
+At 150 batch/s x 256 the measured class CPU is T 0.067 core and E ~0.04 core: **the
+device uses ~10 % of one core while dropping a third of the trace**. The limit is the
+ack/backend round trip (`inflight` 925, `pending` 0), not CPU.
+
+## HIL comparison at the ceiling (alternating, offered load matched)
+
+200 batch/s x 40 samples, 20 s each, alternating order:
+
+| run | policy | samples delivered | X̃ |
+|---|---|---:|---:|
+| 1 | yield | 92 600 | 0.3554 |
+| 2 | fair | 125 600 | 0.4489 |
+| 3 | yield | 124 520 | 0.4274 |
+| 4 | fair | 120 640 | 0.3890 |
+
+Mean: fair X̃ 0.419 / 245 240 samples; yield X̃ 0.391 / 217 120 samples.
+
+**There is no HIL benefit, and fair is slightly ahead.** That is not a bug: a
+CPU-allocation rule cannot help a device whose bottleneck is the ack path, and at this
+load the rule's own weight shift (0.72 T / 0.28 E) moves CPU that neither class needs.
+
+## What would be needed for a genuine HIL benefit
+
+1. A device where CPU genuinely saturates at the offered load (a single-core pin with
+   CPU-heavy per-sample work, or a much bigger payload per sample), so that the weights
+   decide *throughput* rather than *which idle class is credited*.
+2. Or a rule that allocates the real bottleneck (egress/ack concurrency), which is a
+   different contribution from the one in this paper.
+
+## CPU-bound regime (option A): one core, declared capacity 1, real E cost
+
+Configuration: `taskset -c 0`, `-ccpu 1 -ce 0.011 -epasses 4000`, 150 batch/s x 40
+samples (E transform measures 11.0 ms/batch, so the demand is ~1.7x one core). The
+model is given the *measured* per-batch E cost, so its view of the device matches the
+device.
+
+| pair | fair delivered | yield delivered | fair X̃ | yield X̃ |
+|---|---:|---:|---:|---:|
+| 1 | 81 160 | 77 640 | 0.4461 | 0.4197 |
+| 2 | 81 520 | 81 400 | - | - |
+
+Mean: fair 81 340, yield 79 520 (-2.2 %, i.e. equal within run-to-run spread).
+
+Same costs in the simulator (`hil_cpu` in `gen.py`):
+
+| policy | X̃ | T | E |
+|---|---:|---:|---:|
+| fair | 0.1000 | 0.15 | 0.15 |
+| yield | 0.1000 | 0.00 | 0.30 |
+| edf | **0.3833** | 1.00 | 0.15 |
+| greedy | **0.3833** | 1.00 | 0.15 |
+| max_weight | **0.3833** | 1.00 | 0.15 |
+
+### Conclusion
+
+- **SIM and HIL agree on the headline**: in the CPU-bound regime the realised-yield
+  rule gives no gain over fair (SIM 0.1000 vs 0.1000; HIL 81 340 vs 79 520 per run).
+  The model is therefore not contradicted by hardware in the regime it was written for.
+- They **disagree on the composition**: SIM shifts the yield arm toward E
+  (T 0.15 -> 0, E 0.15 -> 0.30), HIL shifts it toward T (w = 0.98 T / 0.02 E), because
+  the gateway derives `w` from measured work and T's realised yield per core-second is
+  enormous. Both end up delivering the same total, but for opposite reasons; the model
+  does not reproduce the split, and that is a limitation of the estimator section.
+- The simulator also predicts that plain ordering baselines (edf / greedy / max_weight)
+  are **3.8x better** in this regime (0.3833 vs 0.1000). The gateway does not implement
+  those policies, so this prediction is untested on hardware; it is the next test, and
+  it is the one that decides whether the paper's scheduler has a hardware case at all.
+
+## Baselines on hardware, same pinned CPU-bound configuration
+
+The gateway now implements `edf`, `greedy` and `max_weight` as **weight vectors only**
+(the estimator, allocator and admission path are unchanged). Configuration as above:
+`taskset -c 0`, `-ccpu 1 -ce 0.011 -epasses 4000`, 150 batch/s x 40 samples, ENV OK.
+
+| policy | samples delivered | X̃ |
+|---|---:|---:|
+| fair | 81 340 (mean of 2) | 0.4461 |
+| yield | 79 520 (mean of 2) | 0.4197 |
+| edf | 81 360 | 0.4408 |
+| greedy | 81 960 | 0.5642 |
+| max_weight | 81 720 | 0.5335 |
+
+**All five arms deliver the same number of samples within 3 %.** The simulator predicted
+edf/greedy/max_weight would be **3.8x** better (0.3833 vs 0.1000). That prediction
+**fails on hardware**.
+
+### Why the simulator is wrong here, and what it means
+
+In the simulator T and E are independent classes: each has its own utility term, so
+moving CPU from one to the other changes the sum. On the gateway E is **not an
+independent class**: it is the next stage of the same job. A batch must be admitted as
+T *and* egressed as E before it earns anything, so shifting CPU between the two stages
+only changes which pipe is idle, and total throughput is set by
+`1 core / (c_T + c_E)` = 90 batch/s. All five policies sit at that ceiling.
+
+Consequences, to be stated plainly in the paper:
+
+- The rule's benefit exists only where classes are genuinely independent consumers of
+  CPU (the simulator's regime, and the paper's model).
+- In a pipeline deployment the real lever is balancing the two stages, and the
+  realised-yield weights do not change throughput at all (0.5-3 % spread).
+- The simulator's separate-utility accounting therefore **overstates** policy effects in
+  this deployment by up to 3.8x; this must be reported as a model limitation, not
+  hidden.
+
+## Three independent classes on hardware (Q enabled)
+
+Pinned CPU-bound configuration as above plus `-q-rate 40` (Q queries with a 200 ms
+deadline, independent of T and E). Two runs per policy.
+
+| policy | samples delivered | X̃ run 1 | X̃ run 2 | q_answered | q_late |
+|---|---:|---:|---:|---:|---:|
+| greedy | 80 840 / 80 520 | **0.8880** | **0.8427** | 1877 / - | 4 |
+| fair | 76 520 / 76 240 | 0.7434 | 0.7514 | 1822 | 4 |
+| yield | 76 880 / 78 680 | 0.6907 | 0.7351 | 1835 | 4 |
+
+**The ranking is stable across both repetitions: greedy > fair > yield.** Q is answered
+almost identically by all three (1 822-1 877 answered, 4 late), so the difference is T/E
+throughput, not query latency.
+
+### What this settles
+
+- With three genuinely independent classes the policy does separate on hardware, which
+  confirms the regime condition: independent classes are required.
+- But the winner is the **backlog-density weight** (`greedy`), not the realised-yield
+  rule: yield is last in both repetitions. The simulator says the same for the ordering
+  (greedy 0.3833 vs fair 0.1000 vs yield 0.1000) while overstating the gap.
+- The algorithm is unchanged throughout: estimator, allocator, admission and deadline
+  handling are identical across all five arms; only the weight vector differs.
+
+Consequence for the contribution: the defensible claim is about the **weight rule**
+("backlog-aware density weighting beats equal weights and the realised-yield rule, in
+simulation and on hardware"), not about realised yield itself.
+
+## Industrial baseline: strict priority T > E > Q
+
+Added to the gateway as `strict_priority` (no weights, no estimator: the
+highest-priority class with a backlog takes the whole budget). Same pinned
+configuration, Q at 40/s.
+
+| arm | samples delivered | n | mean |
+|---|---|---:|---:|
+| adaptive | 81 770 | 8 | **81 770** |
+| greedy | 80 874 | 7 | 80 874 |
+| yield | 77 780 | 2 | 77 780 |
+| fair | 76 380 | 2 | 76 380 |
+| strict priority | 52 560 / 50 760 / 48 760 | 3 | **50 693** |
+
+Strict priority is **38 % worse than adaptive**: serving telemetry first starves the
+egress stage, and a batch that is never egressed earns nothing. This is the clearest
+hardware evidence that a stage-blind priority rule fails on a pipeline device.

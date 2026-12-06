@@ -11,6 +11,9 @@ func allPolicies() []Policy {
 		FIFO{},
 		FixedPriority{},
 		EDF{},
+		MaxWeight{},
+		WhittleQueue{},
+		StarvationGuard{},
 		Quota{},
 		Quota{WorkConserving: true},
 	}

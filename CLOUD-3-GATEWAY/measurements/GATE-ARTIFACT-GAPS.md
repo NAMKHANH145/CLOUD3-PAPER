@@ -19,3 +19,14 @@ Ba gate dưới đây **không có file kết quả**; không được bịa s�
   nếu chạy) — không phải từ 20 seed xác định.
 - Nếu cần artifact định lượng cho Gates 2/3, phải chạy lại `-mode trace` / `trace2`
   với source hiện tại và ghi rõ nhãn **tái dựng**, không được gọi là kết quả gốc.
+
+## Đã tái dựng (03/12/2026)
+
+- Gate 2: `esp32-trace-20261126-corpus2/GATE2-RECONSTRUCTED-seed*.csv` +
+  `GATE2-RECONSTRUCTED-RESULT.md`. Kết quả: H1 15/15 PASS; H2 0/15, H3 5/15 FAIL;
+  node_dropped 15/15 PASS; violations 0. Nhãn **tái dựng**, không thay kết quả gốc.
+- Gate 3: `esp32-trace-20261126-corpus3/GATE3-RECONSTRUCTED-seed*.csv` +
+  `GATE3-RECONSTRUCTED-RESULT.md`. Kết quả: H1 10/15, H2 5/15, H3 5/15 FAIL;
+  node_dropped 15/15 PASS; violations 0. Nhãn **tái dựng**.
+- Cả hai vẫn FAIL theo prereg; artifact chỉ thay thế khoảng trống 'không có số',
+  không nâng claim và không đổi kết luận âm.

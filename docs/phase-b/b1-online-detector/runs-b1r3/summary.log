@@ -1,0 +1,3 @@
+SET=T1 n=11 correct=6/11 enable=9 false_pos=3 false_neg=2 zero=0 mean_gated_minus_fair=+0.091384 mean_gated_minus_yield=-0.013965
+SET=T2 n=32 correct=32/32 enable=32 false_pos=0 false_neg=0 zero=0 mean_gated_minus_fair=+0.124932 mean_gated_minus_yield=-0.003520
+SET=T3 n=16 correct=16/16 enable=16 false_pos=0 false_neg=0 zero=0 mean_gated_minus_fair=+0.053090 mean_gated_minus_yield=-0.013499

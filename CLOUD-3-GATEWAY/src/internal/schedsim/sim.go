@@ -655,6 +655,74 @@ type ClassResult struct {
 	Work            float64 `json:"work_core_s"`
 }
 
+// PilotStats is the objective and loss counters observed in a prefix of the
+// horizon. It exists so a switching rule can be evaluated on a short probe
+// window without changing the registered full-run objective.
+type PilotStats struct {
+	XTilde      float64 `json:"x_tilde"`
+	ST          float64 `json:"s_t"`
+	SE          float64 `json:"s_e"`
+	SQ          float64 `json:"s_q"`
+	NodeDropped int     `json:"node_dropped_samples"`
+	PendingE    int64   `json:"pending_e_bytes"`
+	Work        [3]float64
+	Util        [3]float64
+	Offered     [3]float64
+}
+
+// RunPrefix executes p for epochs and scores only jobs that arrived before
+// that cutoff. It is a probe, not a new objective.
+func RunPrefix(cfg Config, p Policy, epochs int) (PilotStats, error) {
+	if err := cfg.Validate(); err != nil {
+		return PilotStats{}, err
+	}
+	if epochs <= 0 || epochs > cfg.Horizon+cfg.Drain {
+		return PilotStats{}, fmt.Errorf("schedsim: prefix epochs out of range: %d", epochs)
+	}
+	st := initialState(cfg)
+	for t := 0; t < epochs; t++ {
+		st = Step(cfg, st, p)
+	}
+	var util, offered [3]float64
+	for i := range st.Jobs {
+		j := &st.Jobs[i]
+		if j.Arrival >= epochs {
+			continue
+		}
+		if j.Class > ClassQ {
+			continue
+		}
+		k := classIndex(j.Class)
+		if j.UtilityOffered > 0 {
+			offered[k] += j.UtilityOffered
+		}
+		if j.OutcomeAt <= j.Deadline && (j.Outcome == OutcomeCommitted || j.Outcome == OutcomeAnswered || j.Outcome == OutcomeAcked) {
+			util[k] += j.Utility
+		}
+	}
+	offered[0] = float64(st.OfferedSamples) * cfg.UTelemetry
+	ps := PilotStats{NodeDropped: st.NodeDropped, PendingE: st.PendingE, Work: st.TotalWork, Util: util, Offered: offered}
+	for k := 0; k < 3; k++ {
+		if offered[k] > 0 {
+			ps.XTilde += util[k] / offered[k]
+		}
+	}
+	ps.XTilde /= 3
+	ps.ST = 0
+	ps.SE = 0
+	ps.SQ = 0
+	if offered[0] > 0 {
+		ps.ST = util[0] / offered[0]
+	}
+	if offered[1] > 0 {
+		ps.SE = util[1] / offered[1]
+	}
+	if offered[2] > 0 {
+		ps.SQ = util[2] / offered[2]
+	}
+	return ps, nil
+}
+
 // Run executes a policy over the full horizon plus drain and accounts the
 // objective at the success point defined in §3.4.
 func Run(cfg Config, p Policy) (Result, error) {
@@ -759,6 +827,11 @@ func summarize(cfg Config, policy string, st State) Result {
 			v.Work = st.TotalCmd
 		}
 		res.PerClass[k] = v
+	}
+	for k, idx := range map[string]int{"T": 0, "E": 1, "Q": 2} {
+		cr := res.PerClass[k]
+		cr.Work = st.TotalWork[idx]
+		res.PerClass[k] = cr
 	}
 	res.TotalCPUTime = st.TotalWork[0] + st.TotalWork[1] + st.TotalWork[2] + st.TotalCmd
 	// V_T^off must include samples dropped at the node; otherwise X̃ blinds us

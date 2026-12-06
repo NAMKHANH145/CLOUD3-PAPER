@@ -308,6 +308,9 @@ func policies() []schedsim.Policy {
 		schedsim.BatchIT{},
 		schedsim.Backpressure{},
 		schedsim.GreedyDensity{},
+		schedsim.MaxWeight{},
+		schedsim.WhittleQueue{},
+		schedsim.StarvationGuard{},
 		schedsim.FairQueue{},
 		schedsim.Quota{},
 		schedsim.Quota{WorkConserving: true},
@@ -327,6 +330,12 @@ func policies() []schedsim.Policy {
 		schedsim.Quota{GapWeights: true, HybridWeights: true, CoalesceLatest: true, NoLease: true, NoFloors: true},
 		schedsim.Quota{GapWeights: true, HybridWeights: true, DropAwareGaps: true, CoalesceLatest: true, NoLease: true, NoFloors: true},
 		schedsim.Quota{EGapWeights: true, CoalesceLatest: true, NoLease: true, NoFloors: true},
+		schedsim.Quota{TCap: 0.4, YieldWeights: true, CoalesceLatest: true, NoLease: true, NoFloors: true},
+		schedsim.Quota{TCap: 0.5, YieldWeights: true, CoalesceLatest: true, NoLease: true, NoFloors: true},
+		schedsim.Quota{TMatch: true, YieldWeights: true, CoalesceLatest: true, NoLease: true, NoFloors: true},
+		schedsim.Quota{TMatch: true, TMatchK: 1.5, YieldWeights: true, CoalesceLatest: true, NoLease: true, NoFloors: true},
+		schedsim.Quota{TMatch: true, TMatchK: 2.0, YieldWeights: true, CoalesceLatest: true, NoLease: true, NoFloors: true},
+		schedsim.Quota{TCap: 0.6, YieldWeights: true, CoalesceLatest: true, NoLease: true, NoFloors: true},
 		schedsim.Quota{YieldWeights: true, CoalesceLatest: true, NoLease: true, NoFloors: true},
 		schedsim.Quota{YieldWeights: true, NoLease: true, NoFloors: true},
 		schedsim.Quota{RegimeSelect: true, BLo: 0.00095, BHi: 0.0025, DHi: 0.70, CoalesceLatest: true, NoLease: true, NoFloors: true},
@@ -483,10 +492,14 @@ func main() {
 	nodes := flag.Int("nodes", 8, "logical nodes in trace mode")
 	wmin := flag.Float64("wmin", 0.02, "gap-weight floor WMin (trace mode)")
 	escale := flag.Float64("escale", 1, "egress bytes per epoch / measured node bytes (trace2 mode)")
+	egress := flag.Float64("egress", 1, "extra egress-capacity multiplier on top of escale")
 	rateMult := flag.Float64("rate-mult", 1, "sensitivity: multiply RatePerNode")
+	dt := flag.Int("dt", 0, "override telemetry deadline in epochs (0 keeps config)")
 	ebMult := flag.Float64("ebytes-mult", 1, "sensitivity: multiply EbytesPerEpoch")
 	horizonMult := flag.Float64("horizon-mult", 1, "metric sensitivity (gate 13): multiply Horizon")
 	uRatio := flag.String("u-ratio", "1:1:1", "metric sensitivity (gate 13): multipliers U_T:U_E:U_Q")
+	pilotEpochs := flag.Int("pilot-epochs", 8, "pilot window in epochs (pilot mode)")
+	ycPolicy := flag.String("yc-policy", "quota_yield_coalesce", "yield policy for pilot mode")
 	flag.Parse()
 
 	if *mode == "betasweep" {
@@ -528,6 +541,125 @@ func main() {
 		return
 	}
 
+	if *mode == "pilot" || *mode == "pilot2" {
+		if *traceDir == "" {
+			fmt.Fprintln(os.Stderr, "pilot mode requires -trace-dir")
+			os.Exit(1)
+		}
+		var wls []workload
+		if *mode == "pilot2" {
+			wls = traceWorkloadsV2(*seed, *traceDir, *split, *nodes, *wmin, *escale)
+		} else {
+			wls = traceWorkloads(*seed, *traceDir, *split, *nodes, *wmin)
+		}
+		if *egress != 1 {
+			for i := range wls {
+				wls[i].cfg.EbytesPerEpoch = int64(float64(wls[i].cfg.EbytesPerEpoch) * *egress)
+			}
+		}
+		var fc, yc schedsim.Policy
+		if *dt > 0 {
+			for i := range wls {
+				wls[i].cfg.DT = *dt
+			}
+		}
+		for _, p := range policies() {
+			switch p.Name() {
+			case "fair_coalesce":
+				fc = p
+			case *ycPolicy:
+				yc = p
+			}
+		}
+		if fc == nil || yc == nil {
+			fmt.Fprintln(os.Stderr, "pilot mode: policies missing")
+			os.Exit(1)
+		}
+		var cw *csv.Writer
+		if *out != "" {
+			f, err := os.Create(*out)
+			if err != nil {
+				fmt.Fprintln(os.Stderr, err)
+				os.Exit(1)
+			}
+			cw = csv.NewWriter(f)
+			defer f.Close()
+		} else {
+			cw = csv.NewWriter(os.Stdout)
+		}
+		cw.Write([]string{"instance", "x_fc", "x_yc", "pilot_fc", "pilot_yc", "decision", "x", "escale", "seed", "rho_t", "rho_e", "rho_q", "s_t_fc", "pi_t", "pi_e", "pi_q", "pred"})
+		f := func(v float64) string { return fmt.Sprintf("%.6f", v) }
+		for _, wl := range wls {
+			rfc, err := schedsim.Run(wl.cfg, fc)
+			if err != nil {
+				fmt.Fprintf(os.Stderr, "%s/%s: %v\n", wl.name, fc.Name(), err)
+				os.Exit(1)
+			}
+			ryc, err := schedsim.Run(wl.cfg, yc)
+			if err != nil {
+				fmt.Fprintf(os.Stderr, "%s/%s: %v\n", wl.name, yc.Name(), err)
+				os.Exit(1)
+			}
+			pfc, err := schedsim.RunPrefix(wl.cfg, fc, *pilotEpochs)
+			if err != nil {
+				fmt.Fprintf(os.Stderr, "%s/%s: %v\n", wl.name, fc.Name(), err)
+				os.Exit(1)
+			}
+			pyc, err := schedsim.RunPrefix(wl.cfg, yc, *pilotEpochs)
+			if err != nil {
+				fmt.Fprintf(os.Stderr, "%s/%s: %v\n", wl.name, yc.Name(), err)
+				os.Exit(1)
+			}
+			dec := 0
+			x := rfc.XTilde
+			if pyc.XTilde > pfc.XTilde {
+				dec = 1
+				x = ryc.XTilde
+			}
+			rho := func(k string) float64 {
+				cr := rfc.PerClass[k]
+				if cr.Work <= 0 {
+					return 0
+				}
+				return cr.OfferedUtility / cr.Work
+			}
+			st := 0.0
+			if cr := rfc.PerClass["T"]; cr.OfferedUtility > 0 {
+				st = cr.Utility / cr.OfferedUtility
+			}
+			pi := func(k string) float64 {
+				cr := rfc.PerClass[k]
+				if cr.Offered <= 0 {
+					return 0
+				}
+				return float64(cr.CompletedOnTime) / float64(cr.Offered)
+			}
+			rhoP := func(ps schedsim.PilotStats, k int) float64 {
+				if ps.Work[k] <= 0 {
+					return 0
+				}
+				s := 0.0
+				if ps.Offered[k] > 0 {
+					s = ps.Util[k] / ps.Offered[k]
+				}
+				if s >= 1 {
+					return 0
+				}
+				if k == 0 && ps.ST == 0 && ps.NodeDropped > 0 {
+					return 0
+				}
+				return ps.Util[k] / ps.Work[k]
+			}
+			pred := 0.0
+			for k := 0; k < 3; k++ {
+				pred += rhoP(pfc, k) * (pyc.Work[k] - pfc.Work[k])
+			}
+			pred /= 3
+			cw.Write([]string{wl.name, f(rfc.XTilde), f(ryc.XTilde), f(pfc.XTilde), f(pyc.XTilde), fmt.Sprint(dec), f(x), fmt.Sprintf("%g", *escale), fmt.Sprint(*seed), f(rho("T")), f(rho("E")), f(rho("Q")), f(st), f(pi("T")), f(pi("E")), f(pi("Q")), f(pred)})
+		}
+		cw.Flush()
+		return
+	}
 	var w *csv.Writer
 	if *out != "" {
 		f, err := os.Create(*out)
@@ -563,6 +695,16 @@ func main() {
 			os.Exit(1)
 		}
 		wls := traceWorkloadsV2(*seed, *traceDir, *split, *nodes, *wmin, *escale)
+		if *egress != 1 {
+			for i := range wls {
+				wls[i].cfg.EbytesPerEpoch = int64(float64(wls[i].cfg.EbytesPerEpoch) * *egress)
+			}
+		}
+		if *dt > 0 {
+			for i := range wls {
+				wls[i].cfg.DT = *dt
+			}
+		}
 		for _, wl := range wls {
 			for _, p := range ps {
 				r, err := schedsim.Run(wl.cfg, p)
