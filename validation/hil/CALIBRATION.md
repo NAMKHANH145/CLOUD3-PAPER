@@ -349,3 +349,27 @@ Interim, t = 428 s of the 1 h adaptive run (150 batch/s, Q 40/s, pinned core):
 The same figure for the other arms is a one-line change to the analysis (the run logs
 `acked` per epoch and power in parallel), so the energy column of the comparison table
 can be filled at the end of the hour.
+
+## 1 h stability run — completed (adaptive, pinned, Q 40/s, 150 batch/s)
+
+| quantity | value |
+|---|---|
+| wall time | 3 700 s (61.7 min), 7 263 epochs |
+| batches acked | 154 605 (6 184 200 samples) |
+| mean input power | 2.326 W (2 873 one-second samples) |
+| energy | 8 606 J |
+| **energy per delivered sample** | **1.392 mJ** |
+| throughput, first quarter -> last quarter | 20.9 -> 21.6 batches/epoch (**+3.3 %**) |
+| ingest queue | pinned at ~3 700 of 4 096 for the whole hour |
+
+Two findings:
+
+1. **Throughput is stable** over the hour (+3.3 %, inside the 5 % acceptance), so the
+   pinned configuration does not thermally degrade.
+2. The **cumulative `xtilde_gw` column is not a stability metric**: it moves +23 % from
+   the first to the last quarter purely because `offered` stops growing once the ingest
+   quota caps admission while `earned` keeps catching up. Stability must be read from
+   per-epoch throughput, not from cumulative X~.
+3. **`t_drops` is wrong** (1.32e9 over the hour): the counter is incremented per batch on
+   every promotion failure, not per dropped batch. It must be fixed before any drop
+   rate is reported; the queue depth is the usable signal for now.
