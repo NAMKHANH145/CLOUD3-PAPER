@@ -193,3 +193,28 @@ Device time left: ~2 h 25 min. Desk time left: ~2 days.
 6. Repo tagged `q1-submission` with the reproducibility package.
 7. The ranking is shown at 1, 2 and 4 cores, on two CPU classes, and with two gateways,
    or the crossover is reported as a boundary result.
+
+
+---
+
+## 7. Status (2026-12-08)
+
+Closed since the plan was written:
+
+| task | outcome |
+|---|---|
+| A1 energy, 6 arms | power 2.18-2.25 W (2.9 %), energy follows throughput; 10 min runs separate the arms |
+| A2 calibration, 50 runs | `c_E = 121us + 0.2us*samples + 3.55ms/rate` (R2 0.65); constant valid only to +-50 % |
+| A3 repetitions, n=6 | **withdrew three claims** (3 % spread, -38 % fixed priority, adaptive>greedy p~0.02) |
+| A4 CPU-saturated comparison | spread 27.3 %; equal weights lose 27 % (t=13.3); adaptive within 3.5 % of the best |
+| A5 energy under saturation | 3.97 (adaptive) / 4.23 (max-weight) / 4.91 (fair) mJ per sample |
+| E1 core scaling | first attempt inconclusive (not CPU-bound); rerun as E1b |
+| E1b | 1 core 17.6 % spread; at 2-4 cores the backend binds and the spread collapses to 3.5-10 % |
+| E2 cross-device | **dropped**: the workstation would need its own load path and the device-class claim is now carried by the regime analysis |
+| E3 two instances | per-instance throughput unchanged; shared credential scope, so not multi-tenant |
+| B3 cgroup baseline | arms collapse to 19.5k (n=2): reported as inconclusive |
+| B1 c_E contradiction | fixed: table carries fitted, operating-box and idle values |
+| C threats | rewritten around the accounting discovery (work counters under-report ~20x) |
+
+Still open: B2 (Fig. 8 relabel), C1 (statistics pass over the older tables), D1 (tag),
+D2 (submission pack).
