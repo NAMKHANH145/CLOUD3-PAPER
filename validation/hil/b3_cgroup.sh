@@ -7,7 +7,7 @@ CERT=/home/long/c3-hil/certs/ca.crt
 CG=/sys/fs/cgroup/cpu
 for g in c3gw c3hog; do mkdir -p $CG/$g 2>/dev/null; echo 1024 > $CG/$g/cpu.shares; done
 for arm in adaptive fair; do
-  for rep in 1 2; do
+  for rep in 1 2 3 4 5 6; do
     tag="$arm-$rep"
     grep -q "\"tag\": \"$tag\"" "$OUT" 2>/dev/null && continue
     killall gatewayingest loadgen 2>/dev/null; sleep 2

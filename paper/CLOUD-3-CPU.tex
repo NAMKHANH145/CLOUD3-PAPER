@@ -1443,11 +1443,11 @@ jittered workloads, and cluster bootstrap instead. The 36-instance grid is
 calibration evidence for the yield rule because the rule was developed on it. The
 scale holdout has a registration defect that makes twelve of sixteen instances
 degenerate, and this is disclosed rather than repaired. Hardware counter
-attribution uses process-level CPU deltas serialised by a mutex, and that accounting
-under-reports the synthetic egress work by an order of magnitude: the internal counters
-report 3.5\,\% of a core where the process holds 79\,\%. Every hardware claim in this paper
-therefore uses the process CPU, measured externally, to establish that the CPU was the
-binding resource, and none uses the internal figure. Two voided hardware sweeps are retained so that no
+attribution uses process-level CPU deltas serialised by a mutex, and the counters are
+cumulative, so a per-epoch rate must be differenced; differenced, the per-class sums agree
+with the externally measured process CPU ($77$ against $79\,\%$ of one core). The hardware
+claims nevertheless establish saturation with the external figure, because the counters
+were read as per-epoch values in an earlier round and that understated the load. Two voided hardware sweeps are retained so that no
 invalid run contributes to a reported number.
 
 \subsection{External validity}
@@ -1497,11 +1497,10 @@ steady-state operating region, not a guarantee during transitions.
 
 \subsection{Replication considerations}
 Three distinctions matter when reproducing this study: the parameter grid and the jitter
-ensemble estimate different sources of variation and neither is a repeated trial of one
-deterministic workload; the fresh holdout and the post-hoc subset are different evidence
-classes, and only the registered holdout supports the strict criteria; and the plumbing
-sweep validates the path while the mechanism sweep measures the allocator. The release
-keeps them separate so that each claim can be checked against its own evidence.
+ensemble estimate different sources of variation and neither repeats one deterministic
+workload; the fresh holdout and the post-hoc subset are different evidence classes, and only
+the registered holdout supports the strict criteria; and the plumbing sweep validates the
+path while the mechanism sweep measures the allocator.
 
 \section{Operational Recommendations}
 The results support a narrow rule, applied by hand: enable the regime-aware selector only
@@ -1536,9 +1535,9 @@ so the semantic part can be measured on hardware; and a larger physical deployme
 three boards. None of these items is anticipated in the reported numbers.
 
 \section{Complete Policy Suite}
-The 36-instance grid contains 41 policies: the four primary arms, plus quota, weight,
-adaptive-threshold, regime and batching baselines kept as records of rejected variants.
-The full list with parameter values is released with the evidence.
+The 36-instance grid contains 41 policies: four primary arms plus quota, weight,
+adaptive-threshold, regime and batching baselines kept as records of rejected variants; the
+list is released with the evidence.
 
 \subsection{Summary of contributions}
 There are three. First, a regime-aware weight selection rule: it keeps a threshold-free

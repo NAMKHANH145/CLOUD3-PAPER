@@ -518,11 +518,18 @@ of the CPU-scarcity boundary.
 
 ## A4 — the arm comparison with the CPU actually saturated (this is the hardware result)
 
-Discovery that forced this run: the internal `work_*` accounting under-reports load. At
-`-epasses 4000` it reports 3.5 % of a core, but the scheduler's own declared cost is
-11 ms/batch; raising `-epasses` to 20000 drives the **process** to 60-81 % of one pinned
-core (measured with `ps -o pcpu`), and throughput falls from 35 to 14 batch/s. The
-gateway is then genuinely CPU-bound, which is the regime the rule is for.
+What forced this run: at `-epasses 4000` the *process* really does use only about 3.5 % of
+a core (the acknowledgement path caps throughput at 35 batch/s), so the earlier arm
+comparisons were measuring an acknowledgement-limited device, not a CPU-bound one. Raising
+`-epasses` to 20000 drives the process to 60-81 % of one pinned core (`ps -o pcpu`) and
+throughput to 14 batch/s — the regime the rule is for.
+
+Note on the CSV counters: `work_T/work_E/work_Q` are **cumulative** CPU seconds per class.
+Differenced over a run they sum to 77 % of a core for max-weight (0.5 + 44.9 + 0.3 s over
+59 s), which matches the external 79 %. The "3.5 % of a core" figures reported in the A1/E1
+tables were computed by summing the cumulative column, so they describe the growth of the
+counter rather than utilisation; only the samples/throughput columns of those tables are
+used, and the utilisation claim now rests on `ps` and on the differenced counters.
 
 42 runs, 7 arms x 6, 60 s of load at 150 batch/s, `-epasses 20000`, pinned one core,
 `-ccpu 1 -ce 0.011`. Data: `data/a4-cpu-bound.jsonl`.
@@ -614,12 +621,13 @@ cgroup v1 `cpu.shares` = 1024 for the gateway and 1024 for a competing CPU hog o
 core, so the process is throttled to about half a core by the operating system rather than
 by our scheduler. Two runs per arm.
 
-| arm | run 1 | run 2 |
-|---|---:|---:|
-| adaptive | 19 880 | 19 000 |
-| fair | 20 400 | 18 600 |
+| arm | n | mean | SD | CI95 |
+|---|---:|---:|---:|---:|
+| adaptive | 6 | 19 187 | 1 057 | 846 |
+| fair | 6 | 18 993 | 1 055 | 844 |
 
-The arms converge (about 19.5 thousand each) and the class-level advantage disappears in
-this configuration. With two runs per arm this is **inconclusive**: it is either a real
-boundary of the mechanism under an external throttle or an artefact of the small sample.
-The paper reports it as inconclusive and does not claim the baseline as support.
+adaptive - fair = +193 samples (+1.0 %), Welch `t = 0.32`: **no difference**. Under an
+external proportional throttle the class-level rule has no measurable effect, while both
+arms sit at about 60 % of the unthrottled throughput. The mechanism therefore needs the
+process to own its core; a cgroup share that caps the whole process removes the benefit.
+This is reported as a limitation of the deployment story, not as support.
