@@ -589,3 +589,37 @@ the delivered throughput stops rising (about 10-11 batch/s) while the gateway CP
 100 %: the bottleneck has moved to the acknowledgement/backend path, and the arms converge.
 The weight vector has leverage only while the gateway's CPU is the binding constraint,
 which is the same regime condition the fluid argument states.
+
+## E3 — two gateway instances, one broker and one backend
+
+Two instances on separate cores (0 and 2), each `-ccpu 1 -epasses 20000`, 150 batch/s x 40
+on sensors `sensor-00` and `sensor-01`, own ledger and epoch CSV. Data: `/tmp/e3.jsonl`.
+
+| run | instance A | instance B |
+|---|---|---|
+| A=adaptive, B=adaptive (1) | 34 200 | 31 320 |
+| A=adaptive, B=adaptive (2) | 33 840 | 33 680 |
+| A=adaptive, B=adaptive (3) | 33 920 | 26 880 |
+| A=adaptive, B=fair | 27 160 | 25 600 |
+
+Per-instance throughput stays in the single-instance band of A4 (adaptive 31 220), so the
+accounting is local and the two loops do not corrupt each other. **Limitation:** both
+instances must use the registered `gw-test` credential scope, because the broker's ACL and
+the `gateway_mqtt_credentials` table have no entry for a second tenant; this is therefore a
+two-instance test, not a multi-tenant test, and the paper says so.
+
+## B3 — proportional cgroup share (deployment baseline)
+
+cgroup v1 `cpu.shares` = 1024 for the gateway and 1024 for a competing CPU hog on the same
+core, so the process is throttled to about half a core by the operating system rather than
+by our scheduler. Two runs per arm.
+
+| arm | run 1 | run 2 |
+|---|---:|---:|
+| adaptive | 19 880 | 19 000 |
+| fair | 20 400 | 18 600 |
+
+The arms converge (about 19.5 thousand each) and the class-level advantage disappears in
+this configuration. With two runs per arm this is **inconclusive**: it is either a real
+boundary of the mechanism under an external throttle or an artefact of the small sample.
+The paper reports it as inconclusive and does not claim the baseline as support.

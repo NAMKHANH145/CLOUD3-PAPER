@@ -1412,13 +1412,11 @@ trace rate1000 interval250 & 0.3667 & +0.0639 & -0.0250 & -0.0194 \\
 
 \subsection{Historical context of the negative evidence}
 The rule was reached after several rejected designs, and that history explains its
-form. The first gap-weight rule multiplied the service gap
-by a density prior. It won in the registered CPU-limited grid but failed when node
-drops were severe, because a gap caused by discarded samples cannot be closed by
-CPU. The second variant discounted the gap by the fraction of samples still
-recoverable; this improved one burst case but still lost to semantic-only at 1000
-nodes. A starvation floor at one half of the density prior produced similar
-results. An adaptive threshold chosen from the observed drop fraction changed
+form. The first gap-weight rule multiplied the service gap by a density prior: it won in
+the registered CPU-limited grid but failed when node drops were severe, because a gap
+caused by discarded samples cannot be closed by CPU. The second discounted the gap by the
+recoverable fraction; it improved one burst case but still lost to semantic-only at 1000
+nodes. A starvation floor at half the density prior gave similar results. An adaptive threshold chosen from the observed drop fraction changed
 several cases but did not pass the holdout. A regime selector that chose between
 gap variants based on backlog density won most cases against the baseline at 1500
 and 2000 nodes but had a negative paired mean against semantic-only.
@@ -1441,8 +1439,11 @@ jittered workloads, and cluster bootstrap instead. The 36-instance grid is
 calibration evidence for the yield rule because the rule was developed on it. The
 scale holdout has a registration defect that makes twelve of sixteen instances
 degenerate, and this is disclosed rather than repaired. Hardware counter
-attribution uses process-level CPU deltas serialised by a mutex; a small
-attribution error remains. Two voided hardware sweeps are retained so that no
+attribution uses process-level CPU deltas serialised by a mutex, and that accounting
+under-reports the synthetic egress work by an order of magnitude: the internal counters
+report 3.5\,\% of a core where the process holds 79\,\%. Every hardware claim in this paper
+therefore uses the process CPU, measured externally, to establish that the CPU was the
+binding resource, and none uses the internal figure. Two voided hardware sweeps are retained so that no
 invalid run contributes to a reported number.
 
 \subsection{External validity}
@@ -1491,16 +1492,12 @@ would react faster but needs a validated window length. The envelope is therefor
 steady-state operating region, not a guarantee during transitions.
 
 \subsection{Replication considerations}
-A reader reproducing the study should keep three distinctions clear. First, the
-parameter grid and the jitter ensemble estimate different sources of variation;
-neither should be described as repeated trials of one deterministic workload.
-Second, the fresh holdout and the post-hoc subset are different evidence classes;
-only the registered holdout supports the strict criteria. Third, the hardware
-plumbing sweep and the hardware mechanism sweep answer different questions; the
-first validates the path and the second measures the allocator with a contending
-query class. Mixing these categories would produce a misleading summary. The
-release keeps them separate precisely so that each claim can be checked against
-its own evidence.
+Three distinctions matter when reproducing this study: the parameter grid and the jitter
+ensemble estimate different sources of variation and neither is a repeated trial of one
+deterministic workload; the fresh holdout and the post-hoc subset are different evidence
+classes, and only the registered holdout supports the strict criteria; and the plumbing
+sweep validates the path while the mechanism sweep measures the allocator. The release
+keeps them separate so that each claim can be checked against its own evidence.
 
 \section{Operational Recommendations}
 The results support a narrow rule, applied by hand: enable the regime-aware selector only
