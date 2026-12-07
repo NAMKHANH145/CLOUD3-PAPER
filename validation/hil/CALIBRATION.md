@@ -374,3 +374,44 @@ Two findings:
    cumulative counter over all 7 263 rows). The final value is **370 810 drops** against
    166 738 batches admitted and ~555 000 offered, i.e. one count per lost batch
    (67 % loss at 150 batch/s), which is what the pinned overload should produce.
+
+## A1 — energy per delivered sample, six arms (10 min each)
+
+Configuration identical to the pinned baseline: `taskset -c 0`, `-ccpu 1 -ce 0.011
+-epasses 4000`, 150 batch/s x 40 samples for 600 s, Q at 40/s, gateway 700 s.
+Power from `tegrastats POM_5V_IN` (mW, 1 Hz; the INA3221 has no hwmon node on this
+image), 519-527 samples per arm. Data: `data/energy_summary.json`.
+
+| arm | power (W) | samples | samples/s | mJ per sample |
+|---|---:|---:|---:|---:|
+| greedy | 2.198 | 1 156 320 | 1 652 | **1.330** |
+| max_weight | 2.210 | 1 121 800 | 1 603 | 1.378 |
+| edf | 2.213 | 1 099 120 | 1 571 | 1.409 |
+| strict_priority | 2.248 | 1 007 280 | 1 439 | 1.561 |
+| fair | 2.184 | 967 760 | 1 383 | 1.579 |
+| yield | 2.219 | 961 720 | 1 374 | 1.615 |
+
+**Power does not discriminate the arms** (2.184-2.248 W, 2.9 % spread): the board is
+idle-dominated, so energy per sample is set by throughput. The energy ranking is
+therefore the throughput ranking, not a property of the scheduler's own cost.
+
+### The 10 min runs separate the arms; the 60 s runs did not
+
+Samples per second in successive 2 min windows:
+
+| arm | 0-2 | 2-4 | 4-6 | 6-8 | 8-10 |
+|---|---:|---:|---:|---:|---:|
+| edf | 1598 | 1525 | 1525 | 1560 | 1590 |
+| greedy | 1597 | 1711 | 1638 | 1645 | 1639 |
+| max_weight | 1394 | 1573 | 1629 | 1642 | 1677 |
+| fair | 1482 | 1437 | 1321 | 1294 | 1270 |
+| yield | 1424 | 1385 | 1364 | 1295 | 1244 |
+| strict_priority | 1509 | 1480 | 1430 | 1365 | 1297 |
+
+The earlier "five arms within 3 %" result comes from ~60 s runs (81 340-81 960
+samples); at 10 min the same arms differ by 19.5 % (greedy 1 156 320 vs fair 967 760)
+and three of them degrade through the run: fair -14 %, yield -13 %, strict priority
+-14 %, while edf, greedy and max-weight stay flat or improve. The invariance is a
+fluid-limit statement that requires every stage to keep flowing; a rule that lets the
+egress queue grow eventually leaves it. This is reported as a limitation of the
+boundary result, not tuned away.

@@ -1,0 +1,50 @@
+[
+ {
+  "arm": "edf",
+  "n": 521,
+  "power_w": 2.213,
+  "sec": 699.8,
+  "samples": 1099120,
+  "mj_per_sample": 1.409
+ },
+ {
+  "arm": "fair",
+  "n": 524,
+  "power_w": 2.184,
+  "sec": 699.8,
+  "samples": 967760,
+  "mj_per_sample": 1.579
+ },
+ {
+  "arm": "greedy",
+  "n": 519,
+  "power_w": 2.198,
+  "sec": 699.8,
+  "samples": 1156320,
+  "mj_per_sample": 1.33
+ },
+ {
+  "arm": "max_weight",
+  "n": 523,
+  "power_w": 2.21,
+  "sec": 699.8,
+  "samples": 1121800,
+  "mj_per_sample": 1.378
+ },
+ {
+  "arm": "strict_priority",
+  "n": 519,
+  "power_w": 2.248,
+  "sec": 699.8,
+  "samples": 1007280,
+  "mj_per_sample": 1.561
+ },
+ {
+  "arm": "yield",
+  "n": 527,
+  "power_w": 2.219,
+  "sec": 699.9,
+  "samples": 961720,
+  "mj_per_sample": 1.615
+ }
+]

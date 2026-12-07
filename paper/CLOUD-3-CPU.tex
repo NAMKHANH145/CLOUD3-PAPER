@@ -1098,11 +1098,17 @@ Fourth & committed rows at least 0.9 times fair & pass \\
 \end{table}
 
 A later pinned round tests the boundary of Section~\ref{sec:pipeline}. With the gateway
-on one core and $\rho\approx80$ ($c_E=11.0$\,ms, $c_T=0.14$\,ms per batch), no weight rule
-changes throughput: fair, yield, edf, greedy and max-weight deliver 81\,340, 79\,520,
-81\,360, 81\,960 and 81\,720 samples (within 3\,\%), while a fixed telemetry-first
-priority delivers 50\,693, 38\,\% less. With an independent query class present the arms
-separate over two repetitions: backlog weighting $0.888$/$0.843$, equal weights
+on one core and $\rho\approx80$ ($c_E=11.0$\,ms, $c_T=0.14$\,ms per batch), 60\,s runs show
+no weight effect: fair, yield, edf, greedy and max-weight deliver 81\,340, 79\,520,
+81\,360, 81\,960 and 81\,720 samples (within 3\,\%), while a fixed telemetry-first priority
+delivers 50\,693, 38\,\% less. At ten minutes the same arms separate: greedy delivers
+1\,156\,320 samples against 967\,760 for fair (+19.5\,\%), and fair, yield and fixed
+priority lose 13-14\,\% between the first and the last two minutes while edf, greedy and
+max-weight stay flat. The invariance is thus a statement about a non-starving fluid limit;
+a rule that lets the egress queue grow eventually leaves it. Input power is 2.18-2.25\,W
+for every arm (2.9\,\% spread), so energy per sample follows throughput, 1.33\,mJ for
+greedy against 1.62\,mJ for realised yield. With an independent query class present the
+arms separate over two repetitions: backlog weighting $0.888$/$0.843$, equal weights
 $0.743$/$0.751$, realised yield $0.691$/$0.735$. The regime-aware selector delivers
 81\,600 samples over ten runs against 80\,900 for backlog weighting over nine (Welch
 $t=2.76$, $p\approx0.02$), and one hour of pinned operation gives 1.392\,mJ per delivered
