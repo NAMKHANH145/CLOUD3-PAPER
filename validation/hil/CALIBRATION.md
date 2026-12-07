@@ -370,6 +370,7 @@ Two findings:
    the first to the last quarter purely because `offered` stops growing once the ingest
    quota caps admission while `earned` keeps catching up. Stability must be read from
    per-epoch throughput, not from cumulative X~.
-3. **`t_drops` is wrong** (1.32e9 over the hour): the counter is incremented per batch on
-   every promotion failure, not per dropped batch. It must be fixed before any drop
-   rate is reported; the queue depth is the usable signal for now.
+3. **`t_drops` is correct; my earlier 1.32e9 was a summation error** (I summed the
+   cumulative counter over all 7 263 rows). The final value is **370 810 drops** against
+   166 738 batches admitted and ~555 000 offered, i.e. one count per lost batch
+   (67 % loss at 150 batch/s), which is what the pinned overload should produce.

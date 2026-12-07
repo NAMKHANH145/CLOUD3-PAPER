@@ -23,7 +23,7 @@ Overwrites the previous PLAN.md (2026-12-07). Paper state: `paper/CLOUD-3-CPU.te
 
 | ID | Defect | Impact |
 |---|---|---|
-| B1 | `t_drops` counter is wrong (1.3e9 in 1 h) | no drop rate can be reported |
+| B1 | ~~`t_drops` counter is wrong~~ **closed: the counter is correct** (370 810 drops in the 1 h run; my 1.3e9 was a summation error) | none |
 | B2 | energy measured for 1 arm only (sweep 1/6 done) | energy column incomplete |
 | B3 | calibration has 3 points, no fit, no CI | constant-cost assumption unvalidated |
 | B4 | repetitions: n=10/9 for adaptive/greedy, 2-3 for the rest | weak CIs for the others |
@@ -56,11 +56,10 @@ Everything else is grind.
 
 ### Phase 1 — device work (~2 h 30 min of device time)
 
-**T1. Fix the drop counter (B1)** — 20 min, no device
-- `cmd/gatewayingest`: count one drop per batch discarded from the bounded queue;
-  never count a promotion retry. Add a unit-style test in the harness output path.
-- Acceptance: a 5 min run at 150 batch/s reports drops between 0 and the number of
-  arrivals, and drops == arrivals - admitted within 1 %.
+**T1. Drop counter — CLOSED (no bug)**
+- Verified on the 1 h CSV: `t_drops` = 370 810 vs ~555 000 offered and 166 738 admitted,
+  i.e. one count per lost batch. The earlier "1.3e9" was summing a cumulative column.
+- The 1 h data is archived at `validation/hil/data/{epoch-long,power}.csv.gz`.
 
 **T2. Energy sweep, 6 arms (B2)** — 72 min device
 - `validation/hil/energy_sweep.sh` (restart-safe: skips arms with >= 500 power samples).
