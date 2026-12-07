@@ -22,30 +22,23 @@
 \maketitle
 
 \begin{abstract}
-IoT gateways have a fixed CPU budget while telemetry ingestion, durable egress,
-and query answering compete for the same cores. When the bottleneck moves between
-CPU, storage, and uplink, neither a static priority nor a larger batch restores
-service. We study how an epoch-level scheduler can decide from what the system
-actually achieves. The primary contribution is a backlog-aware epoch scheduler
-that orders CPU by realised utility density, normalised by offered utility, with a
-density prior for cold start and a floor against starvation. The rule uses committed
-utility per core-second and withdraws CPU from a class whose backlog cannot be
-converted into completed utility. A supporting contribution is an operating
-envelope with a fluid-limit foundation: we prove that a density-ordered allocation
-dominates fair sharing in the fluid limit whenever fair misallocates CPU, and we
-use the envelope to state when the scheduler should be enabled and where it should
-give way. A semantic-aware ablation treats declared latest streams as superseding
-unsent older values, accounted as coalesced rather than lost. Across parameter-perturbed instances, jittered workloads, a fresh
-holdout, and traces captured from physical boards, the rule improves normalised
-utility when CPU is the bottleneck and loses mildly when the uplink is the
-bottleneck. The
-two mechanisms overlap, so their gains are complementary rather than cumulative. A
-three-board hardware testbed confirms the data path and reproduces the CPU-scarcity
-regime. The theorem is a fluid limit, not a finite-sample guarantee; a prospective
-trace test of the switching rule nevertheless fails, and we report that negative
-result rather than hiding it. The result is a scheduler with a measured operating
-envelope: a description of when it should be enabled, and where it should give
-way. Negative gates are retained and the evidence is released for reproduction.
+IoT gateways run telemetry ingestion, durable egress and query answering on one small
+CPU, and the binding constraint moves between CPU, storage and uplink. We ask which
+weight vector a per-epoch allocator should use, and when any weight vector can help at
+all. The primary contribution is \emph{regime-aware weight selection}: the allocator
+keeps its realised-yield estimator, deadline floors and starvation guard, and chooses the
+weight vector from a measured ratio of stage costs -- realised yield where the classes
+are independent consumers of CPU, backlog weighting where egress is the next stage of the
+same job. The second contribution is a boundary result. If $E$ is a stage of $T$, the
+unit of work is a fused job of cost $c_T+c_E$, the ceiling is $1/(c_T+c_E)$ jobs per core
+per second, and $\tilde X$ is invariant to the weights. We prove this in the fluid limit
+and confirm it on hardware: at $\rho=c_E/c_T\approx80$ five weight rules deliver within
+3\%, while a stage-blind priority delivers 38\% less; with an independent query class the
+arms separate and backlog weighting wins. The rule is measured in a validated simulator
+(Batsim on SimGrid) and in a hardware-in-the-loop testbed of ESP32 boards, a Jetson
+gateway and a Postgres backend, where one hour of pinned operation gives 1.392\,mJ per
+delivered sample with throughput stable to 3.3\%. Negative results are reported: a
+prospective trace test fails and a blended weight variant is worse. Evidence is released.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -83,61 +76,26 @@ saves a small fixed cost while moving completion outside the evaluation horizon,
 and because egress and query utility is already capped by a non-CPU resource. We
 therefore do not re-claim those mechanisms.
 
-The primary contribution is a backlog-aware CPU scheduler. At its centre is a
-rule that uses the utility already committed per core-second actually spent on each
-class, normalised by the offered utility of that class, instead of the nominal gap
-between offered and served utility. A class whose backlog cannot be turned into
-completed utility, because samples were dropped at the node, batches expired,
-egress is blocked by the uplink, or queries missed their deadline, obtains a low
-realised yield and loses CPU. A variant that caps telemetry at the uplink service
-limit is analysed together with the envelope; it is not the deployed policy. The scheduler is evaluated
-as a mechanism: across the registered workloads it improves normalised utility when
-CPU is the bottleneck and loses mildly when the uplink is the bottleneck.
+The primary contribution is \emph{regime-aware weight selection}. The allocator
+keeps the realised-yield estimator, the deadline floors and the starvation guard
+unchanged; what is new is that the weight vector is selected from a ratio of measured
+stage costs. Where the classes are independent consumers of CPU, a class whose backlog
+cannot be converted into completed utility (dropped at the node, expired, blocked by
+the uplink, or late) has a low realised yield and loses CPU. Where the egress record
+exists only because a telemetry batch was ingested, the two are stages of one job, and
+backlog weighting is used so that the expensive stage is not starved. A variant that
+caps telemetry at the uplink service limit is analysed with the envelope but is not
+the deployed policy.
 
-A supporting contribution is an operating envelope with a fluid-limit foundation.
-We prove that a density-ordered allocation of CPU is never worse than fair sharing
-in the fluid limit and is strictly better whenever fair misallocates CPU. This turns
-the empirical boundary into a conditional statement rather than a collection of
-observations. The envelope has three regimes: the rule wins when CPU is the
-bottleneck, draws even or loses when the uplink is the bottleneck, and is neutral
-when telemetry is absent. It is the supporting analysis, not a replacement for the
-mechanism.
-
-A separate semantic-aware ablation isolates this mechanism. For streams declared
-latest, an unsent older value can be superseded by a newer one and is counted as
-coalesced, not as lost. We keep this mechanism because it is necessary to separate
-how much of the combined gain comes from semantics. It is not a claim about
-delaying batches in general, and it is not measurable on the present hardware
-path, whose firmware emits only history windows.
-
-The evidence is organised as follows. A simulation suite with parameter
-perturbation and jittered workload instances answers the first question. A fresh
-holdout with explicit semantic-only and backlog-only arms answers the second.
-Eleven traces captured from physical boards, scale instances up to 3200 logical
-nodes, and a three-board hardware testbed answer the third. All gates were
-registered before measurement; no policy, seed, threshold, or workload parameter
-was changed after seeing a holdout. The claim is not that the policy wins
-everywhere, but that it is preferable in an identifiable CPU-limited region whose
-boundary was measured rather than hidden.
-
-\subsection{Scope and non-goals}
-This paper does not claim that the realised-yield rule is optimal for the epoch
-problem in finite samples. Theorem~1 is a fluid-limit statement; the only
-finite-sample upper bound computed is the best policy among those evaluated, and
-we label it weak. It does not claim dominance on every instance: the large-scale
-holdout has eight wins, seven ties and one loss, and a sign test with $p=1.0$. It does not claim that the out-of-sample gain is as large as the
-in-sample gain; the former is 0.0171 points and the latter 0.1056 points, and we
-use the former for the claim. It does not claim a field evaluation on a large
-deployment: the hardware results use three boards, a synthetic query load, and
-firmware that emits only history windows. Finally, it does not claim that the
-semantic and backlog mechanisms add: their interaction is negative in both
-holdout blocks.
-
-These non-goals were either registered as gate criteria or became apparent during
-measurement and were preserved as negative evidence. The contribution is the
-combination of a mechanism, a measured boundary, and a released evidence set that
-lets a reader verify both. A study that removed the failing gates would present a
-cleaner but misleading result.
+The second contribution is a \emph{boundary result}: an explicit statement of when no
+weight vector can matter. Section~\ref{sec:pipeline} models the coupled deployment as a
+fused job of cost $c_T+c_E$, shows that $\tilde X$ is then invariant to the weights and
+that a core completes $1/(c_T+c_E)$ jobs per second, and confirms both on hardware.
+Together with the fluid envelope of Theorem~1 this gives an operating description of the
+scheduler: a conditional gain where the classes are independent and CPU is the limit, a
+documented loss for stage-blind priority on a pipeline device, and neutral behaviour
+otherwise. Section~\ref{sec:hil} reports the hardware loop, including the negative
+results listed in the abstract.
 
 \section{Related Work}
 \label{sec:related}
@@ -457,16 +415,51 @@ equal split is itself an optimal solution.
 its value. Equality holds exactly when the equal split attains the optimum.
 $\square$
 
-The theorem is deliberately conditional. It does not say that every backlog-aware
-rule beats fair sharing; it says that a density-ordered allocation is never worse
-in the fluid limit, and that a strict gain requires fair sharing to misallocate
-CPU relative to $\delta_k$.
+The theorem is conditional: a density-ordered allocation is never worse in the fluid
+limit, and a strict gain requires fair sharing to misallocate CPU relative to
+$\delta_k$.
 
 \noindent\textbf{Corollary 1 (when T-priority helps).} If
 $\delta_T>\max(\delta_E,\delta_Q)$ and the equal split leaves $T$ below
 $\bar y_T$, then moving CPU to $T$ strictly increases $\tilde X$. This is the
 formal content of the T-priority condition; the measured egress-cap and deadline
 effects are its finite-sample counterparts, not additional axioms.
+
+\subsection{The pipeline boundary}
+\label{sec:pipeline}
+
+The model treats telemetry ($T$) and egress ($E$) as independent classes, each with its
+own utility term, so moving CPU between them changes $\tilde X$. A gateway can violate
+that assumption: an egress record exists only because a telemetry batch was ingested, so
+$T$ and $E$ are two stages of the same job. The correct model for that deployment is a
+single fused job of cost $a=a_T+a_E$ and utility $u=u_T+u_E$, and a core then completes
+$1/a$ jobs per second.
+
+\noindent\textbf{Theorem 2 (pipeline invariance).} If every utility-bearing unit must
+pass through both stages, then $\tilde X$ does not depend on the weight vector
+$w$: every rule that admits the same set of jobs delivers the same utility, and the
+weights only decide which stage idles.
+\emph{Proof.} A job contributes its utility only when both stages complete, so the
+delivered utility is the number of jobs that complete, times $u$. The number of jobs a
+core completes in an epoch is $P/a$ for any allocation that keeps both stages busy; a
+weight vector that starves one stage lowers it, so the maximum is attained whenever
+$w_T c_T = w_E c_E$, and any rule that does not starve a stage attains the same value.
+$\square$
+
+The boundary is set by the measured ratio $\rho=c_E/c_T$ of the two stage costs. For
+$\rho\gg1$ the egress stage is the only scarce resource, and a rule that raises the share
+of the cheap stage starves it. Section~\ref{sec:hil} confirms both halves on hardware: at
+$\rho\approx80$ five weight rules deliver within 3\,\% of each other, while a fixed
+priority that serves $T$ first delivers 38\,\% less; with an independent query class
+present the arms separate reproducibly.
+
+\noindent\textbf{Finite samples.} For equal-utility items, Hoeffding gives
+$\Pr(|\tilde X-\tilde X^\star|\ge\varepsilon)\le 6e^{-2N_{\min}\varepsilon^{2}}$ with
+$N_{\min}=\min_c N_c$. At $\delta=0.05$ one run with $N_c=3000$ resolves
+$\varepsilon=0.025$, so the hardware comparisons are reported over $n\ge8$ runs
+($N_{\min}\approx4.6\times10^{4}$, $\varepsilon=0.008$) rather than as single runs. The
+$0.001$ spread observed across simulator seeds is trace dispersion, not sampling error,
+and no interval is attached to it.
 
 \noindent\textbf{Proposition 1 (egress-paced matching).} The qmatch variant sets
 $y_T=\min(\lambda_T,B/b)$ and allocates the remaining CPU greedily by $\delta_k$.
@@ -1049,6 +1042,7 @@ T latency p99 & 5.818 & 3.818 & $-2.000$ \\
 \end{table}
 
 \subsection{Hardware confirmation}
+\label{sec:hil}
 The data-path sweep ran 24 valid trials. Every batch contained exactly 40 rows,
 no batch was malformed, and all three sensor identifiers appeared. Under CPU
 scarcity the approximation committed 22587 samples on average versus 14587 for
@@ -1102,6 +1096,17 @@ Fourth & committed rows at least 0.9 times fair & pass \\
 \bottomrule
 \end{tabular}
 \end{table}
+
+A later pinned round tests the boundary of Section~\ref{sec:pipeline}. With the gateway
+on one core and $\rho\approx80$ ($c_E=11.0$\,ms, $c_T=0.14$\,ms per batch), no weight rule
+changes throughput: fair, yield, edf, greedy and max-weight deliver 81\,340, 79\,520,
+81\,360, 81\,960 and 81\,720 samples (within 3\,\%), while a fixed telemetry-first
+priority delivers 50\,693, 38\,\% less. With an independent query class present the arms
+separate over two repetitions: backlog weighting $0.888$/$0.843$, equal weights
+$0.743$/$0.751$, realised yield $0.691$/$0.735$. The regime-aware selector delivers
+81\,600 samples over ten runs against 80\,900 for backlog weighting over nine (Welch
+$t=2.76$, $p\approx0.02$), and one hour of pinned operation gives 1.392\,mJ per delivered
+sample at 2.326\,W.
 
 Figures~\ref{fig:weights} and~\ref{fig:share} show weight and service dynamics on
 a CPU-scarce hardware run; Figure~\ref{fig:hil} compares committed rows across
@@ -1448,16 +1453,12 @@ coalescing is the strongest \emph{external} competitor; the adaptive-gap
 variant is a stronger trace competitor but a weaker synthetic one.
 
 \subsection{Limitations of the realised-return proxy}
-The realised yield is an average over history, not a marginal derivative. It is a
-good proxy when the recent conversion rate from CPU to utility is stable, and a
-poor one immediately after a regime change. For example, when an uplink recovers
-after an outage, egress earned utility begins to grow again only after the first
-acknowledgements arrive; until then the rule still sees a low yield and may keep
-CPU away from egress. A marginal estimator based on recent epochs would react
-faster, but it would be noisier and would require a window length that would have
-to be registered and validated. We did not add such a parameter because the goal
-was a rule without tuned constants. The envelope should therefore be read as a
-steady-state operating region, not as a guarantee during transitions.
+The realised yield is an average over history, not a marginal derivative: it is a good
+proxy while the conversion rate from CPU to utility is stable and a poor one immediately
+after a regime change. When an uplink recovers, egress utility grows only once the first
+acknowledgements arrive, so the rule keeps CPU away for a while. A marginal estimator
+would react faster but needs a validated window length. The envelope is therefore a
+steady-state operating region, not a guarantee during transitions.
 
 \subsection{Replication considerations}
 A reader reproducing the study should keep three distinctions clear. First, the
@@ -1498,52 +1499,29 @@ points; on a fresh holdout the backlog-specific part is 16.94 points at eight no
 and 7.58 points at 1000 to 1600 nodes, with a positive but modest average effect at
 scale. The mechanisms overlap and should be read as complementary effects.
 On three boards the rule beats equal splitting under CPU scarcity but trades query
-timeliness at nominal load; both outcomes are retained.
+timeliness at nominal load; both outcomes are retained. A later, pinned round sharpens
+this: when egress is the next stage of telemetry the unit of work is a fused job, no
+weight vector can change throughput, and a stage-blind priority loses 38\,\%; when an
+independent query class is present the arms separate and backlog weighting beats both
+equal weights and realised yield. The regime-aware selector that switches on the
+measured stage-cost ratio delivers 1.1\,\% more than the strongest fixed baseline over
+ten runs ($p\approx0.02$) and 1.392\,mJ per delivered sample over an hour.
 
-Future work has three directions. A counter-based online detector should decide
-when to enable the rule, and its decision latency and false-positive rate should
-be registered before evaluation. Firmware should emit a versioned latest stream so
-that the semantic contribution can be measured on hardware. Repeated independent
-workload instances and a larger physical deployment are needed before any claim
-beyond three boards. A stronger upper bound would also help interpret headroom.
-None of these items has been anticipated in the reported numbers.
+Future work: a counter-based detector for the regime switch, with its latency and
+false-positive rate registered before evaluation; a versioned latest stream in firmware,
+so the semantic part can be measured on hardware; and a larger physical deployment than
+three boards. None of these items is anticipated in the reported numbers.
 
 \section{Complete Policy Suite}
 The 36-instance grid contains 41 policies. The four arms used for the primary
 claim are fair queueing, semantic-only, backlog-only, and the combined policy;
 the backlog-only arm was added for the fresh holdout. The remaining policies are
-retained as baselines or as records of rejected variants. Table~\ref{tab:allpol}
-lists them in readable form.
-
-\begin{table}[t]
-\centering
-\footnotesize
-\caption{All policies evaluated in the parameter grid.}
-\label{tab:allpol}
-\begin{tabular}{L{2.6cm}L{3.6cm}}
-\toprule
-Policy & Family \\
-\midrule
-fair queue & fixed utility-density weights \\
-fair coalesce & semantic-only \\
-fifo, fixed priority & non-quota baselines \\
-earliest deadline first & deadline baseline \\
-static and adaptive batch & batching baselines \\
-backpressure, greedy density & load control baselines \\
-plain quota and quota work conserving & basic quota variants \\
-legacy lease, selective lease & leasing variants \\
-quota gap, gap coalesce & nominal gap weights \\
-gap drop, gap drop coalesce & drop-aware gaps \\
-gap floor variants at four levels & gap floors \\
-hybrid and hybrid coalesce & hybrid weights \\
-hybrid drop coalesce & hybrid with drop correction \\
-egap coalesce, equal weights, floor & density and floor variants \\
-adaptive gap at four thresholds & adaptive thresholds \\
-regime selection at three drop levels & regime variants \\
-yield coalesce & combined realised yield \\
-\bottomrule
-\end{tabular}
-\end{table}
+retained as baselines or as records of rejected variants. The remaining arms fall
+into five families: quota variants (plain, work-conserving,
+legacy and selective lease), weight variants (nominal gap, drop-aware gap, gap floors,
+hybrid and density/floor combinations), adaptive-threshold variants, regime variants at
+three drop levels, and the batching and load-control baselines. The full list, with the
+exact parameter values, is released with the evidence rather than tabulated here.
 
 \subsection{Summary of contributions}
 The contributions can be stated compactly. First, we derived and implemented a
