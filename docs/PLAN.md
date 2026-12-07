@@ -1,165 +1,144 @@
-# PLAN — everything left to reach IEEE IoT-J (Q1)
+# PLAN — remaining work to reach IEEE IoT-J (Q1)
 
-Overwrites the previous PLAN.md (2026-12-07). Paper state: `paper/CLOUD-3-CPU.tex`,
-16 pages, 0 overfull, 0 undefined, frozen evidence `4fcf644`.
+Rewritten 2026-12-07 after the manuscript was restructured around regime-aware weight
+selection. Supersedes the earlier PLAN. Paper now: `paper/CLOUD-3-CPU.tex`, **16 pages,
+0 overfull, 0 undefined**, built by `paper/reproduce.sh` from frozen evidence `4fcf644`.
 
 ---
 
-## 1. Where the work actually stands
+## 1. What the paper now claims (and what backs it)
 
-### Evidence that exists and is committed
-
-| Item | Value | Where |
+| Claim | Evidence | Status |
 |---|---|---|
-| SIM matrix (Batsim 4.2.1 / SimGrid 3.35), 5 workloads x 6 policies | near_budget yield 0.6693 vs fair 0.3897; outage 0.6020 vs 0.3647 | `validation/batsim/results/batsim-matrix.jsonl` |
-| SIM dispersion (5 seeds, +/-10 % jitter) | SD < 0.001 except sustained (+/-0.011) and uplink (+/-0.038) | `validation/batsim/results/seeds-matrix.jsonl`, table in `RESULT.md` |
-| HIL pinned, 3 independent classes (Q 40/s) | adaptive 81 600 (n=10) vs greedy 80 900 (n=9), Welch t=2.76, p~0.022; fair 76 380; yield 77 780; strict priority 50 693 (-38 %) | `validation/hil/ADAPTIVE.md` |
-| HIL pipeline regime | all weight arms 0.0750, fair 0.0167 before the quota fix; hardware: all arms within 3 % | `validation/hil/CALIBRATION.md` |
-| 1 h stability run | 1.392 mJ per delivered sample at 2.326 W; throughput +3.3 % first->last quarter; 154 605 batches | `validation/hil/CALIBRATION.md` |
-| Measured costs | c_E 2.73 ms idle, 0.210 ms at 120/s, 0.259 ms at 150/s; c_T 1.37 / 0.110 / 0.444 ms | same file |
-| Real boards | 3 x ~5 batch/s (esp32s3, esp32d, esp32cam), 558 B payload, 40 samples | broker `/tmp`, sensor table |
+| Regime-aware weight selection is the contribution | §I, §III, §VI | written |
+| Pipeline boundary: X~ invariant to weights when E is a stage of T (Theorem 2) | fluid argument + fused-job simulator + hardware | written |
+| 5 weight rules within 3 % on a pipeline device; strict priority 38 % worse | pinned Jetson, n=1–3 per arm | written, needs n |
+| Independent-class separation: 0.888/0.843 vs 0.743/0.751 vs 0.691/0.735 | 2 repetitions each | written, needs n |
+| Adaptive beats greedy: 81 600 (n=10) vs 80 900 (n=9), Welch t=2.76, p~0.02 | HIL | written |
+| 1.392 mJ per delivered sample, throughput stable to 3.3 % over 1 h | 1 h pinned run | written |
+| Simulator: +0.279 (near_budget), +0.237 (outage), 5 seeds with jitter | Batsim 4.2.1 | written (frozen tables) |
 
-### Known defects, open
+## 2. Q1 review of this version
 
-| ID | Defect | Impact |
+| Criterion | Verdict | What is missing |
 |---|---|---|
-| B1 | ~~`t_drops` counter is wrong~~ **closed: the counter is correct** (370 810 drops in the 1 h run; my 1.3e9 was a summation error) | none |
-| B2 | energy measured for 1 arm only (sweep 1/6 done) | energy column incomplete |
-| B3 | calibration has 3 points, no fit, no CI | constant-cost assumption unvalidated |
-| B4 | repetitions: n=10/9 for adaptive/greedy, 2-3 for the rest | weak CIs for the others |
-| B5 | paper still frames realised yield as the contribution | contribution mismatch after the HIL result |
-| B6 | no finite-sample statement in the theory | "fluid limit only" objection |
-| B7 | no cgroup CPU-share baseline | reviewer will ask for the deployment default |
+| Novelty | **adequate** | the boundary theorem plus the measured switch is a defensible contribution; keep it in the abstract and cover letter |
+| Depth | **adequate** | theorem, estimator, allocator, two independent implementations |
+| Rigour | **weak** | 5 of 6 hardware arms have n=2–3; no CI for them |
+| Statistics | **partly** | only the adaptive-vs-greedy comparison has a test |
+| Reproducibility | **good** | scripts, env check, frozen evidence, 1 h data archived |
+| Cost model | **contradiction** | Table of constants still says `c_E` is *assumed* (200 us) while §VI reports 11.0 ms and 0.21 ms measured |
+| Energy | **partial** | one arm measured (adaptive); the other five are not in the paper |
+| Figures | **stale risk** | Fig. 8 (hardware) predates the new paragraph; must be regenerated or explicitly described as the earlier round |
+| Deployment baseline | **missing** | no cgroup CPU-share arm |
+| Scale | **weak** | one device, one hour |
+
+**Verdict: close, not submittable.** The two blocking items are (a) the `c_E`
+contradiction between the constants table and §VI, and (b) rigour: five arms with n=2-3
+while the text compares them.
 
 ---
 
-## 2. Q1 review of the current manuscript
+## 3. Remaining tasks
 
-| Criterion (IEEE IoT-J) | Status | Note |
-|---|---|---|
-| Novelty | **borderline** | the rule is a per-epoch water-fill on realised yield; the new part is the regime switch and the pipeline boundary, which the text does not yet claim |
-| Technical depth | **ok** | formal estimator, allocator with deadline floors, infeasibility handling, two independent implementations |
-| Rigour of evaluation | **weak** | SIM is one tower but has dispersion; HIL n=2-3 for four arms; no significance for those |
-| Reproducibility | **good** | Batsim recipe, frozen evidence, `reproduce.sh`, env check |
-| Significance / impact | **ok** | gateway CPU scheduling for IoT edge is a real problem; the negative results are valuable |
-| Writing / structure | **ok** | 16 pages, no overfull; needs one new subsection (boundary) and rewording of the contribution |
-| Statistical validity | **weak** | only the headline comparison has a test |
-| Energy / cost analysis | **missing** | one number (1.392 mJ) not yet in the paper |
+### A. Device work (about 1 h 55 min of Jetson time)
 
-**Verdict: not acceptable yet.** Two blocking items: (B5) the contribution statement no
-longer matches the evidence, and (B3) the cost model is assumed rather than measured.
-Everything else is grind.
+**A1. Energy sweep, 6 arms** — running now (`validation/hil/energy_sweep.sh`).
+- fair done (~524 power samples), yield in progress, then greedy, edf, max_weight,
+  strict_priority. ETA ~60 min.
+- Acceptance: >= 500 power samples per arm; J/sample per arm written to
+  `validation/hil/CALIBRATION.md` and inserted as a column in the hardware table.
 
----
+**A2. Calibration sweep (T3)** — 35 min device + 30 min desk.
+- `python3 validation/hil/calibrate.py --reps 5` (10 rate/payload cells x 5).
+- Fit `c_E = a + b/payload + c*concurrency`, `c_T(payload)`; residuals; the ±10 %
+  validity window for a constant `a_c`.
+- Acceptance: fitted values with CI in the constants table, replacing "assumed".
 
-## 3. Work plan (ordered, with acceptance criteria)
+**A3. Repetitions to n >= 10 (T4)** — 50 min device.
+- fair, yield, edf, max_weight, strict_priority x 10 at the pinned configuration
+  (adaptive 10 and greedy 9 already exist).
+- Acceptance: mean ± CI95 per arm; paired bootstrap adaptive vs each arm.
 
-### Phase 1 — device work (~2 h 30 min of device time)
+### B. Desk work that needs no device (can run in parallel)
 
-**T1. Drop counter — CLOSED (no bug)**
-- Verified on the 1 h CSV: `t_drops` = 370 810 vs ~555 000 offered and 166 738 admitted,
-  i.e. one count per lost batch. The earlier "1.3e9" was summing a cumulative column.
-- The 1 h data is archived at `validation/hil/data/{epoch-long,power}.csv.gz`.
+**B1. Fix the `c_E` contradiction (blocking)** — 1 h.
+- Constants table: report the measured 0.21 ms at load and the simulated constant used
+  for the frozen tables, with one sentence explaining that the simulation uses the
+  frozen value so the published tables stay reproducible.
+- Acceptance: no "assumed" value appears next to a measured one without an explanation.
 
-**T2. Energy sweep, 6 arms (B2)** — 72 min device
-- `validation/hil/energy_sweep.sh` (restart-safe: skips arms with >= 500 power samples).
-- Acceptance: J/sample per arm with >= 500 one-second power samples; committed table in
-  `validation/hil/CALIBRATION.md`.
+**B2. Regenerate or relabel Fig. 8** — 1 h.
+- Either rebuild `f8-hil.pdf` from the new HIL table, or state in the caption that it
+  shows the earlier three-board round and point to the new table for the pinned rounds.
+- Acceptance: no figure contradicts a number in the text.
 
-**T3. Close the calibration (B3)** — 35 min device + 30 min desk
-- `validation/hil/calibrate.py --reps 5` (10 cells x 5).
-- Fit `c_E = a + b/payload + c*concurrency` and `c_T(payload)`; report residuals.
-- Acceptance: 50 measurements, fitted values with CI, and an explicit +/-10 % validity
-  window for the constant-cost assumption; `calibration.jsonl` committed.
+**B3. cgroup CPU-share baseline (B7)** — 2 h desk + 30 min device.
+- Run the gateway under a cgroup v2 `cpu.weight` equal share and compare delivered
+  samples to the scheduler.
+- Acceptance: one extra row in the hardware table with the same n as the others.
 
-**T4. Repetitions to n >= 10 for the remaining arms (B4)** — 50 min device
-- fair, yield, edf, max_weight, strict_priority x 10 runs at the pinned configuration.
-- Acceptance: mean +/- CI95 per arm and a paired bootstrap of adaptive vs each arm.
+**B4. Energy table for 6 arms** — 30 min after A1.
+- Insert J/sample per arm; state the power measurement path (tegrastats `POM_5V_IN`,
+  because `INA3221` has no hwmon node on this image).
 
-### Phase 2 — desk work that can run in parallel
+**B5. Re-freeze evidence + tag** — 30 min.
+- Confirm `paper/reproduce.sh` still reproduces every table after the allocator revert;
+  tag `evidence-v2`; update STATS-LOCK if any file changed.
+- Acceptance: every number in the paper traceable to a tag.
 
-**T5. cgroup CPU-share baseline (B7)** — 2 h desk + 30 min device
-- Run the gateway under a cgroup v2 `cpu.weight` equal-share slice and under our
-  scheduler; report delivered samples.
-- Acceptance: one extra row in the hardware table, with the same n as the others.
+### C. Manuscript polish (about 1 day)
 
-**T6. Finite-sample statement (B6)** — 3 h desk
-- Hoeffding: for n delivered samples, |X~_hat - X~| <= sqrt(ln(2/delta) / (2n)) in the
-  normalised utility units; state the sample size needed for a +/-0.01 bound.
-- Acceptance: a lemma plus one paragraph, no new experiments.
+**C1. Statistics in the text** — report n, mean, CI95 and the test for every hardware
+comparison; keep the simulator dispersion labelled as trace dispersion.
 
-**T7. Re-freeze the evidence** — 30 min desk
-- Re-run `cmd/eval` grids from the current code (which matches the frozen tables after
-  the allocator revert), tag `evidence-v2`, update STATS-LOCK.
-- Acceptance: `paper/reproduce.sh` -> 16 pages and every table number traceable to the tag.
+**C2. Threats to validity** — add: one device, 1 h horizon, synthetic query load,
+firmware UUID reuse and the gateway's id rewriting, and the model boundary.
 
-### Phase 3 — manuscript (2 days desk)
+**C3. Abstract and cover-letter alignment** — the abstract must lead with the boundary
+result and the measured switch, not with realised yield.
 
-**T8. Contribution statement (B5)**
-- Replace "realised yield is the mechanism" with "regime-aware weight selection:
-  realised yield where classes are independent, backlog weighting where they are stages
-  of one job".
-- Acceptance: abstract, contributions list and conclusion agree with the HIL table.
+### D. Packaging (about 4 h)
 
-**T9. New subsection: the pipeline boundary**
-- Fused-job model, ceiling `1/(c_T + c_E)`, the hardware proof that strict priority is
-  38 % worse and that no weight rule changes pipeline throughput.
-- Acceptance: <= 1 column, cites the measured numbers only.
+**D1. Reproducibility package** — tag `q1-submission`; archive `validation/`, recipes,
+firmware configs; a fresh machine must rebuild the paper and the Batsim matrix from
+`README.md`.
 
-**T10. Cost model and energy**
-- Replace the assumed `c_E = 0.5 ms` with the fitted value plus the sensitivity band
-  (T3); add the energy paragraph from T2 (J/sample per arm).
-- Acceptance: no number in the paper without a script behind it.
-
-**T11. Statistics in the paper**
-- Report n, mean, CI95 and p for the HIL comparisons; report SD for every SIM cell.
-- Acceptance: the reviewer can recompute every test from the CSV in the repo.
-
-**T12. Threats to validity, rewritten**
-- Model boundary, one device, synthetic Q, 1 h horizon, firmware UUID bug and how the
-  gateway compensates.
-
-### Phase 4 — packaging and submission (4 h)
-
-**T13. Reproducibility package**
-- Tag `q1-submission`; archive `validation/`; a fresh machine must rebuild the paper and
-  the Batsim matrix from `README.md` alone.
-
-**T14. Submission pack**
-- Cover letter: novelty vs cgroup shares, strict-priority EDF, MaxWeight; the boundary
-  result as the main contribution; negative results disclosed.
-- Data availability statement with the tag; hardware description (Jetson Nano, JetPack
-  4.x, 3 ESP32 boards, mosquitto, Postgres).
-- Target IEEE IoT-J; fallback IEEE Access.
+**D2. Submission pack** — cover letter (novelty vs cgroup shares, strict-priority EDF,
+MaxWeight; disclose the negative results), data-availability statement, hardware
+description (Jetson Nano, JetPack 4.x, 3 ESP32 boards, mosquitto, Postgres), target
+IEEE IoT-J with IEEE Access as fallback.
 
 ---
 
-## 4. Order and time budget
+## 4. Order, dependencies, time
 
 ```
-Phase 1 (device) : T1 -> T2 -> T3 -> T4          device 2h35, desk 1h
-Phase 2 (desk)   : T5, T6, T7 interleaved         desk ~5h30
-Phase 3 (paper)  : T8..T12                        desk ~2 days
-Phase 4          : T13, T14                       desk ~4h
+A1 (running, ~60 min) -> A2 (~35 min) -> A3 (~50 min)      device
+B1, B2, B5 anytime                                        desk
+B4 after A1;  B3 after A3
+C  after A2/A3 numbers exist                              ~1 day
+D  last                                                  ~4 h
 ```
 
-Device time is the binding resource: never leave the Jetson idle between T2, T3, T4.
+Device time left: ~2 h 25 min. Desk time left: ~2 days.
 
 ## 5. Risks and fallbacks
 
 | Risk | Fallback |
 |---|---|
-| energy sweep fails or drifts > 5 % | paper reports the single 1 h number and states the per-arm energy is future work |
-| calibration fit has poor residuals | keep the constant with an explicit validity window taken from the 3 measured points |
-| some arm cannot reach n=10 | report n and CI95 per arm; do not pool |
-| the pipeline boundary is contested | it is an analytic ceiling plus a measured 38 % loss, not a claim about all deployments |
-| reviewer asks for a second device | state it as future work; the model and both towers are device-agnostic |
+| energy sweep drifts or fails for an arm | report the arms that completed; state the gap |
+| calibration residuals poor | keep the constant with an explicit measured range (0.21-2.73 ms) |
+| an arm cannot reach n=10 | report n and CI95 per arm, never pool |
+| Fig. 8 cannot be regenerated | relabel the caption and add the new table |
+| reviewer asks for a second device | future work; the model and both towers are device-agnostic |
 
-## 6. Definition of done (Q1 submission)
+## 6. Definition of done
 
-1. `paper/CLOUD-3-CPU.tex` builds to 16 pages, 0 overfull, 0 undefined.
-2. Every table and figure number is regenerated by a script from a tagged commit.
-3. The contribution sentence matches the HIL result (regime-aware weighting).
-4. Cost model fitted and cited; energy per arm measured.
-5. Statistics: CI95 and a test for every comparison the text makes.
-6. Repo tag `q1-submission` pushed with the reproducibility package.
+1. 16 pages, 0 overfull, 0 undefined, every number traceable to a tagged commit.
+2. No "assumed" constant stands where a measurement exists.
+3. Every hardware comparison carries n, CI95 and a test.
+4. Energy per arm measured and tabulated.
+5. Boundary theorem and the measured switch are the headline contribution in abstract,
+   introduction and conclusion.
+6. Repo tagged `q1-submission` with the reproducibility package.
