@@ -1,4 +1,27 @@
-# HIL calibration: real board constants -> simulator -> device limit
+# HIL calibration and hardware results
+
+**Authority.** Every hardware number used in `paper/CLOUD-3-CPU.tex` comes from the sections
+**A1 to "Rho sweep"** below. Everything above section A1 is the chronological record of how
+the testbed and the configuration were found; it contains numbers that were later superseded
+and must not be quoted.
+
+**Final numbers at a glance** (Jetson Nano, one pinned core, six runs per arm unless stated):
+
+| quantity | value |
+|---|---|
+| CPU-saturated spread, 7 arms, 60 s | 27.3 % (max-weight 32 327 ... equal weights 25 387) |
+| adaptive vs best arm | within 3.5 %, Welch t = 1.09 (not separated) |
+| equal weights vs backlog weighting | -27.3 %, t = 13.25 |
+| realised yield | +8 % over equal weights only |
+| energy per delivered sample at saturation | 3.97 / 4.23 / 4.91 mJ (adaptive / max-weight / fair) |
+| acknowledgement-limited spread (control) | 7.7 % at 3.5 % of a core |
+| 1 h pinned, ack-limited | 1.392 mJ/sample, throughput stable to 3.3 % |
+| second CPU class (x86) | direction transfers, spread 4.9 % |
+| rho sweep | equal weights lead at 3 ms (t = -1.10); backlog leads from 12 ms (+9.8 %, t = 2.95) and by 28 % at 50 ms |
+| two gateway instances | per-instance throughput unchanged; one credential scope, not multi-tenant |
+| cgroup proportional share | no effect (19 187 vs 18 993, t = 0.32) |
+
+---
 
 ## What the boards actually do (measured on the broker, 70 s)
 
@@ -374,6 +397,8 @@ Two findings:
    cumulative counter over all 7 263 rows). The final value is **370 810 drops** against
    166 738 batches admitted and ~555 000 offered, i.e. one count per lost batch
    (67 % loss at 150 batch/s), which is what the pinned overload should produce.
+
+# Authoritative rounds
 
 ## A1 — energy per delivered sample, six arms (10 min each)
 

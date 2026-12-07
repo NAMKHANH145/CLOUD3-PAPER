@@ -1,8 +1,12 @@
-# SUPPLEMENT-PLAN — giảm trang cho IoT-J (03/12/2026)
+# SUPPLEMENT-PLAN — page budget for IoT-J
+
+> **Quyết định (2026-12-07): giữ 16 trang và trả phí trang.** Kế hoạch cắt xuống 12–13 trang
+> dưới đây **không được thực hiện**; nó được giữ lại để tham khảo nếu toà soạn yêu cầu rút
+> gọn. Bản hiện tại: 16 trang, 13 hình, 19 bảng, 0 overfull.
 
 ## 1. Hiện trạng
 
-- `paper/CLOUD-3-CPU.pdf`: **16 trang**, 13 hình, 21 bảng.
+- `paper/CLOUD-3-CPU.pdf`: **16 trang**, 13 hình, 19 bảng.
 - IoT-J: 8 trang đầu không phụ phí; vượt 8 trang thu **$175/trang** theo
   Author Guidelines 2025. 16 trang tương đương 8 trang vượt = **$1.400**.
 - Không có giới hạn cứng 16 trang, nhưng bản 16 trang là quá dài cho một
