@@ -109,16 +109,63 @@ MaxWeight; disclose the negative results), data-availability statement, hardware
 description (Jetson Nano, JetPack 4.x, 3 ESP32 boards, mosquitto, Postgres), target
 IEEE IoT-J with IEEE Access as fallback.
 
+
+---
+
+## 3bis. External validity: is one pinned core enough?
+
+The pinned single-core configuration is the right **control** for the mechanism claim:
+it makes the device CPU-bound at a load our traffic can actually drive, and it removes
+core-placement noise. It is **not** enough on its own for a Q1 external-validity claim,
+for three concrete reasons a reviewer will raise:
+
+1. **One core removes parallel placement.** With four cores the classes can run
+   concurrently and the weights act on placement, not only on time-sharing. The rule may
+   behave differently there, and we do not know in which direction.
+2. **One device (Jetson Nano, aarch64).** Nothing shows the constants or the ranking
+   transfer to another CPU class.
+3. **One gateway.** Multi-tenant contention is where a scheduler is supposed to matter,
+   and it is untested.
+
+The hardware to answer all three is already here (Jetson has four cores; this laptop is
+an x86 host that can run the same binary), so they become tasks rather than wishes.
+
+**E1. Core-scaling sweep** — 45 min device.
+Pin to 1, 2 and 4 cores with `-ccpu` matched to the pin and the offered load scaled
+(150 / 300 / 600 batch/s), three arms (adaptive, greedy, fair) x 3 runs.
+- Acceptance: the ranking (adaptive >= greedy >= fair) holds at all three core counts;
+  if it does not, the crossover is reported as a boundary.
+
+**E2. Cross-device check** — 30 min desk, no Jetson.
+Run the same gateway binary (amd64 build) on this laptop against the same broker and
+backend, with the pinned configuration and the same trace.
+- Acceptance: same ranking, and J/sample reported for both CPU classes; any difference
+  is discussed as a device effect, not hidden.
+
+**E3. Two-gateway contention** — 30 min device.
+Second gateway instance on the Jetson with its own id and ledger, sharing the broker and
+the backend, each with its own load generator.
+- Acceptance: both loops commit, the backend keeps them separate, and the per-gateway
+  X~ is unchanged relative to the single-gateway run; if it is not, that is reported.
+
+**E4. Overnight stability (optional)** — 4 h, unattended.
+Same pinned run for four hours to test drift beyond the one-hour result.
+- Acceptance: throughput drift < 5 % between the first and last hour.
+
+These four tasks convert "one core, one device" from a weakness into a measured
+statement: the mechanism is shown at 1, 2 and 4 cores, on two CPU classes, and with two
+gateways, and the paper reports where the ranking breaks if it does.
+
 ---
 
 ## 4. Order, dependencies, time
 
 ```
-A1 (running, ~60 min) -> A2 (~35 min) -> A3 (~50 min)      device
-B1, B2, B5 anytime                                        desk
+A1 (running, ~30 min left) -> A2 (~35 min) -> A3 (~50 min) -> E1 (~45 min) -> E3 (~30 min)   device
+B1, B2, B5, E2 anytime (no device)                                                                desk
 B4 after A1;  B3 after A3
-C  after A2/A3 numbers exist                              ~1 day
-D  last                                                  ~4 h
+C  after A2/A3/E1 numbers exist                                                               ~1 day
+D  last                                                                                       ~4 h
 ```
 
 Device time left: ~2 h 25 min. Desk time left: ~2 days.
@@ -142,3 +189,5 @@ Device time left: ~2 h 25 min. Desk time left: ~2 days.
 5. Boundary theorem and the measured switch are the headline contribution in abstract,
    introduction and conclusion.
 6. Repo tagged `q1-submission` with the reproducibility package.
+7. The ranking is shown at 1, 2 and 4 cores, on two CPU classes, and with two gateways,
+   or the crossover is reported as a boundary result.
