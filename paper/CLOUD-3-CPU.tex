@@ -1065,9 +1065,8 @@ results. Under CPU scarcity, backlog-only beats fair queueing in three of three
 rounds with paired mean 0.1027 in the gateway objective, commits 14480 rows versus
 9547, and has no late queries. At nominal load it commits the most rows but has the
 lowest objective because 23.33 percent of queries miss their deadline. The
-registered criteria in Table~\ref{tab:hilcrit} show that the first criterion and
-the query-latency criterion fail; the second passes partially and the fourth
-passes. The demand-proportional approximation has the highest gateway objective at
+registered criteria below show that the first and the query-latency criterion fail, the
+second passes partially and the fourth passes. The demand-proportional approximation has the highest gateway objective at
 both loads. Hardware therefore confirms that realised yield beats equal splitting
 under CPU scarcity, but does not establish it as the best policy on hardware.
 
@@ -1090,22 +1089,10 @@ Scarce, yield & 0.6445 & 14480 & 0.00 & $+0.1027$ \\
 \end{tabular}
 \end{table}
 
-\begin{table}[t]
-\centering
-\footnotesize
-\caption{Registered hardware criteria and outcomes.}
-\label{tab:hilcrit}
-\begin{tabular}{L{1.1cm}L{4.0cm}L{1.7cm}}
-\toprule
-Criterion & Requirement & Result \\
-\midrule
-First & yield no worse than fair and approximation & fail \\
-Second & paired win in at least two of three rounds & partial \\
-Third & query late rate at most 10\% & fail at nominal \\
-Fourth & committed rows at least 0.9 times fair & pass \\
-\bottomrule
-\end{tabular}
-\end{table}
+The four criteria registered before the three-board round were: realised yield no worse than
+fair sharing, a paired win in at least two of three rounds, a query late rate at most 10\,\%,
+and committed rows at least 0.9 times fair. They resolved as fail, partial, fail at nominal
+load and pass, and they are kept because the failures constrain the claim.
 
 A later pinned round tests the boundary of Section~\ref{sec:pipeline} under one
 measurement definition (samples are the summed acknowledgements times 40, read from the
@@ -1132,6 +1119,15 @@ pipeline flowing is 14-19\,\% cheaper per sample, and adaptive also overtakes ma
 rather than the gateway CPU limits throughput and the gateway CPU passes 100\,\%, the same
 three arms collapse to a 3.5-10\,\% spread, so the weight effect is bounded by where the
 CPU binds.
+
+Sweeping the declared and the real egress cost together gives the crossover that the regime
+argument predicts. At a cheap egress stage (3\,ms) equal weights lead, 3\,477 against 3\,019
+samples/s ($t=-1.10$, not resolved); at 12\,ms the regime-aware arm leads by 9.8\,\%
+($t=2.95$); at 50\,ms it leads by 28\,\%. Backlog weighting over-serves a stage that is cheap
+to serve, and wins only once that stage is the expensive one. On a second CPU class (an x86
+workstation against the same broker and backend) the direction transfers but the magnitude
+does not: adaptive 40\,867, max-weight 40\,307 and equal weights 38\,947 samples, a 4.9\,\%
+spread, because the faster device again lets the acknowledgement path co-limit.
 
 The same arms with a smaller transform, where the acknowledgement path caps throughput at
 35\,batch/s and the gateway uses 3.5\,\% of its core, span only 7.7\,\% with the top three
@@ -1174,8 +1170,8 @@ separate by 27.3\,\%.}
 
 \subsection{Analytical interpretation and diagnostics}
 The envelope follows from marginal utility: an efficient split equalises the marginal
-return of CPU across classes with open gaps, and the realised-yield rule uses the average
-return as a proxy. The proxy is accurate while a class converts CPU into committed utility
+return of CPU across classes with open gaps, and the rule uses the average return as a
+proxy. The proxy is accurate while a class converts CPU into committed utility
 at a stable rate, i.e. when the CPU binds; when an external bottleneck clamps earned utility,
 extra CPU changes nothing, the average return falls and the rule withdraws CPU. This also
 explains the overlap with coalescing: the semantic mechanism has already removed
@@ -1419,24 +1415,16 @@ trace rate1000 interval250 & 0.3667 & +0.0639 & -0.0250 & -0.0194 \\
 \end{table}
 
 \subsection{Historical context of the negative evidence}
-The rule was reached after several rejected designs. The first gap-weight rule multiplied
-the service gap by a density prior: it won in the registered CPU-limited grid but failed
-when node drops were severe, because a gap caused by discarded samples cannot be closed by
-CPU. The second discounted the gap by the recoverable fraction and still lost to
-semantic-only at 1000 nodes; a starvation floor at half the density prior gave similar
-results. An adaptive threshold chosen from the observed drop fraction changed
-several cases but did not pass the holdout. A regime selector that chose between
-gap variants based on backlog density won most cases against the baseline at 1500
-and 2000 nodes but had a negative paired mean against semantic-only.
-
-These failures are not incidental. They show that a static correction for
-recoverability is insufficient: the recoverability of a gap depends on the current
-interaction between CPU, writer, and uplink. The realised-yield rule replaces the
-static correction with a continuously updated measurement. It also explains why
-the rule has an envelope rather than universal dominance: the measurement can be
-misleading when an external bottleneck clamps earned utility, and the rule then
-withdraws CPU from a class that still needs it. The three failing traces on real
-hardware are precisely of this type.
+The rule was reached after several rejected designs. A gap-weight rule multiplied by a
+density prior won in the CPU-limited grid but failed when node drops were severe, because a
+gap caused by discarded samples cannot be closed by CPU; discounting the gap by the
+recoverable fraction still lost to semantic-only at 1000 nodes; a starvation floor and an
+adaptive threshold both failed the holdout. These failures show that a static correction for
+recoverability is insufficient, because recoverability depends on the current interaction of
+CPU, writer and uplink. The measured rule replaces the static correction with a continuously
+updated measurement, which is also why it has an envelope rather than universal dominance:
+an external bottleneck clamps earned utility, the measurement turns misleading, and the rule
+withdraws CPU from a class that still needs it.
 
 \section{Threats to Validity}
 \label{sec:threats}

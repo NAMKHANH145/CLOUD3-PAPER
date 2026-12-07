@@ -631,3 +631,44 @@ external proportional throttle the class-level rule has no measurable effect, wh
 arms sit at about 60 % of the unthrottled throughput. The mechanism therefore needs the
 process to own its core; a cgroup share that caps the whole process removes the benefit.
 This is reported as a limitation of the deployment story, not as support.
+
+## E2 — second CPU class (x86 laptop), same broker, backend and trace
+
+Gateway and load generator built for amd64 and run on this workstation against the same
+broker (TLS, over the tailnet), the same backend and the same sensor. `-epasses` raised to
+150000 so that the process holds ~73 % of one pinned core, matching the Jetson condition.
+Three runs per arm. Data: `/tmp/e2.jsonl`.
+
+| arm | mean samples | SD | CI95 |
+|---|---:|---:|---:|
+| adaptive | 40 867 | 2 707 | 3 063 |
+| max_weight | 40 307 | 6 158 | 6 969 |
+| fair | 38 947 | 2 703 | 3 059 |
+
+Direction transfers (the two backlog arms above equal weights) but the magnitude does not:
+the spread is 4.9 % here against 27.3 % on the Jetson. The laptop is faster per unit of
+synthetic work (18 against 14 batch/s), so the acknowledgement path co-limits and the arms
+converge, which is the same mechanism the core-scaling experiment showed. The paper reports
+the direction as portable and the magnitude as device-dependent; it does not claim the
+27.3 % generalises.
+
+## Rho sweep — declared and real egress cost moved together
+
+Five cells, declared `-ce` and the real transform raised together (0.003/1200, 0.006/2500,
+0.012/5000, 0.025/10000, 0.050/20000), three arms, two runs per cell plus two extra runs at
+the two informative cells (n=4 there). Gateway CPU 54-56 % in every cell. Data:
+`data/rho-sweep.jsonl`.
+
+| c_E (ms) | n | adaptive | max_weight | fair | adaptive/fair |
+|---:|---:|---:|---:|---:|---:|
+| 3 | 4 | 3 019 +- 537 | 2 761 +- 295 | **3 477 +- 618** | 0.87 |
+| 6 | 2 | 2 420 | 2 241 | 1 987 | 1.22 |
+| 12 | 4 | 1 359 +- 70 | 1 362 +- 29 | 1 238 +- 39 | 1.10 |
+| 25 | 2 | 668 | 679 | 642 | 1.04 |
+| 50 | 2 | 373 | 375 | 291 | 1.28 |
+
+**The ordering reverses at the cheap end.** With a cheap egress stage equal weights lead
+(3 477 against 3 019 samples/s, Welch `t = -1.10`, not resolved), and from 12 ms upwards the
+backlog family leads (at 12 ms adaptive +9.8 %, `t = 2.95`; at 50 ms +28 %). This is the
+crossover the regime argument predicts: a rule that weights by backlog over-serves a stage
+that is cheap to serve, and wins only once that stage is the expensive one.
