@@ -25,9 +25,18 @@ docs/                  proposal, architecture, phase-b evidence, bench, claim ma
 
 ## Status of the evidence
 
-- Simulation: 5 workloads x 6 policies, 3 seeds with arrival jitter.
-- Hardware: 6 policy arms on a pinned Jetson core with Q load; adaptive vs greedy
-  n=10/9, Welch t=2.76, p~0.022.
+- Simulation: 5 workloads x 6 policies, 5 seeds with arrival jitter (SD < 0.001 except
+  sustained 0.011 and uplink 0.038).
+- Hardware, CPU-saturated (`-epasses 20000`, 79 % of a pinned core, n=6 per arm): equal
+  weights 25 387 samples, realised yield 27 433, edf 28 427, fixed priority 30 240, greedy
+  31 187, adaptive 31 220, max-weight 32 327 (spread 27.3 %; adaptive within 3.5 % of the
+  best, Welch t = 1.09).
+- Hardware, acknowledgement-limited (`-epasses 4000`, 3.5 % of a core, n=6 per arm): the
+  same arms span 7.7 %. Energy under saturation: 3.97 / 4.23 / 4.91 mJ per delivered sample
+  (adaptive / max-weight / equal weights). One hour pinned: 1.392 mJ per sample, throughput
+  stable to 3.3 %.
+- Withdrawn after the n=6 rerun: "five arms within 3 %", "fixed priority loses 38 %",
+  "adaptive beats greedy (t = 2.76, p ~ 0.02)". See `validation/hil/CALIBRATION.md`.
 - The `schedsim` Go package generates the paper's frozen tables; it is not a
   validation tower and is unit-tested.
 - Frozen evidence commit: `4fcf644`. The allocator's quota-redistribution fix landed

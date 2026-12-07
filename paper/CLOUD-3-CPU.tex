@@ -38,8 +38,9 @@ regime-aware selector matches the best arm within 3.5\% without being told the r
 the spread collapses to 7.7\% when the same device is instead limited by acknowledgements.
 Two earlier short-round claims do not reproduce at six runs per arm and are withdrawn. The rule is measured in a validated simulator
 (Batsim on SimGrid) and in a hardware-in-the-loop testbed of ESP32 boards, a Jetson
-gateway and a Postgres backend, where one hour of pinned operation gives 1.392\,mJ per
-delivered sample with throughput stable to 3.3\%. Negative results are reported: a
+gateway and a Postgres backend, where one hour of pinned, acknowledgement-limited
+operation gives 1.392\,mJ per delivered sample with throughput stable to 3.3\%, and a
+CPU-saturated comparison separates the arms by 27.3\%. Negative results are reported: a
 prospective trace test fails and a blended weight variant is worse. Evidence is released.
 \end{abstract}
 
@@ -1158,7 +1159,10 @@ both sweeps.
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/f8-hil.pdf}
-\caption{Committed rows by policy and load from the two hardware sweeps.}
+\caption{Committed rows by policy and load from the two earlier hardware sweeps
+(acknowledgement-limited). The CPU-saturated comparison is reported in the text and in
+Table~\ref{tab:costs}: at 3.5\,\% of a core the arms are within 7.7\,\%, at 79\,\% they
+separate by 27.3\,\%.}
 \label{fig:hil}
 \end{figure}
 
