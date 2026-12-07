@@ -551,3 +551,41 @@ boundary, and it replaces the acknowledgement-limited numbers everywhere.
 7.7 % (A3). Same arms, ten minutes of the smaller transform: spread 19.5 %, and three arms
 degrade across the run (A1). Leverage appears only with CPU scarcity, which is exactly the
 condition the fluid argument requires.
+
+## A5 — energy per delivered sample under CPU saturation (3 arms x 10 min)
+
+Same configuration as A4 (`-epasses 20000`, pinned one core, 150 batch/s x 40, Q 40/s),
+ten minutes per arm, `tegrastats POM_5V_IN` at 1 Hz. Data: `/tmp/pw5-*` (device),
+summarised here.
+
+| arm | power (W) | samples | samples/s | mJ per sample |
+|---|---:|---:|---:|---:|
+| adaptive | 2.280 | 401 920 | 574 | **3.97** |
+| max_weight | 2.270 | 375 800 | 537 | 4.23 |
+| fair | 2.280 | 324 840 | 464 | 4.91 |
+
+Power is identical to within 0.4 %, so the difference is throughput, not power draw.
+Backlog weighting is 14 % cheaper per delivered sample than equal weights and the
+regime-aware arm is 19 % cheaper. Over ten minutes adaptive also overtakes max-weight
+(574 against 537 samples/s), which the 60 s runs of A4 could not resolve.
+
+**The earlier energy numbers (1.33-1.62 mJ) belong to the acknowledgement-limited
+configuration and are not comparable; the paper now reports these.**
+
+## E1b — core scaling with the CPU actually saturated
+
+27 runs, arms adaptive / greedy / fair, `-epasses 20000`, offered rate and `-ccpu` scaled
+with the pin (150/300/600 batch/s), load generator pinned to core 3. Data:
+`data/e1b-cores-cpu.jsonl`.
+
+| cores | adaptive | greedy | fair | spread | gateway CPU |
+|---:|---:|---:|---:|---:|---:|
+| 1 | 30 000 +- 3 372 | **32 400 +- 1 937** | 27 547 +- 1 237 | 17.6 % | 74-83 % |
+| 2 | 22 840 +- 935 | 23 640 +- 2 948 | 23 467 +- 2 045 | 3.5 % | 91-106 % |
+| 4 | 23 267 +- 523 | 21 133 +- 2 746 | 23 027 +- 484 | 10.1 % | 100-118 % |
+
+At one core the backlog family wins by 15-18 % over equal weights. At two and four cores
+the delivered throughput stops rising (about 10-11 batch/s) while the gateway CPU goes past
+100 %: the bottleneck has moved to the acknowledgement/backend path, and the arms converge.
+The weight vector has leverage only while the gateway's CPU is the binding constraint,
+which is the same regime condition the fluid argument states.

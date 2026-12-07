@@ -1117,15 +1117,22 @@ priority 30\,240, edf 28\,427, realised yield 27\,433 ($\pm735$) and equal weigh
 envelope, while backlog weighting keeps it flowing; realised yield, which cannot see that
 the stages belong to one job, recovers only 8\,\% of the 27\,\%. The regime-aware selector
 is within 3.5\,\% of the best arm ($t=1.09$, not significant) and 23\,\% above equal
-weights without being told which regime it is in.
+weights without being told which regime it is in. Over ten minutes of saturation, energy
+per delivered sample is 3.97\,mJ for the regime-aware arm, 4.23\,mJ for max-weight and
+4.91\,mJ for equal weights, at 2.27-2.28\,W in all three: the family that keeps the
+pipeline flowing is 14-19\,\% cheaper per sample, and adaptive also overtakes max-weight
+(574 against 537 samples/s). At two and four cores, where the acknowledgement/backend path
+rather than the gateway CPU limits throughput and the gateway CPU passes 100\,\%, the same
+three arms collapse to a 3.5-10\,\% spread, so the weight effect is bounded by where the
+CPU binds.
 
 The same arms with a smaller transform, where the acknowledgement path caps throughput at
 35\,batch/s and the gateway uses 3.5\,\% of its core, span only 7.7\,\% with the top three
 indistinguishable: the weights have leverage only when CPU is the scarce resource, as the
 fluid argument requires. Over ten minutes of that configuration the spread widens to
 19.5\,\% (greedy 1\,156\,320 samples against 967\,760), with equal weights, yield and fixed
-priority losing 13-14\,\% from the first to the last two minutes; power stays at
-2.18-2.25\,W, so energy per sample follows throughput (1.33 against 1.62\,mJ). An earlier
+priority losing 13-14\,\% from the first to the last two minutes; power stays at 2.18-2.25\,W, so energy per sample follows
+throughput (1.33 against 1.62\,mJ in that configuration). An earlier
 round with two to three runs per arm and the database as the counter suggested a 3\,\%
 spread and a 38\,\% penalty for fixed priority; neither reproduces and both are
 withdrawn.
@@ -1496,25 +1503,20 @@ release keeps them separate precisely so that each claim can be checked against
 its own evidence.
 
 \section{Operational Recommendations}
-The results support a narrow deployment rule, applied by hand. Enable realised-yield allocation
-when ingest CPU is saturated, telemetry backlog persists, and egress bytes grow
-when CPU is granted. Under CPU scarcity on the three-board testbed the rule beat
-equal splitting in three of three rounds. When the uplink is saturated and egress
-bytes do not grow with CPU, disable the rule or combine it with an uplink-aware
-cap. The semantic branch must not be enabled on history streams. Gate fifteen
-shows that the tested one-step counter predicate is not sufficient to automate the
-decision; a robust detector would need the change of egress service under a
-controlled CPU increment, which is future work.
+The results support a narrow rule, applied by hand: enable the regime-aware selector only
+when ingest CPU is saturated and egress grows when CPU is granted; when the uplink is
+saturated, disable it or cap it; never enable the semantic branch on history streams. The
+one-step counter predicate of Gate fifteen is not sufficient to automate the decision.
 
 \section{Conclusion and Future Work}
 \label{sec:conclusion}
-We presented a backlog-aware epoch scheduler for fixed-capacity IoT gateways. Its
-weights follow the utility actually committed per core-second rather than a nominal
-backlog gap, and a semantic-aware latest ablation isolates the part attributable
-to superseding stale values. We also proved a fluid-limit envelope: a
-density-ordered allocation dominates fair sharing whenever fair misallocates CPU,
-and the egress-paced variant is a special case of the rule rather than a universal
-priority rule; it did not pass its registered trace test. External literature-style
+We presented a regime-aware weight rule for fixed-capacity IoT gateways: the estimator,
+allocator, admission path and deadline floors are fixed, and only the weight vector is
+chosen, from a measured stage-cost ratio. We proved a fluid-limit envelope in which a
+density-ordered allocation dominates fair sharing whenever fair misallocates CPU, and a
+boundary theorem in which egress as the next stage of telemetry makes the unit of work a
+fused job and the weights irrelevant unless a stage starves; the egress-paced variant is a
+special case, and it did not pass its registered trace test. External literature-style
 baselines lose by a wide margin, but fair coalescing
 remains the strongest external competitor. The prospective trace test of the switching
 rule fails and is retained as a negative result. On 36 parameter instances the combined gain is 20.20
@@ -1522,13 +1524,10 @@ points; on a fresh holdout the backlog-specific part is 16.94 points at eight no
 and 7.58 points at 1000 to 1600 nodes, with a positive but modest average effect at
 scale. The mechanisms overlap and should be read as complementary effects.
 On three boards the rule beats equal splitting under CPU scarcity but trades query
-timeliness at nominal load; both outcomes are retained. A later, pinned round sharpens
-this: when egress is the next stage of telemetry the unit of work is a fused job, no
-weight vector can change throughput, and a stage-blind priority loses 38\,\%; when an
-independent query class is present the arms separate and backlog weighting beats both
-equal weights and realised yield. The regime-aware selector that switches on the
-measured stage-cost ratio delivers 1.1\,\% more than the strongest fixed baseline over
-ten runs ($p\approx0.02$) and 1.392\,mJ per delivered sample over an hour.
+timeliness at nominal load; both outcomes are retained. A later, pinned round sharpens this: with the CPU saturated and egress the next stage of
+telemetry, equal weights starve the long stage and lose 27\,\% to backlog weighting, while
+the regime-aware selector reaches the best arm within 3.5\,\% without being told the
+regime, at 3.97\,mJ per delivered sample against 4.91\,mJ for equal weights.
 
 Future work: a counter-based detector for the regime switch, with its latency and
 false-positive rate registered before evaluation; a versioned latest stream in firmware,
@@ -1536,15 +1535,9 @@ so the semantic part can be measured on hardware; and a larger physical deployme
 three boards. None of these items is anticipated in the reported numbers.
 
 \section{Complete Policy Suite}
-The 36-instance grid contains 41 policies. The four arms used for the primary
-claim are fair queueing, semantic-only, backlog-only, and the combined policy;
-the backlog-only arm was added for the fresh holdout. The remaining policies are
-retained as baselines or as records of rejected variants. The remaining arms fall
-into five families: quota variants (plain, work-conserving,
-legacy and selective lease), weight variants (nominal gap, drop-aware gap, gap floors,
-hybrid and density/floor combinations), adaptive-threshold variants, regime variants at
-three drop levels, and the batching and load-control baselines. The full list, with the
-exact parameter values, is released with the evidence rather than tabulated here.
+The 36-instance grid contains 41 policies: the four primary arms, plus quota, weight,
+adaptive-threshold, regime and batching baselines kept as records of rejected variants.
+The full list with parameter values is released with the evidence.
 
 \subsection{Summary of contributions}
 There are three. First, a regime-aware weight selection rule: it keeps a threshold-free
