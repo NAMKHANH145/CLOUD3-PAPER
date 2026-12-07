@@ -12,10 +12,12 @@ selection. Supersedes the earlier PLAN. Paper now: `paper/CLOUD-3-CPU.tex`, **16
 |---|---|---|
 | Regime-aware weight selection is the contribution | §I, §III, §VI | written |
 | Pipeline boundary: X~ invariant to weights when E is a stage of T (Theorem 2) | fluid argument + fused-job simulator + hardware | written |
-| 5 weight rules within 3 % on a pipeline device; strict priority 38 % worse | pinned Jetson, n=1–3 per arm | written, needs n |
+| ~~5 weight rules within 3 %; strict priority 38 % worse~~ | **withdrawn at n=6** (spread 7.7 %) | withdrawn |
 | Independent-class separation: 0.888/0.843 vs 0.743/0.751 vs 0.691/0.735 | 2 repetitions each | written, needs n |
-| Adaptive beats greedy: 81 600 (n=10) vs 80 900 (n=9), Welch t=2.76, p~0.02 | HIL | written |
-| 1.392 mJ per delivered sample, throughput stable to 3.3 % over 1 h | 1 h pinned run | written |
+| ~~Adaptive beats greedy (t=2.76, p~0.02)~~ | **withdrawn at n=6** (117 687 vs 118 867) | withdrawn |
+| 1.392 mJ per delivered sample (ack-limited), throughput stable to 3.3 % over 1 h | 1 h pinned run | written |
+| CPU-saturated: 27.3 % spread, adaptive within 3.5 % of the best, 3.97 mJ/sample | A4, A5 (n=6) | written |
+| Crossover with the declared egress cost (fair wins at 3 ms, backlog from 12 ms) | rho sweep | written |
 | Simulator: +0.279 (near_budget), +0.237 (outage), 5 seeds with jitter | Batsim 4.2.1 | written (frozen tables) |
 
 ## 2. Q1 review of this version

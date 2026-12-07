@@ -1,3 +1,26 @@
+# RESULT — Batsim 4.2.1 / SimGrid 3.35 (authoritative SIM record)
+
+**Current state (2026-12-08).** Full matrix, 5 workloads x 5 policies, one seed per cell,
+artifact `results/batsim-matrix.jsonl`; 5-seed jitter study in `results/seeds-matrix.jsonl`
+(150 cells, SD < 0.001 except sustained 0.011 and uplink 0.038).
+
+| workload | fair | yield | edf | greedy | max-weight | yield - fair |
+|---|---:|---:|---:|---:|---:|---:|
+| near_budget | 0.3896 | **0.6693** | 0.1469 | 0.3583 | 0.0250 | **+0.2797** |
+| burst | 0.3489 | **0.3608** | - | - | - | **+0.0119** |
+| outage | 0.3646 | **0.6016** | - | - | - | **+0.2370** |
+| sustained_overload | 0.3479 | 0.3223 | - | - | - | **-0.0256** |
+| uplink_bound | 0.3471 | **0.3539** | - | - | - | **+0.0068** |
+
+Verdicts: **A1 partial (4 of 5 workloads)**, **A2 fails** (no uplink cost model, so the
+uplink-bound regime is only approximated), **A3 passes**. Nothing here was tuned after
+seeing the numbers. The negative result (`sustained_overload`) is retained.
+
+The sections below are the chronological record of how this was reached; where they
+disagree with the table above, the table is current.
+
+---
+
 # RESULT — first run on Batsim 4.2.1 / SimGrid 3.35
 
 Date: 2026-12. Engine: Batsim 4.2.1 on SimGrid 3.35 (validated DEVS simulator).

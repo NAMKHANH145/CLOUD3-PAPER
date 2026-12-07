@@ -11,7 +11,9 @@ validation/
   hil/                 HIL : gateway on the Jetson, real ESP32 boards, backend, Postgres
 backend/               cloud3-server (MQTT ingress -> Postgres) used by the HIL loop
 firmware/              ESP32 node / esp32d / esp32cam firmware
-docs/                  proposal, architecture, phase-b evidence, bench, claim maps
+docs/                  PLAN.md (work), PLAN-E.md (external validity), REVIEW-BACKLOG.md
+                       (what is still open), THEORY-BOUND.md, PIPELINE-BOUNDARY.md,
+                       PROPOSAL.md, ARCHITECTURE-PAPER.md (historical design prose)
 ```
 
 ## What runs where
@@ -22,6 +24,8 @@ docs/                  proposal, architecture, phase-b evidence, bench, claim ma
 | gateway binary | `cd CLOUD-3-GATEWAY/src && go build ./... && go test ./internal/schedsim` |
 | simulation | `python3 validation/batsim/gen.py && python3 validation/batsim/run_matrix.py` |
 | hardware-in-the-loop | `validation/hil/env_check.sh` then `validation/hil/run_hil.py` |
+| hardware rounds | `validation/hil/{a3_reps,a4_cpu_bound,a5_e1,rho_sweep,e3_two_gw,b3_cgroup}.sh` |
+| what is still open | `docs/REVIEW-BACKLOG.md` |
 
 ## Status of the evidence
 

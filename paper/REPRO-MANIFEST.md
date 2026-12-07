@@ -3,8 +3,10 @@
 ## 1. Phiên bản
 
 - Frozen evidence commit: `4fcf644` (các số đo không đổi từ commit này).
-- Docs/paper HEAD khi đóng gói: `ac9f97d`.
-- Paper: `paper/CLOUD-3-CPU.pdf`, **16 trang**, 13 hình, 21 bảng.
+- Docs/paper HEAD khi đóng gói: xem tag `q1-submission`.
+- Paper: `paper/CLOUD-3-CPU.pdf`, **16 trang**, 13 hình, 19 bảng, 40 tài liệu tham khảo.
+- Số liệu HIL chuẩn: `validation/hil/CALIBRATION.md`; SIM: `validation/batsim/RESULT.md`.
+- Việc còn lại: `docs/REVIEW-BACKLOG.md`.
 - Build env: Go 1.27.4; Python 3 + matplotlib; TeX Live (pdflatex/bibtex).
 
 ## 2. Lệnh tái lập chính

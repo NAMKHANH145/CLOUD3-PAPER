@@ -52,7 +52,7 @@ average.
 | pipeline, strict priority | **withdrawn**: at n=6 it is 113 833, *above* fair | `CALIBRATION.md` A3 |
 | pipeline, 7 arms, n=6, ack-limited | 110 773 … 119 273 samples (7.7 %), top three within 1.3 % | `CALIBRATION.md` A3 |
 | pipeline, 7 arms, n=6, **CPU-saturated** | 25 387 … 32 327 samples (27.3 %); equal weights lose 27 % to backlog weighting (`t=13.3`), yield recovers 8 of those points, adaptive within 3.5 % of the best (`t=1.09`) | `CALIBRATION.md` A4 |
-| independent 3-class, 2 runs each | 0.888/0.843 (greedy), 0.743/0.751 (fair), 0.691/0.735 (yield) | `ADAPTIVE.md` |
+| independent 3-class, 2 runs each | 0.888/0.843 (greedy), 0.743/0.751 (fair), 0.691/0.735 (yield) | `CALIBRATION.md` §A3 (three-class block) |
 | fused-job simulator | all weight arms 0.0750, fair 0.0167 pre-fix | `validation/batsim/RESULT.md` |
 
 ## Implementation note (for the code appendix)

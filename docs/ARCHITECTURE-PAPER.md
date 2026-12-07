@@ -1,5 +1,10 @@
 # CLOUD-3 — Điều phối CPU đa lớp trên gateway IoT
 
+> **TTÌNH TRẠNG (2026-12-08):** Đây là tài liệu thiết kế/bằng chứng lịch sử, không phải
+> bản chốt. Bản dùng để nộp là `paper/CLOUD-3-CPU.tex`; số liệu chuẩn nằm trong
+> `validation/hil/CALIBRATION.md` (HIL) và `validation/batsim/RESULT.md` (SIM). Các con số
+> trong tài liệu này có thể thuộc vòng đo cũ; khi mâu thuẫn, paper và hai tệp trên thắng.
+
 > **GHI CHÚ PHẠM VI (cập nhật):** Bản chốt gửi giảng viên là `PROPOSAL.md` (tiêu đề: *Backlog-Aware CPU Scheduling for Telemetry, Egress, and Query Workloads on IoT Gateways*). Phạm vi chính hiện chỉ gồm backlog-aware scheduling cho T/E/Q + prototype ESP32–Jetson–backend; các phần trong tài liệu này bị cắt khỏi phạm vi chính và chỉ còn là thiết kế dự phòng/hướng mở rộng: `X̃` làm chỉ số chính, oracle joint, hàm thế năng SRAM Ψ, chi phí witness, Normal/Absorb/Throttle (§7.6), knapsack (§7.4), giả thuyết tuổi twin (§8.4), ranh giới pha (§8.5). Cơ chế cho mượn/thu hồi suất C (§5.4) **được giữ** và sẽ được đo thực nghiệm (kèm `L_reclaim`).
 
 **Tên công trình (đề xuất):** Cấp phát CPU theo lớp công việc trên một gateway IoT có năng lực xử lý hữu hạn: thuật toán hai lớp, hoãn tại nguồn như một hành động, và giới hạn của việc gom mẫu.
