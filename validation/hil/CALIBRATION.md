@@ -415,3 +415,42 @@ and three of them degrade through the run: fair -14 %, yield -13 %, strict prior
 fluid-limit statement that requires every stage to keep flowing; a rule that lets the
 egress queue grow eventually leaves it. This is reported as a limitation of the
 boundary result, not tuned away.
+
+## A2 — cost model fit (10 cells x 5 reps)
+
+50 runs, `calibrate.py --reps 5`, data `data/calibration.jsonl`. Per-cell means (+- SD):
+
+| rate | payload | c_E (ms) | c_T (ms) |
+|---:|---:|---:|---:|
+| 20 | 40 | 0.317 +- 0.052 | 0.874 +- 0.243 |
+| 20 | 256 | 0.347 +- 0.068 | 1.359 +- 0.530 |
+| 50 | 40 | 0.188 +- 0.064 | 0.318 +- 0.126 |
+| 50 | 256 | 0.198 +- 0.030 | 0.801 +- 0.304 |
+| 80 | 40 | 0.143 +- 0.020 | 0.228 +- 0.207 |
+| 80 | 256 | 0.189 +- 0.030 | 0.221 +- 0.063 |
+| 120 | 40 | 0.162 +- 0.013 | 0.250 +- 0.185 |
+| 120 | 256 | 0.215 +- 0.043 | 0.359 +- 0.202 |
+| 150 | 40 | 0.175 +- 0.035 | 0.213 +- 0.160 |
+| 150 | 256 | 0.205 +- 0.031 | 0.245 +- 0.088 |
+
+**Fits**
+
+```
+c_E = 0.121 ms + 0.2 us * samples + 3.55 ms / rate     R2 = 0.654, RMSE 0.043 ms
+c_T = -0.071 ms + 1.0 us * samples + 20.8 ms / rate    R2 = 0.656, RMSE 0.254 ms
+```
+
+Per-cell residuals of the `c_E` fit are all within +-0.035 ms (`+0.0115` at 20/s/40 up to
+`+0.0242` at 120/s/256), i.e. the shape is right and the remaining scatter is device noise.
+`c_T` is noisier: its residual reaches 0.69 ms because the ingest path has a heavy tail.
+
+**Validity window.** Over the operating box (at least 50 batch/s, 40-256 samples)
+`c_E = 0.184 +- 0.040 ms` (range 0.118-0.300), so a single constant is valid only to
+about **+-50 %**; there is no +-10 % window in this box. Going below 50 batch/s or to
+idle breaks any constant: `c_E` rises to 2.73 ms, 14.8x the operating mean.
+
+**Consequence for the paper.** The frozen simulator constant of 500 us is 2.7x the
+measured operating cost, i.e. conservative: the model assumes egress is more expensive than
+it is, which cannot manufacture the invariance result. The constants table now carries the
+fitted value, the operating-box value and the idle value, and the text states the +-50 %
+window instead of a point estimate.
