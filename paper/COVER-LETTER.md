@@ -2,7 +2,7 @@
 
 Dear Editor,
 
-We submit "Regime-Aware Weight Selection for Backlog Scheduling on Fixed-Capacity IoT
+We submit "Regime-Aware Weight Selection for Backlog Scheduling on Resource-Constrained IoT
 Gateways" for consideration as a regular paper.
 
 **What is new.** Schedulers for IoT gateways usually present a new allocation rule and
