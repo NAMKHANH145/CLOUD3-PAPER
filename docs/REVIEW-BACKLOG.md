@@ -109,3 +109,98 @@ These are reported as limitations in the paper and must stay:
   `validation/hil/CALIBRATION.md`;
 - the CPU-saturated configuration was found after the acknowledgement-limited round, so that
   comparison is exploratory, not pre-registered.
+
+---
+
+# From reviewer round 1 (external) — full record in `docs/PEER-REVIEW-Q1-1.md`
+
+Verdict received: **Reject** for IEEE IoT-J as submitted (R&R / Access with major
+revision). Every item below was verified against the repository; the three headline reasons
+are mostly bookkeeping defects, not measurement failures, which makes them cheap to close.
+
+## R. Blocking (do before anything else)
+
+### R1. The switching rule is undefined in the paper
+- `ρ > 3` appears in `docs/PIPELINE-BOUNDARY.md` only. Nothing in `paper/CLOUD-3-CPU.tex`
+  or `paper/ALGORITHM-SPEC.md` states it, yet the Abstract, §I and §VIII rely on it.
+- **Do:** add the selector and the backlog-weight formula to §IV (two displayed equations,
+  `ρ = c_E/c_T` measured with an EWMA, threshold `ρ₀ = 3` declared a priori), and mirror it
+  in `ALGORITHM-SPEC.md`.
+- **Done when:** a reader can implement the switch from the paper alone, and the threshold
+  is labelled as a fixed constant, not fitted.
+
+### R2. Number audit — five concrete errors
+| item | current | correct |
+|---|---|---|
+| hardware sample size (§III-I) | "n ≥ 8" | n = 6 for the main comparison, 3 for E2, 2–4 for exploratory sweeps |
+| `c_E`, ρ in the A4 paragraph | 11.0 ms, ρ ≈ 80 (that is the `-epasses 4000` run) | state the A4 cost (~55 ms/batch measured from the transform, or the declared 11 ms) and the resulting ρ ≈ 4·10², and keep the ack-limited 11 ms/ρ≈80 separate |
+| Figure 8 caption | points at `tab:costs` (model constants) | point at a new A4/A5 table |
+| writer throughput | "measured" 72 300 samples/s | "legacy benchmark, not re-verified" (per `ALGORITHM-SPEC.md`) |
+| withdrawn claims | "two earlier claims" | three, incl. adaptive > greedy (p ≈ 0.02) |
+- **Do:** one pass over the `.tex` against `CALIBRATION.md`/`RESULT.md`, then re-read the
+  Abstract and Conclusion for any number without a source.
+
+### R3. Restate Theorem 2 as a stability-region proposition
+- Reviewer: the current statement is work conservation and `w_Tc_T = w_Ec_E` contradicts the
+  ten-minute data.
+- **Do:** restate as *Proposition* — throughput `min(f_T/c_T, f_E/c_E)`; invariance only
+  inside the stage-balanced region `f_E/f_T ≥ ρ`; outside it the loss grows with
+  `w_T/w_E − 1/ρ`. Reference the A1 ten-minute degradation and the A4 27.3 % as the two
+  regimes of the same statement.
+- **Done when:** the proposition predicts both measured numbers and no longer claims
+  universal invariance.
+
+### R4. Put the Batsim matrix in the body, or take it out of the Abstract
+- One "Batsim" mention (Abstract), no table. **Do:** add the 5×5 matrix and the 5-seed
+  dispersion to §VI and run `adaptive` inside it; if that cannot be done, remove the Batsim
+  claim from the Abstract and from §I.
+- **Done when:** every simulator claim in the Abstract is backed by a table in the body.
+
+### R5. Baselines that exist but are missing from the paper
+- `cgroup` (B3: 19 187 vs 18 993, t = 0.32) is measured and never cited; differential
+  backpressure (`Q_T − Q_E`) is not implemented at all.
+- **Do:** add a deployment-baseline paragraph with B3; implement backpressure as one more
+  weight vector (rule unchanged) and run it at A4's configuration, n = 6.
+
+### R6. CI95 is wrong everywhere (z instead of t)
+- Every interval in `CALIBRATION.md` and in the `.tex` uses 1.96. With n = 6 the factor is
+  2.571 (intervals ~31 % too narrow); with n = 2 no interval should be reported at all.
+- **Do:** recompute every CI with `t_{0.975,n−1}`, drop intervals where n < 3, and re-check
+  which Holm conclusions survive (they should, since the test statistics do not change).
+- **Done when:** one script reproduces every reported interval, and the paper states the
+  factor used.
+
+### R7. Raw data for the energy and cross-device runs is not in the repository
+- A5 (`/tmp/pw5-*`), E2 (`/tmp/e2.jsonl`) and E3 (`/tmp/e3.jsonl`) live only on the
+  devices. **Do:** copy them into `validation/hil/data/` and state in the calibration record
+  which file backs which table.
+
+## O. Structural work the reviewer asks for
+
+### O1. Move the narrative history out of the body
+- §V (design rationale), §VI-E–G (gate analysis, raw hardware, raw traces, historical
+  context) and the tables `tab:rawmech`, `tab:rawtrace` go to an appendix/artifact; the
+  freed space carries the A4/A5/ρ-sweep/E2/B3 tables and one figure built from the JSONL.
+
+### O2. Adopt the repositioning
+- The reviewer's 112-word contribution statement (stability boundary first, selector second)
+  is a better frame than "scheduler + envelope". **Do:** rewrite Abstract, §I contributions
+  and the Conclusion around it, keeping the locked numbers.
+
+### O3. Wording fix
+- "realised yield recovers only 8 % of the 27 %" → "recovers 8 points of the 27-point gap
+  (+8.1 % over equal weights)".
+
+## X. Experiments the reviewer requests (in their priority order)
+
+| # | experiment | cost | settles |
+|---|---|---|---|
+| X1 | ρ sweep across the threshold: `c_E ∈ {0.2, 0.4, 0.8, 1.5, 3, 12}` ms, 4 arms, n = 6 | ~90 min device | whether `ρ₀ = 3` is the right switch point |
+| X2 | three independent classes with n = 6, Welch + Holm | ~30 min device | whether realised yield wins when classes are independent |
+| X3 | `adaptive` inside the Batsim 5×5 + `hil_fused`, 5 seeds | ~10 min desktop | independent-simulator confirmation of the selector |
+| X4 | differential backpressure baseline at A4's configuration | ~10 min device (+30 min code) | whether a switch is needed at all |
+| X5 | asymmetric cgroup shares 75/25 and 90/10, adaptive vs fair, n = 6 | ~25 min device | whether an OS share recovers the effect |
+
+X1 and X3 change the paper's argument most; X4 is the most dangerous to the contribution
+(a backpressure rule that matches the switch would weaken R2.1), so run it before the
+resubmission rather than after.

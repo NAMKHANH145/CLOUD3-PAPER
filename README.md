@@ -27,6 +27,7 @@ docs/                  PLAN.md (work), PLAN-E.md (external validity), REVIEW-BAC
 | hardware rounds | `validation/hil/{a3_reps,a4_cpu_bound,a5_e1,rho_sweep,e3_two_gw,b3_cgroup}.sh` |
 | what is still open | `docs/REVIEW-BACKLOG.md` |
 | external Q1 review | `docs/REVIEWER-PROMPT.md` (paste into another agent) |
+| reviewer round 1 | `docs/PEER-REVIEW-Q1-1.md` (verdict: reject; items in the backlog §R) |
 
 ## Status of the evidence
 
