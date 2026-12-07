@@ -1116,7 +1116,12 @@ core, which is the regime the scheduler is for. Max-weight delivers 32\,327 samp
 priority 30\,240, edf 28\,427, realised yield 27\,433 ($\pm735$) and equal weights 25\,387
 ($\pm544$). The spread is 27.3\,\%: equal weights starve the long stage and leave the
 envelope, while backlog weighting keeps it flowing; realised yield, which cannot see that
-the stages belong to one job, recovers only 8\,\% of the 27\,\%. The regime-aware selector
+the stages belong to one job, recovers only 8\,\% of the 27\,\%. The CPU-saturated
+configuration was chosen after the acknowledgement-limited round showed that the device was
+not CPU-bound, so this comparison is exploratory rather than pre-registered; with a Holm
+correction over the six comparisons against the best arm, max-weight remains ahead of edf
+($p<0.01$), yield ($p<10^{-4}$) and equal weights ($p<10^{-6}$), and is not separated from
+adaptive ($p\approx0.30$) or greedy ($p\approx0.11$). The regime-aware selector
 is within 3.5\,\% of the best arm ($t=1.09$, not significant) and 23\,\% above equal
 weights without being told which regime it is in. Over ten minutes of saturation, energy
 per delivered sample is 3.97\,mJ for the regime-aware arm, 4.23\,mJ for max-weight and
@@ -1415,12 +1420,12 @@ trace rate1000 interval250 & 0.3667 & +0.0639 & -0.0250 & -0.0194 \\
 \end{table}
 
 \subsection{Historical context of the negative evidence}
-The rule was reached after several rejected designs, and that history explains its
-form. The first gap-weight rule multiplied the service gap by a density prior: it won in
-the registered CPU-limited grid but failed when node drops were severe, because a gap
-caused by discarded samples cannot be closed by CPU. The second discounted the gap by the
-recoverable fraction; it improved one burst case but still lost to semantic-only at 1000
-nodes. A starvation floor at half the density prior gave similar results. An adaptive threshold chosen from the observed drop fraction changed
+The rule was reached after several rejected designs. The first gap-weight rule multiplied
+the service gap by a density prior: it won in the registered CPU-limited grid but failed
+when node drops were severe, because a gap caused by discarded samples cannot be closed by
+CPU. The second discounted the gap by the recoverable fraction and still lost to
+semantic-only at 1000 nodes; a starvation floor at half the density prior gave similar
+results. An adaptive threshold chosen from the observed drop fraction changed
 several cases but did not pass the holdout. A regime selector that chose between
 gap variants based on backlog density won most cases against the baseline at 1500
 and 2000 nodes but had a negative paired mean against semantic-only.
@@ -1502,12 +1507,6 @@ workload; the fresh holdout and the post-hoc subset are different evidence class
 the registered holdout supports the strict criteria; and the plumbing sweep validates the
 path while the mechanism sweep measures the allocator.
 
-\section{Operational Recommendations}
-The results support a narrow rule, applied by hand: enable the regime-aware selector only
-when ingest CPU is saturated and egress grows when CPU is granted; when the uplink is
-saturated, disable it or cap it; never enable the semantic branch on history streams. The
-one-step counter predicate of Gate fifteen is not sufficient to automate the decision.
-
 \section{Conclusion and Future Work}
 \label{sec:conclusion}
 We presented a regime-aware weight rule for fixed-capacity IoT gateways: the estimator,
@@ -1529,10 +1528,12 @@ telemetry, equal weights starve the long stage and lose 27\,\% to backlog weight
 the regime-aware selector reaches the best arm within 3.5\,\% without being told the
 regime, at 3.97\,mJ per delivered sample against 4.91\,mJ for equal weights.
 
-Future work: a counter-based detector for the regime switch, with its latency and
-false-positive rate registered before evaluation; a versioned latest stream in firmware,
-so the semantic part can be measured on hardware; and a larger physical deployment than
-three boards. None of these items is anticipated in the reported numbers.
+In practice the rule is enabled by hand: only when ingest CPU is saturated and egress
+grows with granted CPU; disabled or capped when the uplink saturates; never on history
+streams. The one-step counter predicate of Gate fifteen is not sufficient to automate the
+decision. Future work: a counter-based detector for the switch, registered with its latency
+and false-positive rate before evaluation; a versioned latest stream in firmware, so the
+semantic part can be measured on hardware; and a deployment larger than three boards.
 
 \section{Complete Policy Suite}
 The 36-instance grid contains 41 policies: four primary arms plus quota, weight,
