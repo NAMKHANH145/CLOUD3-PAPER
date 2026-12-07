@@ -1123,9 +1123,10 @@ correction over the six comparisons against the best arm, max-weight remains ahe
 ($p<0.01$), yield ($p<10^{-4}$) and equal weights ($p<10^{-6}$), and is not separated from
 adaptive ($p\approx0.30$) or greedy ($p\approx0.11$). The regime-aware selector
 is within 3.5\,\% of the best arm ($t=1.09$, not significant) and 23\,\% above equal
-weights without being told which regime it is in. Over ten minutes of saturation, energy
-per delivered sample is 3.97\,mJ for the regime-aware arm, 4.23\,mJ for max-weight and
-4.91\,mJ for equal weights, at 2.27-2.28\,W in all three: the family that keeps the
+weights without being told which regime it is in. Over ten minutes of saturation the ordering holds and widens
+slightly -- 574, 537 and 464 samples per second for the regime-aware, max-weight and equal
+weight arms -- and energy per delivered sample is 3.97\,mJ for the regime-aware arm, 4.23\,mJ
+for max-weight and 4.91\,mJ for equal weights, at 2.27-2.28\,W in all three: the family that keeps the
 pipeline flowing is 14-19\,\% cheaper per sample, and adaptive also overtakes max-weight
 (574 against 537 samples/s). At two and four cores, where the acknowledgement/backend path
 rather than the gateway CPU limits throughput and the gateway CPU passes 100\,\%, the same
@@ -1172,15 +1173,13 @@ separate by 27.3\,\%.}
 \end{figure}
 
 \subsection{Analytical interpretation and diagnostics}
-The envelope follows from marginal utility. An efficient split would equalise the
-marginal return of CPU across classes with open gaps. The realised-yield rule uses
-the average return as a proxy. The proxy is accurate when a class has recently
-been converting CPU into committed utility at a stable rate, which is the
-CPU-bound regime. When an external bottleneck clamps earned utility, additional
-CPU does not change it, the average return falls, and the rule withdraws CPU. This
-also explains the overlap with coalescing: the semantic mechanism has
-already removed unrecoverable egress work, leaving less for the allocator to
-reallocate.
+The envelope follows from marginal utility: an efficient split equalises the marginal
+return of CPU across classes with open gaps, and the realised-yield rule uses the average
+return as a proxy. The proxy is accurate while a class converts CPU into committed utility
+at a stable rate, i.e. when the CPU binds; when an external bottleneck clamps earned utility,
+extra CPU changes nothing, the average return falls and the rule withdraws CPU. This also
+explains the overlap with coalescing: the semantic mechanism has already removed
+unrecoverable egress work, leaving less for the allocator to reallocate.
 
 Figure~\ref{fig:cellmap} shows the backlog-specific gain over the nine parameter
 cells; it is positive everywhere and largest at high egress volume.
@@ -1502,10 +1501,10 @@ steady-state operating region, not a guarantee during transitions.
 
 \subsection{Replication considerations}
 Three distinctions matter when reproducing this study: the parameter grid and the jitter
-ensemble estimate different sources of variation and neither repeats one deterministic
+ensemble estimate different sources of variation, and neither repeats one deterministic
 workload; the fresh holdout and the post-hoc subset are different evidence classes, and only
-the registered holdout supports the strict criteria; and the plumbing sweep validates the
-path while the mechanism sweep measures the allocator.
+the registered holdout supports the strict criteria; the plumbing sweep validates the path
+and the mechanism sweep measures the allocator.
 
 \section{Conclusion and Future Work}
 \label{sec:conclusion}
@@ -1536,9 +1535,8 @@ and false-positive rate before evaluation; a versioned latest stream in firmware
 semantic part can be measured on hardware; and a deployment larger than three boards.
 
 \section{Complete Policy Suite}
-The 36-instance grid contains 41 policies: four primary arms plus quota, weight,
-adaptive-threshold, regime and batching baselines kept as records of rejected variants; the
-list is released with the evidence.
+The 36-instance grid contains 41 policies (four primary arms plus quota, weight,
+adaptive-threshold, regime and batching baselines); the list is released with the data.
 
 \subsection{Summary of contributions}
 There are three. First, a regime-aware weight selection rule: it keeps a threshold-free
@@ -1553,8 +1551,7 @@ negative results are kept apart, and no single percentage is presented as the re
 question).
 
 \section{Data Availability}
-All simulator sources, measurement records, firmware, and the LaTeX source are
-released with the paper. The evidence was frozen before writing; later changes
+All simulator sources, measurement records, firmware and the LaTeX source are released. The evidence was frozen before writing; later changes
 affected only prose. Raw records include full per-policy and per-workload output,
 so every table can be recomputed. Voided sweeps are retained in clearly marked
 sections of the release, and gates without results are documented as such. The
