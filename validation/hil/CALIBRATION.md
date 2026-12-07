@@ -454,3 +454,35 @@ measured operating cost, i.e. conservative: the model assumes egress is more exp
 it is, which cannot manufacture the invariance result. The constants table now carries the
 fitted value, the operating-box value and the idle value, and the text states the +-50 %
 window instead of a point estimate.
+
+## A3 — repetitions under one measurement definition (n=6 per arm)
+
+42 runs, 7 arms x 6, 60 s of load at 150 batch/s, pinned one core, `-ccpu 1 -ce 0.011
+-epasses 4000`, Q 40/s. Samples = `sum(acked) * 40` from the gateway ledger, one definition
+for every arm. Data: `data/a3-reps.jsonl`.
+
+| arm | samples | SD | CI95 | X~ | CPU used |
+|---|---:|---:|---:|---:|---:|
+| max_weight | 119 273 | 4 418 | 3 535 | 0.636 | 3.5 % |
+| greedy | 118 867 | 2 375 | 1 900 | 0.733 | 3.5 % |
+| adaptive | 117 687 | 5 791 | 4 634 | 0.604 | 3.5 % |
+| edf | 114 000 | 4 778 | 3 823 | 0.548 | 3.4 % |
+| strict_priority | 113 833 | 3 698 | 2 959 | 0.542 | 3.4 % |
+| yield | 113 053 | 3 214 | 2 572 | 0.541 | 3.4 % |
+| fair | 110 773 | 1 649 | 1 319 | 0.537 | 3.3 % |
+
+Welch tests against the best arm: max-weight vs greedy `t=0.20`, vs adaptive `t=0.53`
+(both indistinguishable), vs edf `t=1.99`, vs fixed priority `t=2.31`, vs yield `t=2.79`,
+vs fair `t=4.42`. Spread over all seven arms: 7.7 %.
+
+### Three earlier claims do not reproduce, and are withdrawn
+
+| earlier claim | source | at n=6, one definition |
+|---|---|---|
+| five arms within 3 % | 60 s runs, 2-3 reps, database counter | spread 7.7 %; top three within 1.3 % |
+| fixed priority delivers 38 % less | 3 runs, earlier binary | fixed priority 113 833, 1.8 % *below* max-weight and *above* fair |
+| adaptive beats greedy, `t=2.76`, `p~0.022` | adaptive n=10 vs greedy n=9, two rounds | adaptive 117 687 vs greedy 118 867, `t=-0.44`, not significant |
+
+The 38 % figure predates the allocator revert, so it measures a superseded binary; the
+other two are underpowered windows. The paper now reports the n=6 table, states that the
+top group is indistinguishable, and marks both claims as withdrawn.

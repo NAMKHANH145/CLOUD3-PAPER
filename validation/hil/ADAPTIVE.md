@@ -18,7 +18,12 @@ rho <= 3 ->  realised yield  y_c / V_c^off  (independent classes)
 | yield | 76 880, 78 680 | 2 | 77 780 |
 | fair | 76 520, 76 240 | 2 | 76 380 |
 
-Adaptive is above every single greedy, fair and yield run.
+> **Retracted 2026-12-07.** These two tables predate the allocator revert and use 2-3 runs
+> per arm. Under one definition with six runs per arm (A3, `CALIBRATION.md`) adaptive is
+> 117 687 against greedy 118 867 (`t=-0.44`), so the advantage below does **not**
+> reproduce. The claim in the paper is withdrawn. The tables are kept as history.
+
+Adaptive is above every single greedy, fair and yield run (as measured then).
 **Welch t = 2.76, df = 9, p ~ 0.022** for adaptive vs greedy (+896 samples, +1.1 %), so the
 advantage is significant at alpha = 0.05 despite the small samples.
 

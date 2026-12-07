@@ -47,9 +47,10 @@ average.
 | quantity | value | source |
 |---|---|---|
 | c_E, c_T in the pinned test | 11.0 ms, 0.14 ms (ρ ≈ 80) | `validation/hil/CALIBRATION.md` |
-| pipeline, 5 arms, 60 s runs | 81 340 / 81 960 samples (within 3 %) | `CALIBRATION.md` |
+| pipeline, 5 arms, 60 s runs (2-3 reps) | 81 340 / 81 960 samples (3 %) — superseded by A3 | `CALIBRATION.md` |
 | pipeline, same arms, 600 s runs | 967 760 / 1 156 320 samples (+19.5 % greedy over fair); fair, yield and fixed priority lose 13-14 % across the run | `CALIBRATION.md` A1 |
-| pipeline, strict priority | 50 693 samples (−38 %) | `CALIBRATION.md` |
+| pipeline, strict priority | **withdrawn**: at n=6 it is 113 833, *above* fair | `CALIBRATION.md` A3 |
+| pipeline, 7 arms, n=6, one definition | 110 773 … 119 273 samples (7.7 %), top three within 1.3 % | `CALIBRATION.md` A3 |
 | independent 3-class, 2 runs each | 0.888/0.843 (greedy), 0.743/0.751 (fair), 0.691/0.735 (yield) | `ADAPTIVE.md` |
 | fused-job simulator | all weight arms 0.0750, fair 0.0167 pre-fix | `validation/batsim/RESULT.md` |
 
