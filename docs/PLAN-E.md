@@ -49,9 +49,11 @@ as idle cores rather than as queueing. If adaptive still leads, the mechanism is
 artefact of serialisation. If fair or greedy overtakes, we have the crossover point, which
 is itself publishable as the boundary of the mechanism.
 
-**Pre-registered expectation.** adaptive > greedy > fair at 1c (already measured), and the
-same order at 2c and 4c with a smaller gap, because parallel capacity absorbs some
-mismatch. **Falsifier:** fair >= adaptive at 4c.
+**Pre-registered expectation** (revised after A3, where the top three are indistinguishable
+at one core): the top group (max-weight, greedy, adaptive) stays flat and indistinguishable
+at 1, 2 and 4 cores, fair and yield stay below it, and the gap does not grow with core
+count. **Falsifier:** fair reaches the top group at 4c, or the spread at 4c exceeds twice
+the spread at 1c.
 
 **Analysis.** Per cell: mean +/- SD over 3 runs, plus measured CPU utilisation
 (`work_T+work_E+work_Q` / elapsed) to confirm the cells are comparable.

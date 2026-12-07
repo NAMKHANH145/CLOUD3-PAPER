@@ -18,7 +18,7 @@ run() { # $1 arm  $2 cores  $3 rate  $4 idx
   setsid /usr/local/bin/loadgen -broker ssl://127.0.0.1:8883 -ca /home/long/c3-hil/certs/ca.crt \
     -gateway gw-test -sensor sensor-00 -rate "$rate" -samples 40 -interval-us 1000 \
     -duration 60s > /tmp/lg-e1-$tag.log 2>&1 < /dev/null &
-  wait %1 2>/dev/null; sleep 6
+  sleep 80
   python3 - "$tag" "$arm" "$cores" "$rate" >> "$OUT" <<'PY'
 import csv,sys,json,re
 tag,arm,cores,rate=sys.argv[1],sys.argv[2],int(sys.argv[3]),int(sys.argv[4])

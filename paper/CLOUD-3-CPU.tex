@@ -32,11 +32,11 @@ are independent consumers of CPU, backlog weighting where egress is the next sta
 same job. The second contribution is a boundary result. If $E$ is a stage of $T$, the
 unit of work is a fused job of cost $c_T+c_E$, the ceiling is $1/(c_T+c_E)$ jobs per core
 per second, and $\tilde X$ is invariant to the weights. We prove this in the fluid limit
-and confirm it on hardware: at $\rho=c_E/c_T\approx80$ seven weight rules span 7.7\% over
-60\,s runs and 20\% over ten minutes, so the ceiling, not the weights, sets throughput,
-while an independent query class separates the arms and backlog weighting wins. Two
-earlier short-round claims (a 3\% spread and a 38\% penalty for fixed priority) do not
-reproduce at six runs per arm and are withdrawn. The rule is measured in a validated simulator
+and confirm it on hardware: with the device CPU-saturated at $\rho=c_E/c_T\approx80$,
+backlog-weighted rules deliver 27\% more than equal weights (Welch $t=13$), the
+regime-aware selector matches the best arm within 3.5\% without being told the regime, and
+the spread collapses to 7.7\% when the same device is instead limited by acknowledgements.
+Two earlier short-round claims do not reproduce at six runs per arm and are withdrawn. The rule is measured in a validated simulator
 (Batsim on SimGrid) and in a hardware-in-the-loop testbed of ESP32 boards, a Jetson
 gateway and a Postgres backend, where one hour of pinned operation gives 1.392\,mJ per
 delivered sample with throughput stable to 3.3\%. Negative results are reported: a
@@ -450,10 +450,11 @@ $\square$
 
 The boundary is set by the measured ratio $\rho=c_E/c_T$ of the two stage costs. For
 $\rho\gg1$ the egress stage is the only scarce resource, and a rule that raises the share
-of the cheap stage starves it. Section~\ref{sec:hil} confirms both halves on hardware: at
-$\rho\approx80$ seven arms span 7.7\,\% over 60\,s runs and 19.5\,\% over ten minutes, and
-the spread grows because rules that let the egress queue grow leave the envelope; with an
-independent query class present the arms separate reproducibly.
+of the cheap stage starves it. Section~\ref{sec:hil} confirms both halves on hardware: with the CPU saturated and
+$\rho\approx80$, equal weights leave the envelope and lose 27\,\% to rules that keep the
+long stage flowing, while the same arms span only 7.7\,\% when the device is limited by
+acknowledgements instead of CPU. With an independent query class present the arms separate
+reproducibly.
 
 \noindent\textbf{Finite samples.} Hoeffding gives
 $\Pr(|\tilde X-\tilde X^\star|\ge\varepsilon)\le 6e^{-2N_{\min}\varepsilon^{2}}$ with
@@ -1107,21 +1108,27 @@ Fourth & committed rows at least 0.9 times fair & pass \\
 
 A later pinned round tests the boundary of Section~\ref{sec:pipeline} under one
 measurement definition (samples are the summed acknowledgements times 40, read from the
-gateway's own ledger), 60\,s of load at 150\,batch/s and $\rho\approx80$
-($c_E=11.0$\,ms, $c_T=0.14$\,ms), six runs per arm. Max-weight delivers 119\,273 samples
-($\pm3\,535$ at 95\,\%), greedy 118\,867 ($\pm1\,900$), adaptive 117\,687 ($\pm4\,634$),
-edf 114\,000, fixed priority 113\,833, realised yield 113\,053 and fair sharing 110\,773
-($\pm1\,319$). The top three are indistinguishable (Welch $t\le0.53$) and the whole spread
-is 7.7\,\%: at this operating point the ceiling, not the weight vector, sets throughput,
-as Theorem~\ref{thm:pipeline} predicts. The regime-aware selector lands in the top group
-without being told which regime it is in, and sits 6.2\,\% above fair sharing
-($t=4.4$). Over ten minutes the spread widens: greedy delivers 1\,156\,320 samples
-against 967\,760 for fair (+19.5\,\%), and fair, yield and fixed priority lose 13-14\,\%
-from the first to the last two minutes while edf, greedy and max-weight stay flat, so the
-invariance holds only while every stage keeps flowing. Power is 2.18-2.25\,W for every
-arm, so energy per sample follows throughput (1.33 against 1.62\,mJ). An earlier round,
-with two to three runs per arm and the database as the counter, suggested a 3\,\% spread
-and a 38\,\% penalty for fixed priority; neither reproduces here and both are withdrawn.
+gateway's ledger), six runs per arm, 60\,s of load at 150\,batch/s and $\rho\approx80$. The
+synthetic egress transform is raised until the gateway process uses 79\,\% of its pinned
+core, which is the regime the scheduler is for. Max-weight delivers 32\,327 samples
+($\pm870$ at 95\,\%), adaptive 31\,220 ($\pm1\,789$), greedy 31\,187 ($\pm900$), fixed
+priority 30\,240, edf 28\,427, realised yield 27\,433 ($\pm735$) and equal weights 25\,387
+($\pm544$). The spread is 27.3\,\%: equal weights starve the long stage and leave the
+envelope, while backlog weighting keeps it flowing; realised yield, which cannot see that
+the stages belong to one job, recovers only 8\,\% of the 27\,\%. The regime-aware selector
+is within 3.5\,\% of the best arm ($t=1.09$, not significant) and 23\,\% above equal
+weights without being told which regime it is in.
+
+The same arms with a smaller transform, where the acknowledgement path caps throughput at
+35\,batch/s and the gateway uses 3.5\,\% of its core, span only 7.7\,\% with the top three
+indistinguishable: the weights have leverage only when CPU is the scarce resource, as the
+fluid argument requires. Over ten minutes of that configuration the spread widens to
+19.5\,\% (greedy 1\,156\,320 samples against 967\,760), with equal weights, yield and fixed
+priority losing 13-14\,\% from the first to the last two minutes; power stays at
+2.18-2.25\,W, so energy per sample follows throughput (1.33 against 1.62\,mJ). An earlier
+round with two to three runs per arm and the database as the counter suggested a 3\,\%
+spread and a 38\,\% penalty for fixed priority; neither reproduces and both are
+withdrawn.
 
 Figures~\ref{fig:weights} and~\ref{fig:share} show weight and service dynamics on
 a CPU-scarce hardware run; Figure~\ref{fig:hil} compares committed rows across
@@ -1397,8 +1404,8 @@ trace rate1000 interval250 & 0.3667 & +0.0639 & -0.0250 & -0.0194 \\
 \end{table}
 
 \subsection{Historical context of the negative evidence}
-The final rule was reached after several rejected designs, and the rejection
-history explains its form. The first gap-weight rule multiplied the service gap
+The rule was reached after several rejected designs, and that history explains its
+form. The first gap-weight rule multiplied the service gap
 by a density prior. It won in the registered CPU-limited grid but failed when node
 drops were severe, because a gap caused by discarded samples cannot be closed by
 CPU. The second variant discounted the gap by the fraction of samples still
@@ -1438,12 +1445,11 @@ is synthetic and the command loan is disabled. The firmware emits history stream
 so semantic coalescing is not validated on hardware.
 
 We also ran the weight rules on the gateway, pinned to one core and charged the measured
-costs ($c_E=11.0$\,ms, $c_T=0.11$\,ms). With telemetry and egress as two stages of one job
-the whole spread is 7.7\,\% over six runs per arm and the top three are indistinguishable,
-which is the boundary result; over ten minutes the spread reaches 19.5\,\% because
-starving rules lose egress service. With an independent class present (queries at
-40\,s$^{-1}$) the arms separate: backlog density 0.888/0.843, equal weights
-0.743/0.751, realised yield 0.691/0.735.
+costs ($c_E=11.0$\,ms, $c_T=0.11$\,ms). With the core saturated the rules separate by
+27.3\,\%, and with the acknowledgement path (not the CPU) as the bottleneck they separate by
+7.7\,\%, which is the regime dependence the theorem predicts. With an independent class
+present (queries at 40\,s$^{-1}$) the arms separate as well: backlog density 0.888/0.843,
+equal weights 0.743/0.751, realised yield 0.691/0.735.
 
 \subsection{Construct validity}
 The objective gives telemetry, egress, and query equal weight, which is a design

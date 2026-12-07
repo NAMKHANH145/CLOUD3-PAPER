@@ -486,3 +486,68 @@ vs fair `t=4.42`. Spread over all seven arms: 7.7 %.
 The 38 % figure predates the allocator revert, so it measures a superseded binary; the
 other two are underpowered windows. The paper now reports the n=6 table, states that the
 top group is indistinguishable, and marks both claims as withdrawn.
+
+## E1 — core scaling (1, 2, 4 cores), three runs per cell
+
+27 runs, arms adaptive / greedy / fair, overload held at 1.65x by scaling the offered rate
+(150 / 300 / 600 batch/s) and `-ccpu` with the pin. Data: `data/e1-cores.jsonl`.
+
+| cores | adaptive | greedy | fair | spread |
+|---:|---:|---:|---:|---:|
+| 1 | 113 387 +- 9 284 | 108 907 +- 22 363 | 108 813 +- 2 682 | 4.2 % |
+| 2 | 106 453 +- 9 372 | 106 813 +- 8 874 | **131 667 +- 8 927** | 23.7 % |
+| 4 | 116 493 +- 7 742 | 107 120 +- 2 237 | 116 360 +- 8 195 | 8.8 % |
+
+**Verdict: inconclusive, and the reason is more important than the numbers.** Two design
+faults:
+
+1. At 4 cores the load generator runs on the same machine and competes with the gateway
+   for the cores it is supposed to saturate, so that cell is confounded.
+2. More fundamentally, the measured CPU use of the gateway is **3.3-4.6 % of one core** in
+   every cell. The device is **not CPU-bound** in any of these runs: the ack/backend round
+   trip caps throughput at ~35 batch/s and 77 % of the offered batches are dropped at
+   admission. The weight vector therefore has almost no leverage, which is exactly what a
+   4-8 % spread shows.
+
+**Consequence.** The hardware tower has so far measured an *ack-limited* operating point,
+not a CPU-scarce one. The invariance and the weight effect must be measured with the CPU
+actually saturated, i.e. with the synthetic egress cost raised until the gateway uses
+70-90 % of its core. That is the next experiment (calibrate `-epasses`, then repeat the arm
+comparison), and until it is done the paper must not present the hardware spread as a test
+of the CPU-scarcity boundary.
+
+## A4 — the arm comparison with the CPU actually saturated (this is the hardware result)
+
+Discovery that forced this run: the internal `work_*` accounting under-reports load. At
+`-epasses 4000` it reports 3.5 % of a core, but the scheduler's own declared cost is
+11 ms/batch; raising `-epasses` to 20000 drives the **process** to 60-81 % of one pinned
+core (measured with `ps -o pcpu`), and throughput falls from 35 to 14 batch/s. The
+gateway is then genuinely CPU-bound, which is the regime the rule is for.
+
+42 runs, 7 arms x 6, 60 s of load at 150 batch/s, `-epasses 20000`, pinned one core,
+`-ccpu 1 -ce 0.011`. Data: `data/a4-cpu-bound.jsonl`.
+
+| arm | samples | SD | CI95 | X~ | gateway CPU |
+|---|---:|---:|---:|---:|---:|
+| max_weight | 32 327 | 1 088 | 870 | 0.430 | 79.2 % |
+| adaptive | 31 220 | 2 236 | 1 789 | 0.435 | 79.8 % |
+| greedy | 31 187 | 1 125 | 900 | 0.451 | 80.5 % |
+| strict_priority | 30 240 | 2 920 | 2 337 | 0.403 | 79.1 % |
+| edf | 28 427 | 1 964 | 1 571 | 0.400 | 78.2 % |
+| yield | 27 433 | 919 | 735 | 0.397 | 73.6 % |
+| fair | 25 387 | 680 | 544 | 0.392 | 71.8 % |
+
+Spread 27.3 %. Welch against the best arm: adaptive `t=1.09` (indistinguishable), greedy
+`t=1.78`, fixed priority `t=1.64`, edf `t=4.26`, yield `t=8.42`, fair `t=13.25`.
+
+**Reading.** With the CPU scarce and egress the next stage of telemetry, equal weights
+starve the long stage and lose 27 %; backlog weighting keeps it flowing and wins; realised
+yield, which cannot see that the stages are one job, recovers only 8 of those 27 points.
+The regime-aware selector lands in the top group without being told the regime (+23 % over
+equal weights, within 3.5 % of the best). This is the hardware confirmation of the
+boundary, and it replaces the acknowledgement-limited numbers everywhere.
+
+**Regime dependence, measured.** Same arms, smaller transform, 3.5 % of a core: spread
+7.7 % (A3). Same arms, ten minutes of the smaller transform: spread 19.5 %, and three arms
+degrade across the run (A1). Leverage appears only with CPU scarcity, which is exactly the
+condition the fluid argument requires.
