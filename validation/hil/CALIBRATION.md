@@ -812,3 +812,22 @@ fifth of one core while the acknowledgement path caps delivery. That is the hone
 CPU-saturated comparison uses the synthetic transform, and it bounds the claim: the 27.3 %
 spread applies to a gateway whose egress stage is genuinely CPU-bound, which gzip on this
 hardware is not.
+
+## X8 — is the residual idle an epoch-barrier artefact?
+
+Hypothesis: the ~20 % of the core that no arm uses is lost at epoch boundaries, so a shorter
+epoch should raise utilisation and throughput. Tested with max-weight at the A4 configuration,
+two runs per epoch length.
+
+| epoch | samples (run 1 / run 2) |
+|---|---|
+| 500 ms | 34 040 / 35 440 |
+| 100 ms | 32 080 / 37 000 |
+| 50 ms | 31 960 / — |
+
+**No improvement; if anything a small loss.** The residual idle is therefore not the epoch
+barrier but the serialised epoch body itself (ledger transaction, mutex, TLS publish, and the
+ack round trip). Recovering it needs a different system design (concurrent egress workers,
+asynchronous publish), not a different weight vector, and that is outside the scheduling
+claim of this paper. Recorded so that "why not tune the weights further?" has a measured
+answer.

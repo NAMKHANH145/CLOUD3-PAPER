@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.22 (TeX Live 2022/dev/Debian) (preloaded format=pdflatex 2026.5.30)  8 DEC 2026 21:55
+This is pdfTeX, Version 3.141592653-2.6-1.40.22 (TeX Live 2022/dev/Debian) (preloaded format=pdflatex 2026.5.30)  8 DEC 2026 22:39
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -375,56 +375,56 @@ Underfull \hbox (badness 1997) in paragraph at lines 351--359
 <figures/f1-architecture.pdf, id=32, 502.99919pt x 156.10321pt>
 File: figures/f1-architecture.pdf Graphic file (type pdf)
 <use figures/f1-architecture.pdf>
-Package pdftex.def Info: figures/f1-architecture.pdf  used on input line 749.
+Package pdftex.def Info: figures/f1-architecture.pdf  used on input line 751.
 (pdftex.def)             Requested size: 252.0pt x 78.2086pt.
  [7 <./figures/f1-architecture.pdf>] [8]
 <figures/f2-envelope.pdf, id=94, 328.75572pt x 214.40038pt>
 File: figures/f2-envelope.pdf Graphic file (type pdf)
 <use figures/f2-envelope.pdf>
-Package pdftex.def Info: figures/f2-envelope.pdf  used on input line 938.
+Package pdftex.def Info: figures/f2-envelope.pdf  used on input line 940.
 (pdftex.def)             Requested size: 252.0pt x 164.3429pt.
 <figures/f3-ablation.pdf, id=95, 328.72939pt x 199.87611pt>
 File: figures/f3-ablation.pdf Graphic file (type pdf)
 <use figures/f3-ablation.pdf>
-Package pdftex.def Info: figures/f3-ablation.pdf  used on input line 946.
+Package pdftex.def Info: figures/f3-ablation.pdf  used on input line 948.
 (pdftex.def)             Requested size: 252.0pt x 153.22495pt.
 <figures/f6-traces.pdf, id=96, 328.42511pt x 199.68369pt>
 File: figures/f6-traces.pdf Graphic file (type pdf)
 <use figures/f6-traces.pdf>
-Package pdftex.def Info: figures/f6-traces.pdf  used on input line 995.
+Package pdftex.def Info: figures/f6-traces.pdf  used on input line 997.
 (pdftex.def)             Requested size: 252.0pt x 153.21759pt.
  [9 <./figures/f2-envelope.pdf> <./figures/f3-ablation.pdf>] [10 <./figures/f6-
 traces.pdf>]
 <figures/f14-hardware.pdf, id=273, 503.04625pt x 182.5229pt>
 File: figures/f14-hardware.pdf Graphic file (type pdf)
 <use figures/f14-hardware.pdf>
-Package pdftex.def Info: figures/f14-hardware.pdf  used on input line 1201.
+Package pdftex.def Info: figures/f14-hardware.pdf  used on input line 1203.
 (pdftex.def)             Requested size: 252.0pt x 91.43668pt.
  [11 <./figures/f14-hardware.pdf>]
 <figures/f4-weights.pdf, id=334, 329.72624pt x 192.71938pt>
 File: figures/f4-weights.pdf Graphic file (type pdf)
 <use figures/f4-weights.pdf>
-Package pdftex.def Info: figures/f4-weights.pdf  used on input line 1236.
+Package pdftex.def Info: figures/f4-weights.pdf  used on input line 1238.
 (pdftex.def)             Requested size: 252.0pt x 147.29161pt.
 <figures/f5-share.pdf, id=335, 329.90752pt x 192.71938pt>
 File: figures/f5-share.pdf Graphic file (type pdf)
 <use figures/f5-share.pdf>
-Package pdftex.def Info: figures/f5-share.pdf  used on input line 1243.
+Package pdftex.def Info: figures/f5-share.pdf  used on input line 1245.
 (pdftex.def)             Requested size: 252.0pt x 147.20633pt.
 <figures/f8-hil.pdf, id=336, 329.49913pt x 192.7589pt>
 File: figures/f8-hil.pdf Graphic file (type pdf)
 <use figures/f8-hil.pdf>
-Package pdftex.def Info: figures/f8-hil.pdf  used on input line 1250.
+Package pdftex.def Info: figures/f8-hil.pdf  used on input line 1252.
 (pdftex.def)             Requested size: 252.0pt x 147.42477pt.
 <figures/f9-cellmap.pdf, id=337, 314.40132pt x 214.33011pt>
 File: figures/f9-cellmap.pdf Graphic file (type pdf)
 <use figures/f9-cellmap.pdf>
-Package pdftex.def Info: figures/f9-cellmap.pdf  used on input line 1277.
+Package pdftex.def Info: figures/f9-cellmap.pdf  used on input line 1279.
 (pdftex.def)             Requested size: 252.0pt x 171.79462pt.
 <figures/f7-ci.pdf, id=338, 330.3007pt x 185.17368pt>
 File: figures/f7-ci.pdf Graphic file (type pdf)
 <use figures/f7-ci.pdf>
-Package pdftex.def Info: figures/f7-ci.pdf  used on input line 1287.
+Package pdftex.def Info: figures/f7-ci.pdf  used on input line 1289.
 (pdftex.def)             Requested size: 252.0pt x 141.27594pt.
  [12 <./figures/f4-weights.pdf> <./figures/f5-share.pdf> <./figures/f8-hil.pdf>
  <./figures/f9-cellmap.pdf>] [13 <./figures/f7-ci.pdf>]
@@ -454,7 +454,7 @@ ts/type1/urw/symbol/usyr.pfb></usr/share/texlive/texmf-dist/fonts/type1/urw/tim
 es/utmb8a.pfb></usr/share/texlive/texmf-dist/fonts/type1/urw/times/utmbi8a.pfb>
 </usr/share/texlive/texmf-dist/fonts/type1/urw/times/utmr8a.pfb></usr/share/tex
 live/texmf-dist/fonts/type1/urw/times/utmri8a.pfb>
-Output written on CLOUD-3-CPU.pdf (16 pages, 362679 bytes).
+Output written on CLOUD-3-CPU.pdf (16 pages, 362835 bytes).
 PDF statistics:
  647 PDF objects out of 1000 (max. 8388607)
  175 compressed objects within 2 object streams
