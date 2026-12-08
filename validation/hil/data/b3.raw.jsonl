@@ -1,0 +1,12 @@
+{"tag": "adaptive-1", "arm": "adaptive", "batches": 497, "samples": 19880, "x": 0.187, "sec": 62.5}
+{"tag": "adaptive-2", "arm": "adaptive", "batches": 475, "samples": 19000, "x": 0.206, "sec": 62.7}
+{"tag": "fair-1", "arm": "fair", "batches": 510, "samples": 20400, "x": 0.183, "sec": 62.9}
+{"tag": "fair-2", "arm": "fair", "batches": 465, "samples": 18600, "x": 0.208, "sec": 62.9}
+{"tag": "adaptive-3", "arm": "adaptive", "batches": 521, "samples": 20840, "x": 0.213, "sec": 62.9}
+{"tag": "adaptive-4", "arm": "adaptive", "batches": 476, "samples": 19040, "x": 0.222, "sec": 62.8}
+{"tag": "adaptive-5", "arm": "adaptive", "batches": 445, "samples": 17800, "x": 0.178, "sec": 58.9}
+{"tag": "adaptive-6", "arm": "adaptive", "batches": 464, "samples": 18560, "x": 0.206, "sec": 62.5}
+{"tag": "fair-3", "arm": "fair", "batches": 462, "samples": 18480, "x": 0.193, "sec": 62.6}
+{"tag": "fair-4", "arm": "fair", "batches": 480, "samples": 19200, "x": 0.208, "sec": 62.5}
+{"tag": "fair-5", "arm": "fair", "batches": 436, "samples": 17440, "x": 0.174, "sec": 58.8}
+{"tag": "fair-6", "arm": "fair", "batches": 496, "samples": 19840, "x": 0.183, "sec": 62.9}

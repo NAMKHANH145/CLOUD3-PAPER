@@ -1139,6 +1139,17 @@ rather than the gateway CPU limits throughput and the gateway CPU passes 100\,\%
 three arms collapse to a 3.5-10\,\% spread, so the weight effect is bounded by where the
 CPU binds.
 
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/f14-hardware.pdf}
+\caption{Hardware. (a) Seven arms with the core saturated, 95\,\% Student-$t$ intervals over
+six runs: equal weights lose 27.3\,\% against backlog weighting and the regime-aware selector
+sits with the best. (b) Declared egress cost swept over two orders of magnitude with the real
+work held constant: the ordering reverses below about 6\,ms, where equal weights lead,
+which is the stability region of Proposition~\ref{thm:pipeline} seen from the other side.}
+\label{fig:hwcpu}
+\end{figure}
+
 Sweeping the declared and the real egress cost together gives the crossover that the regime
 argument predicts. At a cheap egress stage (3\,ms) equal weights lead, 3\,477 against 3\,019
 samples/s ($t=-1.10$, not resolved); at 12\,ms the regime-aware arm leads by 9.8\,\%

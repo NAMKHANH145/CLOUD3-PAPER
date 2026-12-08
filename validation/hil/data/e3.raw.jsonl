@@ -1,0 +1,8 @@
+{"tag": "1-adaptive-adaptive", "policyA": "adaptive", "policyB": "adaptive", "A": {"batches": 787, "samples": 31480, "x": 0.433, "sec": 58.5}, "B": {"batches": 0, "samples": 0, "x": 0.333, "sec": 58.4}}
+{"tag": "2-adaptive-adaptive", "policyA": "adaptive", "policyB": "adaptive", "A": {"batches": 773, "samples": 30920, "x": 0.442, "sec": 54.0}, "B": {"batches": 0, "samples": 0, "x": 0.333, "sec": 58.9}}
+{"tag": "3-adaptive-adaptive", "policyA": "adaptive", "policyB": "adaptive", "A": {"batches": 855, "samples": 34200, "x": 0.433, "sec": 58.4}, "B": {"batches": 0, "samples": 0, "x": 0.333, "sec": 58.4}}
+{"tag": "4-adaptive-fair", "policyA": "adaptive", "policyB": "fair", "A": {"batches": 851, "samples": 34040, "x": 0.45, "sec": 58.7}, "B": {"batches": 0, "samples": 0, "x": 0.333, "sec": 53.9}}
+{"tag": "v2-1-adaptive-adaptive", "policyA": "adaptive", "policyB": "adaptive", "A": {"batches": 855, "samples": 34200, "x": 0.4, "sec": 58.5}, "B": {"batches": 783, "samples": 31320, "x": 0.377, "sec": 58.5}}
+{"tag": "v2-2-adaptive-adaptive", "policyA": "adaptive", "policyB": "adaptive", "A": {"batches": 846, "samples": 33840, "x": 0.392, "sec": 58.0}, "B": {"batches": 842, "samples": 33680, "x": 0.385, "sec": 58.5}}
+{"tag": "v2-3-adaptive-adaptive", "policyA": "adaptive", "policyB": "adaptive", "A": {"batches": 848, "samples": 33920, "x": 0.387, "sec": 58.8}, "B": {"batches": 672, "samples": 26880, "x": 0.367, "sec": 58.6}}
+{"tag": "v2-4-adaptive-fair", "policyA": "adaptive", "policyB": "fair", "A": {"batches": 679, "samples": 27160, "x": 0.365, "sec": 58.4}, "B": {"batches": 640, "samples": 25600, "x": 0.361, "sec": 58.4}}

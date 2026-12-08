@@ -602,6 +602,31 @@ func main() {
 				} else {
 					weights = schedsim.WeightsFromYield(yi)
 				}
+			} else if *policyName == "backpressure" {
+				// Reviewer-requested baseline: differential backlog (drift-plus-penalty
+				// flavour). T and E form one pipeline, so the useful signal is the
+				// difference of their queues; Q is an independent class and keeps its
+				// own backlog. Only the weight vector changes.
+				mu.Lock()
+				qT := float64(len(tQueue))
+				qE := float64(len(pending))
+				mu.Unlock()
+				d := qT - qE
+				var imp [3]float64
+				if d > 0 {
+					imp[0] = d
+				} else {
+					imp[1] = -d
+				}
+				imp[2] = math.Max(1, float64(*qRate)) * cQ // Q always has a share while queries arrive
+				sumImp := imp[0] + imp[1] + imp[2]
+				for k := 0; k < 3; k++ {
+					if sumImp > 0 {
+						weights[k] = imp[k] / sumImp
+					} else {
+						weights[k] = 1.0 / 3
+					}
+				}
 			} else if *policyName == "edf" || *policyName == "greedy" || *policyName == "max_weight" {
 				// Baseline arms for the hardware comparison. They change ONLY the
 				// weight vector handed to the same allocator; the scheduler, the

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Generate IEEE figures from the frozen measurement artifacts (commit 4fcf644)."""
-import csv, os, glob, re, collections, statistics as st
+import csv, json, os, glob, re, collections, statistics as st
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -245,3 +245,49 @@ ax.set_yscale('log'); ax.set_ylabel("p99 latency [epochs]"); ax.legend(fontsize=
 ax.set_title("Tail latency by class (36 instances)")
 save(fig,"f12-latency.pdf")
 print("extra figures done")
+
+# F14 - hardware: CPU-saturated arm comparison and the rho crossover (released JSONL)
+def _jsonl(path):
+    return [json.loads(l) for l in open(path)]
+
+HILDATA = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                       "validation", "hil", "data")
+T975 = {2: 12.71, 3: 4.303, 4: 3.182, 5: 2.776, 6: 2.571}
+
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.0, 2.55))
+
+a4 = _jsonl(os.path.join(HILDATA, "a4-cpu-bound.jsonl"))
+by = collections.defaultdict(list)
+for r in a4:
+    by[r["arm"]].append(r["samples"])
+seq = [("fair", "equal weights", OKABE[7]), ("yield", "realised yield", OKABE[1]),
+       ("edf", "EDF", OKABE[5]), ("strict_priority", "fixed priority", OKABE[2]),
+       ("greedy", "greedy", OKABE[0]), ("adaptive", "adaptive", OKABE[3]),
+       ("max_weight", "max-weight", OKABE[4])]
+means = [st.mean(by[k]) / 1000.0 for k, _, _ in seq]
+errs = [T975[len(by[k])] * st.stdev(by[k]) / len(by[k]) ** 0.5 / 1000.0 for k, _, _ in seq]
+ax1.barh(range(len(seq)), means, xerr=errs, color=[c for _, _, c in seq], height=0.62,
+         error_kw={"elinewidth": 0.8, "capsize": 1.6})
+ax1.set_yticks(range(len(seq)))
+ax1.set_yticklabels([lab for _, lab, _ in seq])
+ax1.set_xlabel("samples delivered (thousands)")
+ax1.set_xlim(23, 36)
+ax1.set_title("(a) 79 % of one core, six runs")
+
+rho = _jsonl(os.path.join(HILDATA, "rho-sweep.jsonl"))
+cells = collections.defaultdict(lambda: collections.defaultdict(list))
+for r in rho:
+    cells[r["ce"] * 1000.0][r["arm"]].append(r["samples_per_s"])
+xs = sorted(cells)
+for i, arm in enumerate(("adaptive", "max_weight", "fair")):
+    ys = [st.mean(cells[x][arm]) for x in xs]
+    ax2.plot(xs, ys, marker="o", ms=3.5, lw=1.2, color=[OKABE[3], OKABE[4], OKABE[7]][i],
+             label={"adaptive": "adaptive", "max_weight": "max-weight", "fair": "equal weights"}[arm])
+ax2.set_xscale("log")
+ax2.set_yscale("log")
+ax2.set_xlabel("declared egress cost $c_E$ (ms)")
+ax2.set_ylabel("samples per second")
+ax2.set_title("(b) declared-cost sweep")
+ax2.legend(loc="lower left", frameon=False)
+save(fig, "f14-hardware.pdf")
+
