@@ -40,10 +40,10 @@ backlog-weighted rules deliver 27\% more than equal weights (Welch $t=13$), the
 regime-aware selector matches the best arm within 3.5\% without being told the regime, a
 differential-backpressure weight vector of the same family is at least as good, and the
 spread collapses to 7.7\% when the same device is instead limited by acknowledgements.
-Three earlier short-round claims do not reproduce at six runs per arm and are withdrawn:
-a 3\,\% spread, a 38\,\% penalty for fixed priority, and adaptive beating greedy at
-$p\approx0.02$. The rule is measured in a validated simulator
-(Batsim on SimGrid) and in a hardware-in-the-loop testbed of ESP32 boards, a Jetson
+Three earlier short-round claims do not reproduce at six runs per arm and are withdrawn: a
+3\,\% spread, a 38\,\% penalty for fixed priority, and adaptive beating greedy at $p\approx0.02$. The rule is measured in an independent simulator
+(Batsim on SimGrid; our own `schedsim` only generates its frozen tables) and in a
+hardware-in-the-loop testbed of ESP32 boards, a Jetson
 gateway and a Postgres backend, where one hour of pinned, acknowledgement-limited
 operation gives 1.392\,mJ per delivered sample with throughput stable to 3.3\%, and a
 CPU-saturated comparison separates the arms by 27.3\%. Negative results are reported: a
@@ -508,11 +508,13 @@ the region degrade by $13$--$14\,\%$ as their queues grow. The earlier formulati
 this invariance; the correct statement is a region, and the measurements locate the boundary
 rather than merely assert it.
 
-\noindent\textbf{Finite samples.} Hoeffding gives
-$\Pr(|\tilde X-\tilde X^\star|\ge\varepsilon)\le 6e^{-2N_{\min}\varepsilon^{2}}$, so a run with
-$N_c=3000$ resolves $\varepsilon=0.025$ at $\delta=0.05$. Hardware comparisons use six runs
-per arm ($N_{\min}\approx4.5\times10^{3}$, $\varepsilon\approx0.02$); exploratory sweeps use two
-to four runs and are labelled as such.
+\noindent\textbf{Finite samples and the unit of analysis.} The statistical unit is the
+\emph{run}, not the batch: batches inside a run share a queue state, a cost estimate and a warm
+cache, so a batch-level bound would overstate the evidence. Table~\ref{tab:hwcpu} therefore
+reports the mean of $n$ independent runs with Student-$t$ intervals ($t=2.571$ at $n=6$), and the
+simulator is used for qualitative envelope checks, not for batch-level inference. Sampling noise inside a run
+($\varepsilon\approx0.02$ at $4.5\times10^{3}$ batches) is smaller than the between-run spread;
+exploratory sweeps with two to four runs are labelled as such and no claim rests on them.
 
 \subsection{Which weight vectors can reach the ceiling}
 \label{sec:feasible}
@@ -1501,13 +1503,10 @@ reviewer should not read their large deficit as evidence against index policies.
 Fair coalescing is the strongest external competitor, and the measured margin
 over it is small and not robust across corpora.
 
-An additional transport check sharpens this scope. On two trace grids
-(nodes 4--16, egress scale 0.5--6; 102 paired cells), the internal
-adaptive-gap variant beats the deployed yield rule by 0.008--0.012 in mean $\tilde X$. On the 36-cell synthetic
-coalesce grid, the same variant loses to yield by 0.051. The ranking therefore
-depends on the workload family. We do not claim a universal winner, and fair
-coalescing is the strongest \emph{external} competitor; the adaptive-gap
-variant is a stronger trace competitor but a weaker synthetic one.
+A transport check sharpens the scope: on two trace grids (nodes 4--16, egress scale 0.5--6;
+102 paired cells) the internal adaptive-gap variant beats the deployed yield rule by
+0.008--0.012 in mean $\tilde X$, while on the 36-cell synthetic coalesce grid it loses by 0.051.
+The ranking therefore depends on the workload family; we claim no universal winner.
 
 \subsection{Limitations of the realised-return proxy}
 The realised yield is an average over history, not a marginal derivative: it is a good
@@ -1518,11 +1517,10 @@ would react faster but needs a validated window length. The envelope is therefor
 steady-state operating region, not a guarantee during transitions.
 
 \subsection{Replication considerations}
-Three distinctions matter when reproducing this study: the parameter grid and the jitter
-ensemble estimate different sources of variation, and neither repeats one deterministic
-workload; the fresh holdout and the post-hoc subset are different evidence classes, and only
-the registered holdout supports the strict criteria; the plumbing sweep validates the path
-and the mechanism sweep measures the allocator.
+The parameter grid and the jitter ensemble estimate different sources of variation and neither
+repeats a deterministic workload; the fresh holdout and the post-hoc subset are different
+evidence classes, and only the registered holdout supports the strict criteria; the plumbing
+sweep validates the path while the mechanism sweep measures the allocator.
 
 \section{Conclusion and Future Work}
 \label{sec:conclusion}
