@@ -225,6 +225,7 @@ func main() {
 
 	prior, wMin, cQ := schedsim.YieldDefaults()
 	var lastInRate, lastEgressRate float64
+	var lastSelectorIngest int64
 	var mu sync.Mutex
 	pending := make(map[string]pendingRow)
 	latest := make(map[string]string) // sensor -> message_id of newest unsent LATEST value
@@ -620,35 +621,21 @@ func main() {
 				//                    by weighting with the pending backlog.
 				//   otherwise      : the classes are independent consumers of
 				//                    CPU, so the realised-yield rule applies.
-				wQloc := float64(*qRate) * cQ
 				mu.Lock()
 				ce := eCost
 				ct := tCost
 				mu.Unlock()
 				if ct > 0 && ce/ct > 3 {
-					// Canonical backlog branch (paper Eq. 4): weights proportional to
-					// the offered work of each class, w_k ~ lambda_k c_k. This is the
-					// same vector the "demand" arm uses, so paper, gateway and the
-					// simulator share one definition.
-					N := float64(epochN)
-					if N < 1 {
-						N = 1
-					}
-					lamT := float64(ingestBatches.Load()) / (N * (*epoch).Seconds())
-					lamE := lastEgressRate
-					var imp [3]float64
-					imp = [3]float64{lamT*ct + wT*tCost, lamE*ce + wE*ce, wQloc}
-					var sumImp float64
-					for k := 0; k < 3; k++ {
-						sumImp += imp[k]
-					}
-					for k := 0; k < 3; k++ {
-						if sumImp > 0 {
-							weights[k] = imp[k] / sumImp
-						} else {
-							weights[k] = 1.0 / 3
-						}
-					}
+					// Canonical backlog branch (paper Eq. 4): w_k = lambda_k c_k / sum_j
+					// lambda_j c_j. Everything here is an *offered* rate over the epoch
+					// that just ended, so the vector is causal and free of the feedback
+					// trap in which a starved stage reports a low rate and stays starved:
+					// one egress batch is offered per accepted telemetry batch, so
+					// lambda_E is the accepted ingest rate, not the egress completion
+					// rate. No weight is multiplied by a cost twice.
+					lamT := float64(ingestBatches.Load()-lastSelectorIngest) / (*epoch).Seconds()
+					lastSelectorIngest = ingestBatches.Load()
+					weights = schedsim.CanonicalWeights(lamT, ct, ce, float64(*qRate), cQ)
 				} else {
 					weights = schedsim.WeightsFromYield(yi)
 				}

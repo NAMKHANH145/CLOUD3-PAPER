@@ -212,13 +212,22 @@ w = yield_weights(y_k / V_k_off)        if rho <= 3
 w = demand_weights(lambda_k * c_k)      if rho >  3
 ```
 
-- `3` is a fixed constant declared before the hardware rounds; it is not fitted.
+- `3` is a fixed constant declared before the hardware rounds; it is not fitted, and no
+  measured workload reaches it (see `validation/hil/CALIBRATION.md` E5 and S1).
 - `yield_weights` is the realised-yield rule of Section 3.
 - `demand_weights` is `w_k = lambda_k c_k / sum_j lambda_j c_j`, where `lambda_k` is the
   measured arrival rate of class k over the epoch and `c_k` its measured per-unit cost.
 - Neither branch touches the allocator, the admission path, the deadline floors or the
   starvation guard.
 
-The hardware implementation reads `lambda_T` from the accepted-batch counter, `lambda_E` from
-the previous epoch's egress count and `lambda_Q` from the query generator; `c_T` and `c_E` are
-the same EWMAs that feed the cost model.
+Single implementation: `CLOUD-3-GATEWAY/src/internal/schedsim/selector.go`
+(`CanonicalWeights`, with a unit test in `selector_test.go`). The gateway calls it, and
+`validation/batsim/sched.py` implements the same arithmetic with causal, online arrival
+counters. `lambda_T` is the accepted-batch delta of the epoch that just ended, `lambda_E` is the
+*offered* egress rate (one batch per accepted telemetry batch, so a starved stage cannot lower
+its own weight), and `lambda_Q` is the query generator rate; `c_T`, `c_E` are the EWMAs that feed
+the cost model.
+
+Note on `schedsim`'s `RegimeSelect`: that flag implements an older backlog-fraction rule with
+three regimes. It is retained for the historical gate runs and is **not** the canonical
+selector; nothing in the paper reports it as such.

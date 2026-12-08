@@ -26,29 +26,29 @@
 
 \begin{abstract}
 IoT gateways run telemetry ingestion, durable egress and query answering on one small CPU, and
-the binding constraint moves between CPU, storage and uplink. We ask which weight vector a
-per-epoch allocator should use, and when any weight vector can help at all. The primary
-contribution is a \emph{stability-region} result. If $E$ is a stage of $T$, the unit of work is a
-fused job and the delivered rate is $\min(f_T/c_T,f_E/c_E)$, so $\tilde X$ is invariant to the
-weights only inside the region $f_E/f_T\ge\rho=c_E/c_T$; outside it the expensive stage is the
-bottleneck and throughput falls. We prove this in the fluid limit, derive a feasibility test on
-the weight vector, and show that the test predicts the outcome of all eleven vectors we
-measured: every vector that satisfies it lands within 7\,\% of the ceiling, while the violating
-ones lose between 14\,\% and 62\,\%. We locate the boundary on hardware. With the device
-CPU-saturated at $\rho\approx4\times10^{2}$, backlog-weighted rules deliver 27\,\% more than
-equal weights (Welch $t=13$) and a differential-backpressure vector of the same family is at
-least as good; the spread collapses to 7.7\,\% when acknowledgements instead of the CPU bind; and
-on a second device class with a real gzip egress stage, equal weights lose 17 to 23\,\% to the
-same family ($t=3.1$ to $4.0$). We also report what the region does \emph{not} establish: real
-workloads on both device classes sit at a measured $\rho$ between 0.6 and 1.2, below the
-threshold at which a regime switch would engage, so we present regime selection as a design rule
-with an unvalidated upper branch rather than a validated algorithm. Three earlier short-round
-claims do not reproduce at six runs per arm and are withdrawn: a 3\,\% spread, a 38\,\% penalty
-for fixed priority, and adaptive beating greedy at $p\approx0.02$. The evidence combines an
-independent simulator (Batsim on SimGrid) with a testbed of ESP32 boards, a Jetson gateway and a
-Postgres backend, where one hour of pinned, acknowledgement-limited operation gives 1.392\,mJ per
-delivered sample with throughput stable to 3.3\,\%. Negative results are reported: a prospective
-trace test fails and a blended weight variant is worse. Evidence is released.
+the binding constraint moves between CPU, storage and uplink. We characterise when a per-epoch
+weight vector can change delivered utility at all. Relaxing a coupled deployment to a two-stage
+fluid system gives the horizon-free rate $X=\min(D,f_T/c_T,f_E/c_E)$ and two conditions under
+which the objective is independent of the weights: stage balance, $f_E/f_T\ge\rho=c_E/c_T$, and
+headroom, $f_T\ge c_TD$. Neither is sufficient alone, and the paper states them as a diagnostic
+rather than as a proof about the deployed allocator, which also spends CPU on the ledger, the
+publish path and queries. On the eleven weight vectors we measured the diagnostic is
+retrospective and excludes what cannot work: the vectors satisfying both conditions land within
+$7\,\%$ of the ceiling, the violating ones lose $14$ to $62\,\%$, and the test does not rank the
+vectors that pass. Hardware locates the regime dependence it predicts. With the device
+CPU-saturated and egress made expensive by a \emph{synthetic} transform ($\rho\approx4\times10^{2}$,
+a stress model, since no real transform reaches that cost at a usable rate on these boards),
+backlog-weighted rules deliver $27\,\%$ more than equal weights ($t=13$); the spread collapses to
+$7.7\,\%$ when acknowledgements instead of the CPU bind; and on a second device class with a real
+gzip stage and a stand-in acknowledgement service, equal weights lose $17$ to $23\,\%$
+($t=3.1$ to $4.0$) and the same device is still only $60$ to $64\,\%$ busy. Weight selection
+remains a design rule: its threshold is fixed a priori, real workloads sit at a measured
+$\rho$ of $0.6$ to $1.2$, and both crossing experiments failed to reach the threshold, so the
+upper branch is reported as unvalidated. Three short-round claims are withdrawn (a $3\,\%$
+spread, a $38\,\%$ fixed-priority penalty, adaptive beating greedy at $p\approx0.02$), one hour of
+pinned acknowledgement-limited operation gives $1.392$\,mJ per delivered sample with throughput
+stable to $3.3\,\%$, negative results are retained, and the evidence bundle rebuilds the paper
+from a clean clone.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -86,26 +86,24 @@ saves a small fixed cost while moving completion outside the evaluation horizon,
 and because egress and query utility is already capped by a non-CPU resource. We
 therefore do not re-claim those mechanisms.
 
-The primary contribution is \emph{regime-aware weight selection}. The allocator
-keeps the realised-yield estimator, the deadline floors and the starvation guard
-unchanged; what is new is that the weight vector is selected from a ratio of measured
-stage costs. Where the classes are independent consumers of CPU, a class whose backlog
-cannot be converted into completed utility (dropped at the node, expired, blocked by
-the uplink, or late) has a low realised yield and loses CPU. Where the egress record
-exists only because a telemetry batch was ingested, the two are stages of one job, and
-backlog weighting is used so that the expensive stage is not starved. A variant that
-caps telemetry at the uplink service limit is analysed with the envelope but is not
-the deployed policy.
+The primary contribution is a \emph{characterisation}: an explicit statement of when a
+per-epoch weight vector can change delivered utility at all, and a diagnostic that decides
+it from measured quantities. Section~\ref{sec:pipeline} relaxes the coupled deployment to a
+two-stage fluid system and derives the two conditions under which the objective is
+independent of the weights---stage balance and headroom---together with what happens when
+each fails. Section~\ref{sec:feasible} converts them into a check on the weight vector and
+classifies the eleven vectors we measured with it. The check is a diagnostic for exclusion:
+it identifies the vectors that cannot work, it does not rank those that can.
 
-The second contribution is a \emph{stability region}: an explicit statement of when no
-weight vector can matter. Section~\ref{sec:pipeline} models the coupled deployment as a
-fused job of cost $c_T+c_E$, shows that $\tilde X$ is then invariant to the weights and
-that a core completes $1/(c_T+c_E)$ jobs per second, and confirms both on hardware.
-Together with the fluid envelope of Theorem~1 this gives an operating description of the
-scheduler: a conditional gain where the classes are independent and CPU is the limit, a
-documented loss for stage-blind priority on a pipeline device, and neutral behaviour
-otherwise. Section~\ref{sec:hil} reports the hardware loop, including the negative
-results listed in the abstract.
+Weight selection itself is a design rule, not a validated algorithm. The allocator keeps the
+realised-yield estimator, the deadline floors and the starvation guard unchanged, and the
+vector is chosen from a measured ratio of stage costs, with the threshold fixed a priori at
+$\rho_0=3$. No workload we could build produces a ratio above that threshold with real work;
+Section~\ref{sec:threats} reports that limitation and the crossing experiments that failed to
+resolve it. What the hardware rounds do establish is the regime dependence itself: a
+conditional gain where CPU is scarce and egress is the expensive stage, a documented loss for
+stage-blind priority on a pipeline device, and neutral behaviour when acknowledgements bind
+first. Section~\ref{sec:hil} reports the loop, including the negative results.
 
 \section{Related Work}
 \label{sec:related}
@@ -205,7 +203,7 @@ TopFull, Rajomon & request & admission & no \\
 BatchIT~\cite{wang2024batchit} & IoT batch & single layer & no \\
 Bouncer~\cite{xu2024bouncer} & query & query only & no \\
 INVAR~\cite{invar2024} & job & inversion-aware & no \\
-This work & T/E/Q job & realised yield & latest \\
+This work & T/E/Q job & feasibility diagnostic & latest \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -388,10 +386,11 @@ w \;=\;
 \end{equation}
 The threshold $\rho_0=3$ is a fixed constant declared before the hardware rounds, not a
 fitted parameter; it separates a coupled pipeline (egress an order of magnitude dearer than
-ingest, so the stages are one job) from independent classes of comparable cost. Section~\ref{sec:hil}
-reports the measured behaviour on both sides of it and Section~\ref{sec:threats} states that
-only one threshold value was tested. A wrong $\rho$ makes the selector choose the wrong
-vector, which is why the quantity is measured rather than assumed.
+ingest, so the stages are one job) from independent classes of comparable cost. No measured workload reaches $\rho_0$: Section~\ref{sec:hil} reports real ratios of $0.6$ to
+$1.2$ on two device classes and Section~\ref{sec:threats} records both attempted crossings,
+which failed because the ratio and CPU saturation are coupled on these boards. The threshold is
+therefore an a-priori constant whose upper branch is unvalidated, and the paper says so wherever
+the switch is mentioned.
 
 \subsection{Command reservation and reclaim}
 The command lane is protected by a reservation $R_C$ and is never shed by the
@@ -480,34 +479,50 @@ $T$ and $E$ are two stages of the same job. The correct model for that deploymen
 single fused job of cost $a=a_T+a_E$ and utility $u=u_T+u_E$, and a core then completes
 $1/a$ jobs per second.
 
-\noindent\textbf{Proposition 2 (pipeline stability region).}\label{thm:pipeline}
-Let $E$ consume the output of $T$ and let $f_T,f_E$ be the fractions of the core the weight
-vector assigns to the two stages. In the fluid limit the delivered throughput is
+\noindent\textbf{Proposition 2 (two-stage relaxation).}\label{thm:pipeline}
+Consider the fluid relaxation of a coupled deployment with four assumptions: (A1) $T$ and $E$
+are two stages of one job, so a job completes only when both stages finish; (A2) the weight
+vector splits a fixed core budget $F$ between the two stages, $f_T+f_E=F$, with no other
+consumer inside the relaxation; (A3) each stage is capped by the offered demand, $f_T/c_T\le D$
+and $f_E/c_E\le D$, because CPU cannot create work; and (A4) both stages are work-conserving
+and their queues are stable. Then the sustained completion rate is
 \begin{equation}
-\tilde X \;=\; u\cdot\min\!\left(\frac{f_T}{c_T},\frac{f_E}{c_E}\right),
+X \;=\; \min\!\left(D,\ \frac{f_T}{c_T},\ \frac{f_E}{c_E}\right),
 \end{equation}
-so it is invariant to $w$ exactly inside the stage-balanced region
+and the objective is independent of $w$ exactly when the allocation satisfies \emph{both}
 \begin{equation}
-\frac{f_E}{f_T}\;\ge\;\rho,\qquad \rho=\frac{c_E}{c_T},
+\frac{f_E}{f_T}\;\ge\;\rho=\frac{c_E}{c_T}
+\quad\text{(stage balance)}
+\qquad\text{and}\qquad
+f_T\;\ge\;c_T D \quad\text{(headroom)},
 \label{eq:region}
 \end{equation}
-and outside it the expensive stage is the bottleneck and the loss grows with the distance
-from the boundary.
-\emph{Proof.} A job yields $u$ only when both stages finish, so the completion rate is the
-minimum of the two stage rates; the second stage consumes the first, hence
-$\lambda\le\min(f_T/c_T,f_E/c_E)$ and the bound is attained when neither stage queues
-without bound. When $f_E/f_T<\rho$ the egress queue grows without bound because
-$f_E/c_E<f_T/c_T$; the sustained rate is then $f_E/c_E$, which decreases as $f_E$ falls.
-$\square$
+in which case $X=D$ and every feasible $w$ is equivalent. If stage balance fails, the egress
+queue grows without bound and $X=f_E/c_E$ falls linearly in $f_E$; if headroom fails, the
+allocation cannot serve the offered demand even though the ratio is satisfied.
+\emph{Proof.} A job yields its utility only when both stages finish, so the completion rate is
+bounded by each stage's service rate and by the demand; with (A3) and (A4) the bound is
+attained. Stage balance is necessary because $f_T/c_T<f_E/c_E$ is exactly the condition under
+which the second stage idles and the first backlogs; headroom is necessary because
+$\min(f_T/c_T,f_E/c_E)<D$ otherwise. When both hold, all three terms equal their upper bounds
+and the achievable rate is $D$ for any $w$ that satisfies them. $\square$
 
-Two consequences are measured below and they are the same statement at two distances from
-the boundary. Equal weights at a measured $\rho\approx400$ put the allocation far outside the
-region, and the equal-weight arm loses $27.3\,\%$ of throughput against backlog weighting
-(Section~\ref{sec:hil}); the acknowledgement-limited configuration sits close to the
-boundary, so the same arms differ by $7.7\,\%$; and over ten minutes the arms that are outside
-the region degrade by $13$--$14\,\%$ as their queues grow. The earlier formulation called
-this invariance; the correct statement is a region, and the measurements locate the boundary
-rather than merely assert it.
+\noindent\textbf{Scope.} The proposition is a relaxation, not a description of the allocator.
+The deployed gateway violates (A2) because queries, the ledger transaction and the publish path
+consume CPU outside the $T/E$ split (Section~\ref{sec:hil} measures about $21\,\%$ of the core
+idle or outside the allocation), and it violates (A3) transiently at every epoch boundary
+because demand is revealed one epoch late. Both inequalities are therefore
+\emph{necessary} conditions on the weight vector with a measured margin, and the paper treats
+them as a diagnostic: a vector that violates them loses throughput, while satisfying them does
+not by itself determine the ordering of the remaining arms.Three measurements sit at increasing distance from the boundary. The acknowledgement-limited
+configuration is closest to it and the same arms differ by $7.7\,\%$; equal weights at a measured
+$\rho\approx400$ are far outside it and lose $27.3\,\%$ to backlog weighting
+(Section~\ref{sec:hil}); and over ten minutes the arms outside it degrade by a further
+$13$--$14\,\%$ as their queues grow. The earlier formulation of this section claimed invariance
+of $\tilde X$ to $w$ inside the region without the headroom condition, which is wrong: two
+allocations can satisfy the ratio and still differ by a factor of two in throughput. The two
+inequalities above are the corrected statement, and the measurements locate the boundary (and
+its insufficiency) rather than assert invariance.
 
 \noindent\textbf{Finite samples and the unit of analysis.} The statistical unit is the
 \emph{run}, not the batch: batches inside a run share a queue state, a cost estimate and a warm
@@ -519,27 +534,31 @@ exploratory sweeps with two to four runs are labelled as such and no claim rests
 
 \subsection{Which weight vectors can reach the ceiling}
 \label{sec:feasible}
-Proposition~\ref{thm:pipeline} turns the design question into a feasibility test. A weight
-vector can attain the pipeline ceiling only if it keeps both stages fed, which at the
-operating point measured here means giving the expensive stage almost all of the contended
-capacity while the cheap stage keeps only the share its own demand needs. The equivalent
-statement in terms of the vector is
+Proposition~\ref{thm:pipeline} turns the design question into a two-part check on the weight
+vector. Substituting $f_k=w_kF$ and $d_k=\lambda_kc_k$ in \eqref{eq:region} gives
 \begin{equation}
-\frac{w_E}{w_T}\;\ge\;\rho\,\frac{d_T}{d_E},\qquad d_k=\lambda_k c_k,
+\underbrace{\frac{w_E}{w_T}\;\ge\;\rho\,\frac{d_T}{d_E}}_{\text{stage balance}},
+\qquad
+\underbrace{w_T F\;\ge\;c_T D}_{\text{headroom}},
 \label{eq:feasible}
 \end{equation}
-where $d_k$ is the offered work of class $k$; a vector that violates the left inequality
-starves egress, and one that violates it in the other direction idles the pipeline because the
-cheap stage holds capacity it cannot use.
+where $d_k$ is the offered work of class $k$, $D=\sum_k d_k/F$ the offered load, and $F$ the
+core budget. A vector that violates balance starves egress; one that lacks headroom gives the
+cheap stage more capacity than its demand can absorb, so the excess does not become utility.
+Neither inequality is sufficient on its own, and both are necessary only within the
+assumptions of Proposition~\ref{thm:pipeline}.
 
-Table~\ref{tab:arms} classifies every weight vector we measured against this test. The test
-predicts the outcome in all eleven cases: the four vectors that satisfy it land inside a band
-of about $7\,\%$ and are mutually indistinguishable at six runs per arm, while the three that
-violate it lose $27\,\%$ (equal weights), $62\,\%$ (cost-weighted differential backlog, which
-gives egress no share at all) or $14$--$34\,\%$ (fixed priority, realised yield, EDF).
-The practical rule is therefore not a particular formula but this check: any vector
-satisfying \eqref{eq:feasible} is good enough, and no vector that fails it can be rescued by
-tuning.
+Table~\ref{tab:arms} classifies every weight vector we measured against \eqref{eq:feasible}; the
+classification is retrospective, because the vectors were measured before the test was written.
+The four vectors that satisfy both parts land inside a band of about $7\,\%$ and are mutually
+indistinguishable at six runs per arm, while those that violate balance lose $27\,\%$ (equal weights),
+$62\,\%$ (cost-weighted differential backlog, which gives egress no share at all) or
+$14$--$34\,\%$ (fixed priority, realised yield, EDF). Three limits keep this from being a
+predictive result. The sessions in Table~\ref{tab:arms} differ by up to $10\,\%$, which exceeds
+the $7\,\%$ band used as the criterion; the test does not rank the vectors that pass it; and
+the out-of-sample check below finds a vector that passes by a $1\,\%$ margin and still finishes
+last among the working arms. The test is therefore a diagnostic for exclusion, not a ranking
+function, and we do not claim more for it.
 
 \begin{table}[!htb]
 \centering
@@ -1482,8 +1501,9 @@ acknowledgement path still binds first. A sweep over payload and compression giv
 ratio, read back from each run: $c_E/c_T$ stays between $0.62$ and $1.20$ for every real
 configuration, so the selector's upper branch is unreachable with real work here too. The ordering
 follows the ratio---within $3\,\%$ near $\rho\approx1$, and realised yield $18.0\,\%$ ahead of
-backlog weighting ($t=1.64$, not significant at $n=4$) when ingest is the expensive stage at
-131\,072 samples---so both directions are measured and the threshold lies above what a real
+backlog weighting when ingest is the expensive stage at 131\,072 samples, a cell added after the
+first four were seen and therefore reported as exploratory ($t=1.64$ at $n=4$, not
+significant)---so both directions are measured and the threshold lies above what a real
 transform produces. We report that as a limitation, not a validation; on the Jetson the same
 transform at the broker's largest payload costs $1.2$\,s per batch and stops the epoch loop,
 which is why the CPU-bound comparison uses a synthetic cost.
@@ -1544,13 +1564,16 @@ sweep validates the path while the mechanism sweep measures the allocator.
 
 \section{Conclusion and Future Work}
 \label{sec:conclusion}
-We presented a regime-aware weight rule for fixed-capacity IoT gateways: the estimator,
-allocator, admission path and deadline floors are fixed, and only the weight vector is
-chosen, from a measured stage-cost ratio. We proved a fluid-limit envelope in which a
-density-ordered allocation dominates fair sharing whenever fair misallocates CPU, and a
-boundary theorem in which egress as the next stage of telemetry makes the unit of work a
-fused job and the weights irrelevant unless a stage starves; the egress-paced variant is a
-special case, and it did not pass its registered trace test. External literature-style
+We characterised when a per-epoch weight vector can change delivered utility on a
+fixed-capacity IoT gateway. A two-stage fluid relaxation yields two necessary conditions---stage
+balance and headroom---that together decide whether the objective is independent of the
+weights, and the eleven vectors we measured are separated by them: the ones that satisfy both
+sit within $7\,\%$ of the ceiling, the ones that do not lose $14$ to $62\,\%$. The earlier
+formulation of that boundary claimed invariance from the ratio alone, which is wrong and is now
+corrected. Weight selection itself remains a design rule: its threshold is fixed a priori but
+no real workload on either device class reaches it, so it is reported as an unvalidated branch
+rather than as a validated algorithm; the egress-paced variant failed its registered trace test
+and is retained as a negative result. External literature-style
 baselines lose by a wide margin, but fair coalescing
 remains the strongest external competitor. The prospective trace test of the switching
 rule fails and is retained as a negative result. On 36 parameter instances the combined gain is 20.20
@@ -1559,9 +1582,11 @@ and 7.58 points at 1000 to 1600 nodes, with a positive but modest average effect
 scale. The mechanisms overlap and should be read as complementary effects.
 On three boards the rule beats equal splitting under CPU scarcity but trades query
 timeliness at nominal load; both outcomes are retained. A later, pinned round sharpens this: with the CPU saturated and egress the next stage of
-telemetry, equal weights starve the long stage and lose 27\,\% to backlog weighting, while
-the regime-aware selector reaches the best arm within 3.5\,\% without being told the
-regime, at 3.97\,mJ per delivered sample against 4.91\,mJ for equal weights.
+telemetry, equal weights starve the long stage and lose 27\,\% to backlog weighting at a synthetic
+egress cost, and the whole family of backlog-weighted vectors reaches the same band
+(3.97\,mJ per delivered sample against 4.91\,mJ for equal weights). The difference between the
+members of that family is inside the run-to-run spread at six runs per arm, so the paper
+credits the family rather than any single member.
 
 In practice the rule is enabled by hand: only when ingest CPU is saturated and egress
 grows with granted CPU; disabled or capped when the uplink saturates; never on history

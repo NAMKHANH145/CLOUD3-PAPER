@@ -53,12 +53,14 @@ class Scheduler:
         # A held E job gets its deadline when its T partner completes; the deadline
         # in the meta file is relative to submission and is meaningless while held.
         self.d_e = float(meta.get("d_e", 5))
-        # Arrival counts per class, used by the canonical selector branch
-        # (w_k ~ lambda_k c_k). The workload is static, so the count of submitted
-        # jobs of each class is the arrival rate up to a common time factor.
+        # Online arrival counters for the canonical selector branch
+        # (w_k ~ lambda_k c_k). They are incremented as jobs are submitted, so the
+        # selector never sees future arrivals.
         self.arrivals = {c: 0 for c in CLASSES}
-        for j in self.jobs.values():
-            self.arrivals[j["class"]] += 1
+        # Query cost per job, used by the same branch. Taken from the workload if it
+        # declares one, otherwise the measured query cost.
+        q_costs = [j["cost"] for j in self.jobs.values() if j["class"] == "Q"]
+        self.c_q = (sum(q_costs) / len(q_costs)) if q_costs else 1e-4
 
     # --- weights -----------------------------------------------------------
     def weights(self):
@@ -76,6 +78,10 @@ class Scheduler:
                 # lambda_k is the arrival rate of class k. This must match
                 # gatewayingest and ALGORITHM-SPEC.md exactly.
                 lam = {c: float(self.arrivals[c]) for c in CLASSES}
+                # lambda_E is the *offered* egress rate: one egress batch per accepted
+                # telemetry batch (the same convention as the gateway), so a starved
+                # egress stage cannot lower its own weight.
+                lam["E"] = lam["T"]
                 cost = {"T": cT, "E": cE, "Q": self.c_q}
                 w = {c: lam[c] * cost[c] for c in CLASSES}
                 tot = sum(w.values())
@@ -201,6 +207,9 @@ class Scheduler:
             return []
         self.full[jid] = full
         j = self.jobs[jid]
+        # Causal arrival counter for the canonical selector: only jobs that have been
+        # submitted so far are visible, never the whole workload.
+        self.arrivals[j["class"]] += 1
         if jid in self.pair_of:
             # E stage of a T job: it is never executed as a host-occupying job.
             # Batsim is told the job is terminal, and the egress stage is served by

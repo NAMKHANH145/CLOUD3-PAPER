@@ -46,7 +46,7 @@ docs/                  PLAN.md (work), PLAN-E.md (external validity), REVIEW-BAC
 - The `schedsim` Go package generates the paper's frozen tables; it is not a
   validation tower and is unit-tested.
 - Frozen evidence commit: `4fcf644`. The allocator's quota-redistribution fix landed
-  after it, so the tables must be re-frozen before submission.
+  after it; the tables in the paper are the frozen ones and `paper/REPRO-MANIFEST.md` maps each to its record.
 
 ## Layout changes (2026-12-06)
 

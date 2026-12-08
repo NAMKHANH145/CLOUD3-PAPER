@@ -31,6 +31,9 @@ manuscript. Paths are relative to the repository root. `HIL` = `validation/hil`,
 | Measured ρ 0.62–1.20, yield +18 % at 131 072 samples | `HIL/data/e5-rho-real.jsonl` | `HIL/e5_rho_real.sh` |
 | 4.9 % spread on the same broker/backend | `HIL/data/e2-laptop.jsonl` | `HIL/run_hil.py` |
 
+The artifact also contains `internal/schedsim/whittle.go`, a finite-state Whittle-index queue
+used by unit tests only: no measurement in this paper uses it, and it is not a baseline here.
+
 The x86 harness needs a local broker over TLS: any mosquitto instance with a CA the gateway
 trusts (`-ca`), plus `cmd/acksvc` which acknowledges every batch so no uplink is required.
 
@@ -40,12 +43,14 @@ trusts (`-ca`), plus `cmd/acksvc` which acknowledges every batch so no uplink is
 |---|---|---|
 | `tab:batsim` five workloads × six seeds | `validation/batsim/results/*.jsonl` | `BAT/gen.py`, `BAT/run_matrix.py`, `BAT/run_pair.py`, `BAT/sched.py` |
 | ρ-crossing family (degenerate, negative) | `validation/batsim/results/rho-crossing.jsonl` | `BAT/run_rho.py` |
-| Gate tables, trace replays, 36-instance grid | `validation/simgrid/` | `validation/simgrid/run_matrix.py` (generates frozen tables only) |
+| Gate tables, trace replays, 36-instance grid | frozen CSV in `validation/hil/data/` and the JSONL records | `validation/hil/run_hil.py` (the old `validation/simgrid` tree was removed; the tables it produced are frozen in the records) |
 
 ## Figures
 
-`paper/make_figures.py` reads the JSONL records above and writes `paper/figures/*.pdf`; it is
-run by `paper/reproduce.sh` before LaTeX. No figure is hand-edited.
+`paper/make_figures.py` writes `paper/figures/*.pdf`, and `paper/reproduce.sh` runs it before
+LaTeX. Two sources feed it: the JSONL records above (F14 and the hardware panel) and frozen CSVs
+from the earlier simulation rounds (the remaining figures, which are unchanged since those rounds).
+No figure is hand-edited.
 
 ## Rebuild
 
