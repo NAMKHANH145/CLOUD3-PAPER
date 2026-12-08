@@ -9,8 +9,8 @@ and one decision:
 |---|---|---|---|
 | **S1** | **One selector, three formulas.** Paper Eq. uses `λ_k c_k`, the gateway switches demand-proportional vs realised yield, Batsim uses yield × queue. Threshold `ρ0` is never crossed in any measured workload. | reproducibility and the headline claim | 1–2 days (unify + one ρ-crossing run on both sides) |
 | **S2** | **Synthetic egress.** The 27.3 % rests on `-epasses`; a real gzip path holds ~20 % of a core, so the device cannot be saturated by a real egress algorithm at reachable rates. | the headline is a stress-model result | 3–5 days (second device or a heavier real path) |
-| **S3** | **Post-hoc feasibility test.** Derived after the 11 arms; the table mixes sessions; the fluid assumption is violated by the 21 % idle. | it is a diagnostic, not a predictor | 2–3 days (pre-register, then blind test) |
-| **S4** | **Statistics at the wrong level.** Hoeffding over batches; batches are dependent; the unit is the run. | reviewers will reject the inference | 1–2 days (cluster bootstrap, interleaved order) |
+| ~~S3~~ | **Feasibility test** — closed as a scope reduction: out-of-sample on x86 it excludes the catastrophic vector but does not rank the feasible ones; paper says "necessary condition". | — | done |
+| ~~S4~~ | **Statistics** — closed: run is the unit, Student-t, Hoeffding claim removed. | — | done |
 | **D** | **Decision: Access (Path A) or IoT-J (Path B).** A = characterisation/negative-result paper, no new hardware, 1.5–2 weeks. B = second device + ρ-crossing + blind prediction, 4–6 weeks. | determines everything else | — |
 
 Cheap items that both paths need (do these first):

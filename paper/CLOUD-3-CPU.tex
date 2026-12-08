@@ -621,6 +621,16 @@ query completion. Both call the same decision rule, so a comparison measures the
 measurement source and workload rather than two slightly different implementations
 of the rule. This invariant is locked by a dedicated test in the released suite.
 
+\noindent\textbf{Out-of-sample check.} The test was written from the Jetson rounds and is
+evaluated here against the x86 runs of Section~\ref{sec:hil}, which were collected afterwards and
+not used to choose the threshold. With the x86 measured costs ($c_T=4.2$\,ms, $c_E=3.1$\,ms,
+$\rho=0.7$) every arm satisfies the test except fixed priority, whose ratio $w_E/w_T=0.24$ falls
+far below the required $\rho d_T/d_E$. That is what happens: fixed priority loses $66.6\,\%$
+while the six feasible arms lie within $23\,\%$ of each other. The test therefore excludes the
+catastrophic vector out of sample but does not rank the feasible ones---equal weights pass by a
+$1\,\%$ margin and still finish last among the working arms---so we present it as a necessary
+condition, not a predictor of the ordering.
+
 The implementation proceeds in four steps. First, each class with no offered
 utility or a closed gap is removed. Second, the realised yield is computed from
 earned utility and spent work, falling back to the density prior when nothing has
@@ -1408,30 +1418,24 @@ budget on all 59 frozen instances. The
 three-board run confirms the data path but does not compare policies on hardware.
 
 \subsection{Lessons learned}
-Three design lessons follow from the gate chronology. First, a nominal deficit is
-not the same as a recoverable deficit. The gap variants failed because they could
-not distinguish a class whose backlog was still convertible into utility from a
-class whose loss had already happened outside the CPU. Second, semantics and
-allocation are coupled through the offered-utility accounting. Coalescing removes
-both work and offered utility, which changes the allocator's view; this is why the
-interaction is negative and why the two gains overlap. Third, a hardware
-path test is necessary but not sufficient: the plumbing sweep showed a large
-throughput gain from demand-proportional weights, but only after a contending
-query class was added did the utility trade-off become visible.
+Three design lessons follow. First, a nominal deficit is not a recoverable one: the gap variants
+could not distinguish a class whose backlog was still convertible into utility from one whose
+loss had already happened outside the CPU. Second, semantics and allocation are coupled through
+the offered-utility accounting, because coalescing removes both work and offered utility; that is
+why the interaction is negative and the two gains overlap. Third, a path test is necessary but
+not sufficient: the plumbing sweep showed a large throughput gain from demand-proportional
+weights, yet the utility trade-off only became visible once a contending query class was added.
 
 These lessons are specific to the registered model, which is why we state an envelope rather
 than a universal rule; the rejected gap-weight rule, starvation floor and adaptive threshold of
 earlier rounds, and why each failed, are documented in the released records (M1--M3 there).
 
 \subsection{Raw rounds and traces}
-The per-round hardware records (18 valid mechanism rounds with rows, objective, per-class
-service ratios, answered and late queries) and the per-trace replay results (11 physical-board
-traces with the baseline objective and the three paired gains) are released with the evidence
-rather than tabulated here. Two facts in them are not visible in the aggregated means: the
-scarce-load yield rounds cluster between $0.6052$ and $0.7209$ in the objective while scarce
-load fair rounds stay below $0.5935$, and a single nominal-load yield round with seven late
-queries is what fails the query-latency criterion. The three negative backlog-aware cases are
-the slow-uplink and heavy-load traces identified earlier.
+The per-round hardware records and the per-trace replays are released with the evidence rather
+than tabulated here. Two facts in them are invisible in the means: scarce-load yield rounds
+cluster between $0.6052$ and $0.7209$ in the objective while scarce-load fair rounds stay below
+$0.5935$, and one nominal-load yield round with seven late queries is what fails the
+query-latency criterion.
 
 \section{Threats to Validity}
 \label{sec:threats}
@@ -1496,6 +1500,18 @@ $3.5\,\%$ of a core lie within $4.5\,\%$ of each other ($n=6$).
 The objective weights the three classes equally, a design choice; sensitivity testing shows sign
 stability in the swept range but not independence from every metric choice. The best-of-policy
 bound is weak, not an oracle, and we claim no optimality.
+
+To ask what $\tilde X$ means operationally, we computed per-class delivery shares and a query
+SLO on the same x86 runs. Across the seven arms $\tilde X$ tracks the per-class delivery share
+almost exactly ($r=0.9997$; shares $0.035$ to $0.946$), so it is a compact statement of the
+fraction of offered work that becomes utility rather than an abstract score. On the Pareto set
+over (telemetry share, egress share, committed batches) only realised yield and greedy survive:
+greedy commits the most batches, yield converts the largest share of offered work, and the other
+five, equal weights included, are dominated. A query-latency SLO does not discriminate here---every
+arm answers $100\,\%$ of queries on time---so an SLO-only evaluation would rank the arms equally
+and would miss the $17$ to $23\,\%$ of throughput that equal weights wastes. We therefore report
+both, and we flag the nominal-load row, where realised yield has the lowest objective and
+$23.3\,\%$ late queries, as the case in which the scalar hides a real trade-off.
 
 \subsection{Fluid limit and baseline scope}
 Theorem~1 is a fluid-limit statement. It has no finite-sample bound, and the

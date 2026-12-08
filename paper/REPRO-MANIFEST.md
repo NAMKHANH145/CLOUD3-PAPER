@@ -1,62 +1,57 @@
-# REPRO-MANIFEST — CLOUD-3 bản B (03/12/2026)
+# REPRO-MANIFEST — every number in the paper, its raw record and the command that made it
 
-## 1. Phiên bản
+Commit `4fcf644` is the frozen evidence commit; the tag `q1-submission` marks the submitted
+manuscript. Paths are relative to the repository root. `HIL` = `validation/hil`, `BAT` =
+`validation/batsim`.
 
-- Frozen evidence commit: `4fcf644` (các số đo không đổi từ commit này).
-- Docs/paper HEAD khi đóng gói: xem tag `q1-submission`.
-- Paper: `paper/CLOUD-3-CPU.pdf`, **16 trang**, 13 hình, 19 bảng, 40 tài liệu tham khảo.
-- Số liệu HIL chuẩn: `validation/hil/CALIBRATION.md`; SIM: `validation/batsim/RESULT.md`.
-- Việc còn lại: `docs/REVIEW-BACKLOG.md`.
-- Build env: Go 1.27.4; Python 3 + matplotlib; TeX Live (pdflatex/bibtex).
+## Hardware-in-the-loop (Jetson Nano, one pinned core)
 
-## 2. Lệnh tái lập chính
+| Result in the paper | Raw record | Producer | Notes |
+|---|---|---|---|
+| `tab:hwcpu` 27.3 % spread, seven arms, n=6 | `HIL/data/a4-cpu-bound.jsonl` | `HIL/a4_cpu_bound.sh` | `-epasses 20000`, 79 % of a core |
+| Ack-limited control, 7.7 % | `HIL/data/a3-reps.jsonl` | `HIL/a3_reps.sh` | 3.5 % of a core |
+| Energy per sample, 3.97/4.23/4.91 mJ | `HIL/data/energy_summary.json`, `HIL/data/power.csv.gz` | `HIL/energy_sweep.sh` | `tegrastats POM_5V_IN` |
+| Cost model `c_E = 121 µs + 0.2 µs·s + 3.55 ms/rate` | `HIL/data/calibration.jsonl` | `HIL/calibrate.py` | 50 runs, 10 cells |
+| Backpressure vector, 33 567 | `HIL/data/x4-backpressure.jsonl` | `HIL/x_remaining.sh` | |
+| Work-weighted 33 580, cost-differential 12 167, demand 32 633 | `HIL/data/x6-work-weighting.jsonl`, `x7-demand.jsonl` | `HIL/x6_wip.sh`, `HIL/x7_demand.sh` | |
+| cgroup 90/10 +10.4 %, 75/25 +6.6 %, 50/50 ns | `HIL/data/b3.raw.jsonl` | `HIL/b3_cgroup.sh` | counter columns are cumulative CPU seconds |
+| Core scaling (1/2/4 cores) | `HIL/data/e1b-cores-cpu.jsonl` | `HIL/e1_cores.sh` | loadgen pinned to core 3 |
+| Two gateways, one credential scope | `HIL/data/e3.raw.jsonl` | `HIL/e3_two_gw.sh` | accounting is local, not multi-tenant |
+| Declared-cost sweep | `HIL/data/x1-threshold.jsonl` | `HIL/x1_threshold.sh` | selector uses the measured ratio |
+| Three independent classes (inconclusive) | `HIL/data/x2-three-class.jsonl` | `HIL/x_remaining.sh` | 3.5 % of a core |
+| Work-conserving dispatch rejected | `HIL/data/x9-work-conserving.jsonl` | `HIL/x9_workconserving.sh` | +3.1 %, pre-registered 15 % |
+| Async publisher rejected | `HIL/data/x11-async-publish.jsonl` | `HIL/x11_asyncpub.sh` | −7 % |
+| Selector crossing attempt (negative) | `HIL/data/s1-crossing.jsonl` | `HIL/s1_crossing.sh` | ρ and CPU saturation are coupled |
 
-```bash
-cd paper
-./reproduce.sh
+## Second device class (x86, real gzip egress)
+
+| Result in the paper | Raw record | Producer |
+|---|---|---|
+| Seven arms with a real transform: equal weights −17 to −23 %, fixed priority −66.6 % | `HIL/data/e4-real-egress.jsonl` | `HIL/e4_x86_real_egress.sh` + `cmd/acksvc` |
+| Measured ρ 0.62–1.20, yield +18 % at 131 072 samples | `HIL/data/e5-rho-real.jsonl` | `HIL/e5_rho_real.sh` |
+| 4.9 % spread on the same broker/backend | `HIL/data/e2-laptop.jsonl` | `HIL/run_hil.py` |
+
+The x86 harness needs a local broker over TLS: any mosquitto instance with a CA the gateway
+trusts (`-ca`), plus `cmd/acksvc` which acknowledges every batch so no uplink is required.
+
+## Simulation
+
+| Result in the paper | Raw record | Producer |
+|---|---|---|
+| `tab:batsim` five workloads × six seeds | `validation/batsim/results/*.jsonl` | `BAT/gen.py`, `BAT/run_matrix.py`, `BAT/run_pair.py`, `BAT/sched.py` |
+| ρ-crossing family (degenerate, negative) | `validation/batsim/results/rho-crossing.jsonl` | `BAT/run_rho.py` |
+| Gate tables, trace replays, 36-instance grid | `validation/simgrid/` | `validation/simgrid/run_matrix.py` (generates frozen tables only) |
+
+## Figures
+
+`paper/make_figures.py` reads the JSONL records above and writes `paper/figures/*.pdf`; it is
+run by `paper/reproduce.sh` before LaTeX. No figure is hand-edited.
+
+## Rebuild
+
+```
+cd paper && ./reproduce.sh          # figures -> pdflatex -> bibtex -> pdflatex x2 -> page check
 ```
 
-Kỳ vọng:
-
-```text
-[1/3] figures
-[2/3] bibtex + pdflatex
-[3/3] done
-Pages: 16
-Frozen evidence commit: 4fcf644
-```
-
-Không có citation/reference undefined. `reproduce.sh` sinh `figures/f13-phase.pdf`
-từ `synth-coupled-grid.csv`; không dùng file `/tmp`.
-
-## 3. Artifact chính
-
-| Artifact | Vai trò |
-|---|---|
-| `measurements/gate11-ablation-20261127/synth-coupled-grid.csv` | phase diagram |
-| `measurements/gate11-ablation-20261127/THEOREM-PROOF.md` | proof đầy đủ |
-| `measurements/gate11-ablation-20261127/STATS-LOCK.md` | claim + CI khóa |
-| `measurements/gate11-ablation-20261127/BASELINES-RESULT.md` | baseline ngoài + metric |
-| `measurements/gate11-ablation-20261127/MAXWEIGHT-RESULT.md` | baseline max-weight post-lock |
-| `measurements/gate11-ablation-20261127/GUARD-RUNTIME-RESULT.md` | runtime guard post-lock, exploratory |
-| `measurements/gate11-ablation-20261127/P9-PREREG.md`, `P9-RESULT.md`, `P9-CELLS.csv` | preregistered fresh runtime-guard replication; H1 failed |
-| `measurements/gate11-ablation-20261127/PAPER-B-CHANGES.md` | checklist sửa paper |
-| `paper/COVER-LETTER-IOTJ.md` | cover letter nháp |
-| `paper/SUPPLEMENT-PLAN.md` | kế hoạch giảm trang |
-
-## 4. Kiểm tra claim
-
-- `+0.2020` in-sample, `+0.0171` holdout, `+0.1027` hardware: giữ nguyên.
-- `+0.0018` baseline pooled: chỉ là mức nhỏ, không SOTA.
-- Max-weight row in Table XII is post-lock: generated by the command in
-  `MAXWEIGHT-RESULT.md`, not by `reproduce.sh`; it changes no existing number.
-- Guard `+0.00192` CI chạm 0: directional.
-- Trace switching FAIL: giữ negative, không đổi ngưỡng.
-
-## 5. Không được làm khi tái lập
-
-- Không đổi seed/policy/threshold sau khi thấy holdout.
-- Không bỏ các gate fail.
-- Không gộp 5 seed thành 5 independent sample (pseudo-replication).
-- Không trích `ARCHITECTURE-PAPER.md` §15.3 như bằng chứng.
-- Không claim Whittle baseline: baseline hiện tại không phải Whittle.
+Expects 16 pages, no overfull boxes, no undefined references, and prints the frozen evidence
+commit. The LaTeX tree needs no network access.
