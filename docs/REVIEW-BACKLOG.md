@@ -142,8 +142,28 @@ recorded in `validation/hil/CALIBRATION.md`:
 | X4 differential backpressure | **material**: 33 567 ± 609, at least as good as max-weight and adaptive, far more stable → the paper now credits the family rather than the switch |
 | X5 asymmetric cgroup | **positive**: +10.4 % at 90/10 (t=3.12), +6.6 % at 75/25, nothing at 50/50 → corrects the earlier claim |
 
-Still open after the review round: the real-egress cross-check (item A1) and a second device
-class under CPU saturation (item A3).
+**A1 (real egress) was attempted and reported as a bound**: `-egzip` compresses the payload
+inside the timed section; at reachable rates it holds only ~20 % of one core (23 % at gzip 6 /
+256 samples, 21 % at gzip 9), so a genuine egress algorithm does not saturate this device and
+the CPU-bound comparison stays conditional. Recorded in `CALIBRATION.md` §"A1 control".
+
+**X6 (11th–12th arms)**: weighting by queued work is +3.5 % (`t=0.79`), a cost-weighted
+differential backlog collapses by 62.5 % (`t=-15.75`), and the family saturates within ~7 %.
+This closes the question "can a smarter weight vector win?" with a negative at n=6.
+
+Still open after the review round: a second device class under CPU saturation (item A3), and
+the algorithmic question below.
+
+## E. The algorithmic question (decided 2026-12-08)
+
+Measured evidence says no weight rule in the family separates from the others at n=6
+(selector +7 %, `t=1.73`; work weighting +3.5 %; backpressure +1.0 %). The paper therefore
+claims the **stability region and the weight family**, not a winning rule. If a genuinely
+algorithmic contribution is required, the only measured dimension where the arms still differ
+is **query lateness** (9–10 late queries per run in every arm), so the candidate is a
+deadline-aware weighting rule evaluated on late queries at fixed throughput. Pre-registered
+criterion: at least 30 % fewer late queries than the best current arm at equal samples
+delivered, `p<0.05`, n=6. Not attempted yet.
 
 ---
 
