@@ -831,3 +831,24 @@ ack round trip). Recovering it needs a different system design (concurrent egres
 asynchronous publish), not a different weight vector, and that is outside the scheduling
 claim of this paper. Recorded so that "why not tune the weights further?" has a measured
 answer.
+
+## X9 — work-conserving dispatch (Option B), measured and negative
+
+Hypothesis: the ~20 % of the core that no arm uses can be recovered by letting egress consume
+the share that T and Q do not need, so throughput should rise 15 % or more.
+
+Two implementations were tested at the A4 configuration, six runs per arm and mode:
+
+1. **Backlog-empty test** (`-wc`, first version): egress gets T's share when T's queue is
+   empty. Under overload T's queue is never empty, so this barely fires:
+   adaptive 35 540 (+9.6 %, `t=1.27`) against 32 413, max-weight 34 073 (+1.4 %, `t=0.38`).
+2. **Demand-based reservation** (final): T and Q are reserved exactly the CPU their own
+   queues need this epoch, and the remainder of their shares goes to egress:
+   max-weight 35 227 (**+3.1 %**, `t=1.28`) against 34 173; adaptive 34 480 (−0.1 %, `t=−0.06`).
+
+**Neither reaches the pre-registered 15 %**, so the hypothesis is rejected. Together with the
+epoch-length test (X8: 500/100/50 ms give 34.0/32.1/32.0 thousand samples) the conclusion is
+that the residual capacity is bound by the serialised epoch body — one batch costs about
+56 ms of CPU and the loop cannot overlap that work with the acknowledgement wait in a way
+that shows up as throughput. Recovering it needs concurrent workers and asynchronous publish,
+i.e. a system redesign, not a scheduling rule.

@@ -122,6 +122,7 @@ func main() {
 	policyName := flag.String("policy", "fair", "fair|backlog|semantic|both|yield|edf|greedy|max_weight|strict_priority|adaptive (hardware policy comparison)")
 	fromBackendTopic := flag.Bool("backend-topic", false, "subscribe to gateways/<gw>/telemetry/+ (real ESP32 path)")
 	qRate := flag.Int("q-rate", 0, "synthetic queries/s at the gateway (0 disables Q load)")
+	wc := flag.Bool("wc", false, "work-conserving: let egress use the share of T and Q that their own demand does not consume")
 	eGzip := flag.Int("egzip", 0, "real egress work: gzip the payload at this level (0 = off); unlike -epasses this is an actual egress algorithm")
 	ePasses := flag.Int("epasses", 0, "synthetic E-class transforms per egress batch (0 = off); a real numeric pass over the samples, used to put the device under CPU pressure")
 	qDeadline := flag.Duration("q-deadline", 200*time.Millisecond, "per-query deadline")
@@ -772,6 +773,36 @@ func main() {
 				}
 			}
 			budget := alloc.F[1] * (*epoch).Seconds()
+			if *wc {
+				// Work-conserving variant: T and Q are reserved exactly the CPU their
+				// own queues need this epoch; the remainder of their shares goes to
+				// egress instead of idling. Budget change only, weights unchanged.
+				mu.Lock()
+				tDemand := float64(len(tQueue)) * tCost
+				ct := tCost
+				mu.Unlock()
+				if ct <= 0 {
+					ct = 1e-4
+				}
+				ep := (*epoch).Seconds()
+				tShare := alloc.F[0] * ep
+				reserveT := tDemand
+				if reserveT > tShare {
+					reserveT = tShare
+				}
+				budget += tShare - reserveT
+				if *qRate == 0 {
+					budget += alloc.F[2] * ep
+				} else {
+					qShare := alloc.F[2] * ep
+					qDemand := float64(*qRate) * ep * cQ
+					reserveQ := qDemand
+					if reserveQ > qShare {
+						reserveQ = qShare
+					}
+					budget += qShare - reserveQ
+				}
+			}
 			egressN, egressCPU := 0, 0.0
 			egStart := cpuSec()
 			var eAcc float64

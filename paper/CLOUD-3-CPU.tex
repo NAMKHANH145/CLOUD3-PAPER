@@ -569,12 +569,13 @@ Cost-differential ($c_EQ_T-c_TQ_E$) & no & 12.2 \\
 \end{table}
 
 What the family does \emph{not} do is close the last gap. The gateway is busy for about
-$79\,\%$ of the epoch in every feasible arm. Shrinking the epoch from $500$ to $100$ and then
-$50$\,ms does not raise throughput ($34.0$, $32.1$ and $32.0$ thousand samples), so the missing
-fifth is not a boundary artefact of the scheduling period but the serialised epoch body itself:
-the ledger transaction, the lock, the TLS publish and the acknowledgement round trip. Closing
-it is a system-design question (concurrent egress workers, asynchronous publish), not a weight
-question, and we leave it outside the scheduling claim rather than attributing it to a rule.
+$79\,\%$ of the epoch in every feasible arm. Shrinking the epoch from $500$ to $100$ and then $50$\,ms does not raise throughput ($34.0$,
+$32.1$ and $32.0$ thousand samples), and a work-conserving dispatch that hands egress the share
+of the cheap classes their own queues do not need adds at most $3.1\,\%$ ($t=1.28$). The
+missing fifth is therefore the serialised epoch body itself -- the ledger transaction, the
+lock, the TLS publish and the acknowledgement round trip -- and closing it is a system-design
+question (concurrent workers, asynchronous publish) rather than a weight question. We report it
+as a bound instead of attributing it to a rule.
 
 \subsection{Calibrated constants}
 Table~\ref{tab:costs} lists the constants measured on the physical devices. Egress is not a constant: over 50
