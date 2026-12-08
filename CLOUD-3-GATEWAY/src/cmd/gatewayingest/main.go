@@ -122,6 +122,7 @@ func main() {
 	policyName := flag.String("policy", "fair", "fair|backlog|semantic|both|yield|edf|greedy|max_weight|strict_priority|adaptive (hardware policy comparison)")
 	fromBackendTopic := flag.Bool("backend-topic", false, "subscribe to gateways/<gw>/telemetry/+ (real ESP32 path)")
 	qRate := flag.Int("q-rate", 0, "synthetic queries/s at the gateway (0 disables Q load)")
+	phaseOut := flag.String("phase-out", "", "per-epoch phase timing CSV (diagnostic)")
 	wc := flag.Bool("wc", false, "work-conserving: let egress use the share of T and Q that their own demand does not consume")
 	eGzip := flag.Int("egzip", 0, "real egress work: gzip the payload at this level (0 = off); unlike -epasses this is an actual egress algorithm")
 	ePasses := flag.Int("epasses", 0, "synthetic E-class transforms per egress batch (0 = off); a real numeric pass over the samples, used to put the device under CPU pressure")
@@ -210,6 +211,15 @@ func main() {
 		defer f.Close()
 		eo = f
 	}
+	var po *os.File
+	if *phaseOut != "" {
+		f, err := os.Create(*phaseOut)
+		if err == nil {
+			po = f
+			fmt.Fprintln(po, "epoch,body_ms,wait_ms,ledger_ms,tdrain_ms,egress_ms,write_ms")
+		}
+	}
+
 	fmt.Fprintln(eo, "epoch,t,ingest_cpu,bytes_pending,f_T,f_E,f_Q,X_cpu,egress_batches,egress_cpuBudget,egress_cpuMeasured,pending,inflight,committed,infeasible,b_C,offered_T,offered_E,offered_Q,earned_T,earned_E,earned_Q,work_T,work_E,work_Q,w_T,w_E,w_Q,xtilde_gw,q_answered,q_late,t_queue,t_drops,admitted,acked,t_budget_left,t_cost_ms")
 
 	prior, wMin, cQ := schedsim.YieldDefaults()
@@ -472,6 +482,7 @@ func main() {
 				return
 			}
 			epochN++
+			tEpoch := time.Now()
 			mu.Lock()
 			flush := lbuf
 			lbuf = nil
@@ -495,6 +506,7 @@ func main() {
 				ingestWork += cpuSec() - t0
 				mu.Unlock()
 			}
+			tAfterLedger := time.Now()
 			mu.Lock()
 			wT := ingestWork
 			ingestWork = 0
@@ -772,6 +784,7 @@ func main() {
 					process(j.uid, j.payload, j.b)
 				}
 			}
+			tAfterT := time.Now()
 			budget := alloc.F[1] * (*epoch).Seconds()
 			if *wc {
 				// Work-conserving variant: T and Q are reserved exactly the CPU their
@@ -885,6 +898,7 @@ func main() {
 					}
 				}(r.ID, tok)
 			}
+			tAfterEgress := time.Now()
 			lastEgressRate = float64(egressN) / (*epoch).Seconds()
 			if egressN > 0 {
 				mu.Lock()
@@ -915,6 +929,18 @@ func main() {
 				yi.Work[0], yi.Work[1], yi.Work[2],
 				weights[0], weights[1], weights[2], xtGW, qaSnap, qlSnap,
 				qDepth, tDrops.Load(), admitted, acked, tBudgetLeftEpoch, tc*1000)
+			if po != nil {
+				ms := func(a, b time.Time) float64 { return float64(b.Sub(a).Microseconds()) / 1000.0 }
+				body := time.Since(tEpoch)
+				wait := *epoch - body
+				if wait < 0 {
+					wait = 0
+				}
+				fmt.Fprintf(po, "%d,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f\n", epochN,
+					float64(body.Microseconds())/1000.0, float64(wait.Microseconds())/1000.0,
+					ms(tEpoch, tAfterLedger), ms(tAfterLedger, tAfterT),
+					ms(tAfterT, tAfterEgress), ms(tAfterEgress, time.Now()))
+			}
 		}
 	}
 }

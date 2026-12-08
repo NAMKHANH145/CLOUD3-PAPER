@@ -852,3 +852,23 @@ that the residual capacity is bound by the serialised epoch body — one batch c
 56 ms of CPU and the loop cannot overlap that work with the acknowledgement wait in a way
 that shows up as throughput. Recovering it needs concurrent workers and asynchronous publish,
 i.e. a system redesign, not a scheduling rule.
+
+## X10 — where the epoch actually goes (phase breakdown)
+
+`-phase-out` records wall time per phase inside the epoch body (500 ms period, max-weight,
+A4 configuration, 107 epochs after warm-up):
+
+| phase | mean | median | share of the 500 ms epoch |
+|---|---:|---:|---:|
+| egress scheduled work | 468.4 ms | 440.0 | **93.7 %** |
+| wait for the next tick | 40.9 ms | 54.6 | 8.2 % |
+| ledger transaction | 6.7 ms | 2.1 | 1.3 % |
+| T drain | 3.4 ms | 2.1 | 0.7 % |
+| epoch CSV write | 0.1 ms | 0.1 | 0.0 % |
+
+The egress phase occupies 93.7 % of the period while the process uses 79 % of the core, so
+about **15 % of the epoch is spent blocked inside the egress loop** — the TLS publish call and
+its token, not the transform. That is the only sizeable recoverable block, and it is exactly
+what an asynchronous publisher would remove. Recovering it would land at +10–15 %, i.e. at the
+pre-registered threshold, so the redesign is worth one attempt but cannot be expected to give
+more.
