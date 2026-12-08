@@ -1438,7 +1438,16 @@ differential-backpressure vector, $w\propto\max(0,Q_T-Q_E)$ for the two stages p
 independent share for queries, delivers 33\,567 samples against 32\,427 for max-weight
 ($t=0.85$) and 34\,467 for the regime-aware arm, with a far smaller spread; the simplest
 member of the family is at least as good, so what the paper contributes is the stability
-region and the family, not the switch. Sweeping the declared egress cost over
+region and the family, not the switch. Two further vectors bound what the family can do:
+weighting by queued work, $w_k\propto c_kQ_k$, gives 33\,580 samples (+3.5\,\%, $t=0.79$), while
+a cost-weighted differential backlog, $w_T\propto\max(0,c_EQ_T-c_TQ_E)$, collapses by
+$62.5\,\%$ because the measured $c_E$ exceeds $c_T$ by two orders of magnitude and the vector
+starves egress. Eleven arms have now been measured at this operating point and the family
+saturates within about $7\,\%$, which is why the contribution is the region and the family
+rather than a winning rule. Finally, replacing the synthetic egress loop with a real gzip
+transform leaves the device at a fifth of one core and roughly 50 batch/s: a genuine egress
+algorithm does not saturate this hardware at reachable rates, so the CPU-bound comparison is
+necessarily conditional, and the paper says so instead of hiding it. Sweeping the declared egress cost over
 $0.5$--$12$\,ms leaves the regime-aware arm flat, because the selector uses the measured ratio
 rather than the declared one, so the threshold stays untested below $\rho_0$; and three
 nominally independent classes at $3.5\,\%$ of a core lie within $4.5\,\%$ of each other

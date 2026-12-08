@@ -772,3 +772,43 @@ per ratio. Data: `data/x5-cgroup-share.jsonl`.
 The earlier 50/50 result is not the whole story: the class-level advantage **survives a mild
 OS throttle** and shrinks smoothly as the throttle tightens. This corrects the earlier
 statement that a cgroup share "removes the benefit".
+
+## X6 — cost-aware weight vectors (11 arms measured)
+
+Two further vectors were implemented to test whether the *algorithm* can beat the family, at
+the A4 configuration, six runs per arm (`data/x6-work-weighting.jsonl`):
+
+- `wip`: weight by queued work, `w_k ∝ c_k Q_k` (the work-conserving analogue of backlog count);
+- `bp_cost`: cost-weighted differential backlog, `w_T ∝ max(0, c_E Q_T − c_T Q_E)`.
+
+| arm | samples | CI95 (t) |
+|---|---:|---:|
+| adaptive | 34 720 | 1 742 |
+| wip | 33 580 | 2 226 |
+| backpressure | 32 787 | 1 465 |
+| max_weight | 32 460 | 2 874 |
+| **bp_cost** | **12 167** | 1 648 |
+
+Adaptive is +7.0 % over max-weight (`t = 1.73`, not significant at n = 6); `wip` +3.5 %
+(`t = 0.79`); plain backpressure +1.0 %. **`bp_cost` collapses by 62.5 %** (`t = −15.75`)
+because the measured `c_E` is two orders of magnitude above `c_T`, so the difference is always
+positive and the vector starves egress. Two conclusions: the family saturates within about
+7 %, and naive cost weighting is actively harmful — the right quantity is queued *work*, not a
+cost-scaled queue difference.
+
+## A1 control — a real egress transform (gzip) instead of the synthetic loop
+
+The gateway gained `-egzip <level>`, which compresses the batch payload with gzip inside the
+timed section, i.e. a genuine egress algorithm. Measured with the same broker and backend:
+
+| setting | offered | gateway CPU | batches delivered |
+|---|---|---:|---:|
+| gzip 6, 256 samples | 60 batch/s | 23 % | 1 448 |
+| gzip 9, 256 samples | 60 batch/s | 21 % | 1 678 |
+| gzip 9, 2048 samples | 15 batch/s | 14 % | 0 (load generator cannot carry the payload) |
+
+**A real gzip transform does not saturate this device at reachable rates**: it holds about a
+fifth of one core while the acknowledgement path caps delivery. That is the honest reason the
+CPU-saturated comparison uses the synthetic transform, and it bounds the claim: the 27.3 %
+spread applies to a gateway whose egress stage is genuinely CPU-bound, which gzip on this
+hardware is not.

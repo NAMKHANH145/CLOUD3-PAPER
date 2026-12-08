@@ -10,6 +10,7 @@ package main
 
 import (
 	"bytes"
+	"compress/gzip"
 	"crypto/tls"
 	"crypto/x509"
 	"database/sql"
@@ -121,6 +122,7 @@ func main() {
 	policyName := flag.String("policy", "fair", "fair|backlog|semantic|both|yield|edf|greedy|max_weight|strict_priority|adaptive (hardware policy comparison)")
 	fromBackendTopic := flag.Bool("backend-topic", false, "subscribe to gateways/<gw>/telemetry/+ (real ESP32 path)")
 	qRate := flag.Int("q-rate", 0, "synthetic queries/s at the gateway (0 disables Q load)")
+	eGzip := flag.Int("egzip", 0, "real egress work: gzip the payload at this level (0 = off); unlike -epasses this is an actual egress algorithm")
 	ePasses := flag.Int("epasses", 0, "synthetic E-class transforms per egress batch (0 = off); a real numeric pass over the samples, used to put the device under CPU pressure")
 	qDeadline := flag.Duration("q-deadline", 200*time.Millisecond, "per-query deadline")
 	flag.Parse()
@@ -602,6 +604,45 @@ func main() {
 				} else {
 					weights = schedsim.WeightsFromYield(yi)
 				}
+			} else if *policyName == "wip" || *policyName == "bp_cost" {
+				// Two cost-aware weight vectors. Both change ONLY the weight vector.
+				//  wip     : weight by QUEUED WORK, w_k proportional to c_k * Q_k,
+				//            i.e. the CPU seconds already owed to each class. This is
+				//            the work-conserving analogue of weighting by backlog count.
+				//  bp_cost : cost-weighted differential backlog between the two stages,
+				//            w_T proportional to max(0, c_E*Q_T - c_T*Q_E).
+				mu.Lock()
+				qT := float64(len(tQueue))
+				qE := float64(len(pending))
+				ct := tCost
+				ce := eCost
+				mu.Unlock()
+				if ct <= 0 {
+					ct = 1e-4
+				}
+				if ce <= 0 {
+					ce = 1e-3
+				}
+				var imp [3]float64
+				if *policyName == "wip" {
+					imp = [3]float64{ct * qT, ce * qE, cQ * float64(*qRate)}
+				} else {
+					d := ce*qT - ct*qE
+					if d > 0 {
+						imp[0] = d
+					} else {
+						imp[1] = -d
+					}
+					imp[2] = cQ * float64(*qRate)
+				}
+				sumImp := imp[0] + imp[1] + imp[2]
+				for k := 0; k < 3; k++ {
+					if sumImp > 0 {
+						weights[k] = imp[k] / sumImp
+					} else {
+						weights[k] = 1.0 / 3
+					}
+				}
 			} else if *policyName == "backpressure" {
 				// Reviewer-requested baseline: differential backlog (drift-plus-penalty
 				// flavour). T and E form one pipeline, so the useful signal is the
@@ -702,6 +743,18 @@ func main() {
 					break
 				}
 				egressCPU += *cE
+				if *eGzip > 0 {
+					// Real egress algorithm: compress the batch payload. This is the
+					// cross-check the reviewer asked for: a genuine transform instead
+					// of an arithmetic loop.
+					egressCPU += measure(1, func() {
+						var buf bytes.Buffer
+						zw, _ := gzip.NewWriterLevel(&buf, *eGzip)
+						_, _ = zw.Write(r.Payload)
+						_ = zw.Close()
+						eAcc += float64(buf.Len())
+					})
+				}
 				if *ePasses > 0 {
 					// E-class CPU that is real (not an assumed constant): decode the
 					// batch and run a numeric transform over its samples. `eAcc`
