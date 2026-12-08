@@ -1416,9 +1416,9 @@ path test is necessary but not sufficient: the plumbing sweep showed a large
 throughput gain from demand-proportional weights, but only after a contending
 query class was added did the utility trade-off become visible.
 
-These lessons are specific to the registered model. A different utility contract,
-a storage-bound gateway, or firmware that declares latest streams could change the
-conclusion. We therefore state the envelope rather than a universal rule.
+These lessons are specific to the registered model, which is why we state an envelope rather
+than a universal rule; the rejected gap-weight rule, starvation floor and adaptive threshold of
+earlier rounds, and why each failed, are documented in the released records (M1--M3 there).
 
 \subsection{Raw rounds and traces}
 The per-round hardware records (18 valid mechanism rounds with rows, objective, per-class
@@ -1429,18 +1429,6 @@ scarce-load yield rounds cluster between $0.6052$ and $0.7209$ in the objective 
 load fair rounds stay below $0.5935$, and a single nominal-load yield round with seven late
 queries is what fails the query-latency criterion. The three negative backlog-aware cases are
 the slow-uplink and heavy-load traces identified earlier.
-
-\subsection{Historical context of the negative evidence}
-The rule was reached after several rejected designs. A gap-weight rule multiplied by a
-density prior won in the CPU-limited grid but failed when node drops were severe, because a
-gap caused by discarded samples cannot be closed by CPU; discounting the gap by the
-recoverable fraction still lost to semantic-only at 1000 nodes; a starvation floor and an
-adaptive threshold both failed the holdout. These failures show that a static correction for
-recoverability is insufficient, because recoverability depends on the current interaction of
-CPU, writer and uplink. The measured rule replaces the static correction with a continuously
-updated measurement, which is also why it has an envelope rather than universal dominance:
-an external bottleneck clamps earned utility, the measurement turns misleading, and the rule
-withdraws CPU from a class that still needs it.
 
 \section{Threats to Validity}
 \label{sec:threats}
@@ -1459,40 +1447,49 @@ were read as per-epoch values in an earlier round and that understated the load.
 invalid run contributes to a reported number.
 
 \subsection{External validity}
-Only three physical boards are available; all 1000 to 3200-node results are
-logical simulations calibrated from measured costs. The query workload on hardware
-is synthetic and the command loan is disabled. The firmware emits history streams,
-so semantic coalescing is not validated on hardware.
+Two device classes and three physical boards are available; all 1000 to 3200-node results are
+logical simulations calibrated from measured costs. The hardware query workload is synthetic, the command loan is disabled, and the firmware emits
+history streams, so semantic coalescing is not validated on hardware.
 
 We also ran the weight rules on the gateway, pinned to one core and charged the measured
 costs ($c_E=11.0$\,ms, $c_T=0.11$\,ms). With the core saturated the rules separate by
 27.3\,\%, and with the acknowledgement path rather than the CPU as the bottleneck they
 separate by 7.7\,\%, which is the regime dependence Proposition~\ref{thm:pipeline} predicts.
 
-Two deployment baselines and two controls set the limits of that statement. A proportional
-cgroup share between the gateway and a competing process gives a graded answer (six runs per
-arm and ratio): at $90/10$ the regime-aware arm wins by $10.4\,\%$ ($t=3.12$), at $75/25$ by
-$6.6\,\%$ ($t=1.89$), and at $50/50$ nothing survives (19\,187 against 18\,993, $t=0.32$). A
+Two deployment baselines and two controls set the limits of that statement. A proportional cgroup share gives a graded answer (six runs per arm and ratio): at $90/10$ the
+regime-aware arm wins by $10.4\,\%$ ($t=3.12$), at $75/25$ by $6.6\,\%$ ($t=1.89$), and at
+$50/50$ nothing survives (19\,187 against 18\,993, $t=0.32$). A
 differential-backpressure vector, $w\propto\max(0,Q_T-Q_E)$ for the two stages plus an
 independent share for queries, delivers 33\,567 samples against 32\,427 for max-weight
 ($t=0.85$) and 34\,467 for the regime-aware arm, with a far smaller spread; the simplest
 member of the family is at least as good, so what the paper contributes is the stability
-region and the family, not the switch. Two further vectors bound what the family can do: weighting by queued work
-gives 33\,580 samples (+3.5\,\%, $t=0.79$), while a cost-weighted differential backlog
-collapses by $62.5\,\%$ because it starves egress. Table~\ref{tab:arms} classifies all eleven
-measured vectors against the feasibility test of Section~\ref{sec:feasible}; the contribution
-is that test and the region, not a winning rule. Finally, replacing the synthetic egress loop with a real gzip
-transform leaves the device at a fifth of one core and roughly 50 batch/s: a genuine egress
-algorithm does not saturate this hardware at reachable rates, so the CPU-bound comparison is
-necessarily conditional, and the paper says so instead of hiding it. Sweeping the declared egress cost leaves the regime-aware arm flat, because the selector uses
-the measured ratio, so the threshold stays untested below $\rho_0$; and three nominally
-independent classes at $3.5\,\%$ of a core lie within $4.5\,\%$ of each other ($n=6$).
+region and the family, not the switch. Two further vectors bound the family: queued-work weighting gains $3.5\,\%$ ($t=0.79$) and a
+cost-weighted differential backlog loses $62.5\,\%$ by starving egress. Table~\ref{tab:arms}
+classifies all eleven vectors against the feasibility test. Finally, a second device class brought the same comparison closer to a real
+egress algorithm. On an x86 host, pinned to one core, with a real gzip level~9 transform over
+batches of 65\,536 samples (about 900\,kB) and a local broker plus acknowledgement service, the
+seven arms order as follows: equal weights are last among the working arms and
+lose $17$ to $23\,\%$ to backlog-weighted rules ($t=3.1$ to $4.0$), while fixed priority
+collapses. The ordering is the reverse of the acknowledgement-limited Jetson configuration,
+which is what Proposition~\ref{thm:pipeline} predicts when the egress stage becomes the
+expensive one. It is not a second saturation point---the host holds $60$ to $64\,\%$ of its core, so the
+acknowledgement path still binds first, and the numbers are a ranking transfer---and on the
+Jetson the same transform at the broker's largest payload costs $1.2$\,s per batch and stops the
+epoch loop, which is why the CPU-bound comparison uses a synthetic cost and is labelled
+conditional.
+
+Greedy delivers 3\,445 batches $\pm$27, realised yield 3\,404 $\pm$484, the regime-aware
+arm 3\,362 $\pm$573, backlog-weighted 3\,286 $\pm$301, earliest-deadline 3\,006 $\pm$127, equal
+weights 2\,797 $\pm$48, and fixed priority collapses to 934 $\pm$64 ($n=6$; $\Delta$ versus equal
+weights $+23.2\,\%$ with $t=29.0$, $+21.7\,\%$ with $t=3.1$, $+20.2\,\%$ with $t=2.4$,
+$+17.5\,\%$ with $t=3.9$, $+7.5\,\%$ with $t=3.8$, and $-66.6\,\%$). A declared-cost sweep leaves the regime-aware arm flat because the selector uses the measured
+ratio, so the threshold stays untested below $\rho_0$, and three nominally independent classes at
+$3.5\,\%$ of a core lie within $4.5\,\%$ of each other ($n=6$).
 
 \subsection{Construct validity}
-The objective gives telemetry, egress, and query equal weight, which is a design
-choice. Sensitivity testing shows sign stability within the swept range but does
-not prove independence from all metric choices. The best-of-policy bound is weak,
-not an oracle, and we make no optimality claim.
+The objective weights the three classes equally, a design choice; sensitivity testing shows sign
+stability in the swept range but not independence from every metric choice. The best-of-policy
+bound is weak, not an oracle, and we claim no optimality.
 
 \subsection{Fluid limit and baseline scope}
 Theorem~1 is a fluid-limit statement. It has no finite-sample bound, and the

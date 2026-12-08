@@ -925,3 +925,35 @@ two.
 Open route for a real crossing: payloads large enough that a *real* transform (gzip) saturates
 the core at a rate the ack path can carry, e.g. 4 096 samples (~200 kB) at 20 batch/s. The load
 generator currently fails to publish at that size and needs fixing first.
+
+## E4 — second device class with a real egress transform (2026-12-09)
+
+`e4_x86_real_egress.sh`, data in `data/e4-real-egress.jsonl`, harness: local mosquitto over TLS
+(`/tmp/mosq-c3.conf`) plus `cmd/acksvc`, a stand-in backend that acknowledges every batch so the
+run needs no uplink. Batches of 65 536 samples (about 900 kB) compressed at gzip level 9, gateway
+pinned to one core, four load generators on another, 65 s per run, n = 6.
+
+| arm | batches | ± s.d. | Δ vs equal | t |
+|---|---:|---:|---:|---:|
+| greedy | 3 445 | 27 | +23.2 % | 29.0 |
+| realised yield | 3 404 | 484 | +21.7 % | 3.1 |
+| regime-aware | 3 362 | 573 | +20.2 % | 2.4 |
+| max-weight backlog | 3 286 | 301 | +17.5 % | 3.9 |
+| earliest deadline | 3 006 | 127 | +7.5 % | 3.8 |
+| equal weights | 2 797 | 48 | — | — |
+| fixed priority | 934 | 64 | −66.6 % | −57.0 |
+
+Reading: with a **real** transform on the egress stage, equal weights are last among the working
+arms and the backlog-weighted family leads. The ordering is the reverse of the
+acknowledgement-limited Jetson configuration, which is the regime dependence of Proposition 2
+seen from the other side. Honest limits: the host holds 60–64 % of its core, so the
+acknowledgement path still binds first; this is a *ranking transfer* on a second device class,
+not a second saturation point. Fixed priority collapses because egress (the expensive stage) is
+starved.
+
+Jetson control: the same transform at 200 kB batches costs ~1.2 s per batch and stops the epoch
+loop (12 epochs in 60 s, zero commits), so the synthetic cost remains the only way to reach a
+CPU-bound egress stage on that board at usable throughput.
+
+Reproducing needs TLS material (`openssl` self-signed CA) and `pyzmq` is not required here; the
+script assumes the local broker on 8883 and `acksvc` running.
