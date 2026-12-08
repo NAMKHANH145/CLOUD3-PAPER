@@ -35,8 +35,9 @@ is invariant to the weights only inside the region $f_E/f_T\ge\rho=c_E/c_T$; out
 expensive stage is the bottleneck and throughput falls. We prove this in the fluid limit and
 locate the boundary on hardware: with the device CPU-saturated at $\rho\approx4\times10^{2}$,
 backlog-weighted rules deliver 27\% more than equal weights (Welch $t=13$), the
-regime-aware selector matches the best arm within 3.5\% without being told the regime, and
-the spread collapses to 7.7\% when the same device is instead limited by acknowledgements.
+regime-aware selector matches the best arm within 3.5\% without being told the regime, a
+differential-backpressure weight vector of the same family is at least as good, and the
+spread collapses to 7.7\% when the same device is instead limited by acknowledgements.
 Three earlier short-round claims do not reproduce at six runs per arm and are withdrawn:
 a 3\,\% spread, a 38\,\% penalty for fixed priority, and adaptive beating greedy at
 $p\approx0.02$. The rule is measured in a validated simulator
@@ -1426,10 +1427,22 @@ so semantic coalescing is not validated on hardware.
 
 We also ran the weight rules on the gateway, pinned to one core and charged the measured
 costs ($c_E=11.0$\,ms, $c_T=0.11$\,ms). With the core saturated the rules separate by
-27.3\,\%, and with the acknowledgement path (not the CPU) as the bottleneck they separate by
-7.7\,\%, which is the regime dependence the theorem predicts. With an independent class
-present (queries at 40\,s$^{-1}$) the arms separate as well: backlog density 0.888/0.843,
-equal weights 0.743/0.751, realised yield 0.691/0.735.
+27.3\,\%, and with the acknowledgement path rather than the CPU as the bottleneck they
+separate by 7.7\,\%, which is the regime dependence Proposition~\ref{thm:pipeline} predicts.
+
+Two deployment baselines and two controls set the limits of that statement. A proportional
+cgroup share between the gateway and a competing process gives a graded answer (six runs per
+arm and ratio): at $90/10$ the regime-aware arm wins by $10.4\,\%$ ($t=3.12$), at $75/25$ by
+$6.6\,\%$ ($t=1.89$), and at $50/50$ nothing survives (19\,187 against 18\,993, $t=0.32$). A
+differential-backpressure vector, $w\propto\max(0,Q_T-Q_E)$ for the two stages plus an
+independent share for queries, delivers 33\,567 samples against 32\,427 for max-weight
+($t=0.85$) and 34\,467 for the regime-aware arm, with a far smaller spread; the simplest
+member of the family is at least as good, so what the paper contributes is the stability
+region and the family, not the switch. Sweeping the declared egress cost over
+$0.5$--$12$\,ms leaves the regime-aware arm flat, because the selector uses the measured ratio
+rather than the declared one, so the threshold stays untested below $\rho_0$; and three
+nominally independent classes at $3.5\,\%$ of a core lie within $4.5\,\%$ of each other
+($n=6$), because there is no scarce CPU for a weight rule to allocate in that configuration.
 
 \subsection{Construct validity}
 The objective gives telemetry, egress, and query equal weight, which is a design

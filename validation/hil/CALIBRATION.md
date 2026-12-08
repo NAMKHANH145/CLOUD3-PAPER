@@ -703,3 +703,72 @@ the two informative cells (n=4 there). Gateway CPU 54-56 % in every cell. Data:
 backlog family leads (at 12 ms adaptive +9.8 %, `t = 2.95`; at 50 ms +28 %). This is the
 crossover the regime argument predicts: a rule that weights by backlog over-serves a stage
 that is cheap to serve, and wins only once that stage is the expensive one.
+
+## X1 — declared-cost sweep (reviewer request), inconclusive by construction
+
+Four declared `c_E` values (0.5, 1.5, 3, 12 ms) with the real work held constant
+(`-epasses 20000`), four arms, three runs. Data: `data/x1-threshold.jsonl`.
+
+| c_E declared | adaptive | max_weight | yield | fair |
+|---:|---:|---:|---:|---:|
+| 0.5 | 33 600 | 36 900 | 32 400 | 36 800 |
+| 1.5 | 36 100 | 37 600 | 34 900 | 36 800 |
+| 3 | 34 500 | 38 800 | 33 900 | 33 100 |
+| 12 | 35 600 | 35 100 | 30 600 | 29 600 |
+
+The selector uses the **measured** cost ratio, so changing the declared value moves the
+model, not the trigger: adaptive stays flat across the sweep, backlog weighting stays on top,
+and realised yield stays last. The threshold itself is therefore still untested below
+`rho0 = 3`; reaching `rho < 3` requires an egress stage cheaper than ingest while the CPU is
+saturated, which this device cannot offer at reachable offered rates. Reported as a negative
+result, not as validation.
+
+## X2 — three nominally independent classes, n = 6
+
+Q at 40/s, `-ce 0.0005 -epasses 4000`, four arms, six runs. Data:
+`data/x2-three-class.jsonl`.
+
+| arm | samples | CI95 (t) | X~ | late Q |
+|---|---:|---:|---:|---:|
+| yield | 99 773 | 15 087 | 0.575 | 9.8 |
+| fair | 99 367 | 12 972 | 0.574 | 9.3 |
+| max_weight | 97 693 | 12 322 | 0.577 | 9.8 |
+| adaptive | 95 473 | 11 386 | 0.569 | 8.5 |
+
+All four within 4.5 % with heavily overlapping intervals. On this device the CPU is at 3.5 %
+of a core in this configuration, so there is no scarce resource for a weight rule to allocate;
+the independent-class regime cannot be driven to saturation because egress is always the next
+stage of telemetry. Reported as inconclusive about the regime, not about the rule.
+
+## X4 — differential backpressure baseline (reviewer request)
+
+A `backpressure` arm was added to the gateway: `w ∝ max(0, Q_T−Q_E)`, `max(0, Q_E−Q_T)` for
+the two stages plus an independent share for Q. Only the weight vector changes. A4
+configuration, six runs per arm. Data: `data/x4-backpressure.jsonl`.
+
+| arm | samples | CI95 (t) |
+|---|---:|---:|
+| adaptive | 34 467 | 4 807 |
+| **backpressure** | **33 567** | **609** |
+| max_weight | 32 427 | 3 405 |
+
+Backpressure is +3.5 % over max-weight (Welch `t = 0.85`, not significant) and indistinguishable
+from adaptive, with a far smaller spread. **A differential-backpressure vector is at least as
+good as the switch and much more stable**, so the paper no longer claims the regime selector as
+a necessary mechanism: it claims the stability region and the weight family, and reports the
+selector as one member of it.
+
+## X5 — asymmetric cgroup shares (reviewer request)
+
+cgroup v1 shares between the gateway and a competing hog, adaptive vs fair, six runs per arm
+per ratio. Data: `data/x5-cgroup-share.jsonl`.
+
+| share | adaptive | fair | difference | Welch t |
+|---|---:|---:|---:|---:|
+| 90/10 | 30 520 | 27 633 | **+10.4 %** | 3.12 |
+| 75/25 | 26 480 | 24 833 | +6.6 % | 1.89 |
+| 50/50 (B3) | 19 187 | 18 993 | +1.0 % | 0.32 |
+
+The earlier 50/50 result is not the whole story: the class-level advantage **survives a mild
+OS throttle** and shrinks smoothly as the throttle tightens. This corrects the earlier
+statement that a cgroup share "removes the benefit".
