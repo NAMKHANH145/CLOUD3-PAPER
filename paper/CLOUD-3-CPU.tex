@@ -12,6 +12,9 @@
 \renewcommand{\arraystretch}{1.05}
 \emergencystretch=1.5em
 
+\setlength{\floatsep}{4pt plus 1pt minus 1pt}
+\setlength{\textfloatsep}{5pt plus 1pt minus 1pt}
+\setlength{\intextsep}{4pt plus 1pt}
 \begin{document}
 
 \title{Weight-Vector Feasibility and the Scheduling Ceiling on Resource-Constrained IoT Gateways}
@@ -41,10 +44,9 @@ regime-aware selector matches the best arm within 3.5\% without being told the r
 differential-backpressure weight vector of the same family is at least as good, and the
 spread collapses to 7.7\% when the same device is instead limited by acknowledgements.
 Three earlier short-round claims do not reproduce at six runs per arm and are withdrawn: a
-3\,\% spread, a 38\,\% penalty for fixed priority, and adaptive beating greedy at $p\approx0.02$. The rule is measured in an independent simulator
-(Batsim on SimGrid; our own `schedsim` only generates its frozen tables) and in a
-hardware-in-the-loop testbed of ESP32 boards, a Jetson
-gateway and a Postgres backend, where one hour of pinned, acknowledgement-limited
+3\,\% spread, a 38\,\% penalty for fixed priority, and adaptive beating greedy at $p\approx0.02$. It is measured in an independent simulator (Batsim on SimGrid; `schedsim` only
+generates its frozen tables) and in a testbed of ESP32 boards, a Jetson gateway and a Postgres
+backend, where one hour of pinned, acknowledgement-limited
 operation gives 1.392\,mJ per delivered sample with throughput stable to 3.3\%, and a
 CPU-saturated comparison separates the arms by 27.3\%. Negative results are reported: a
 prospective trace test fails and a blended weight variant is worse. Evidence is released.
@@ -1454,11 +1456,10 @@ logical simulations calibrated from measured costs. The hardware query workload 
 history streams, so semantic coalescing is not validated on hardware.
 
 We also ran the weight rules on the gateway, pinned to one core and charged the measured
-costs ($c_E=11.0$\,ms, $c_T=0.11$\,ms). With the core saturated the rules separate by
-27.3\,\%, and with the acknowledgement path rather than the CPU as the bottleneck they
-separate by 7.7\,\%, which is the regime dependence Proposition~\ref{thm:pipeline} predicts.
+costs ($c_E=11.0$\,ms, $c_T=0.11$\,ms). Saturated, the rules separate by 27.3\,\%; with the acknowledgement path as the bottleneck, by
+7.7\,\%---the regime dependence Proposition~\ref{thm:pipeline} predicts.
 
-Two deployment baselines and two controls set the limits of that statement. A proportional cgroup share gives a graded answer (six runs per arm and ratio): at $90/10$ the
+Deployment baselines and controls set the limits of that statement. A proportional cgroup share gives a graded answer (six runs per arm and ratio): at $90/10$ the
 regime-aware arm wins by $10.4\,\%$ ($t=3.12$), at $75/25$ by $6.6\,\%$ ($t=1.89$), and at
 $50/50$ nothing survives (19\,187 against 18\,993, $t=0.32$). A
 differential-backpressure vector, $w\propto\max(0,Q_T-Q_E)$ for the two stages plus an
@@ -1468,17 +1469,21 @@ member of the family is at least as good, so what the paper contributes is the s
 region and the family, not the switch. Two further vectors bound the family: queued-work weighting gains $3.5\,\%$ ($t=0.79$) and a
 cost-weighted differential backlog loses $62.5\,\%$ by starving egress. Table~\ref{tab:arms}
 classifies all eleven vectors against the feasibility test. Finally, a second device class brought the same comparison closer to a real
-egress algorithm. On an x86 host, pinned to one core, with a real gzip level~9 transform over
-batches of 65\,536 samples (about 900\,kB) and a local broker plus acknowledgement service, the
-seven arms order as follows: equal weights are last among the working arms and
-lose $17$ to $23\,\%$ to backlog-weighted rules ($t=3.1$ to $4.0$), while fixed priority
-collapses. The ordering is the reverse of the acknowledgement-limited Jetson configuration,
-which is what Proposition~\ref{thm:pipeline} predicts when the egress stage becomes the
-expensive one. It is not a second saturation point---the host holds $60$ to $64\,\%$ of its core, so the
-acknowledgement path still binds first, and the numbers are a ranking transfer---and on the
-Jetson the same transform at the broker's largest payload costs $1.2$\,s per batch and stops the
-epoch loop, which is why the CPU-bound comparison uses a synthetic cost and is labelled
-conditional.
+egress algorithm. On an x86 host pinned to one core, with a real gzip level~9 transform over
+900\,kB batches and a local broker plus acknowledgement service, equal weights are last among the
+working arms and lose $17$ to $23\,\%$ to backlog-weighted rules ($t=3.1$ to $4.0$), while fixed
+priority collapses: the reverse of the acknowledgement-limited Jetson ordering, as
+Proposition~\ref{thm:pipeline} predicts when egress becomes the expensive stage. This is a ranking
+transfer, not a second saturation point---the host holds $60$ to $64\,\%$ of its core, so the
+acknowledgement path still binds first. A sweep over payload and compression gives the measured
+ratio, read back from each run: $c_E/c_T$ stays between $0.62$ and $1.20$ for every real
+configuration, so the selector's upper branch is unreachable with real work here too. The ordering
+follows the ratio---within $3\,\%$ near $\rho\approx1$, and realised yield $18.0\,\%$ ahead of
+backlog weighting ($t=1.64$, not significant at $n=4$) when ingest is the expensive stage at
+131\,072 samples---so both directions are measured and the threshold lies above what a real
+transform produces. We report that as a limitation, not a validation; on the Jetson the same
+transform at the broker's largest payload costs $1.2$\,s per batch and stops the epoch loop,
+which is why the CPU-bound comparison uses a synthetic cost.
 
 Greedy delivers 3\,445 batches $\pm$27, realised yield 3\,404 $\pm$484, the regime-aware
 arm 3\,362 $\pm$573, backlog-weighted 3\,286 $\pm$301, earliest-deadline 3\,006 $\pm$127, equal

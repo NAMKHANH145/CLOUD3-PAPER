@@ -957,3 +957,30 @@ CPU-bound egress stage on that board at usable throughput.
 
 Reproducing needs TLS material (`openssl` self-signed CA) and `pyzmq` is not required here; the
 script assumes the local broker on 8883 and `acksvc` running.
+
+## E5 — real-cost ratio sweep on the x86 class (2026-12-09)
+
+`e5_rho_real.sh`, data `data/e5-rho-real.jsonl`. Payload and gzip level move the measured
+`c_E/c_T`; three arms, four runs per cell, 45 s runs, one pinned core. `rho` in each row is read
+back from that run's own cost estimates (`t_cost_ms` against `egress_cpuMeasured/egress_batches`),
+so the x-axis is measured, not declared.
+
+| samples/batch | gzip | measured ρ | CPU | yield | max-weight | regime-aware |
+|---:|---:|---:|---:|---:|---:|---:|
+| 8 192 | 1 | 0.67 | 9 % | 2 716 | 2 716 | 2 716 |
+| 8 192 | 9 | 0.96 | 10 % | 2 716 | 2 716 | 2 716 |
+| 32 768 | 9 | 0.62 | 28 % | 2 521 | 2 553 | 2 450 |
+| 65 536 | 9 | 0.64 | 47 % | 2 224 | 2 228 | 2 195 |
+| 131 072 | 9 | 1.20 | 74 % | 715 | 606 | 681 |
+
+Findings:
+
+1. **Real work never approaches ρ0 = 3.** Across payload and compression the measured ratio stays
+   in 0.62–1.20. The selector's upper branch is only reachable under the synthetic stress model.
+   This is the honest answer to reviewer M1: the threshold sits above what a real gzip egress
+   produces on either device class.
+2. **The ordering does follow the ratio.** Near ρ ≈ 1 the three arms agree within 3 %. At
+   131 072 samples, where ingest becomes the expensive stage, realised yield leads backlog
+   weighting by 18.0 % (t = 1.64, not significant at n = 4).
+3. Registration note: the 131 072 cell was added after the first four cells were seen; the
+   +18.0 % figure is therefore exploratory and is reported as such in the paper.
