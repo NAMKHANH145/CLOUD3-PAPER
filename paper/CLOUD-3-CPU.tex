@@ -14,7 +14,7 @@
 
 \begin{document}
 
-\title{Regime-Aware Weight Selection for Backlog Scheduling on Resource-Constrained IoT Gateways}
+\title{Weight-Vector Feasibility and the Scheduling Ceiling on Resource-Constrained IoT Gateways}
 
 \author{\IEEEauthorblockN{Nam-Khanh Dang, Trung Tran-Vinh, Vinh Tran-Quang}
 \IEEEauthorblockA{\\Hanoi University of Science and Technology, Hanoi, Vietnam}}
@@ -367,10 +367,9 @@ w_k \;\propto\; \frac{y_k}{V_k^{\mathrm{off}}}, \qquad k\in\{T,E,Q\},
 \end{equation}
 and the \emph{backlog} vector shares CPU in proportion to measured pending demand,
 \begin{equation}
-w_T = \frac{\lambda_T c_T}{\lambda_T c_T+\lambda_E c_E},\quad
-w_E = 1-w_T,\quad w_Q = \frac{\lambda_Q c_Q}{\lambda_T c_T+\lambda_E c_E},
+w_k = \frac{\lambda_k c_k}{\sum_{j\in\{T,E,Q\}}\lambda_j c_j},\quad k\in\{T,E,Q\},
 \end{equation}
-normalised over the classes with open gaps. The selector uses the stage-cost ratio that the
+over the classes with open gaps. The selector uses the stage-cost ratio that the
 gateway already measures for the cost model,
 \begin{equation}
 \rho \;=\; \frac{\hat c_E}{\hat c_T},
@@ -1204,8 +1203,8 @@ CPU binds.
 \includegraphics[width=\columnwidth]{figures/f14-hardware.pdf}
 \caption{Hardware. (a) Seven arms with the core saturated, 95\,\% Student-$t$ intervals over
 six runs: equal weights lose 27.3\,\% against backlog weighting and the regime-aware selector
-sits with the best. (b) Declared egress cost swept over two orders of magnitude with the real
-work held constant: the ordering reverses below about 6\,ms, where equal weights lead,
+sits with the best. (b) Egress cost swept over two orders of magnitude, with the declared and the
+real cost moved together: the ordering reverses below about 6\,ms, where equal weights lead,
 which is the stability region of Proposition~\ref{thm:pipeline} seen from the other side.}
 \label{fig:hwcpu}
 \end{figure}

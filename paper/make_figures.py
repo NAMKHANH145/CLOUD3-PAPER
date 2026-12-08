@@ -285,9 +285,9 @@ for i, arm in enumerate(("adaptive", "max_weight", "fair")):
              label={"adaptive": "adaptive", "max_weight": "max-weight", "fair": "equal weights"}[arm])
 ax2.set_xscale("log")
 ax2.set_yscale("log")
-ax2.set_xlabel("declared egress cost $c_E$ (ms)")
+ax2.set_xlabel("egress cost $c_E$ (ms), declared and real")
 ax2.set_ylabel("samples per second")
-ax2.set_title("(b) declared-cost sweep")
+ax2.set_title("(b) cost sweep")
 ax2.legend(loc="lower left", frameon=False)
 save(fig, "f14-hardware.pdf")
 

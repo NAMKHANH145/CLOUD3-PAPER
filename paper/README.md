@@ -4,8 +4,8 @@ Nguồn LaTeX định dạng IEEEtran cho bản thảo journal (mục tiêu IEEE
 
 - `CLOUD-3-CPU.tex` — nguồn bài, 16 trang.
 - `CLOUD-3-CPU.pdf` — PDF đã biên dịch.
-- `ccloud3.bib` — 40 mục, tất cả đều được trích dẫn; 37 DOI verify qua Crossref, 3 mục dùng URL/ISBN.
-- `figures/f1-...f13-*.pdf` — 13 hình, style thống nhất, bảng màu Okabe-Ito, bỏ spines trên/phải.
+- `ccloud3.bib` — 40 mục, tất cả đều được trích dẫn; DOI đã đối chiếu Crossref cho các mục chính (xem `../docs/CITATION-VERIFICATION.md`).
+- `figures/f1-...f14-*.pdf` — 10 hình trong bài, style thống nhất, bảng màu Okabe-Ito, bỏ spines trên/phải.
 - `make_figures.py` — sinh lại hình từ các CSV đo đã đóng băng.
 - `reproduce.sh` — 1 lệnh: sinh hình + bibtex + 3 lần pdflatex.
 - `ALGORITHM-SPEC.md` — mô hình, estimator, pseudocode, đăng ký tham số, kiểm thử nhất quán, baseline.
@@ -13,7 +13,7 @@ Nguồn LaTeX định dạng IEEEtran cho bản thảo journal (mục tiêu IEEE
 - `REPRO-MANIFEST.md` — bản kê tái lập; `SUPPLEMENT-PLAN.md`, `FINITE-SAMPLE-BOUND.md` — ghi chú bổ trợ.
 - Tình trạng hiện tại và việc còn lại: `../docs/PLAN.md` và `../docs/REVIEW-BACKLOG.md`.
 
-Hiện trạng: 16 trang, 13 hình, 19 bảng, 40 tài liệu tham khảo, 0 overfull, 0 undefined.
+Hiện trạng: 16 trang, 10 hình, 19 bảng, 40 tài liệu tham khảo, 0 overfull, 0 undefined.
 Ràng buộc trình bày: chỉ dùng `\textbf` và chữ thường; không dùng in nghiêng, code, hay tên file trong thân bài.
 
 ```bash
@@ -25,7 +25,7 @@ Bằng chứng đóng băng tại commit `4fcf644`. Các commit sau đổi prose
 
 ## Phase A verification
 
-- `paper/./reproduce.sh` -> PDF 16 trang; 13 hình trong bài; 21 bảng; 40/40 refs; không undefined citation/reference; 0 overfull hbox; không `!` lỗi trong log.
+- `paper/./reproduce.sh` -> PDF 16 trang; 10 hình trong bài; 19 bảng; 40/40 refs; không undefined citation/reference; 0 overfull hbox; không `!` lỗi trong log.
 - PROPOSAL.md ↔ `CLOUD-3-CPU.tex`: không đổi claim khóa hay số đo đã khóa; các bổ sung hậu khóa (theorem, phase diagram, max-weight baseline, P5–P7 scope) được ghi rõ là analytical/exploratory; không đổi policy/seed/tập tải; không trích §15.3; không thêm citation chưa verify; kết quả âm giữ nguyên.
 - Go module `CLOUD-3-GATEWAY/src`: `go build ./...`, `go vet ./...`, `go test ./...` xanh với Go 1.27.4; không đụng `measurements/`.
 

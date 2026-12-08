@@ -27,8 +27,8 @@ acknowledgement path, the spread collapses to 7.7 %, which is the regime conditi
 theorem predicts. Over an hour of pinned operation throughput is stable to 3.3 %.
 
 **Negative results are included, not hidden.** A prospective trace test of an automatic
-switch fails; a blended weight variant is worse; a cgroup proportional share collapses the
-arms in our test (reported as inconclusive, two runs per arm); two earlier short-round
+switch fails; a blended weight variant is worse; a cgroup proportional share erases the
+advantage only when it is symmetric (at 90/10 it survives, at 50/50 it does not); two earlier short-round
 claims that did not reproduce at six runs per arm are explicitly withdrawn in the text,
 together with the reason.
 
