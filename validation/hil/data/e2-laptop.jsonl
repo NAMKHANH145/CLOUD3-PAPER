@@ -1,0 +1,9 @@
+{"tag": "adaptive-1", "arm": "adaptive", "batches": 1098, "samples": 43920, "x": 0.495, "sec": 60.0, "pcpu": 72.2}
+{"tag": "max_weight-1", "arm": "max_weight", "batches": 1102, "samples": 44080, "x": 0.548, "sec": 59.9, "pcpu": 73.3}
+{"tag": "fair-1", "arm": "fair", "batches": 1043, "samples": 41720, "x": 0.436, "sec": 59.9, "pcpu": 67.2}
+{"tag": "adaptive-2", "arm": "adaptive", "batches": 998, "samples": 39920, "x": 0.477, "sec": 60.4, "pcpu": 75.1}
+{"tag": "max_weight-2", "arm": "max_weight", "batches": 1091, "samples": 43640, "x": 0.546, "sec": 59.9, "pcpu": 73.6}
+{"tag": "fair-2", "arm": "fair", "batches": 970, "samples": 38800, "x": 0.429, "sec": 59.9, "pcpu": 70.2}
+{"tag": "adaptive-3", "arm": "adaptive", "batches": 969, "samples": 38760, "x": 0.474, "sec": 59.9, "pcpu": 76.5}
+{"tag": "max_weight-3", "arm": "max_weight", "batches": 830, "samples": 33200, "x": 0.491, "sec": 60.0, "pcpu": 76.2}
+{"tag": "fair-3", "arm": "fair", "batches": 908, "samples": 36320, "x": 0.422, "sec": 59.9, "pcpu": 72.4}

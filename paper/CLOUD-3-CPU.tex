@@ -29,14 +29,17 @@ all. The primary contribution is \emph{regime-aware weight selection}: the alloc
 keeps its realised-yield estimator, deadline floors and starvation guard, and chooses the
 weight vector from a measured ratio of stage costs -- realised yield where the classes
 are independent consumers of CPU, backlog weighting where egress is the next stage of the
-same job. The second contribution is a boundary result. If $E$ is a stage of $T$, the
-unit of work is a fused job of cost $c_T+c_E$, the ceiling is $1/(c_T+c_E)$ jobs per core
-per second, and $\tilde X$ is invariant to the weights. We prove this in the fluid limit
-and confirm it on hardware: with the device CPU-saturated at $\rho=c_E/c_T\approx80$,
+same job. The second contribution is a stability-region result. If $E$ is a stage of $T$, the
+unit of work is a fused job and the delivered rate is $\min(f_T/c_T,f_E/c_E)$, so $\tilde X$
+is invariant to the weights only inside the region $f_E/f_T\ge\rho=c_E/c_T$; outside it the
+expensive stage is the bottleneck and throughput falls. We prove this in the fluid limit and
+locate the boundary on hardware: with the device CPU-saturated at $\rho\approx4\times10^{2}$,
 backlog-weighted rules deliver 27\% more than equal weights (Welch $t=13$), the
 regime-aware selector matches the best arm within 3.5\% without being told the regime, and
 the spread collapses to 7.7\% when the same device is instead limited by acknowledgements.
-Two earlier short-round claims do not reproduce at six runs per arm and are withdrawn. The rule is measured in a validated simulator
+Three earlier short-round claims do not reproduce at six runs per arm and are withdrawn:
+a 3\,\% spread, a 38\,\% penalty for fixed priority, and adaptive beating greedy at
+$p\approx0.02$. The rule is measured in a validated simulator
 (Batsim on SimGrid) and in a hardware-in-the-loop testbed of ESP32 boards, a Jetson
 gateway and a Postgres backend, where one hour of pinned, acknowledgement-limited
 operation gives 1.392\,mJ per delivered sample with throughput stable to 3.3\%, and a
@@ -90,7 +93,7 @@ backlog weighting is used so that the expensive stage is not starved. A variant 
 caps telemetry at the uplink service limit is analysed with the envelope but is not
 the deployed policy.
 
-The second contribution is a \emph{boundary result}: an explicit statement of when no
+The second contribution is a \emph{stability region}: an explicit statement of when no
 weight vector can matter. Section~\ref{sec:pipeline} models the coupled deployment as a
 fused job of cost $c_T+c_E$, shows that $\tilde X$ is then invariant to the weights and
 that a core completes $1/(c_T+c_E)$ jobs per second, and confirms both on hardware.
@@ -315,7 +318,7 @@ by successively saturating classes that reach their demand. This is an allocatio
 rule, not a claim of global optimality. The command lane is handled outside this
 split: it receives a protected budget and is never shed by the allocator.
 
-\subsection{Realised-yield derivation}
+\subsection{Realised-yield derivation}\label{sec:yield}
 For class $k$, let offered utility be $V_k^{off}$, earned utility be $E_k$, and
 cumulative CPU be $W_k^{tot}$. The realised yield per core-second is
 \begin{equation}
@@ -350,6 +353,42 @@ weights are 0.40 and 1.00, giving normalised weights of about 0.29 and 0.71. If
 egress bytes are uplink-blocked, egress utility stops growing while work continues,
 its yield falls, and CPU moves toward telemetry. If telemetry samples are dropped
 at the node, telemetry yield falls instead and CPU moves to egress.
+
+\subsection{Regime selection: the switching rule}
+\label{sec:selector}
+Only the weight vector is chosen; the estimator, the allocator, the admission path and the
+deadline floors are identical in every arm. Two candidate vectors are available. The
+\emph{realised-yield} vector of Section~\ref{sec:yield} is
+\begin{equation}
+w_k \;\propto\; \frac{y_k}{V_k^{\mathrm{off}}}, \qquad k\in\{T,E,Q\},
+\end{equation}
+and the \emph{backlog} vector shares CPU in proportion to measured pending demand,
+\begin{equation}
+w_T = \frac{\lambda_T c_T}{\lambda_T c_T+\lambda_E c_E},\quad
+w_E = 1-w_T,\quad w_Q = \frac{\lambda_Q c_Q}{\lambda_T c_T+\lambda_E c_E},
+\end{equation}
+normalised over the classes with open gaps. The selector uses the stage-cost ratio that the
+gateway already measures for the cost model,
+\begin{equation}
+\rho \;=\; \frac{\hat c_E}{\hat c_T},
+\end{equation}
+with $\hat c_E$, $\hat c_T$ exponentially weighted averages of the measured per-batch times,
+and switches as
+\begin{equation}
+w \;=\;
+\begin{cases}
+\text{backlog vector}, & \rho>\rho_0,\\[2pt]
+\text{realised-yield vector}, & \rho\le\rho_0,
+\end{cases}
+\qquad \rho_0 = 3 .
+\label{eq:switch}
+\end{equation}
+The threshold $\rho_0=3$ is a fixed constant declared before the hardware rounds, not a
+fitted parameter; it separates a coupled pipeline (egress an order of magnitude dearer than
+ingest, so the stages are one job) from independent classes of comparable cost. Section~\ref{sec:hil}
+reports the measured behaviour on both sides of it and Section~\ref{sec:threats} states that
+only one threshold value was tested. A wrong $\rho$ makes the selector choose the wrong
+vector, which is why the quantity is measured rather than assumed.
 
 \subsection{Command reservation and reclaim}
 The command lane is protected by a reservation $R_C$ and is never shed by the
@@ -438,40 +477,42 @@ $T$ and $E$ are two stages of the same job. The correct model for that deploymen
 single fused job of cost $a=a_T+a_E$ and utility $u=u_T+u_E$, and a core then completes
 $1/a$ jobs per second.
 
-\noindent\textbf{Theorem 2 (pipeline invariance).}\label{thm:pipeline} If every utility-bearing unit must
-pass through both stages, then $\tilde X$ does not depend on the weight vector
-$w$: every rule that admits the same set of jobs delivers the same utility, and the
-weights only decide which stage idles.
-\emph{Proof.} A job contributes its utility only when both stages complete, so the
-delivered utility is the number of jobs that complete, times $u$. The number of jobs a
-core completes in an epoch is $P/a$ for any allocation that keeps both stages busy; a
-weight vector that starves one stage lowers it, so the maximum is attained whenever
-$w_T c_T = w_E c_E$, and any rule that does not starve a stage attains the same value.
+\noindent\textbf{Proposition 2 (pipeline stability region).}\label{thm:pipeline}
+Let $E$ consume the output of $T$ and let $f_T,f_E$ be the fractions of the core the weight
+vector assigns to the two stages. In the fluid limit the delivered throughput is
+\begin{equation}
+\tilde X \;=\; u\cdot\min\!\left(\frac{f_T}{c_T},\frac{f_E}{c_E}\right),
+\end{equation}
+so it is invariant to $w$ exactly inside the stage-balanced region
+\begin{equation}
+\frac{f_E}{f_T}\;\ge\;\rho,\qquad \rho=\frac{c_E}{c_T},
+\label{eq:region}
+\end{equation}
+and outside it the expensive stage is the bottleneck and the loss grows with the distance
+from the boundary.
+\emph{Proof.} A job yields $u$ only when both stages finish, so the completion rate is the
+minimum of the two stage rates; the second stage consumes the first, hence
+$\lambda\le\min(f_T/c_T,f_E/c_E)$ and the bound is attained when neither stage queues
+without bound. When $f_E/f_T<\rho$ the egress queue grows without bound because
+$f_E/c_E<f_T/c_T$; the sustained rate is then $f_E/c_E$, which decreases as $f_E$ falls.
 $\square$
 
-The boundary is set by the measured ratio $\rho=c_E/c_T$ of the two stage costs. For
-$\rho\gg1$ the egress stage is the only scarce resource, and a rule that raises the share
-of the cheap stage starves it. Section~\ref{sec:hil} confirms both halves on hardware: with the CPU saturated and
-$\rho\approx80$, equal weights leave the envelope and lose 27\,\% to rules that keep the
-long stage flowing, while the same arms span only 7.7\,\% when the device is limited by
-acknowledgements instead of CPU. With an independent query class present the arms separate
-reproducibly.
+Two consequences are measured below and they are the same statement at two distances from
+the boundary. Equal weights at a measured $\rho\approx400$ put the allocation far outside the
+region, and the equal-weight arm loses $27.3\,\%$ of throughput against backlog weighting
+(Section~\ref{sec:hil}); the acknowledgement-limited configuration sits close to the
+boundary, so the same arms differ by $7.7\,\%$; and over ten minutes the arms that are outside
+the region degrade by $13$--$14\,\%$ as their queues grow. The earlier formulation called
+this invariance; the correct statement is a region, and the measurements locate the boundary
+rather than merely assert it.
 
 \noindent\textbf{Finite samples.} Hoeffding gives
 $\Pr(|\tilde X-\tilde X^\star|\ge\varepsilon)\le 6e^{-2N_{\min}\varepsilon^{2}}$ with
-$N_{\min}=\min_c N_c$: one run with $N_c=3000$ resolves $\varepsilon=0.025$ at
-$\delta=0.05$, so hardware comparisons use $n\ge8$ ($N_{\min}\approx4.6\times10^{4}$,
-$\varepsilon=0.008$). The $0.001$ spread across simulator seeds is trace dispersion, not
-sampling error.
-
-\noindent\textbf{Proposition 1 (egress-paced matching).} The qmatch variant sets
-$y_T=\min(\lambda_T,B/b)$ and allocates the remaining CPU greedily by $\delta_k$.
-If $E$ and $Q$ are already saturated and $T$ is below its cap, qmatch raises
-$\tilde X$ by taking CPU from zero-marginal-value classes. If $E$ or $Q$ still has
-positive marginal value while $T$ has low density, qmatch can lower $\tilde X$.
-Thus qmatch is a pacing rule, not a universal priority rule. The proof is the same
-exchange argument applied to the complementary case; the finite-sample gap is
-discussed in Section~\ref{sec:threats}.
+$N_{\min}=\min_c N_c$, so one run with $N_c=3000$ resolves $\varepsilon=0.025$ at
+$\delta=0.05$. The hardware comparisons therefore use six runs per arm, which corresponds to
+$N_{\min}\approx4.5\times10^{3}$ batches per arm and resolves $\varepsilon\approx0.02$; the
+exploratory sweeps use two to four runs and are labelled as such. The $0.001$ spread across
+simulator seeds is trace dispersion, not sampling error.
 
 \subsection{Calibrated constants}
 Table~\ref{tab:costs} lists the constants measured on the physical devices. Egress is not a constant: over 50
@@ -490,7 +531,7 @@ which is conservative.
 Quantity & Value & Source \\
 \midrule
 $c_f$, $c_m$ & $158.25\,\mu$s, $10.81\,\mu$s & measured \\
-Writer throughput & about $72{,}300$ samples/s & measured \\
+Writer throughput & about $72{,}300$ samples/s & legacy log \\
 Egress per batch & $121\,\mu$s $+\,3.6\,$ms/s$^{-1}$ & fitted, $R^2=0.65$ \\
 Egress per sample & $0.2\,\mu$s/sample & fitted \\
 Egress, operating box & $184\pm40\,\mu$s (idle $2.73$\,ms) & measured \\
@@ -705,96 +746,15 @@ difference in outcome comes from the workload, not from the policy implementatio
 
 \section{Design Rationale and Alternatives}
 \label{sec:rationale}
-\subsection{Why no tuned threshold}
-The realised-yield rule has no threshold for deciding when a class is unrecoverable.
-Earlier variants used a drop fraction, an adaptive threshold, or a regime switch
-based on backlog density. Each introduced a constant that had to be chosen on
-calibration data and then revalidated on holdouts. Gates six, seven, and eight
-show that these constants did not generalise. The realised-yield formulation
-replaces the threshold with a measurement: a class loses CPU exactly when its
-observed earned utility per core-second is low. This is not a guarantee that the
-measurement is correct, but it removes one source of overfitting.
-
-\subsection{Why normalise by offered utility}
-The raw yield $y_k$ is utility per core-second. Using it alone would favour a
-class with a small offered denominator over one with a large denominator, even
-when both have the same marginal value for the objective. Dividing by offered
-utility converts the raw return into a contribution to the normalised service
-ratio. This is the step that makes the rule scale-adaptive: the same amount of
-work corresponds to a different share of offered utility as the number of nodes
-changes. It also makes the cold-start prior meaningful, because a class with no
-offered utility is excluded rather than assigned an arbitrary weight.
-
-\subsection{Starvation floor and closed gaps}
-A pure yield rule would assign zero weight to a class that has not yet earned
-utility, which could starve a class whose first job is simply expensive. The
-starvation floor prevents this. It is fixed at 0.02 in all experiments and is not
-tuned on holdouts. The floor is a design choice, not a proof of fairness; a
-deployment with different utility constants would need to re-register it. A class
-whose offered utility has been fully earned is handled differently: it receives
-no further CPU because additional work cannot increase the objective through that
-class. The two mechanisms are complementary, one protecting unearned classes and
-one preventing waste on finished classes.
-
-\subsection{Equal class weights}
-The objective gives telemetry, egress, and query equal weight. This is a simple
-contract rather than a measured workload property. Gate thirteen shows that the
-sign of each gain is stable when the horizon and utility ratios are varied within
-a registered range, but the magnitudes change. A deployment that values query
-latency more highly would need a different contract; the nominal-load hardware
-result shows exactly such a case. We do not claim that equal weights are optimal,
-only that they make the comparison well defined.
-
-\subsection{Operating envelope and phase diagram}
-Figure~\ref{fig:phase} plots the synthetic phase diagram over egress headroom
-$U=B/(b\lambda_T)$ and telemetry deadline $D$. The sign is not a monotone function
-of load alone: at $U\le0.75$ the rule is negative, at $U\approx1$ the sign depends
-on $D$, and at $U\ge1.25$ it is positive except under burst. The diagonal boundary
-is the empirical form of Theorem~1: yield helps when it moves CPU toward the
-density order, and hurts when it takes CPU from a class that still has positive
-marginal value. The grid comes from a separate three-class queueing model, not
-from the calibrated simulator, so the figure is a mechanism illustration rather
-than a prediction. qmatch shifts the boundary at $U<1$ in that model by pacing
-$T$ at the egress cap; the variant nevertheless fails its registered trace test,
-so it remains an analytical instance of the rule and not a deployed policy.
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=\columnwidth]{figures/f13-phase.pdf}
-\caption{Synthetic phase diagram: yield minus fair in percentage points over
-egress headroom $U$ and telemetry deadline $D$. The shaded band is the transition;
-the sign is not determined by load alone.}
-\label{fig:phase}
-\end{figure}
-
-\subsection{Alternative allocation rules considered before registration}
-Table~\ref{tab:alts} summarises the families considered before the final rule was
-fixed. The plain gap rule was the first backlog-aware attempt; drop-aware gaps
-added a correction for samples already lost at the node; hybrid and density-anchored
-variants tried to stabilise the gap; regime selection switched between rules based
-on observed backlog density; adaptive thresholds tried to tune the drop correction
-online. All are retained as baselines or negative evidence. None combines the
-realised return with offered-utility normalisation, which is the distinguishing
-feature of the final rule.
-
-\begin{table}[t]
-\centering
-\footnotesize
-\caption{Allocation families considered before the final rule.}
-\label{tab:alts}
-\begin{tabular}{L{3.0cm}L{3.8cm}}
-\toprule
-Family & Limiting observation \\
-\midrule
-Plain gap weight & treats unrecoverable loss as CPU deficit \\
-Drop-aware gap & correction still static across regimes \\
-Hybrid and density-anchored & unstable near full completion \\
-Regime selection & does not beat semantic-only at scale \\
-Adaptive threshold & wins some cases but not the holdout \\
-Realised yield & used in the final rule \\
-\bottomrule
-\end{tabular}
-\end{table}
+The realised-yield rule has no tuned threshold for unrecoverability: earlier variants used a
+drop fraction, an adaptive threshold or a regime switch on backlog density, and all required
+a constant that had to be revalidated on holdouts, which gates six to eight show did not
+generalise. Dividing the raw return by offered utility converts it into a contribution to the
+normalised service ratio, which is what makes the rule scale-adaptive across node counts and
+gives the cold-start prior a well-defined meaning. A starvation floor of $0.02$ keeps a class
+whose first job is expensive from being driven to zero weight, and equal class weights remain
+the reference arm rather than a default, because Section~\ref{sec:hil} shows that equal weights
+starve the expensive stage once $\rho\gg1$.
 
 \section{Evaluation}
 \label{sec:eval}
@@ -1051,6 +1011,44 @@ T latency p99 & 5.818 & 3.818 & $-2.000$ \\
 \end{tabular}
 \end{table}
 
+\subsection{Independent simulator: Batsim on SimGrid}
+\label{sec:batsim}
+All simulator results above come from the frozen component grid, which is the component that
+generated the paper's tables and therefore cannot act as an independent check. A second
+implementation of the same specification was written for Batsim 4.2.1 on SimGrid 3.35, which
+owns job submission and completion, so the scheduler cannot confirm itself. Table~\ref{tab:batsim}
+reports the five workloads with six seeds each; the spread across seeds is below $0.001$
+except for sustained overload ($0.011$) and the uplink-bound case ($0.038$).
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Independent simulator (Batsim 4.2.1 on SimGrid 3.35), mean $\tilde X$ over six
+seeds, five workloads. Max-weight and EDF are omitted here: they stay at $0.025$ and at
+$0.08$--$0.15$, i.e. an order of magnitude below, and are reported in the released records.}
+\label{tab:batsim}
+\begin{tabular}{lcccc}
+\toprule
+Workload & Fair & Yield & Adaptive & Greedy \\
+\midrule
+near budget & 0.3897 & \textbf{0.6693} & \textbf{0.6693} & 0.3583 \\
+burst & 0.3491 & 0.3579 & 0.3573 & 0.3583 \\
+outage & 0.3647 & 0.6019 & 0.6020 & 0.3583 \\
+sustained overload & 0.3467 & 0.3372 & 0.3402 & 0.3583 \\
+uplink bound & 0.3470 & 0.3402 & 0.3375 & 0.3401 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The independent simulator reproduces the paper's qualitative envelope: yield is well above
+fair sharing while CPU is the binding constraint, gains little when the uplink binds, and
+loses slightly under sustained overload. Because the workloads there are independent classes,
+the selector does not fire and tracks realised yield on all five. That is the same behaviour
+the hardware shows in its acknowledgement-limited configuration, and it is the opposite of the
+coupled regime, where the selector switches and the backlog vector wins. The pre-registered
+verdicts are: A1 partially met (four of five workloads), A2 failed because Batsim has no uplink
+cost model, A3 passed.
+
 \subsection{Hardware confirmation}
 \label{sec:hil}
 The data-path sweep ran 24 valid trials. Every batch contained exactly 40 rows,
@@ -1094,16 +1092,37 @@ fair sharing, a paired win in at least two of three rounds, a query late rate at
 and committed rows at least 0.9 times fair. They resolved as fail, partial, fail at nominal
 load and pass, and they are kept because the failures constrain the claim.
 
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{CPU-saturated arm comparison, six runs per arm, 79\,\% of one pinned core.
+Intervals are 95\,\% Student-$t$ ($t_{0.975,5}=2.571$).}
+\label{tab:hwcpu}
+\begin{tabular}{lcc}
+\toprule
+Policy & Samples delivered & $\tilde X$ \\
+\midrule
+Max-weight & $32\,327\pm1\,141$ & 0.430 \\
+Adaptive (regime) & $31\,220\pm2\,346$ & 0.435 \\
+Greedy density & $31\,187\pm1\,181$ & 0.451 \\
+Fixed priority & $30\,240\pm3\,065$ & 0.403 \\
+EDF & $28\,427\pm2\,061$ & 0.400 \\
+Realised yield & $27\,433\pm\phantom{0}964$ & 0.397 \\
+Equal weights & $25\,387\pm\phantom{0}714$ & 0.392 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 A later pinned round tests the boundary of Section~\ref{sec:pipeline} under one
 measurement definition (samples are the summed acknowledgements times 40, read from the
-gateway's ledger), six runs per arm, 60\,s of load at 150\,batch/s and $\rho\approx80$. The
-synthetic egress transform is raised until the gateway process uses 79\,\% of its pinned
-core, which is the regime the scheduler is for. Max-weight delivers 32\,327 samples
-($\pm870$ at 95\,\%), adaptive 31\,220 ($\pm1\,789$), greedy 31\,187 ($\pm900$), fixed
-priority 30\,240, edf 28\,427, realised yield 27\,433 ($\pm735$) and equal weights 25\,387
-($\pm544$). The spread is 27.3\,\%: equal weights starve the long stage and leave the
+gateway's ledger), six runs per arm, 60\,s of load at 150\,batch/s. The synthetic egress transform is raised
+until the gateway process uses 79\,\% of its pinned core, which is the regime the scheduler
+is for: one batch then costs about $56$\,ms of real CPU, so with a measured
+$c_T\approx0.14$\,ms the ratio is $\rho\approx4\times10^{2}$. The $11.0$\,ms and
+$\rho\approx80$ quoted elsewhere belong to the acknowledgement-limited configuration. Table~\ref{tab:hwcpu} gives the arm means with Student-$t$ intervals over six runs. The spread is 27.3\,\%: equal weights starve the long stage and leave the
 envelope, while backlog weighting keeps it flowing; realised yield, which cannot see that
-the stages belong to one job, recovers only 8\,\% of the 27\,\%. The CPU-saturated
+the stages belong to one job, recovers eight points of that 27-point gap (+8.1\,\% over equal
+weights). The CPU-saturated
 configuration was chosen after the acknowledgement-limited round showed that the device was
 not CPU-bound, so this comparison is exploratory rather than pre-registered; with a Holm
 correction over the six comparisons against the best arm, max-weight remains ahead of edf
@@ -1162,9 +1181,8 @@ both sweeps.
 \centering
 \includegraphics[width=\columnwidth]{figures/f8-hil.pdf}
 \caption{Committed rows by policy and load from the two earlier hardware sweeps
-(acknowledgement-limited). The CPU-saturated comparison is reported in the text and in
-Table~\ref{tab:costs}: at 3.5\,\% of a core the arms are within 7.7\,\%, at 79\,\% they
-separate by 27.3\,\%.}
+(acknowledgement-limited). The CPU-saturated comparison is in Table~\ref{tab:hwcpu}: at 3.5\,\% of a core the arms are
+within 7.7\,\%, at 79\,\% they separate by 27.3\,\%.}
 \label{fig:hil}
 \end{figure}
 
@@ -1351,68 +1369,15 @@ These lessons are specific to the registered model. A different utility contract
 a storage-bound gateway, or firmware that declares latest streams could change the
 conclusion. We therefore state the envelope rather than a universal rule.
 
-\subsection{Raw hardware rounds}
-Table~\ref{tab:rawmech} lists every valid hardware round before aggregation. The table makes two points visible without relying on means. First, the scarce-load yield rounds are tightly clustered between 0.6052 and 0.7209 in the objective, while scarce-load fair rounds stay below 0.5935. Second, the nominal-load yield round with seven late queries is the source of the query-latency criterion failure.
-
-\begin{table}[t]
-\centering
-\footnotesize
-\setlength{\tabcolsep}{2pt}
-\caption{Every valid hardware mechanism round.}
-\label{tab:rawmech}
-\begin{tabular}{cccccccccc}
-\toprule
-Load & Round & Policy & Rows & Obj. & $s_T$ & $s_E$ & $s_Q$ & Ans. & Late \\
-\midrule
-L & 1 & fair & 13800 & 0.9449 & 0.9248 & 0.9247 & 0.9851 & 66 & 1 \\
-L & 1 & backlog & 20720 & 0.9846 & 0.9768 & 0.9768 & 1.0000 & 72 & 0 \\
-L & 1 & yield & 28680 & 0.9045 & 0.8568 & 0.8568 & 1.0000 & 118 & 0 \\
-L & 2 & backlog & 7960 & 0.9212 & 0.9163 & 0.9162 & 0.9310 & 27 & 2 \\
-L & 2 & yield & 1240 & 0.4920 & 0.5882 & 0.5879 & 0.3000 & 3 & 7 \\
-L & 2 & fair & 9440 & 0.7594 & 0.6890 & 0.6893 & 0.9000 & 45 & 5 \\
-L & 3 & yield & 29440 & 0.9059 & 0.8588 & 0.8589 & 1.0000 & 118 & 0 \\
-L & 3 & fair & 18360 & 0.7981 & 0.6972 & 0.6971 & 1.0000 & 89 & 0 \\
-L & 3 & backlog & 10400 & 0.9486 & 0.9579 & 0.9578 & 0.9302 & 40 & 3 \\
-H & 1 & fair & 9600 & 0.5935 & 0.3902 & 0.3902 & 1.0000 & 118 & 0 \\
-H & 1 & backlog & 22080 & 0.8322 & 0.7483 & 0.7482 & 1.0000 & 118 & 0 \\
-H & 1 & yield & 14280 & 0.6052 & 0.4078 & 0.4079 & 1.0000 & 118 & 0 \\
-H & 2 & backlog & 22920 & 0.7701 & 0.6551 & 0.6551 & 1.0000 & 118 & 0 \\
-H & 2 & yield & 14840 & 0.7209 & 0.5814 & 0.5813 & 1.0000 & 118 & 0 \\
-H & 2 & fair & 9520 & 0.5157 & 0.2735 & 0.2735 & 1.0000 & 118 & 0 \\
-H & 3 & yield & 14320 & 0.6073 & 0.4109 & 0.4109 & 1.0000 & 118 & 0 \\
-H & 3 & fair & 9520 & 0.5163 & 0.2744 & 0.2745 & 1.0000 & 118 & 0 \\
-H & 3 & backlog & 22840 & 0.7686 & 0.6528 & 0.6529 & 1.0000 & 118 & 0 \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\subsection{Raw trace results}
-Table~\ref{tab:rawtrace} lists each physical-board trace with the baseline objective and the paired gains. Semantic-only is positive on every trace. The three negative backlog-aware cases are the slow-uplink and heavy-load traces identified earlier.
-
-\begin{table}[t]
-\centering
-\footnotesize
-\setlength{\tabcolsep}{3pt}
-\caption{Every physical-board trace and paired gain.}
-\label{tab:rawtrace}
-\begin{tabular}{L{3.4cm}cccc}
-\toprule
-Trace & Baseline & Semantic & Backlog & Combined \\
-\midrule
-trace rate100 interval100 & 0.5773 & +0.0391 & +0.1060 & +0.1197 \\
-trace rate200 interval50 & 0.4383 & +0.0508 & +0.2283 & +0.2479 \\
-trace rate500 interval100 & 0.4140 & +0.0722 & +0.1632 & +0.1826 \\
-trace2 rate1000 interval25 & 0.3777 & +0.0550 & +0.0404 & +0.0409 \\
-trace2 rate1000 interval500 & 0.3667 & +0.0639 & -0.0333 & -0.0194 \\
-trace2 rate2000 interval100 & 0.3667 & +0.0639 & -0.0250 & -0.0056 \\
-trace3 rate1500 interval40 & 0.3803 & +0.0550 & +0.0506 & +0.0494 \\
-trace3 rate400 interval150 & 0.4446 & +0.0508 & +0.2221 & +0.2221 \\
-trace3 rate800 interval300 & 0.4383 & +0.0508 & +0.2283 & +0.2479 \\
-trace baseline & 0.3911 & +0.0550 & +0.0952 & +0.0927 \\
-trace rate1000 interval250 & 0.3667 & +0.0639 & -0.0250 & -0.0194 \\
-\bottomrule
-\end{tabular}
-\end{table}
+\subsection{Raw rounds and traces}
+The per-round hardware records (18 valid mechanism rounds with rows, objective, per-class
+service ratios, answered and late queries) and the per-trace replay results (11 physical-board
+traces with the baseline objective and the three paired gains) are released with the evidence
+rather than tabulated here. Two facts in them are not visible in the aggregated means: the
+scarce-load yield rounds cluster between $0.6052$ and $0.7209$ in the objective while scarce
+load fair rounds stay below $0.5935$, and a single nominal-load yield round with seven late
+queries is what fails the query-latency criterion. The three negative backlog-aware cases are
+the slow-uplink and heavy-load traces identified earlier.
 
 \subsection{Historical context of the negative evidence}
 The rule was reached after several rejected designs. A gap-weight rule multiplied by a

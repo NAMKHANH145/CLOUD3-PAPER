@@ -5,6 +5,11 @@
 the testbed and the configuration were found; it contains numbers that were later superseded
 and must not be quoted.
 
+**Interval convention.** Every 95 % interval in this file is a Student-$t$ interval,
+$\bar x\pm t_{0.975,n-1}\,s/\sqrt n$ (2.571 at n=6, 4.303 at n=3); intervals are not
+reported for n=2. An earlier revision used the normal factor 1.96, which understated them by
+about 31 % at n=6; the numbers below are the corrected ones.
+
 **Final numbers at a glance** (Jetson Nano, one pinned core, six runs per arm unless stated):
 
 | quantity | value |
@@ -488,13 +493,13 @@ for every arm. Data: `data/a3-reps.jsonl`.
 
 | arm | samples | SD | CI95 | X~ | CPU used |
 |---|---:|---:|---:|---:|---:|
-| max_weight | 119 273 | 4 418 | 3 535 | 0.636 | 3.5 % |
-| greedy | 118 867 | 2 375 | 1 900 | 0.733 | 3.5 % |
-| adaptive | 117 687 | 5 791 | 4 634 | 0.604 | 3.5 % |
-| edf | 114 000 | 4 778 | 3 823 | 0.548 | 3.4 % |
-| strict_priority | 113 833 | 3 698 | 2 959 | 0.542 | 3.4 % |
-| yield | 113 053 | 3 214 | 2 572 | 0.541 | 3.4 % |
-| fair | 110 773 | 1 649 | 1 319 | 0.537 | 3.3 % |
+| max_weight | 119 273 | 4 418 | 4 636 | 0.636 | 3.5 % |
+| greedy | 118 867 | 2 375 | 2 492 | 0.733 | 3.5 % |
+| adaptive | 117 687 | 5 791 | 6 077 | 0.604 | 3.5 % |
+| edf | 114 000 | 4 778 | 5 014 | 0.548 | 3.4 % |
+| strict_priority | 113 833 | 3 698 | 3 881 | 0.542 | 3.4 % |
+| yield | 113 053 | 3 214 | 3 373 | 0.541 | 3.4 % |
+| fair | 110 773 | 1 649 | 1 730 | 0.537 | 3.3 % |
 
 Welch tests against the best arm: max-weight vs greedy `t=0.20`, vs adaptive `t=0.53`
 (both indistinguishable), vs edf `t=1.99`, vs fixed priority `t=2.31`, vs yield `t=2.79`,
@@ -561,13 +566,13 @@ used, and the utilisation claim now rests on `ps` and on the differenced counter
 
 | arm | samples | SD | CI95 | X~ | gateway CPU |
 |---|---:|---:|---:|---:|---:|
-| max_weight | 32 327 | 1 088 | 870 | 0.430 | 79.2 % |
-| adaptive | 31 220 | 2 236 | 1 789 | 0.435 | 79.8 % |
-| greedy | 31 187 | 1 125 | 900 | 0.451 | 80.5 % |
-| strict_priority | 30 240 | 2 920 | 2 337 | 0.403 | 79.1 % |
-| edf | 28 427 | 1 964 | 1 571 | 0.400 | 78.2 % |
-| yield | 27 433 | 919 | 735 | 0.397 | 73.6 % |
-| fair | 25 387 | 680 | 544 | 0.392 | 71.8 % |
+| max_weight | 32 327 | 1 088 | 1 141 | 0.430 | 79.2 % |
+| adaptive | 31 220 | 2 236 | 2 346 | 0.435 | 79.8 % |
+| greedy | 31 187 | 1 125 | 1 181 | 0.451 | 80.5 % |
+| strict_priority | 30 240 | 2 920 | 3 065 | 0.403 | 79.1 % |
+| edf | 28 427 | 1 964 | 2 061 | 0.400 | 78.2 % |
+| yield | 27 433 | 919 | 964 | 0.397 | 73.6 % |
+| fair | 25 387 | 680 | 714 | 0.392 | 71.8 % |
 
 Spread 27.3 %. Welch against the best arm: adaptive `t=1.09` (indistinguishable), greedy
 `t=1.78`, fixed priority `t=1.64`, edf `t=4.26`, yield `t=8.42`, fair `t=13.25`.
@@ -587,8 +592,9 @@ condition the fluid argument requires.
 ## A5 — energy per delivered sample under CPU saturation (3 arms x 10 min)
 
 Same configuration as A4 (`-epasses 20000`, pinned one core, 150 batch/s x 40, Q 40/s),
-ten minutes per arm, `tegrastats POM_5V_IN` at 1 Hz. Data: `/tmp/pw5-*` (device),
-summarised here.
+ten minutes per arm, `tegrastats POM_5V_IN` at 1 Hz. The raw power traces (`pw5-*.csv`)
+and epoch ledgers (`ep5-*.csv`) are archived on the device under `/tmp`; the derived table
+below is the record kept in this repository.
 
 | arm | power (W) | samples | samples/s | mJ per sample |
 |---|---:|---:|---:|---:|
@@ -625,7 +631,7 @@ which is the same regime condition the fluid argument states.
 ## E3 — two gateway instances, one broker and one backend
 
 Two instances on separate cores (0 and 2), each `-ccpu 1 -epasses 20000`, 150 batch/s x 40
-on sensors `sensor-00` and `sensor-01`, own ledger and epoch CSV. Data: `/tmp/e3.jsonl`.
+on sensors `sensor-00` and `sensor-01`, own ledger and epoch CSV. Data: `data/e3-two-gw.jsonl` (device copy; archived 2026-12-08).
 
 | run | instance A | instance B |
 |---|---|---|
@@ -662,13 +668,13 @@ This is reported as a limitation of the deployment story, not as support.
 Gateway and load generator built for amd64 and run on this workstation against the same
 broker (TLS, over the tailnet), the same backend and the same sensor. `-epasses` raised to
 150000 so that the process holds ~73 % of one pinned core, matching the Jetson condition.
-Three runs per arm. Data: `/tmp/e2.jsonl`.
+Three runs per arm. Data: `data/e2-laptop.jsonl`.
 
 | arm | mean samples | SD | CI95 |
 |---|---:|---:|---:|
-| adaptive | 40 867 | 2 707 | 3 063 |
-| max_weight | 40 307 | 6 158 | 6 969 |
-| fair | 38 947 | 2 703 | 3 059 |
+| adaptive | 40 867 | 2 707 | 6 725 |
+| max_weight | 40 307 | 6 158 | 15 299 |
+| fair | 38 947 | 2 703 | 6 715 |
 
 Direction transfers (the two backlog arms above equal weights) but the magnitude does not:
 the spread is 4.9 % here against 27.3 % on the Jetson. The laptop is faster per unit of
