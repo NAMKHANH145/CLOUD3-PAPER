@@ -1,4 +1,32 @@
-# REVIEW-BACKLOG — what is still open (carry into the next session)
+# REVIEW-BACKLOG — what is still open
+
+## ROUND 2 (2026-12-08) — verdict reject; full record in `docs/PEER-REVIEW-Q1-2.md`
+
+Round 2 accepted the round-1 bookkeeping fixes and rejected the science. Three blocking items
+and one decision:
+
+| # | item | why it blocks | cost |
+|---|---|---|---|
+| **S1** | **One selector, three formulas.** Paper Eq. uses `λ_k c_k`, the gateway switches demand-proportional vs realised yield, Batsim uses yield × queue. Threshold `ρ0` is never crossed in any measured workload. | reproducibility and the headline claim | 1–2 days (unify + one ρ-crossing run on both sides) |
+| **S2** | **Synthetic egress.** The 27.3 % rests on `-epasses`; a real gzip path holds ~20 % of a core, so the device cannot be saturated by a real egress algorithm at reachable rates. | the headline is a stress-model result | 3–5 days (second device or a heavier real path) |
+| **S3** | **Post-hoc feasibility test.** Derived after the 11 arms; the table mixes sessions; the fluid assumption is violated by the 21 % idle. | it is a diagnostic, not a predictor | 2–3 days (pre-register, then blind test) |
+| **S4** | **Statistics at the wrong level.** Hoeffding over batches; batches are dependent; the unit is the run. | reviewers will reject the inference | 1–2 days (cluster bootstrap, interleaved order) |
+| **D** | **Decision: Access (Path A) or IoT-J (Path B).** A = characterisation/negative-result paper, no new hardware, 1.5–2 weeks. B = second device + ρ-crossing + blind prediction, 4–6 weeks. | determines everything else | — |
+
+Cheap items that both paths need (do these first):
+- remove "validated" from the Batsim sentence; move the synthetic-cost caveat into the abstract;
+- cut "Complete Policy Suite" and the chronology sections to a supplement;
+- add the table → raw file → command → commit manifest and a DOI snapshot;
+- confront drift-plus-penalty, Whittle, WF2Q and cgroup/EEVDF explicitly in related work;
+- give X̃ an SLO/Pareto justification (the nominal-load row is the case to answer).
+
+Already fixed after round 2 (`6da3126`): tracked build artifacts, firmware symlinks, backend
+submodule, README counts, cover-letter cgroup claim, title, backlog-vector normalisation,
+Figure 14 caption, "72 300" label.
+
+---
+
+## Round 1 record (kept)
 
 State when written: manuscript `paper/CLOUD-3-CPU.tex`, 16 pages, 0 overfull, 0 undefined;
 tags `evidence-v2` and `q1-submission`; evidence for the simulator frozen at `4fcf644`, the
