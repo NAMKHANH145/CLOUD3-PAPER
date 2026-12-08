@@ -8,7 +8,7 @@ import sys
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-BATSIM = "/tmp/batsim-4.2.1/build/batsim"
+BATSIM = os.environ.get("BATSIM_BIN", "/tmp/batsim-4.2.1/build/batsim")
 LD = ":".join([
     "/usr/local/lib64",
     "/home/namkhanh/opt/simgrid-3.35/lib",

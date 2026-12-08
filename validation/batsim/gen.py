@@ -64,6 +64,13 @@ def workloads():
         **{f"hil_x{m}": dict(rate=5 * m, q_every=0, e_bytes=558, r_up=2 << 20,
                              e_cost_ms=0.21, e_chunk_b=558)
            for m in (2, 4, 6, 8, 10, 12, 16, 24, 32, 48, 64)},
+        # Selector crossing family (S1): egress cost swept across rho0 = 3 while the
+        # ingest cost stays 1.37 ms, so rho = c_E/c_T takes 1.5, 2.9, 4.4 and 8.8.
+        # Coupled stage structure (fused) is avoided here: these are independent T/E
+        # classes, which is the regime where the selector should choose realised yield.
+        **{f"rho_{tag}": dict(rate=120, q_every=12, e_bytes=2 << 20,
+                              e_cost_ms=e_ms, e_chunk_b=558, d_e=5)
+           for tag, e_ms in (("r15", 2.05), ("r29", 3.97), ("r44", 6.03), ("r88", 12.06))},
     }
 
 

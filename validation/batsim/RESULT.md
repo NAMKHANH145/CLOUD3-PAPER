@@ -154,3 +154,20 @@ Dispersion is below 0.001 everywhere except the two regimes where the yield arm 
 marginal (`sustained_overload` +/-0.011, `uplink_bound` +/-0.038), so the
 +0.279 / +0.237 gains on near_budget and outage are two orders of magnitude above the
 seed spread, and the small losses there are within it.
+
+## Selector crossing attempt (S1, 2026-12-09) — negative
+
+Four workloads with `rho = c_E/c_T` set to 1.5, 2.9, 4.4 and 8.8 were generated and run with
+adaptive / yield / max-weight / equal weights (`results/rho-crossing.jsonl`, script
+`run_rho.py`). The family is degenerate: the E class holds almost no CPU (E utilisation
+2.6e-05), so `X` takes only the values 0.6667 (yield and adaptive), 0.3834 (equal weights) and
+0.0002 (max-weight starves everything). No crossing signal exists, and the family should not be
+used as evidence in either direction.
+
+The substantive finding is that in the five calibrated workloads the selector also never fires:
+`rho = 0.21/1.37 = 0.15` in four of them and 8.1 only in `hil_cpu`. The threshold `rho0 = 3` is
+therefore untested on both sides in the simulator as well as on hardware. Reported in the
+manuscript as a limitation, not as validation.
+
+Batsim 4.2.1 must be rebuilt after a machine reset; the recipe is in `README.md`, and the
+scheduler now needs `pyzmq` in the interpreter that runs `sched.py`.
