@@ -872,3 +872,24 @@ its token, not the transform. That is the only sizeable recoverable block, and i
 what an asynchronous publisher would remove. Recovering it would land at +10–15 %, i.e. at the
 pre-registered threshold, so the redesign is worth one attempt but cannot be expected to give
 more.
+
+## X11 — asynchronous publisher (the system redesign), measured and rejected
+
+The phase breakdown (X10) showed about 15 % of the epoch blocked inside the publish path, so a
+sender goroutine was added (`-asyncpub`): the epoch loop hands each batch to a buffered channel
+and never waits for a token. Same vectors, same configuration, six runs per arm and mode.
+
+| arm | synchronous | asynchronous | change |
+|---|---:|---:|---:|
+| max-weight | 33 580 | 31 220 | **−7.0 %** (`t=−1.14`) |
+| adaptive | 32 633 | 30 167 | **−7.6 %** (`t=−1.72`) |
+
+**Asynchronous publishing is worse, not better**, most plausibly because the sender goroutine
+competes for the single pinned core and for the state mutex, so the blocked time is replaced by
+contention rather than by useful work.
+
+Together X8 (epoch length), X9 (work-conserving budget, +3.1 % at best) and X11 (async publish,
+−7 %) close the question: on this device the residual capacity cannot be recovered by changing
+the scheduling period, the dispatch budget or the publish path. The ceiling is set by the
+serialised work per batch, so weight selection can only decide whether a stage starves — which
+is exactly what the feasibility test of Section III says.

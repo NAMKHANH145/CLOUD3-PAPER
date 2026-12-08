@@ -84,11 +84,11 @@
 \newlabel{tab:counters}{{VI}{6}}
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-B}}Epoch timing and counter invariants}{6}{}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-C}}Semantic-aware coalescing}{7}{}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-D}}Why earlier mechanisms were rejected}{7}{}\protected@file@percent }
 \@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces Prototype data path and the five work classes. Telemetry ingress and egress are physical-board traffic; queries are deadline-bounded synthetic load.}}{7}{}\protected@file@percent }
 \newlabel{fig:arch}{{1}{7}}
 \@writefile{lot}{\contentsline {table}{\numberline {VII}{\ignorespaces Hardware testbed configuration.}}{7}{}\protected@file@percent }
 \newlabel{tab:testbed}{{VII}{7}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-D}}Why earlier mechanisms were rejected}{7}{}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-E}}Prototype data path}{7}{}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-F}}Trace-driven replay}{8}{}\protected@file@percent }
 \@writefile{toc}{\contentsline {section}{\numberline {V}Design Rationale and Alternatives}{8}{}\protected@file@percent }
@@ -103,27 +103,27 @@
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VI-B}}Workloads, statistics, and metrics}{8}{}\protected@file@percent }
 \@writefile{lot}{\contentsline {table}{\numberline {X}{\ignorespaces Mean gain over fair queueing on matched instances.}}{9}{}\protected@file@percent }
 \newlabel{tab:main}{{X}{9}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VI-C}}Results}{9}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VI-D}}Where the rule stops helping}{9}{}\protected@file@percent }
 \@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces Operating envelope over 59 holdout instances; the shaded band marks negative backlog-aware gain.}}{9}{}\protected@file@percent }
 \newlabel{fig:envelope}{{2}{9}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VI-C}}Results}{9}{}\protected@file@percent }
 \@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces Ablation at eight nodes and at 1000 to 1600 nodes. Interaction is negative.}}{9}{}\protected@file@percent }
 \newlabel{fig:ablation}{{3}{9}}
-\@writefile{lot}{\contentsline {table}{\numberline {XI}{\ignorespaces Mean paired delta versus semantic-only by logical scale.}}{9}{}\protected@file@percent }
-\newlabel{tab:scale}{{XI}{9}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VI-D}}Where the rule stops helping}{9}{}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VI-E}}External baselines and secondary metrics}{9}{}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {XI}{\ignorespaces Mean paired delta versus semantic-only by logical scale.}}{10}{}\protected@file@percent }
+\newlabel{tab:scale}{{XI}{10}}
 \@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces Eleven real traces: semantic-only stays positive; three uplink-bound traces turn the backlog-aware term negative.}}{10}{}\protected@file@percent }
 \newlabel{fig:traces}{{4}{10}}
 \@writefile{lot}{\contentsline {table}{\numberline {XII}{\ignorespaces Paired delta versus fair coalescing on the frozen baseline grid ($n=24$).}}{10}{}\protected@file@percent }
 \newlabel{tab:baselines}{{XII}{10}}
 \@writefile{lot}{\contentsline {table}{\numberline {XIII}{\ignorespaces Secondary metrics on the eleven physical-board traces ($n=11$, mean per trace).}}{10}{}\protected@file@percent }
 \newlabel{tab:metrics}{{XIII}{10}}
-\@writefile{lot}{\contentsline {table}{\numberline {XIV}{\ignorespaces Independent simulator (Batsim 4.2.1 on SimGrid 3.35), mean $\tilde  X$ over six seeds, five workloads. Max-weight and EDF are omitted here: they stay at $0.025$ and at $0.08$--$0.15$, i.e. an order of magnitude below, and are reported in the released records.}}{10}{}\protected@file@percent }
-\newlabel{tab:batsim}{{XIV}{10}}
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VI-F}}Independent simulator: Batsim on SimGrid}{10}{}\protected@file@percent }
 \newlabel{sec:batsim}{{\mbox  {VI-F}}{10}}
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VI-G}}Hardware confirmation}{10}{}\protected@file@percent }
 \newlabel{sec:hil}{{\mbox  {VI-G}}{10}}
+\@writefile{lot}{\contentsline {table}{\numberline {XIV}{\ignorespaces Independent simulator (Batsim 4.2.1 on SimGrid 3.35), mean $\tilde  X$ over six seeds, five workloads. Max-weight and EDF are omitted here: they stay at $0.025$ and at $0.08$--$0.15$, i.e. an order of magnitude below, and are reported in the released records.}}{11}{}\protected@file@percent }
+\newlabel{tab:batsim}{{XIV}{11}}
 \@writefile{lot}{\contentsline {table}{\numberline {XV}{\ignorespaces Mean hardware results. Rows are committed database rows.}}{11}{}\protected@file@percent }
 \newlabel{tab:hil}{{XV}{11}}
 \@writefile{lot}{\contentsline {table}{\numberline {XVI}{\ignorespaces CPU-saturated arm comparison, six runs per arm, 79\,\% of one pinned core. Intervals are 95\,\% Student-$t$ ($t_{0.975,5}=2.571$).}}{11}{}\protected@file@percent }
@@ -156,7 +156,7 @@
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VII-A}}Internal validity}{14}{}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VII-B}}External validity}{14}{}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VII-C}}Construct validity}{14}{}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VII-D}}Fluid limit and baseline scope}{14}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VII-D}}Fluid limit and baseline scope}{15}{}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VII-E}}Limitations of the realised-return proxy}{15}{}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VII-F}}Replication considerations}{15}{}\protected@file@percent }
 \@writefile{toc}{\contentsline {section}{\numberline {VIII}Conclusion and Future Work}{15}{}\protected@file@percent }
@@ -205,6 +205,6 @@
 \bibcite{fresh2024}{37}
 \bibcite{aoidt2025}{38}
 \bibcite{fedrl2024}{39}
-\bibcite{marl2024}{40}
 \@writefile{toc}{\contentsline {section}{References}{16}{}\protected@file@percent }
-\gdef \@abspage@last{16}
+\bibcite{marl2024}{40}
+\gdef \@abspage@last{17}

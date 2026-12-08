@@ -122,6 +122,7 @@ func main() {
 	policyName := flag.String("policy", "fair", "fair|backlog|semantic|both|yield|edf|greedy|max_weight|strict_priority|adaptive (hardware policy comparison)")
 	fromBackendTopic := flag.Bool("backend-topic", false, "subscribe to gateways/<gw>/telemetry/+ (real ESP32 path)")
 	qRate := flag.Int("q-rate", 0, "synthetic queries/s at the gateway (0 disables Q load)")
+	asyncPub := flag.Bool("asyncpub", false, "hand publishes to a sender goroutine instead of calling Publish inside the epoch loop")
 	phaseOut := flag.String("phase-out", "", "per-epoch phase timing CSV (diagnostic)")
 	wc := flag.Bool("wc", false, "work-conserving: let egress use the share of T and Q that their own demand does not consume")
 	eGzip := flag.Int("egzip", 0, "real egress work: gzip the payload at this level (0 = off); unlike -epasses this is an actual egress algorithm")
@@ -434,6 +435,29 @@ func main() {
 	}
 
 	start := time.Now()
+	type pubJob struct {
+		id      string
+		topic   string
+		payload []byte
+	}
+	var pubCh chan pubJob
+	if *asyncPub {
+		pubCh = make(chan pubJob, 512)
+		go func() {
+			for j := range pubCh {
+				tok := clientOut.Publish(j.topic, 1, false, j.payload)
+				go func(id string, t mqtt.Token) {
+					if t.WaitTimeout(10*time.Second) && t.Error() != nil {
+						mu.Lock()
+						delete(inflight, id)
+						delete(ownPublished, id)
+						mu.Unlock()
+					}
+				}(j.id, tok)
+			}
+		}()
+	}
+
 	ticker := time.NewTicker(*epoch)
 	defer ticker.Stop()
 	sig := make(chan os.Signal, 1)
@@ -881,22 +905,33 @@ func main() {
 				// 60 batch/s load) because the token wait is dominated by the
 				// broker round trip, not by CPU. A failure is reaped in the
 				// background and only clears the in-flight entry.
-				var tok mqtt.Token
-				measure(1, func() {
-					tok = clientOut.Publish(topic, 1, false, r.Payload)
-				})
-				egressN++
-				mu.Lock()
-				delete(pending, r.ID)
-				mu.Unlock()
-				go func(id string, t mqtt.Token) {
-					if t.WaitTimeout(10*time.Second) && t.Error() != nil {
-						mu.Lock()
-						delete(inflight, id)
-						delete(ownPublished, id)
-						mu.Unlock()
-					}
-				}(r.ID, tok)
+				if pubCh != nil {
+					// Asynchronous publish: the sender goroutine owns the TLS call,
+					// so the epoch loop never blocks on a token. This is the
+					// system redesign the phase breakdown pointed at.
+					pubCh <- pubJob{id: r.ID, topic: topic, payload: r.Payload}
+					egressN++
+					mu.Lock()
+					delete(pending, r.ID)
+					mu.Unlock()
+				} else {
+					var tok mqtt.Token
+					measure(1, func() {
+						tok = clientOut.Publish(topic, 1, false, r.Payload)
+					})
+					egressN++
+					mu.Lock()
+					delete(pending, r.ID)
+					mu.Unlock()
+					go func(id string, t mqtt.Token) {
+						if t.WaitTimeout(10*time.Second) && t.Error() != nil {
+							mu.Lock()
+							delete(inflight, id)
+							delete(ownPublished, id)
+							mu.Unlock()
+						}
+					}(r.ID, tok)
+				}
 			}
 			tAfterEgress := time.Now()
 			lastEgressRate = float64(egressN) / (*epoch).Seconds()

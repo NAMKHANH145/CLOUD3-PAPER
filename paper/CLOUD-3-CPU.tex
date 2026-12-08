@@ -570,8 +570,10 @@ Cost-differential ($c_EQ_T-c_TQ_E$) & no & 12.2 \\
 
 What the family does \emph{not} do is close the last gap. The gateway is busy for about
 $79\,\%$ of the epoch in every feasible arm. Shrinking the epoch from $500$ to $100$ and then $50$\,ms does not raise throughput ($34.0$,
-$32.1$ and $32.0$ thousand samples), and a work-conserving dispatch that hands egress the share
-of the cheap classes their own queues do not need adds at most $3.1\,\%$ ($t=1.28$). The
+$32.1$ and $32.0$ thousand samples), a work-conserving dispatch that hands egress the share of
+the cheap classes their own queues do not need adds at most $3.1\,\%$ ($t=1.28$), and moving the
+TLS publish into a sender goroutine, which removes the $15\,\%$ of the epoch blocked on the token,
+loses $7.0$--$7.6\,\%$ instead because the sender competes for the same core and lock. The
 missing fifth is therefore the serialised epoch body itself -- the ledger transaction, the
 lock, the TLS publish and the acknowledgement round trip -- and closing it is a system-design
 question (concurrent workers, asynchronous publish) rather than a weight question. We report it
@@ -1268,9 +1270,8 @@ unrecoverable egress work, leaving less for the allocator to reallocate.
 
 Figure~\ref{fig:cellmap} shows the backlog-specific gain over the nine parameter
 cells; it is positive everywhere and largest at high egress volume.
-The sign of every gain is stable across the swept metric parameters, the combined policy does
-not pay with extra node drops, and tail latency per class is reported in the per-instance
-records released with the evidence.
+Gain signs are stable across the swept metric parameters, the combined policy does not pay
+with extra node drops, and tail latency per class is in the released per-instance records.
 Figure~\ref{fig:ci} and Table~\ref{tab:ci} distinguish calibration from holdout
 evidence. Table~\ref{tab:negative} collects all negative outcomes, and
 Table~\ref{tab:claimmap} maps each claim to supporting and limiting evidence.
