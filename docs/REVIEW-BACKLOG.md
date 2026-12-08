@@ -114,6 +114,27 @@ These are reported as limitations in the paper and must stay:
 
 # From reviewer round 1 (external) — full record in `docs/PEER-REVIEW-Q1-1.md`
 
+Status at commit `d59a930`: **R1–R6 and O1–O2 are closed in the manuscript**; the experiment
+block X1–X5 and R7 are still open (they need the Jetson, which was unreachable from this
+session). Details below are kept as the record of what was asked.
+
+| item | state | where |
+|---|---|---|
+| R1 selector undefined | **done** | §III-C new subsection with the two vectors and `ρ>3` (eq. 4), threshold declared a priori |
+| R2 five number errors | **done** | n = 6, A4 `ρ≈4·10²` / 56 ms, `72 300` relabelled legacy, third withdrawal listed, Figure 8 → `tab:hwcpu` |
+| R3 Theorem 2 trivial | **done** | now Proposition 2, stability region `f_E/f_T ≥ ρ`, tied to the 27.3 % and 7.7 % measurements |
+| R4 Batsim absent | **done** | §VI new subsection + `tab:batsim` (5 workloads, 6 seeds, adaptive included) |
+| R5 cgroup / backpressure | **half** | cgroup reported in external validity (verified); differential backpressure not implemented (X4) |
+| R6 CI95 with z | **done** | every interval recomputed with Student-t (2.571 at n = 6), `tab:hwcpu` uses them |
+| R7 raw data in repo | **half** | E2 archived as `data/e2-laptop.jsonl`; A5 `pw5-*`, E3 and B3 JSONL still on the device |
+| O1 raw tables in the body | **done** | both compressed into one paragraph that points at the released records |
+| O2 repositioning | **done** | abstract, contributions and conclusion now lead with the stability region |
+| O3 wording "8 % of 27 %" | **done** | "eight points of that 27-point gap (+8.1 %)" |
+
+Remaining from this review: X1–X5 (below) and the device-side half of R7.
+
+---
+
 Verdict received: **Reject** for IEEE IoT-J as submitted (R&R / Access with major
 revision). Every item below was verified against the repository; the three headline reasons
 are mostly bookkeeping defects, not measurement failures, which makes them cheap to close.
