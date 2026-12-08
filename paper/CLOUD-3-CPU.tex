@@ -510,12 +510,10 @@ this invariance; the correct statement is a region, and the measurements locate 
 rather than merely assert it.
 
 \noindent\textbf{Finite samples.} Hoeffding gives
-$\Pr(|\tilde X-\tilde X^\star|\ge\varepsilon)\le 6e^{-2N_{\min}\varepsilon^{2}}$ with
-$N_{\min}=\min_c N_c$, so one run with $N_c=3000$ resolves $\varepsilon=0.025$ at
-$\delta=0.05$. The hardware comparisons therefore use six runs per arm, which corresponds to
-$N_{\min}\approx4.5\times10^{3}$ batches per arm and resolves $\varepsilon\approx0.02$; the
-exploratory sweeps use two to four runs and are labelled as such. The $0.001$ spread across
-simulator seeds is trace dispersion, not sampling error.
+$\Pr(|\tilde X-\tilde X^\star|\ge\varepsilon)\le 6e^{-2N_{\min}\varepsilon^{2}}$, so a run with
+$N_c=3000$ resolves $\varepsilon=0.025$ at $\delta=0.05$. Hardware comparisons use six runs
+per arm ($N_{\min}\approx4.5\times10^{3}$, $\varepsilon\approx0.02$); exploratory sweeps use two
+to four runs and are labelled as such.
 
 \subsection{Which weight vectors can reach the ceiling}
 \label{sec:feasible}
