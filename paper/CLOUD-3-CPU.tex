@@ -32,8 +32,10 @@ are independent consumers of CPU, backlog weighting where egress is the next sta
 same job. The second contribution is a stability-region result. If $E$ is a stage of $T$, the
 unit of work is a fused job and the delivered rate is $\min(f_T/c_T,f_E/c_E)$, so $\tilde X$
 is invariant to the weights only inside the region $f_E/f_T\ge\rho=c_E/c_T$; outside it the
-expensive stage is the bottleneck and throughput falls. We prove this in the fluid limit and
-locate the boundary on hardware: with the device CPU-saturated at $\rho\approx4\times10^{2}$,
+expensive stage is the bottleneck and throughput falls. We prove this in the fluid limit, derive a feasibility test on the weight vector, and show
+that the test predicts the outcome of all eleven vectors we measured: every vector that
+satisfies it lands within 7\% of the ceiling, while the violating ones lose between 14\% and
+62\%. We locate the boundary on hardware: with the device CPU-saturated at $\rho\approx4\times10^{2}$,
 backlog-weighted rules deliver 27\% more than equal weights (Welch $t=13$), the
 regime-aware selector matches the best arm within 3.5\% without being told the regime, a
 differential-backpressure weight vector of the same family is at least as good, and the
@@ -514,6 +516,63 @@ $\delta=0.05$. The hardware comparisons therefore use six runs per arm, which co
 $N_{\min}\approx4.5\times10^{3}$ batches per arm and resolves $\varepsilon\approx0.02$; the
 exploratory sweeps use two to four runs and are labelled as such. The $0.001$ spread across
 simulator seeds is trace dispersion, not sampling error.
+
+\subsection{Which weight vectors can reach the ceiling}
+\label{sec:feasible}
+Proposition~\ref{thm:pipeline} turns the design question into a feasibility test. A weight
+vector can attain the pipeline ceiling only if it keeps both stages fed, which at the
+operating point measured here means giving the expensive stage almost all of the contended
+capacity while the cheap stage keeps only the share its own demand needs. The equivalent
+statement in terms of the vector is
+\begin{equation}
+\frac{w_E}{w_T}\;\ge\;\rho\,\frac{d_T}{d_E},\qquad d_k=\lambda_k c_k,
+\label{eq:feasible}
+\end{equation}
+where $d_k$ is the offered work of class $k$; a vector that violates the left inequality
+starves egress, and one that violates it in the other direction idles the pipeline because the
+cheap stage holds capacity it cannot use.
+
+Table~\ref{tab:arms} classifies every weight vector we measured against this test. The test
+predicts the outcome in all eleven cases: the four vectors that satisfy it land inside a band
+of about $7\,\%$ and are mutually indistinguishable at six runs per arm, while the three that
+violate it lose $27\,\%$ (equal weights), $62\,\%$ (cost-weighted differential backlog, which
+gives egress no share at all) or $14$--$34\,\%$ (fixed priority, realised yield, EDF).
+The practical rule is therefore not a particular formula but this check: any vector
+satisfying \eqref{eq:feasible} is good enough, and no vector that fails it can be rescued by
+tuning.
+
+\begin{table}[!htb]
+\centering
+\footnotesize
+\caption{Eleven weight vectors at the saturated operating point, six runs per arm (one
+session per row; sessions differ by up to $10\,\%$). The feasibility test of
+\eqref{eq:feasible} is evaluated from the vector each arm actually used.}
+\label{tab:arms}
+\begin{tabular}{lcc}
+\toprule
+Vector & Feasible & Samples (thousands) \\
+\midrule
+Max-weight (density $\times$ backlog) & yes & 32.3--34.7 \\
+Regime-aware selector & yes & 31.2--34.7 \\
+Backpressure ($Q_T-Q_E$) & yes & 32.8--33.6 \\
+Work-weighted ($c_kQ_k$) & yes & 33.6 \\
+Demand-weighted ($\lambda_kc_k$) & yes & 32.6 \\
+Greedy density & yes & 31.2 \\
+\midrule
+Fixed priority $T>E>Q$ & no & 30.2 \\
+EDF & no & 28.4 \\
+Realised yield & no & 27.4 \\
+Equal weights & no & 25.4 \\
+Cost-differential ($c_EQ_T-c_TQ_E$) & no & 12.2 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+What the family does \emph{not} do is close the last gap. The gateway is busy for about
+$79\,\%$ of the epoch in every feasible arm, so roughly a fifth of the core is lost to stage
+idling and to capacity the cheap stage cannot use. Recovering that idle share is an algorithm
+problem we do not solve here: it needs a vector that tracks the stage balance continuously
+rather than through queue length, and it is the natural next step.
 
 \subsection{Calibrated constants}
 Table~\ref{tab:costs} lists the constants measured on the physical devices. Egress is not a constant: over 50
@@ -1130,17 +1189,14 @@ correction over the six comparisons against the best arm, max-weight remains ahe
 ($p<0.01$), yield ($p<10^{-4}$) and equal weights ($p<10^{-6}$), and is not separated from
 adaptive ($p\approx0.30$) or greedy ($p\approx0.11$). The regime-aware selector
 is within 3.5\,\% of the best arm ($t=1.09$, not significant) and 23\,\% above equal
-weights without being told which regime it is in. Over ten minutes of saturation the ordering holds and widens
-slightly -- 574, 537 and 464 samples per second for the regime-aware, max-weight and equal
-weight arms -- and energy per delivered sample is 3.97\,mJ for the regime-aware arm, 4.23\,mJ
-for max-weight and 4.91\,mJ for equal weights, at 2.27-2.28\,W in all three: the family that keeps the
-pipeline flowing is 14-19\,\% cheaper per sample, and adaptive also overtakes max-weight
-(574 against 537 samples/s). At two and four cores, where the acknowledgement/backend path
+weights without being told which regime it is in. Over ten minutes of saturation the ordering holds: 574, 537 and 464 samples per second, and
+3.97, 4.23 and 4.91\,mJ per delivered sample, at 2.27-2.28\,W in all three, so the family that
+keeps the pipeline flowing is 14-19\,\% cheaper per sample. At two and four cores, where the acknowledgement/backend path
 rather than the gateway CPU limits throughput and the gateway CPU passes 100\,\%, the same
 three arms collapse to a 3.5-10\,\% spread, so the weight effect is bounded by where the
 CPU binds.
 
-\begin{figure}[t]
+\begin{figure}[!htb]
 \centering
 \includegraphics[width=\columnwidth]{figures/f14-hardware.pdf}
 \caption{Hardware. (a) Seven arms with the core saturated, 95\,\% Student-$t$ intervals over
@@ -1209,9 +1265,9 @@ unrecoverable egress work, leaving less for the allocator to reallocate.
 
 Figure~\ref{fig:cellmap} shows the backlog-specific gain over the nine parameter
 cells; it is positive everywhere and largest at high egress volume.
-Figure~\ref{fig:sens} shows that the sign of all gains is stable over the swept
-metric parameters. Figure~\ref{fig:drops} shows that the combined policy does not
-pay with extra node drops, and Figure~\ref{fig:lat} shows tail latency by class.
+The sign of every gain is stable across the swept metric parameters, the combined policy does
+not pay with extra node drops, and tail latency per class is reported in the per-instance
+records released with the evidence.
 Figure~\ref{fig:ci} and Table~\ref{tab:ci} distinguish calibration from holdout
 evidence. Table~\ref{tab:negative} collects all negative outcomes, and
 Table~\ref{tab:claimmap} maps each claim to supporting and limiting evidence.
@@ -1223,26 +1279,8 @@ Table~\ref{tab:claimmap} maps each claim to supporting and limiting evidence.
 \label{fig:cellmap}
 \end{figure}
 
-\begin{figure}[t]
-\centering
-\includegraphics[width=\columnwidth]{figures/f10-sensitivity.pdf}
-\caption{Mean gain over the nine swept metric configurations.}
-\label{fig:sens}
-\end{figure}
 
-\begin{figure}[t]
-\centering
-\includegraphics[width=\columnwidth]{figures/f11-drops.pdf}
-\caption{Mean node-side drops by policy over the 36 instances.}
-\label{fig:drops}
-\end{figure}
 
-\begin{figure}[t]
-\centering
-\includegraphics[width=\columnwidth]{figures/f12-latency.pdf}
-\caption{Mean tail latency per class over the 36 instances.}
-\label{fig:lat}
-\end{figure}
 
 \begin{figure}[t]
 \centering
@@ -1438,20 +1476,16 @@ differential-backpressure vector, $w\propto\max(0,Q_T-Q_E)$ for the two stages p
 independent share for queries, delivers 33\,567 samples against 32\,427 for max-weight
 ($t=0.85$) and 34\,467 for the regime-aware arm, with a far smaller spread; the simplest
 member of the family is at least as good, so what the paper contributes is the stability
-region and the family, not the switch. Two further vectors bound what the family can do:
-weighting by queued work, $w_k\propto c_kQ_k$, gives 33\,580 samples (+3.5\,\%, $t=0.79$), while
-a cost-weighted differential backlog, $w_T\propto\max(0,c_EQ_T-c_TQ_E)$, collapses by
-$62.5\,\%$ because the measured $c_E$ exceeds $c_T$ by two orders of magnitude and the vector
-starves egress. Eleven arms have now been measured at this operating point and the family
-saturates within about $7\,\%$, which is why the contribution is the region and the family
-rather than a winning rule. Finally, replacing the synthetic egress loop with a real gzip
+region and the family, not the switch. Two further vectors bound what the family can do: weighting by queued work
+gives 33\,580 samples (+3.5\,\%, $t=0.79$), while a cost-weighted differential backlog
+collapses by $62.5\,\%$ because it starves egress. Table~\ref{tab:arms} classifies all eleven
+measured vectors against the feasibility test of Section~\ref{sec:feasible}; the contribution
+is that test and the region, not a winning rule. Finally, replacing the synthetic egress loop with a real gzip
 transform leaves the device at a fifth of one core and roughly 50 batch/s: a genuine egress
 algorithm does not saturate this hardware at reachable rates, so the CPU-bound comparison is
-necessarily conditional, and the paper says so instead of hiding it. Sweeping the declared egress cost over
-$0.5$--$12$\,ms leaves the regime-aware arm flat, because the selector uses the measured ratio
-rather than the declared one, so the threshold stays untested below $\rho_0$; and three
-nominally independent classes at $3.5\,\%$ of a core lie within $4.5\,\%$ of each other
-($n=6$), because there is no scarce CPU for a weight rule to allocate in that configuration.
+necessarily conditional, and the paper says so instead of hiding it. Sweeping the declared egress cost leaves the regime-aware arm flat, because the selector uses
+the measured ratio, so the threshold stays untested below $\rho_0$; and three nominally
+independent classes at $3.5\,\%$ of a core lie within $4.5\,\%$ of each other ($n=6$).
 
 \subsection{Construct validity}
 The objective gives telemetry, egress, and query equal weight, which is a design

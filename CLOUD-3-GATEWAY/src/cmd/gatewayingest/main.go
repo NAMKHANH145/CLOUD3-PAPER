@@ -212,6 +212,7 @@ func main() {
 	fmt.Fprintln(eo, "epoch,t,ingest_cpu,bytes_pending,f_T,f_E,f_Q,X_cpu,egress_batches,egress_cpuBudget,egress_cpuMeasured,pending,inflight,committed,infeasible,b_C,offered_T,offered_E,offered_Q,earned_T,earned_E,earned_Q,work_T,work_E,work_Q,w_T,w_E,w_Q,xtilde_gw,q_answered,q_late,t_queue,t_drops,admitted,acked,t_budget_left,t_cost_ms")
 
 	prior, wMin, cQ := schedsim.YieldDefaults()
+	var lastInRate, lastEgressRate float64
 	var mu sync.Mutex
 	pending := make(map[string]pendingRow)
 	latest := make(map[string]string) // sensor -> message_id of newest unsent LATEST value
@@ -220,6 +221,7 @@ func main() {
 	// from the three physical boards, Q from the synthetic gateway load.
 	var offered, earned, classWork [3]float64
 	var qAnswered, qLate atomic.Int64
+	var ingestBatches atomic.Int64
 	var workMu sync.Mutex // serialises getrusage deltas so classes do not overlap
 	measure := func(k int, fn func()) float64 {
 		workMu.Lock()
@@ -326,6 +328,7 @@ func main() {
 	}
 
 	clientIn.Subscribe(nodeTopic, 1, func(_ mqtt.Client, msg mqtt.Message) {
+		ingestBatches.Add(1)
 		t0 := cpuSec()
 		defer func() {
 			d := cpuSec() - t0
@@ -604,6 +607,40 @@ func main() {
 				} else {
 					weights = schedsim.WeightsFromYield(yi)
 				}
+			} else if *policyName == "demand" {
+				// Fluid-optimal weighting: in the fluid limit a pipeline reaches its
+				// ceiling when every stage's service rate matches its offered work,
+				// i.e. w_k proportional to the work ARRIVAL rate times the stage cost,
+				// w_k ~ lambda_k c_k. Backlog rules approximate this with queue length;
+				// this arm uses the measured arrival rate directly.
+				mu.Lock()
+				nIn := float64(ingestBatches.Load())
+				dIn := nIn - lastInRate
+				lastInRate = nIn
+				ct := tCost
+				ce := eCost
+				mu.Unlock()
+				lamT := dIn / (*epoch).Seconds()
+				lamE := lastEgressRate
+				lamQ := float64(*qRate)
+				if ct <= 0 {
+					ct = 1e-4
+				}
+				if ce <= 0 {
+					ce = 1e-3
+				}
+				var imp [3]float64
+				imp[0] = lamT * ct
+				imp[1] = lamE * ce
+				imp[2] = lamQ * cQ
+				sumImp := imp[0] + imp[1] + imp[2]
+				for k := 0; k < 3; k++ {
+					if sumImp > 0 {
+						weights[k] = imp[k] / sumImp
+					} else {
+						weights[k] = 1.0 / 3
+					}
+				}
 			} else if *policyName == "wip" || *policyName == "bp_cost" {
 				// Two cost-aware weight vectors. Both change ONLY the weight vector.
 				//  wip     : weight by QUEUED WORK, w_k proportional to c_k * Q_k,
@@ -817,6 +854,7 @@ func main() {
 					}
 				}(r.ID, tok)
 			}
+			lastEgressRate = float64(egressN) / (*epoch).Seconds()
 			if egressN > 0 {
 				mu.Lock()
 				eCost = 0.85*eCost + 0.15*(egressCPU/float64(egressN))

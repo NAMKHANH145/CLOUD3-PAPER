@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.22 (TeX Live 2022/dev/Debian) (preloaded format=pdflatex 2026.5.30)  8 DEC 2026 21:21
+This is pdfTeX, Version 3.141592653-2.6-1.40.22 (TeX Live 2022/dev/Debian) (preloaded format=pdflatex 2026.5.30)  8 DEC 2026 21:55
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -349,25 +349,25 @@ LaTeX Font Info:    Trying to load font information for OMX+ztmcm on input line
 (/usr/share/texlive/texmf-dist/tex/latex/psnfss/omxztmcm.fd
 File: omxztmcm.fd 2000/01/03 Fontinst v1.801 font definitions for OMX/ztmcm.
 )
-Underfull \hbox (badness 1371) in paragraph at lines 24--49
+Underfull \hbox (badness 1371) in paragraph at lines 24--51
 []\OT1/ptm/b/it/9 Abstract\OT1/ptm/b/n/9 ---IoT gate-ways run teleme-try in-ges
 -tion, durable
  []
 
 LaTeX Font Info:    Font shape `OT1/ptm/bx/n' in size <7.4> not available
-(Font)              Font shape `OT1/ptm/b/n' tried instead on input line 99.
+(Font)              Font shape `OT1/ptm/b/n' tried instead on input line 101.
 LaTeX Font Info:    Font shape `OT1/ptm/bx/n' in size <6> not available
-(Font)              Font shape `OT1/ptm/b/n' tried instead on input line 99.
+(Font)              Font shape `OT1/ptm/b/n' tried instead on input line 101.
 [1{/var/lib/texmf/fonts/map/pdftex/updmap/pdftex.map}
 
 
 ]
-Underfull \hbox (badness 2980) in paragraph at lines 163--171
+Underfull \hbox (badness 2980) in paragraph at lines 165--173
 \OT1/ptm/m/n/10 sys-tems op-ti-mise task of-fload-ing with fresh-ness ob-jec-
  []
 
 [2] [3]
-Underfull \hbox (badness 1997) in paragraph at lines 349--357
+Underfull \hbox (badness 1997) in paragraph at lines 351--359
 []\OT1/ptm/m/n/10 A worked ex-am-ple clar-i-fies the mech-a-nism. Sup-pose
  []
 
@@ -375,79 +375,60 @@ Underfull \hbox (badness 1997) in paragraph at lines 349--357
 <figures/f1-architecture.pdf, id=32, 502.99919pt x 156.10321pt>
 File: figures/f1-architecture.pdf Graphic file (type pdf)
 <use figures/f1-architecture.pdf>
-Package pdftex.def Info: figures/f1-architecture.pdf  used on input line 690.
+Package pdftex.def Info: figures/f1-architecture.pdf  used on input line 749.
 (pdftex.def)             Requested size: 252.0pt x 78.2086pt.
- [7 <./figures/f1-architecture.pdf>]
-<figures/f2-envelope.pdf, id=91, 328.75572pt x 214.40038pt>
+ [7 <./figures/f1-architecture.pdf>] [8]
+<figures/f2-envelope.pdf, id=94, 328.75572pt x 214.40038pt>
 File: figures/f2-envelope.pdf Graphic file (type pdf)
 <use figures/f2-envelope.pdf>
-Package pdftex.def Info: figures/f2-envelope.pdf  used on input line 879.
+Package pdftex.def Info: figures/f2-envelope.pdf  used on input line 938.
 (pdftex.def)             Requested size: 252.0pt x 164.3429pt.
-<figures/f3-ablation.pdf, id=92, 328.72939pt x 199.87611pt>
+<figures/f3-ablation.pdf, id=95, 328.72939pt x 199.87611pt>
 File: figures/f3-ablation.pdf Graphic file (type pdf)
 <use figures/f3-ablation.pdf>
-Package pdftex.def Info: figures/f3-ablation.pdf  used on input line 887.
+Package pdftex.def Info: figures/f3-ablation.pdf  used on input line 946.
 (pdftex.def)             Requested size: 252.0pt x 153.22495pt.
- [8 <./figures/f2-envelope.pdf>]
-<figures/f6-traces.pdf, id=161, 328.42511pt x 199.68369pt>
+<figures/f6-traces.pdf, id=96, 328.42511pt x 199.68369pt>
 File: figures/f6-traces.pdf Graphic file (type pdf)
 <use figures/f6-traces.pdf>
-Package pdftex.def Info: figures/f6-traces.pdf  used on input line 936.
+Package pdftex.def Info: figures/f6-traces.pdf  used on input line 995.
 (pdftex.def)             Requested size: 252.0pt x 153.21759pt.
-
-Underfull \vbox (badness 1648) has occurred while \output is active []
-
- [9 <./figures/f3-ablation.pdf> <./figures/f6-traces.pdf>] [10]
+ [9 <./figures/f2-envelope.pdf> <./figures/f3-ablation.pdf>] [10 <./figures/f6-
+traces.pdf>]
 <figures/f14-hardware.pdf, id=273, 503.04625pt x 182.5229pt>
 File: figures/f14-hardware.pdf Graphic file (type pdf)
 <use figures/f14-hardware.pdf>
-Package pdftex.def Info: figures/f14-hardware.pdf  used on input line 1145.
+Package pdftex.def Info: figures/f14-hardware.pdf  used on input line 1201.
 (pdftex.def)             Requested size: 252.0pt x 91.43668pt.
-<figures/f4-weights.pdf, id=274, 329.72624pt x 192.71938pt>
+ [11 <./figures/f14-hardware.pdf>]
+<figures/f4-weights.pdf, id=334, 329.72624pt x 192.71938pt>
 File: figures/f4-weights.pdf Graphic file (type pdf)
 <use figures/f4-weights.pdf>
-Package pdftex.def Info: figures/f4-weights.pdf  used on input line 1180.
+Package pdftex.def Info: figures/f4-weights.pdf  used on input line 1236.
 (pdftex.def)             Requested size: 252.0pt x 147.29161pt.
-<figures/f5-share.pdf, id=275, 329.90752pt x 192.71938pt>
+<figures/f5-share.pdf, id=335, 329.90752pt x 192.71938pt>
 File: figures/f5-share.pdf Graphic file (type pdf)
 <use figures/f5-share.pdf>
-Package pdftex.def Info: figures/f5-share.pdf  used on input line 1187.
+Package pdftex.def Info: figures/f5-share.pdf  used on input line 1243.
 (pdftex.def)             Requested size: 252.0pt x 147.20633pt.
-<figures/f8-hil.pdf, id=276, 329.49913pt x 192.7589pt>
+<figures/f8-hil.pdf, id=336, 329.49913pt x 192.7589pt>
 File: figures/f8-hil.pdf Graphic file (type pdf)
 <use figures/f8-hil.pdf>
-Package pdftex.def Info: figures/f8-hil.pdf  used on input line 1194.
+Package pdftex.def Info: figures/f8-hil.pdf  used on input line 1250.
 (pdftex.def)             Requested size: 252.0pt x 147.42477pt.
-<figures/f9-cellmap.pdf, id=277, 314.40132pt x 214.33011pt>
+<figures/f9-cellmap.pdf, id=337, 314.40132pt x 214.33011pt>
 File: figures/f9-cellmap.pdf Graphic file (type pdf)
 <use figures/f9-cellmap.pdf>
-Package pdftex.def Info: figures/f9-cellmap.pdf  used on input line 1221.
+Package pdftex.def Info: figures/f9-cellmap.pdf  used on input line 1277.
 (pdftex.def)             Requested size: 252.0pt x 171.79462pt.
-<figures/f10-sensitivity.pdf, id=278, 329.42886pt x 200.10977pt>
-File: figures/f10-sensitivity.pdf Graphic file (type pdf)
-<use figures/f10-sensitivity.pdf>
-Package pdftex.def Info: figures/f10-sensitivity.pdf  used on input line 1228.
-(pdftex.def)             Requested size: 252.0pt x 153.07736pt.
-<figures/f11-drops.pdf, id=279, 329.65723pt x 192.74843pt>
-File: figures/f11-drops.pdf Graphic file (type pdf)
-<use figures/f11-drops.pdf>
-Package pdftex.def Info: figures/f11-drops.pdf  used on input line 1235.
-(pdftex.def)             Requested size: 252.0pt x 147.34029pt.
-<figures/f12-latency.pdf, id=280, 330.47081pt x 192.6303pt>
-File: figures/f12-latency.pdf Graphic file (type pdf)
-<use figures/f12-latency.pdf>
-Package pdftex.def Info: figures/f12-latency.pdf  used on input line 1242.
-(pdftex.def)             Requested size: 252.0pt x 146.88844pt.
-<figures/f7-ci.pdf, id=281, 330.3007pt x 185.17368pt>
+<figures/f7-ci.pdf, id=338, 330.3007pt x 185.17368pt>
 File: figures/f7-ci.pdf Graphic file (type pdf)
 <use figures/f7-ci.pdf>
-Package pdftex.def Info: figures/f7-ci.pdf  used on input line 1249.
+Package pdftex.def Info: figures/f7-ci.pdf  used on input line 1287.
 (pdftex.def)             Requested size: 252.0pt x 141.27594pt.
- [11 <./figures/f14-hardware.pdf> <./figures/f4-weights.pdf> <./figures/f5-shar
-e.pdf>] [12 <./figures/f8-hil.pdf> <./figures/f9-cellmap.pdf> <./figures/f10-se
-nsitivity.pdf> <./figures/f11-drops.pdf>] [13 <./figures/f12-latency.pdf> <./fi
-gures/f7-ci.pdf>] [14]
-(./CLOUD-3-CPU.bbl [15]
+ [12 <./figures/f4-weights.pdf> <./figures/f5-share.pdf> <./figures/f8-hil.pdf>
+ <./figures/f9-cellmap.pdf>] [13 <./figures/f7-ci.pdf>]
+[14] [15] (./CLOUD-3-CPU.bbl
 Underfull \hbox (badness 1454) in paragraph at lines 217--220
 []\OT1/ptm/m/n/8 E. Bozkaya-Aras, ``Dig-i-tal twin-enabled age of information-a
 ware
@@ -455,13 +436,13 @@ ware
 
 ) [16] (./CLOUD-3-CPU.aux) ) 
 Here is how much of TeX's memory you used:
- 3910 strings out of 478287
- 63183 string characters out of 5849289
- 376051 words of memory out of 5000000
- 22026 multiletter control sequences out of 15000+600000
+ 3889 strings out of 478287
+ 62552 string characters out of 5849289
+ 376802 words of memory out of 5000000
+ 22008 multiletter control sequences out of 15000+600000
  539957 words of font info for 170 fonts, out of 8000000 for 9000
  1141 hyphenation exceptions out of 8191
- 55i,13n,62p,611b,281s stack positions out of 5000i,500n,10000p,200000b,80000s
+ 55i,13n,62p,611b,260s stack positions out of 5000i,500n,10000p,200000b,80000s
 {/usr/share/texlive/texmf-dist/fonts/enc/dvips/base
 /8r.enc}</usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmex10.pf
 b></usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi10.pfb></us
@@ -473,10 +454,10 @@ ts/type1/urw/symbol/usyr.pfb></usr/share/texlive/texmf-dist/fonts/type1/urw/tim
 es/utmb8a.pfb></usr/share/texlive/texmf-dist/fonts/type1/urw/times/utmbi8a.pfb>
 </usr/share/texlive/texmf-dist/fonts/type1/urw/times/utmr8a.pfb></usr/share/tex
 live/texmf-dist/fonts/type1/urw/times/utmri8a.pfb>
-Output written on CLOUD-3-CPU.pdf (16 pages, 396500 bytes).
+Output written on CLOUD-3-CPU.pdf (16 pages, 362679 bytes).
 PDF statistics:
- 776 PDF objects out of 1000 (max. 8388607)
- 198 compressed objects within 2 object streams
+ 647 PDF objects out of 1000 (max. 8388607)
+ 175 compressed objects within 2 object streams
  0 named destinations out of 1000 (max. 500000)
- 66 words of extra memory for PDF output out of 10000 (max. 10000000)
+ 51 words of extra memory for PDF output out of 10000 (max. 10000000)
 

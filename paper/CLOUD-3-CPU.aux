@@ -1,12 +1,12 @@
 \relax 
 \citation{survey2024,dag2024}
 \citation{rl2024a,energy2024}
+\@writefile{toc}{\contentsline {section}{\numberline {I}Introduction}{1}{}\protected@file@percent }
+\newlabel{sec:intro}{{I}{1}}
 \citation{luo2021,zdebroy2023}
 \citation{invar2024}
 \citation{edgefair2024,edgecore2024}
 \citation{tango2024}
-\@writefile{toc}{\contentsline {section}{\numberline {I}Introduction}{1}{}\protected@file@percent }
-\newlabel{sec:intro}{{I}{1}}
 \citation{fairqueue2024,neely2010}
 \citation{deadline2024,xu2024bouncer}
 \citation{park2024,xing2025,zhou2018,draco2024}
@@ -41,9 +41,9 @@
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {II-B}}Fairness, deadlines, and overload control}{2}{}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {II-C}}Batching, freshness, and stream semantics}{2}{}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {II-D}}Recent studies on edge scheduling and freshness}{2}{}\protected@file@percent }
-\@writefile{lot}{\contentsline {table}{\numberline {I}{\ignorespaces Scope comparison. Semantics denotes declared stream semantics.}}{2}{}\protected@file@percent }
-\newlabel{tab:related}{{I}{2}}
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {II-E}}Positioning}{2}{}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {I}{\ignorespaces Scope comparison. Semantics denotes declared stream semantics.}}{3}{}\protected@file@percent }
+\newlabel{tab:related}{{I}{3}}
 \@writefile{lot}{\contentsline {table}{\numberline {II}{\ignorespaces Principal symbols.}}{3}{}\protected@file@percent }
 \newlabel{tab:symbols}{{II}{3}}
 \@writefile{toc}{\contentsline {section}{\numberline {III}Mathematical Foundation}{3}{}\protected@file@percent }
@@ -69,98 +69,94 @@
 \newlabel{sec:pipeline}{{\mbox  {III-J}}{5}}
 \newlabel{thm:pipeline}{{\mbox  {III-J}}{5}}
 \newlabel{eq:region}{{13}{5}}
-\@writefile{lot}{\contentsline {table}{\numberline {IV}{\ignorespaces Calibrated constants used by simulator and gateway.}}{5}{}\protected@file@percent }
-\newlabel{tab:costs}{{IV}{5}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {III-K}}Calibrated constants}{5}{}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {IV}Implementation}{5}{}\protected@file@percent }
-\newlabel{sec:impl}{{IV}{5}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-A}}Allocator architecture and shared decision rule}{5}{}\protected@file@percent }
-\@writefile{lot}{\contentsline {table}{\numberline {V}{\ignorespaces Counter accounting for the shared decision rule.}}{6}{}\protected@file@percent }
-\newlabel{tab:counters}{{V}{6}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {III-K}}Which weight vectors can reach the ceiling}{5}{}\protected@file@percent }
+\newlabel{sec:feasible}{{\mbox  {III-K}}{5}}
+\newlabel{eq:feasible}{{14}{5}}
+\@writefile{lot}{\contentsline {table}{\numberline {IV}{\ignorespaces Eleven weight vectors at the saturated operating point, six runs per arm (one session per row; sessions differ by up to $10\,\%$). The feasibility test of \textup  {\hbox {\mathsurround \z@ \normalfont  (\ignorespaces 14\hbox {}\unskip \@@italiccorr )}} is evaluated from the vector each arm actually used.}}{5}{}\protected@file@percent }
+\newlabel{tab:arms}{{IV}{5}}
+\@writefile{lot}{\contentsline {table}{\numberline {V}{\ignorespaces Calibrated constants used by simulator and gateway.}}{6}{}\protected@file@percent }
+\newlabel{tab:costs}{{V}{6}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {III-L}}Calibrated constants}{6}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {IV}Implementation}{6}{}\protected@file@percent }
+\newlabel{sec:impl}{{IV}{6}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-A}}Allocator architecture and shared decision rule}{6}{}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {VI}{\ignorespaces Counter accounting for the shared decision rule.}}{6}{}\protected@file@percent }
+\newlabel{tab:counters}{{VI}{6}}
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-B}}Epoch timing and counter invariants}{6}{}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-C}}Semantic-aware coalescing}{6}{}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-D}}Why earlier mechanisms were rejected}{6}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-C}}Semantic-aware coalescing}{7}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-D}}Why earlier mechanisms were rejected}{7}{}\protected@file@percent }
 \@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces Prototype data path and the five work classes. Telemetry ingress and egress are physical-board traffic; queries are deadline-bounded synthetic load.}}{7}{}\protected@file@percent }
 \newlabel{fig:arch}{{1}{7}}
-\@writefile{lot}{\contentsline {table}{\numberline {VI}{\ignorespaces Hardware testbed configuration.}}{7}{}\protected@file@percent }
-\newlabel{tab:testbed}{{VI}{7}}
+\@writefile{lot}{\contentsline {table}{\numberline {VII}{\ignorespaces Hardware testbed configuration.}}{7}{}\protected@file@percent }
+\newlabel{tab:testbed}{{VII}{7}}
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-E}}Prototype data path}{7}{}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-F}}Trace-driven replay}{7}{}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {V}Design Rationale and Alternatives}{7}{}\protected@file@percent }
-\newlabel{sec:rationale}{{V}{7}}
-\@writefile{toc}{\contentsline {section}{\numberline {VI}Evaluation}{7}{}\protected@file@percent }
-\newlabel{sec:eval}{{VI}{7}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VI-A}}Registered gates and comparison arms}{7}{}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VI-B}}Workloads, statistics, and metrics}{7}{}\protected@file@percent }
-\@writefile{lot}{\contentsline {table}{\numberline {VII}{\ignorespaces Four primary gates and the condition each tests.}}{8}{}\protected@file@percent }
-\newlabel{tab:gates}{{VII}{8}}
-\@writefile{lot}{\contentsline {table}{\numberline {VIII}{\ignorespaces All registered gates. No artifact means a registration exists but no result was produced.}}{8}{}\protected@file@percent }
-\newlabel{tab:chron}{{VIII}{8}}
-\@writefile{lot}{\contentsline {table}{\numberline {IX}{\ignorespaces Mean gain over fair queueing on matched instances.}}{8}{}\protected@file@percent }
-\newlabel{tab:main}{{IX}{8}}
-\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces Operating envelope over 59 holdout instances; the shaded band marks negative backlog-aware gain.}}{8}{}\protected@file@percent }
-\newlabel{fig:envelope}{{2}{8}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VI-C}}Results}{8}{}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VI-D}}Where the rule stops helping}{8}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-F}}Trace-driven replay}{8}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {V}Design Rationale and Alternatives}{8}{}\protected@file@percent }
+\newlabel{sec:rationale}{{V}{8}}
+\@writefile{toc}{\contentsline {section}{\numberline {VI}Evaluation}{8}{}\protected@file@percent }
+\newlabel{sec:eval}{{VI}{8}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VI-A}}Registered gates and comparison arms}{8}{}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {VIII}{\ignorespaces Four primary gates and the condition each tests.}}{8}{}\protected@file@percent }
+\newlabel{tab:gates}{{VIII}{8}}
+\@writefile{lot}{\contentsline {table}{\numberline {IX}{\ignorespaces All registered gates. No artifact means a registration exists but no result was produced.}}{8}{}\protected@file@percent }
+\newlabel{tab:chron}{{IX}{8}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VI-B}}Workloads, statistics, and metrics}{8}{}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {X}{\ignorespaces Mean gain over fair queueing on matched instances.}}{9}{}\protected@file@percent }
+\newlabel{tab:main}{{X}{9}}
+\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces Operating envelope over 59 holdout instances; the shaded band marks negative backlog-aware gain.}}{9}{}\protected@file@percent }
+\newlabel{fig:envelope}{{2}{9}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VI-C}}Results}{9}{}\protected@file@percent }
 \@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces Ablation at eight nodes and at 1000 to 1600 nodes. Interaction is negative.}}{9}{}\protected@file@percent }
 \newlabel{fig:ablation}{{3}{9}}
-\@writefile{lot}{\contentsline {table}{\numberline {X}{\ignorespaces Mean paired delta versus semantic-only by logical scale.}}{9}{}\protected@file@percent }
-\newlabel{tab:scale}{{X}{9}}
+\@writefile{lot}{\contentsline {table}{\numberline {XI}{\ignorespaces Mean paired delta versus semantic-only by logical scale.}}{9}{}\protected@file@percent }
+\newlabel{tab:scale}{{XI}{9}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VI-D}}Where the rule stops helping}{9}{}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VI-E}}External baselines and secondary metrics}{9}{}\protected@file@percent }
-\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces Eleven real traces: semantic-only stays positive; three uplink-bound traces turn the backlog-aware term negative.}}{9}{}\protected@file@percent }
-\newlabel{fig:traces}{{4}{9}}
-\@writefile{lot}{\contentsline {table}{\numberline {XI}{\ignorespaces Paired delta versus fair coalescing on the frozen baseline grid ($n=24$).}}{9}{}\protected@file@percent }
-\newlabel{tab:baselines}{{XI}{9}}
-\@writefile{lot}{\contentsline {table}{\numberline {XII}{\ignorespaces Secondary metrics on the eleven physical-board traces ($n=11$, mean per trace).}}{10}{}\protected@file@percent }
-\newlabel{tab:metrics}{{XII}{10}}
-\@writefile{lot}{\contentsline {table}{\numberline {XIII}{\ignorespaces Independent simulator (Batsim 4.2.1 on SimGrid 3.35), mean $\tilde  X$ over six seeds, five workloads. Max-weight and EDF are omitted here: they stay at $0.025$ and at $0.08$--$0.15$, i.e. an order of magnitude below, and are reported in the released records.}}{10}{}\protected@file@percent }
-\newlabel{tab:batsim}{{XIII}{10}}
+\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces Eleven real traces: semantic-only stays positive; three uplink-bound traces turn the backlog-aware term negative.}}{10}{}\protected@file@percent }
+\newlabel{fig:traces}{{4}{10}}
+\@writefile{lot}{\contentsline {table}{\numberline {XII}{\ignorespaces Paired delta versus fair coalescing on the frozen baseline grid ($n=24$).}}{10}{}\protected@file@percent }
+\newlabel{tab:baselines}{{XII}{10}}
+\@writefile{lot}{\contentsline {table}{\numberline {XIII}{\ignorespaces Secondary metrics on the eleven physical-board traces ($n=11$, mean per trace).}}{10}{}\protected@file@percent }
+\newlabel{tab:metrics}{{XIII}{10}}
+\@writefile{lot}{\contentsline {table}{\numberline {XIV}{\ignorespaces Independent simulator (Batsim 4.2.1 on SimGrid 3.35), mean $\tilde  X$ over six seeds, five workloads. Max-weight and EDF are omitted here: they stay at $0.025$ and at $0.08$--$0.15$, i.e. an order of magnitude below, and are reported in the released records.}}{10}{}\protected@file@percent }
+\newlabel{tab:batsim}{{XIV}{10}}
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VI-F}}Independent simulator: Batsim on SimGrid}{10}{}\protected@file@percent }
 \newlabel{sec:batsim}{{\mbox  {VI-F}}{10}}
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VI-G}}Hardware confirmation}{10}{}\protected@file@percent }
 \newlabel{sec:hil}{{\mbox  {VI-G}}{10}}
-\@writefile{lot}{\contentsline {table}{\numberline {XIV}{\ignorespaces Mean hardware results. Rows are committed database rows.}}{10}{}\protected@file@percent }
-\newlabel{tab:hil}{{XIV}{10}}
-\@writefile{lot}{\contentsline {table}{\numberline {XV}{\ignorespaces CPU-saturated arm comparison, six runs per arm, 79\,\% of one pinned core. Intervals are 95\,\% Student-$t$ ($t_{0.975,5}=2.571$).}}{10}{}\protected@file@percent }
-\newlabel{tab:hwcpu}{{XV}{10}}
+\@writefile{lot}{\contentsline {table}{\numberline {XV}{\ignorespaces Mean hardware results. Rows are committed database rows.}}{11}{}\protected@file@percent }
+\newlabel{tab:hil}{{XV}{11}}
+\@writefile{lot}{\contentsline {table}{\numberline {XVI}{\ignorespaces CPU-saturated arm comparison, six runs per arm, 79\,\% of one pinned core. Intervals are 95\,\% Student-$t$ ($t_{0.975,5}=2.571$).}}{11}{}\protected@file@percent }
+\newlabel{tab:hwcpu}{{XVI}{11}}
 \@writefile{lof}{\contentsline {figure}{\numberline {5}{\ignorespaces Hardware. (a) Seven arms with the core saturated, 95\,\% Student-$t$ intervals over six runs: equal weights lose 27.3\,\% against backlog weighting and the regime-aware selector sits with the best. (b) Declared egress cost swept over two orders of magnitude with the real work held constant: the ordering reverses below about 6\,ms, where equal weights lead, which is the stability region of Proposition\nobreakspace  {}\mbox  {III-J}\hbox {} seen from the other side.}}{11}{}\protected@file@percent }
 \newlabel{fig:hwcpu}{{5}{11}}
-\@writefile{lof}{\contentsline {figure}{\numberline {6}{\ignorespaces Class weights over epochs under CPU scarcity; dashed is fair, solid is yield.}}{11}{}\protected@file@percent }
-\newlabel{fig:weights}{{6}{11}}
-\@writefile{lof}{\contentsline {figure}{\numberline {7}{\ignorespaces Per-class service ratios over epochs for the same run.}}{11}{}\protected@file@percent }
-\newlabel{fig:share}{{7}{11}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VI-H}}Analytical interpretation and diagnostics}{11}{}\protected@file@percent }
-\@writefile{lof}{\contentsline {figure}{\numberline {8}{\ignorespaces Committed rows by policy and load from the two earlier hardware sweeps (acknowledgement-limited). The CPU-saturated comparison is in Table\nobreakspace  {}XV\hbox {}: at 3.5\,\% of a core the arms are within 7.7\,\%, at 79\,\% they separate by 27.3\,\%.}}{12}{}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {6}{\ignorespaces Class weights over epochs under CPU scarcity; dashed is fair, solid is yield.}}{12}{}\protected@file@percent }
+\newlabel{fig:weights}{{6}{12}}
+\@writefile{lof}{\contentsline {figure}{\numberline {7}{\ignorespaces Per-class service ratios over epochs for the same run.}}{12}{}\protected@file@percent }
+\newlabel{fig:share}{{7}{12}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VI-H}}Analytical interpretation and diagnostics}{12}{}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {8}{\ignorespaces Committed rows by policy and load from the two earlier hardware sweeps (acknowledgement-limited). The CPU-saturated comparison is in Table\nobreakspace  {}XVI\hbox {}: at 3.5\,\% of a core the arms are within 7.7\,\%, at 79\,\% they separate by 27.3\,\%.}}{12}{}\protected@file@percent }
 \newlabel{fig:hil}{{8}{12}}
 \@writefile{lof}{\contentsline {figure}{\numberline {9}{\ignorespaces Backlog-specific gain over the nine rate and egress cells.}}{12}{}\protected@file@percent }
 \newlabel{fig:cellmap}{{9}{12}}
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VI-I}}Detailed gate analysis}{12}{}\protected@file@percent }
-\@writefile{lof}{\contentsline {figure}{\numberline {10}{\ignorespaces Mean gain over the nine swept metric configurations.}}{12}{}\protected@file@percent }
-\newlabel{fig:sens}{{10}{12}}
-\@writefile{lof}{\contentsline {figure}{\numberline {11}{\ignorespaces Mean node-side drops by policy over the 36 instances.}}{12}{}\protected@file@percent }
-\newlabel{fig:drops}{{11}{12}}
-\@writefile{lof}{\contentsline {figure}{\numberline {12}{\ignorespaces Mean tail latency per class over the 36 instances.}}{13}{}\protected@file@percent }
-\newlabel{fig:lat}{{12}{13}}
-\@writefile{lof}{\contentsline {figure}{\numberline {13}{\ignorespaces Confidence intervals from the frozen evidence; the holdout interval is the conservative basis for the claim.}}{13}{}\protected@file@percent }
-\newlabel{fig:ci}{{13}{13}}
+\@writefile{lof}{\contentsline {figure}{\numberline {10}{\ignorespaces Confidence intervals from the frozen evidence; the holdout interval is the conservative basis for the claim.}}{13}{}\protected@file@percent }
+\newlabel{fig:ci}{{10}{13}}
+\@writefile{lot}{\contentsline {table}{\numberline {XVII}{\ignorespaces Paired comparisons and 95 percent intervals.}}{13}{}\protected@file@percent }
+\newlabel{tab:ci}{{XVII}{13}}
+\@writefile{lot}{\contentsline {table}{\numberline {XVIII}{\ignorespaces Negative evidence retained in the claim.}}{13}{}\protected@file@percent }
+\newlabel{tab:negative}{{XVIII}{13}}
+\@writefile{lot}{\contentsline {table}{\numberline {XIX}{\ignorespaces Claims, supporting evidence, and limiting evidence.}}{13}{}\protected@file@percent }
+\newlabel{tab:claimmap}{{XIX}{13}}
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VI-J}}Lessons learned}{13}{}\protected@file@percent }
-\@writefile{lot}{\contentsline {table}{\numberline {XVI}{\ignorespaces Paired comparisons and 95 percent intervals.}}{13}{}\protected@file@percent }
-\newlabel{tab:ci}{{XVI}{13}}
-\@writefile{lot}{\contentsline {table}{\numberline {XVII}{\ignorespaces Negative evidence retained in the claim.}}{13}{}\protected@file@percent }
-\newlabel{tab:negative}{{XVII}{13}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VI-K}}Raw rounds and traces}{13}{}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VI-L}}Historical context of the negative evidence}{13}{}\protected@file@percent }
-\@writefile{lot}{\contentsline {table}{\numberline {XVIII}{\ignorespaces Claims, supporting evidence, and limiting evidence.}}{14}{}\protected@file@percent }
-\newlabel{tab:claimmap}{{XVIII}{14}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VI-K}}Raw rounds and traces}{14}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VI-L}}Historical context of the negative evidence}{14}{}\protected@file@percent }
 \@writefile{toc}{\contentsline {section}{\numberline {VII}Threats to Validity}{14}{}\protected@file@percent }
 \newlabel{sec:threats}{{VII}{14}}
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VII-A}}Internal validity}{14}{}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VII-B}}External validity}{14}{}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VII-C}}Construct validity}{14}{}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VII-D}}Fluid limit and baseline scope}{14}{}\protected@file@percent }
-\bibstyle{IEEEtran}
-\bibdata{ccloud3}
-\bibcite{survey2024}{1}
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VII-E}}Limitations of the realised-return proxy}{15}{}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VII-F}}Replication considerations}{15}{}\protected@file@percent }
 \@writefile{toc}{\contentsline {section}{\numberline {VIII}Conclusion and Future Work}{15}{}\protected@file@percent }
@@ -168,6 +164,9 @@
 \@writefile{toc}{\contentsline {section}{\numberline {IX}Complete Policy Suite}{15}{}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IX-A}}Summary of contributions}{15}{}\protected@file@percent }
 \@writefile{toc}{\contentsline {section}{\numberline {X}Data Availability}{15}{}\protected@file@percent }
+\bibstyle{IEEEtran}
+\bibdata{ccloud3}
+\bibcite{survey2024}{1}
 \bibcite{dag2024}{2}
 \bibcite{rl2024a}{3}
 \bibcite{energy2024}{4}
