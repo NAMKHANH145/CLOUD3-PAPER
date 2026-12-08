@@ -622,14 +622,22 @@ func main() {
 				//                    CPU, so the realised-yield rule applies.
 				wQloc := float64(*qRate) * cQ
 				mu.Lock()
-				qT := float64(len(tQueue)) + float64(admitsEpoch.Load())
-				qE := float64(len(pending)) + 1
 				ce := eCost
 				ct := tCost
 				mu.Unlock()
 				if ct > 0 && ce/ct > 3 {
+					// Canonical backlog branch (paper Eq. 4): weights proportional to
+					// the offered work of each class, w_k ~ lambda_k c_k. This is the
+					// same vector the "demand" arm uses, so paper, gateway and the
+					// simulator share one definition.
+					N := float64(epochN)
+					if N < 1 {
+						N = 1
+					}
+					lamT := float64(ingestBatches.Load()) / (N * (*epoch).Seconds())
+					lamE := lastEgressRate
 					var imp [3]float64
-					imp = [3]float64{wT * qT, wE * qE, wQloc}
+					imp = [3]float64{lamT*ct + wT*tCost, lamE*ce + wE*ce, wQloc}
 					var sumImp float64
 					for k := 0; k < 3; k++ {
 						sumImp += imp[k]

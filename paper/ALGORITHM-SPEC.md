@@ -200,3 +200,25 @@ Ordered by evidence value per effort. Each needs a prereg before any run.
 - No finite-sample optimality; Theorem 1 is a fluid limit.
 - No optimality of `W_min`, `u_c` or `H`; they are contracts.
 - No hardware policy A/B; the three boards validate the data path and one mechanism.
+
+## Regime selector (canonical definition, 2026-12-08)
+
+One selector is used in the paper, in `gatewayingest`, in `schedsim` and in
+`validation/batsim/sched.py`; any other variant is a bug.
+
+```
+rho = c_E_hat / c_T_hat                 # both measured, EWMA
+w = yield_weights(y_k / V_k_off)        if rho <= 3
+w = demand_weights(lambda_k * c_k)      if rho >  3
+```
+
+- `3` is a fixed constant declared before the hardware rounds; it is not fitted.
+- `yield_weights` is the realised-yield rule of Section 3.
+- `demand_weights` is `w_k = lambda_k c_k / sum_j lambda_j c_j`, where `lambda_k` is the
+  measured arrival rate of class k over the epoch and `c_k` its measured per-unit cost.
+- Neither branch touches the allocator, the admission path, the deadline floors or the
+  starvation guard.
+
+The hardware implementation reads `lambda_T` from the accepted-batch counter, `lambda_E` from
+the previous epoch's egress count and `lambda_Q` from the query generator; `c_T` and `c_E` are
+the same EWMAs that feed the cost model.

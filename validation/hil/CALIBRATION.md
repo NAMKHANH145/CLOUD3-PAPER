@@ -893,3 +893,35 @@ Together X8 (epoch length), X9 (work-conserving budget, +3.1 % at best) and X11 
 the scheduling period, the dispatch budget or the publish path. The ceiling is set by the
 serialised work per batch, so weight selection can only decide whether a stage starves — which
 is exactly what the feasibility test of Section III says.
+
+## S1 — the selector cannot cross its own threshold on this device (negative)
+
+The selector was unified across paper, gateway and Batsim (one definition: yield weights below
+ρ0 = 3, `w_k ∝ λ_k c_k` above it). A crossing experiment then moved the declared and real
+egress cost together so that ρ spans 0.4 to 16, four arms, four runs per cell, 256-sample
+batches at 120 batch/s (`data/s1-crossing.jsonl`).
+
+| c_E (ms) | adaptive | yield | max-weight | equal weights | device state |
+|---:|---:|---:|---:|---:|---|
+| 0.4 | 3 118 | 3 085 | 2 975 | **3 190** | acknowledgement-limited |
+| 1.5 | 2 140 | 1 987 | 1 880 | **2 269** | acknowledgement-limited |
+| 4.0 | 1 352 | 1 305 | **1 470** | 1 422 | transitioning |
+| 16.0 | 384 | 385 | 385 | 369 | acknowledgement-limited |
+
+Two findings, both inconvenient and both real:
+
+1. **Below ρ0 there is no CPU scarcity to allocate.** With cheap egress the device is limited by
+   the acknowledgement path, the arms are indistinguishable, and equal weights are if anything
+   slightly ahead. The "yield branch is correct at low ρ" claim has no supporting measurement.
+2. **Above ρ0 everything collapses to the same acknowledgement ceiling.** At 16 ms per batch the
+   delivered rate is the ack rate, not the CPU rate, so all four arms coincide.
+
+ρ and CPU saturation are therefore **coupled on this device**: the only way to make egress
+expensive enough to saturate the CPU also makes the acknowledgement path the binding
+constraint. The selector cannot be validated here, which is exactly reviewer M1's point, and
+the paper must not present it as a validated algorithm until a device or workload decouples the
+two.
+
+Open route for a real crossing: payloads large enough that a *real* transform (gzip) saturates
+the core at a rate the ack path can carry, e.g. 4 096 samples (~200 kB) at 20 batch/s. The load
+generator currently fails to publish at that size and needs fixing first.

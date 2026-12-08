@@ -53,6 +53,12 @@ class Scheduler:
         # A held E job gets its deadline when its T partner completes; the deadline
         # in the meta file is relative to submission and is meaningless while held.
         self.d_e = float(meta.get("d_e", 5))
+        # Arrival counts per class, used by the canonical selector branch
+        # (w_k ~ lambda_k c_k). The workload is static, so the count of submitted
+        # jobs of each class is the arrival rate up to a common time factor.
+        self.arrivals = {c: 0 for c in CLASSES}
+        for j in self.jobs.values():
+            self.arrivals[j["class"]] += 1
 
     # --- weights -----------------------------------------------------------
     def weights(self):
@@ -66,12 +72,15 @@ class Scheduler:
             cT = sum(j["cost"] for j in self.jobs.values() if j["class"] == "T") / max(1, sum(1 for j in self.jobs.values() if j["class"] == "T"))
             cE = sum(j["cost"] for j in self.jobs.values() if j["class"] == "E") / max(1, sum(1 for j in self.jobs.values() if j["class"] == "E"))
             if cT > 0 and cE/cT > 3:
-                base = self._yield_weights()
-                q = {c: len(self.pending[c]) + (1 if self.running_count[c] else 0) for c in CLASSES}
-                tot = sum(base[c] * q[c] for c in CLASSES)
+                # Canonical backlog branch (paper Eq. 4): w_k ~ lambda_k c_k, where
+                # lambda_k is the arrival rate of class k. This must match
+                # gatewayingest and ALGORITHM-SPEC.md exactly.
+                lam = {c: float(self.arrivals[c]) for c in CLASSES}
+                cost = {"T": cT, "E": cE, "Q": self.c_q}
+                w = {c: lam[c] * cost[c] for c in CLASSES}
+                tot = sum(w.values())
                 if tot > 0:
-                    return {c: base[c] * q[c] / tot for c in CLASSES}
-                return base
+                    return {c: w[c] / tot for c in CLASSES}
             return self._yield_weights()
         if self.policy == "yield_backlog":
             # Same estimator, one extra factor: the pending backlog of the class.
