@@ -131,7 +131,19 @@ session). Details below are kept as the record of what was asked.
 | O2 repositioning | **done** | abstract, contributions and conclusion now lead with the stability region |
 | O3 wording "8 % of 27 %" | **done** | "eight points of that 27-point gap (+8.1 %)" |
 
-Remaining from this review: X1–X5 (below) and the device-side half of R7.
+Remaining from this review: nothing on the paper side. X1–X5 were run on 2026-12-08 and are
+recorded in `validation/hil/CALIBRATION.md`:
+
+| # | outcome |
+|---|---|
+| X1 declared-cost sweep | **negative**: the selector uses the measured ratio, so a declared sweep cannot cross `ρ0`; the threshold remains untested below 3 |
+| X2 three independent classes, n=6 | **inconclusive**: all four arms within 4.5 %, because the CPU is at 3.5 % of a core in that configuration |
+| X3 adaptive inside Batsim | the matrix now includes it (`tab:batsim`): it tracks yield on independent workloads, as expected |
+| X4 differential backpressure | **material**: 33 567 ± 609, at least as good as max-weight and adaptive, far more stable → the paper now credits the family rather than the switch |
+| X5 asymmetric cgroup | **positive**: +10.4 % at 90/10 (t=3.12), +6.6 % at 75/25, nothing at 50/50 → corrects the earlier claim |
+
+Still open after the review round: the real-egress cross-check (item A1) and a second device
+class under CPU saturation (item A3).
 
 ---
 
