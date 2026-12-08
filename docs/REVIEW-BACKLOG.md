@@ -154,16 +154,21 @@ This closes the question "can a smarter weight vector win?" with a negative at n
 Still open after the review round: a second device class under CPU saturation (item A3), and
 the algorithmic question below.
 
-## E. The algorithmic question (decided 2026-12-08)
+## E. The algorithmic question — resolved 2026-12-08
 
-Measured evidence says no weight rule in the family separates from the others at n=6
-(selector +7 %, `t=1.73`; work weighting +3.5 %; backpressure +1.0 %). The paper therefore
-claims the **stability region and the weight family**, not a winning rule. If a genuinely
-algorithmic contribution is required, the only measured dimension where the arms still differ
-is **query lateness** (9–10 late queries per run in every arm), so the candidate is a
-deadline-aware weighting rule evaluated on late queries at fixed throughput. Pre-registered
-criterion: at least 30 % fewer late queries than the best current arm at equal samples
-delivered, `p<0.05`, n=6. Not attempted yet.
+Measured evidence: no weight rule in the family separates at n=6 (selector +7 %, `t=1.73`;
+work weighting +3.5 %; demand weighting −3.6 %; backpressure +1.0 %). The paper therefore
+puts the **algorithmic content in a feasibility test**, not in a winning rule:
+
+> a vector attains the pipeline ceiling only if `w_E/w_T ≥ ρ·d_T/d_E` with `d_k = λ_k c_k`;
+> every one of eleven measured vectors is classified correctly by that test (feasible ones
+> inside 7 %, violating ones lose 14–62 %).
+
+This is now §III-D with `tab:arms` in the paper, and it is the headline in the abstract.
+Still open, and the honest next algorithmic step: the feasible arms leave ~21 % of the core
+idle, so a vector that tracks the stage balance continuously (rather than through queue length)
+could recover up to that much. Criterion if attempted: ≥15 % more delivered samples than the
+best current arm, `p<0.05`, n=6.
 
 ---
 
