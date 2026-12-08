@@ -25,31 +25,30 @@
 \maketitle
 
 \begin{abstract}
-IoT gateways run telemetry ingestion, durable egress and query answering on one small
-CPU, and the binding constraint moves between CPU, storage and uplink. We ask which
-weight vector a per-epoch allocator should use, and when any weight vector can help at
-all. The primary contribution is \emph{regime-aware weight selection}: the allocator
-keeps its realised-yield estimator, deadline floors and starvation guard, and chooses the
-weight vector from a measured ratio of stage costs -- realised yield where the classes
-are independent consumers of CPU, backlog weighting where egress is the next stage of the
-same job. The second contribution is a stability-region result. If $E$ is a stage of $T$, the
-unit of work is a fused job and the delivered rate is $\min(f_T/c_T,f_E/c_E)$, so $\tilde X$
-is invariant to the weights only inside the region $f_E/f_T\ge\rho=c_E/c_T$; outside it the
-expensive stage is the bottleneck and throughput falls. We prove this in the fluid limit, derive a feasibility test on the weight vector, and show
-that the test predicts the outcome of all eleven vectors we measured: every vector that
-satisfies it lands within 7\% of the ceiling, while the violating ones lose between 14\% and
-62\%. We locate the boundary on hardware: with the device CPU-saturated at $\rho\approx4\times10^{2}$,
-backlog-weighted rules deliver 27\% more than equal weights (Welch $t=13$), the
-regime-aware selector matches the best arm within 3.5\% without being told the regime, a
-differential-backpressure weight vector of the same family is at least as good, and the
-spread collapses to 7.7\% when the same device is instead limited by acknowledgements.
-Three earlier short-round claims do not reproduce at six runs per arm and are withdrawn: a
-3\,\% spread, a 38\,\% penalty for fixed priority, and adaptive beating greedy at $p\approx0.02$. It is measured in an independent simulator (Batsim on SimGrid; `schedsim` only
-generates its frozen tables) and in a testbed of ESP32 boards, a Jetson gateway and a Postgres
-backend, where one hour of pinned, acknowledgement-limited
-operation gives 1.392\,mJ per delivered sample with throughput stable to 3.3\%, and a
-CPU-saturated comparison separates the arms by 27.3\%. Negative results are reported: a
-prospective trace test fails and a blended weight variant is worse. Evidence is released.
+IoT gateways run telemetry ingestion, durable egress and query answering on one small CPU, and
+the binding constraint moves between CPU, storage and uplink. We ask which weight vector a
+per-epoch allocator should use, and when any weight vector can help at all. The primary
+contribution is a \emph{stability-region} result. If $E$ is a stage of $T$, the unit of work is a
+fused job and the delivered rate is $\min(f_T/c_T,f_E/c_E)$, so $\tilde X$ is invariant to the
+weights only inside the region $f_E/f_T\ge\rho=c_E/c_T$; outside it the expensive stage is the
+bottleneck and throughput falls. We prove this in the fluid limit, derive a feasibility test on
+the weight vector, and show that the test predicts the outcome of all eleven vectors we
+measured: every vector that satisfies it lands within 7\,\% of the ceiling, while the violating
+ones lose between 14\,\% and 62\,\%. We locate the boundary on hardware. With the device
+CPU-saturated at $\rho\approx4\times10^{2}$, backlog-weighted rules deliver 27\,\% more than
+equal weights (Welch $t=13$) and a differential-backpressure vector of the same family is at
+least as good; the spread collapses to 7.7\,\% when acknowledgements instead of the CPU bind; and
+on a second device class with a real gzip egress stage, equal weights lose 17 to 23\,\% to the
+same family ($t=3.1$ to $4.0$). We also report what the region does \emph{not} establish: real
+workloads on both device classes sit at a measured $\rho$ between 0.6 and 1.2, below the
+threshold at which a regime switch would engage, so we present regime selection as a design rule
+with an unvalidated upper branch rather than a validated algorithm. Three earlier short-round
+claims do not reproduce at six runs per arm and are withdrawn: a 3\,\% spread, a 38\,\% penalty
+for fixed priority, and adaptive beating greedy at $p\approx0.02$. The evidence combines an
+independent simulator (Batsim on SimGrid) with a testbed of ESP32 boards, a Jetson gateway and a
+Postgres backend, where one hour of pinned, acknowledgement-limited operation gives 1.392\,mJ per
+delivered sample with throughput stable to 3.3\,\%. Negative results are reported: a prospective
+trace test fails and a blended weight variant is worse. Evidence is released.
 \end{abstract}
 
 \begin{IEEEkeywords}
