@@ -326,11 +326,13 @@ func main() {
 		uid     string
 		payload []byte
 		b       batch
+		at      time.Time // arrival, so urgency is measured and not assumed
 	}
 	var tQueue []tJob
 	var tDrops, tWaiting atomic.Int64
 	var admitsEpoch, acksEpoch atomic.Int64
 	var tBudgetLeftEpoch float64
+	starveStreak := [3]int{} // consecutive epochs with zero service, per class
 
 	process := func(uid string, payload []byte, b batch) {
 		var execErr error
@@ -412,7 +414,7 @@ func main() {
 				tQueue = tQueue[1:]
 				tDrops.Add(1)
 			}
-			tQueue = append(tQueue, tJob{uid, append([]byte(nil), payload...), b})
+			tQueue = append(tQueue, tJob{uid, append([]byte(nil), payload...), b, time.Now()})
 			tWaiting.Add(1)
 		}
 		mu.Unlock()
@@ -816,8 +818,36 @@ func main() {
 				Work: yi.Work, QAnswered: qaSnap, QLate: qlSnap, Prior: prior}
 			xtGW := snap.xTilde()
 			wQ := float64(*qRate) * cQ
+			// Deadline floors and starvation insurance, wired for real. A queued
+			// telemetry batch is urgent once it has waited a full epoch: its
+			// deadline is "before the next epoch tick", and it will miss if the
+			// floor does not reserve CPU for it now. Egress has no deadline (it is
+			// deferrable by design, and spool egress defers it indefinitely), and
+			// the registered query load is served inline at its tick, so neither
+			// contributes urgent demand. Starvation counts consecutive epochs of
+			// zero service per class, which the allocator's SMax rule consumes.
+			mu.Lock()
+			urgentT := 0.0
+			ep := *epoch
+			now := time.Now()
+			for _, j := range tQueue {
+				if now.Sub(j.at) >= ep {
+					urgentT += tCost
+				}
+			}
+			mu.Unlock()
+			servedThisEpoch := [3]bool{admitsEpoch.Load() > 0, acksEpoch.Load() > 0, qAnswered.Load() > 0}
+			for k, served := range servedThisEpoch {
+				if served {
+					starveStreak[k] = 0
+				} else if starveStreak[k] < 1<<20 {
+					starveStreak[k]++
+				}
+			}
 			in := schedsim.AllocInput{
 				W: [3]float64{wT, wE, wQ}, POpt: P, TEpoch: (*epoch).Seconds(),
+				WUrgent: [3]float64{urgentT, 0, 0},
+				Starv:   [3]int{starveStreak[0], starveStreak[1], starveStreak[2]},
 				Weights: weights,
 				Eps:     0.02, SMax: 5,
 			}
