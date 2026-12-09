@@ -9,8 +9,8 @@ Needed for the Data Availability statement. Only the account holder can do it (2
    ```
    (The archive is a commit snapshot: no symlinks, no build artifacts, submodule pinned by SHA.)
 3. Metadata:
-   - Title: *Weight-Vector Feasibility and the Scheduling Ceiling on Resource-Constrained IoT
-     Gateways — evidence bundle*
+   - Title: *Backlog-Aware CPU Scheduling with an Operating Envelope for Resource-Constrained
+     IoT Gateways — evidence bundle*
    - Upload type: Dataset
    - Authors: (same list and ORCIDs as the manuscript; the Zenodo record must match the paper)
    - License: CC-BY-4.0 for data and text, MIT for code

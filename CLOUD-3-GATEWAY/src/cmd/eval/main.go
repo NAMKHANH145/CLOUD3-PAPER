@@ -352,6 +352,21 @@ func policies() []schedsim.Policy {
 	}
 }
 
+// q1Policies is the frozen confrontation subset of
+// docs/PATH-B/Q1-BASELINES-PREREG.md (Amendment 2: mode "q1" only; the
+// default policies() registry and every existing gate are unchanged).
+func q1Policies() []schedsim.Policy {
+	return []schedsim.Policy{
+		schedsim.FairQueue{},
+		schedsim.Quota{YieldWeights: true, NoLease: true, NoFloors: true},
+		schedsim.Quota{DPPWeights: true, NoLease: true, NoFloors: true},
+		schedsim.Quota{WF2QWeights: true, NoLease: true, NoFloors: true},
+		schedsim.Quota{EEVDFWeights: true, NoLease: true, NoFloors: true},
+		schedsim.WhittleQueue{},
+		schedsim.MaxWeight{},
+	}
+}
+
 var betaHeader = func() []string {
 	h := make([]string, 0, len(header)+1)
 	h = append(h, header[:4]...)
@@ -484,7 +499,7 @@ func row(mode, name string, seed int64, rate int, p schedsim.Policy, r schedsim.
 }
 
 func main() {
-	mode := flag.String("mode", "suite", "suite|cpu|het|esp32|esp32cpu|realnode|realnode8|fastcpu|coalesce|jitter|trace|trace2|betasweep|limit|ceilings")
+	mode := flag.String("mode", "suite", "suite|cpu|het|esp32|esp32cpu|realnode|realnode8|fastcpu|coalesce|jitter|trace|trace2|betasweep|limit|ceilings|q1")
 	out := flag.String("out", "", "CSV path (default stdout)")
 	seed := flag.Int64("seed", 7, "seed recorded with every run")
 	traceDir := flag.String("trace-dir", "", "directory holding esp32-trace-summary.csv")
@@ -676,6 +691,9 @@ func main() {
 	w.Write(header)
 
 	ps := policies()
+	if *mode == "q1" {
+		ps = q1Policies()
+	}
 	switch *mode {
 	case "jitter":
 		wls := jitterWorkloads(*seed)
@@ -731,9 +749,13 @@ func main() {
 				w.Write(row("trace_"+*split, wl.name, *seed, wl.cfg.RatePerNode, p, r))
 			}
 		}
-	case "suite", "cpu", "het", "esp32", "esp32cpu", "realnode", "realnode8", "fastcpu", "coalesce":
+	case "suite", "cpu", "het", "esp32", "esp32cpu", "realnode", "realnode8", "fastcpu", "coalesce", "q1":
 		wls := workloads(*seed)
 		label := "suite"
+		if *mode == "q1" {
+			wls = append(cpuContended(*seed), coalesceWorkloads(*seed)...)
+			label = "q1"
+		}
 		if *mode == "cpu" {
 			wls = cpuContended(*seed)
 			label = "cpu_suite"

@@ -1,6 +1,6 @@
 # REVIEW-BACKLOG — what is still open
 
-## ROUND 2 (2026-12-08) — verdict reject; full record in `docs/PEER-REVIEW-Q1-2.md`
+## ROUND 2 (2026-12-08) — verdict reject; full record in `docs/reviews/PEER-REVIEW-Q1-2.md`
 
 Round 2 accepted the round-1 bookkeeping fixes and rejected the science. Three blocking items
 and one decision:
@@ -140,7 +140,7 @@ These are reported as limitations in the paper and must stay:
 
 ---
 
-# From reviewer round 1 (external) — full record in `docs/PEER-REVIEW-Q1-1.md`
+# From reviewer round 1 (external) — full record in `docs/reviews/PEER-REVIEW-Q1-1.md`
 
 Status at commit `d59a930`: **R1–R6 and O1–O2 are closed in the manuscript**; the experiment
 block X1–X5 and R7 are still open (they need the Jetson, which was unreachable from this
@@ -207,7 +207,7 @@ are mostly bookkeeping defects, not measurement failures, which makes them cheap
 ## R. Blocking (do before anything else)
 
 ### R1. The switching rule is undefined in the paper
-- `ρ > 3` appears in `docs/PIPELINE-BOUNDARY.md` only. Nothing in `paper/CLOUD-3-CPU.tex`
+- `ρ > 3` appears in `docs/theory-drafts/PIPELINE-BOUNDARY.md` only. Nothing in `paper/CLOUD-3-CPU.tex`
   or `paper/ALGORITHM-SPEC.md` states it, yet the Abstract, §I and §VIII rely on it.
 - **Do:** add the selector and the backlog-weight formula to §IV (two displayed equations,
   `ρ = c_E/c_T` measured with an EWMA, threshold `ρ₀ = 3` declared a priori), and mirror it

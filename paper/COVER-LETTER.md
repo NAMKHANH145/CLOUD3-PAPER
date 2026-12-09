@@ -1,7 +1,7 @@
 # Cover letter — IEEE Internet of Things Journal
 
-**Manuscript:** *An Operating Envelope for Backlog-Aware CPU Scheduling on Resource-Constrained
-IoT Gateways*
+**Manuscript:** *Backlog-Aware CPU Scheduling with an Operating Envelope for
+Resource-Constrained IoT Gateways*
 
 ## What the paper claims, and what it does not
 
@@ -15,19 +15,22 @@ CPU-bound corner the ordering inverts. The envelope is derived from
 objective is independent of the weights; those conditions exclude vectors (feasible ones land
 within 7 % of the ceiling, violating ones lose 14–62 %) but do not rank the ones that pass.
 
-The paper states plainly where the region does **not** establish the claim: real workloads on
-both device classes sit at a measured ρ between 0.62 and 1.20, below the threshold at which a
-regime switch would engage, so **regime selection is presented as a design rule with an
-unvalidated upper branch, not as a validated algorithm**. Three earlier claims from short rounds
-did not reproduce at six runs per arm and are withdrawn in the abstract itself.
+The paper states plainly where the region does **not** establish the claim: the regime-switch
+variant above ρ₀ = 3 was later measured directly (sharded ingest reaching ρ ≈ 3.8–9.5 with real
+work) and **rejected** — it loses 22 % to the realised-yield rule in the spool cell and 15 % in a
+credit-window pilot — so it appears only as a rejected variant, never as part of the proposed
+scheduler. A subsequent pre-registered blind session (160 runs) confirmed the empirical
+acknowledgement condition: sign correct in 3/4 cells and rank in 4/4, with null effects in both
+spool cells. Three earlier claims from short rounds did not reproduce at six runs per arm and
+are withdrawn in the abstract itself.
 
 ## Answers to the editor's five questions (round 1)
 
-1. **Where is ρ > 3 defined and why is it never crossed?** Defined a priori in §III-C
-   (`ρ₀ = 3`, no fitting). It is not crossed because ρ and CPU saturation are coupled on our
-   devices: making egress expensive enough to saturate the core also makes the acknowledgement
-   path bind. We now report the attempt (hardware crossing table and a Batsim crossing family,
-   both negative) and the measured real range; the switch is no longer sold as validated.
+1. **Where is ρ > 3 defined and why is it never crossed?** Defined a priori (`ρ₀ = 3`, no
+   fitting). It was initially unreachable because ρ and CPU saturation are coupled on our
+   devices; sharded ingest later reached ρ ≈ 3.8–9.5 with real work, the switch was measured
+   above threshold, and it lost 22 % / 15 % to the realised-yield rule, so it is now reported
+   as a rejected variant. Real gzip workloads without sharding sit at ρ 0.62–1.20.
 2. **Why does the abstract claim Batsim?** It now cites Batsim as an *independent*
    re-implementation, with `schedsim` described as generating only its frozen tables, and a
    table of the five calibrated workloads is in the body (§VI).
@@ -37,11 +40,15 @@ did not reproduce at six runs per arm and are withdrawn in the abstract itself.
 4. **The 72 300 samples/s figure and the n ≥ 8 claim?** The former is relabelled a legacy log;
    every hardware comparison is n = 6 with Student-t intervals, and the statistics section now
    names the *run*, not the batch, as the unit of analysis.
-5. **What makes this more than a manual switch?** Nothing, and we no longer claim otherwise: the
-   switch is a design rule, the algorithmic content is the feasibility test and the region that
-   predicts when *any* weight vector can help — including the negative result that a
-   cost-weighted differential backlog collapses by 62.5 % and that a work-conserving budget and
-   an asynchronous publisher were tried and rejected.
+5. **What makes this more than a manual switch?** The proposed scheduler itself is automatic
+   (weights from measured yield each epoch); the switch was an automation of the envelope
+   decision and was rejected by measurement. The envelope's fluid conditions remain a
+   retrospective diagnostic, while the empirical acknowledgement condition passed a
+   pre-registered blind test (sign 3/4, rank 4/4). A cost-weighted differential backlog
+   collapses by 62.5 %, and a work-conserving budget and an asynchronous publisher were
+   tried and rejected. Against on-the-shelf families on the gate workloads, the rule beats
+   fair, WF²Q, DPP, Whittle and max-weight adaptations in 12/12 E-dominant cells and never
+   loses to an EEVDF adaptation (6W/18T/0L), which it does not yet separate from.
 
 ## What changed after the round-2 report
 
@@ -57,6 +64,11 @@ Substantial new experiments, not just editing:
 - **One selector definition** across paper, gateway, specification and simulator.
 - **Run-level statistics**, with the batch-level bound removed; the chronology moved to the
   released records; a result → record → command manifest; a fresh clone rebuilds the PDF.
+- **A pre-registered blind envelope test** (160 runs; predictions hashed before the runs):
+  sign 3/4 and rank 4/4 correct, null effects in both spool cells — the first confirmatory
+  support that the acknowledgement condition predicts direction on this testbed.
+- **Textbook-baseline confrontation** in the simulator (DPP, WF²Q, EEVDF adaptations and the
+  Whittle index on identical gate workloads), reported with its tie against EEVDF intact.
 
 Negative results retained: the prospective trace test fails, a blended weight variant is worse,
 the crossing experiments above are inconclusive by construction, and Section VI reports the

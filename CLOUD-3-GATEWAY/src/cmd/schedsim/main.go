@@ -33,7 +33,7 @@ type report struct {
 
 func main() {
 	var (
-		policy = flag.String("policy", "all", "policy: fifo|fixed_priority|edf|quota|quota_wc|all")
+		policy = flag.String("policy", "all", "policy: fifo|fixed_priority|edf|quota|quota_wc|q1|all")
 		out    = flag.String("out", "", "write JSON here (default stdout)")
 		seed   = flag.Int64("seed", 1, "seed recorded with the result")
 		check  = flag.Bool("check", false, "verify structural invariants after every epoch")
@@ -117,6 +117,19 @@ func main() {
 }
 
 func selectPolicies(name string) ([]schedsim.Policy, error) {
+	if name == "q1" {
+		// Frozen confrontation set of docs/PATH-B/Q1-BASELINES-PREREG.md: every
+		// quota variant shares NoLease/NoFloors so only the weight rule differs.
+		return []schedsim.Policy{
+			schedsim.FairQueue{},
+			schedsim.Quota{YieldWeights: true, NoLease: true, NoFloors: true},
+			schedsim.Quota{DPPWeights: true, NoLease: true, NoFloors: true},
+			schedsim.Quota{WF2QWeights: true, NoLease: true, NoFloors: true},
+			schedsim.Quota{EEVDFWeights: true, NoLease: true, NoFloors: true},
+			schedsim.WhittleQueue{},
+			schedsim.MaxWeight{},
+		}, nil
+	}
 	all := map[string]schedsim.Policy{
 		"fifo":           schedsim.FIFO{},
 		"fixed_priority": schedsim.FixedPriority{},

@@ -442,6 +442,18 @@ type Quota struct {
 	// the feedback form of the backlog-aware idea: allocation follows what the
 	// backlog actually turned into, not the nominal gap.
 	YieldWeights bool
+	// DPPWeights is the drift-plus-penalty adaptation registered in
+	// docs/PATH-B/Q1-BASELINES-PREREG.md: virtual queue = remaining offered
+	// utility, scored by prior density. No realised-yield feedback.
+	DPPWeights bool
+	// WF2QWeights is the WF²Q epoch adaptation: density shares with virtual
+	// finish tags from cumulative service; only eligible classes (start tag at
+	// or behind system virtual time) receive full share weight.
+	WF2QWeights bool
+	// EEVDFWeights is the EEVDF epoch adaptation: classes ahead of their ideal
+	// share (negative lag) are floored; eligible classes are weighted by share
+	// amplified by their lag fraction.
+	EEVDFWeights bool
 	// GapFloor applies cfg.GapDensityFloor as a lower bound on each gap weight,
 	// expressed as a fraction of the utility-density prior. It protects a class
 	// whose gap is already ~0 (e.g. Q at full completion) from being stripped
@@ -467,6 +479,15 @@ type Quota struct {
 }
 
 func (q Quota) Name() string {
+	if q.DPPWeights {
+		return "quota_dpp"
+	}
+	if q.WF2QWeights {
+		return "quota_wf2q"
+	}
+	if q.EEVDFWeights {
+		return "quota_eevdf"
+	}
 	if q.TMatch && q.YieldWeights && q.CoalesceLatest && q.NoLease && q.NoFloors {
 		k := q.TMatchK
 		if k <= 0 {
@@ -578,6 +599,15 @@ func (q Quota) Decide(cfg Config, st State) Decision {
 	}
 	if q.YieldWeights {
 		weights = yieldWeights(cfg, st)
+	}
+	if q.DPPWeights {
+		weights = dppWeights(cfg, st, demand)
+	}
+	if q.WF2QWeights {
+		weights = wf2qWeights(cfg, st, demand)
+	}
+	if q.EEVDFWeights {
+		weights = eevdfWeights(cfg, st, demand)
 	}
 	if q.RegimeSelect {
 		lo, hi := q.BLo, q.BHi
@@ -1230,9 +1260,11 @@ func WeightsFromYield(in YieldInput) [3]float64 {
 // has earned anything its theoretical utility density is used, so the first
 // epochs cannot starve a class that has simply not completed work yet. No
 // threshold or tuned constant is introduced.
-func yieldWeights(cfg Config, st State) [3]float64 {
-	offered := [3]float64{float64(st.OfferedSamples) * cfg.UTelemetry, 0, 0}
-	earned := [3]float64{}
+// offeredEarned returns cumulative offered and earned utility per class with
+// the same accounting as yieldWeights (T offered counts every generated
+// sample; Q falls back to Utility when UtilityOffered is unset).
+func offeredEarned(cfg Config, st State) (offered, earned [3]float64) {
+	offered = [3]float64{float64(st.OfferedSamples) * cfg.UTelemetry, 0, 0}
 	for i := range st.Jobs {
 		j := &st.Jobs[i]
 		k := classIndex(j.Class)
@@ -1241,9 +1273,6 @@ func yieldWeights(cfg Config, st State) [3]float64 {
 		}
 		if j.Class != ClassT {
 			off := j.UtilityOffered
-			// Q jobs are created with Utility but not UtilityOffered; the
-			// summariser falls back to Utility for V_Q^off, so mirror that
-			// here or Q would be invisible to the allocation.
 			if off == 0 && j.Class == ClassQ {
 				off = j.Utility
 			}
@@ -1254,6 +1283,145 @@ func yieldWeights(cfg Config, st State) [3]float64 {
 			earned[k] += j.Utility
 		}
 	}
+	return offered, earned
+}
+
+// priorDensity is the theoretical utility density U_k/c_k per class.
+func priorDensity(cfg Config) [3]float64 {
+	return [3]float64{
+		cfg.UTelemetry / math.Max(cfg.CM, 1e-12),
+		cfg.UHistory / math.Max(cfg.CEM, 1e-12),
+		cfg.UQuery / math.Max(cfg.CQ, 1e-12),
+	}
+}
+
+// finishWeights floors active entries at wmin and normalises to sum 1. If no
+// entry is active it falls back to equal shares over demanded classes, then
+// over all classes.
+func finishWeights(w [3]float64, demand [3]float64, wmin float64) [3]float64 {
+	var sum float64
+	for k := 0; k < 3; k++ {
+		if w[k] > 0 {
+			if w[k] < wmin {
+				w[k] = wmin
+			}
+			sum += w[k]
+		}
+	}
+	if sum <= 0 {
+		var n float64
+		for k := 0; k < 3; k++ {
+			if demand[k] > 0 {
+				n++
+			}
+		}
+		if n == 0 {
+			return [3]float64{1.0 / 3, 1.0 / 3, 1.0 / 3}
+		}
+		for k := 0; k < 3; k++ {
+			if demand[k] > 0 {
+				w[k] = 1.0 / n
+			}
+		}
+		return w
+	}
+	for k := range w {
+		w[k] /= sum
+	}
+	return w
+}
+
+// dppWeights is the drift-plus-penalty epoch adaptation: the virtual queue of
+// class k is its remaining offered utility (V_k - E_k), and the drift term
+// scores service by that queue times the prior density. Under a fixed
+// work-conserving budget the penalty constant scales all classes equally, so
+// the allocation reduces to these scores; realised yield is never consulted.
+func dppWeights(cfg Config, st State, demand [3]float64) [3]float64 {
+	offered, earned := offeredEarned(cfg, st)
+	density := priorDensity(cfg)
+	var w [3]float64
+	for k := 0; k < 3; k++ {
+		if demand[k] <= 0 {
+			continue
+		}
+		if gap := offered[k] - earned[k]; gap > 0 {
+			w[k] = gap * density[k]
+		}
+	}
+	return finishWeights(w, demand, cfg.WMin)
+}
+
+// wf2qWeights is the WF²Q epoch adaptation: shares are the normalised prior
+// densities, the virtual finish tag of a class is its cumulative service
+// divided by its share, and system virtual time is the smallest finish tag
+// among backlogged classes. A class is eligible when its own finish tag is
+// at virtual time (start tag ≈ previous finish tag); ineligible classes keep
+// only the floor weight.
+func wf2qWeights(cfg Config, st State, demand [3]float64) [3]float64 {
+	density := priorDensity(cfg)
+	var dsum float64
+	for _, d := range density {
+		dsum += d
+	}
+	var share, finish [3]float64
+	vt := math.Inf(1)
+	for k := 0; k < 3; k++ {
+		share[k] = density[k] / dsum
+		if share[k] > 0 {
+			finish[k] = st.TotalWork[k] / share[k]
+		}
+		if demand[k] > 0 && finish[k] < vt {
+			vt = finish[k]
+		}
+	}
+	var w [3]float64
+	for k := 0; k < 3; k++ {
+		if demand[k] <= 0 {
+			continue
+		}
+		if finish[k] <= vt+1e-9 {
+			w[k] = share[k]
+		} else {
+			w[k] = cfg.WMin
+		}
+	}
+	return finishWeights(w, demand, cfg.WMin)
+}
+
+// eevdfWeights is the EEVDF epoch adaptation: lag_k compares cumulative
+// actual service with the ideal share of total service. Eligible classes
+// (lag >= 0) are weighted by share amplified by their lag fraction; classes
+// ahead of ideal service keep only the floor weight.
+func eevdfWeights(cfg Config, st State, demand [3]float64) [3]float64 {
+	density := priorDensity(cfg)
+	var dsum, wtot float64
+	for _, d := range density {
+		dsum += d
+	}
+	for _, wrk := range st.TotalWork {
+		wtot += wrk
+	}
+	var w [3]float64
+	for k := 0; k < 3; k++ {
+		if demand[k] <= 0 {
+			continue
+		}
+		share := density[k] / dsum
+		lagFrac := 0.0
+		if wtot > 0 {
+			lagFrac = share - st.TotalWork[k]/wtot
+		}
+		if lagFrac >= 0 {
+			w[k] = share * (1 + lagFrac)
+		} else {
+			w[k] = cfg.WMin
+		}
+	}
+	return finishWeights(w, demand, cfg.WMin)
+}
+
+func yieldWeights(cfg Config, st State) [3]float64 {
+	offered, earned := offeredEarned(cfg, st)
 	density := [3]float64{
 		cfg.UTelemetry / math.Max(cfg.CM, 1e-12),
 		cfg.UHistory / math.Max(cfg.CEM, 1e-12),

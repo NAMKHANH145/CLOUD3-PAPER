@@ -17,7 +17,7 @@
 \setlength{\intextsep}{4pt plus 1pt}
 \begin{document}
 
-\title{An Operating Envelope for Backlog-Aware CPU Scheduling on Resource-Constrained IoT Gateways}
+\title{Backlog-Aware CPU Scheduling with an Operating Envelope for Resource-Constrained IoT Gateways}
 
 \author{\IEEEauthorblockN{Nam-Khanh Dang, Trung Tran-Vinh, Vinh Tran-Quang}
 \IEEEauthorblockA{\\Hanoi University of Science and Technology, Hanoi, Vietnam}}
@@ -26,25 +26,30 @@
 
 \begin{abstract}
 IoT gateways run telemetry ingestion, durable egress and query answering on one small CPU, and
-the binding constraint moves between CPU, storage and uplink. We ask where a per-epoch weight
-vector can improve delivered service at all, and answer with an \emph{operating envelope}: an
-explicit region, stated in measured quantities, inside which a backlog-aware rule is worth
-enabling and outside which the equal split is not worse. The envelope is derived from a two-stage
-fluid relaxation, $X=\min(D,f_T/c_T,f_E/c_E)$, which gives two conditions for the objective to be
-independent of the weights --- stage balance, $f_E/f_T\ge\rho=c_E/c_T$, and headroom,
-$f_T\ge c_TD$ --- and it is checked against every weight vector we measured: the six vectors satisfying both
-conditions stay within $11\,\%$ of the ceiling (four of them within $7\,\%$), while the violating
-ones lose $14$ to $62\,\%$. Inside the measured part of the envelope the rule pays: with a real gzip transform on
-the second device class it delivers 20 to 22\,\% more than equal weights ($t=2.4$ to $3.1$), and
-on the device with the CPU saturated and a synthetic stress transform ($\rho\approx4\times10^{2}$)
-the backlog family delivers $27\,\%$ more ($t=13$). Outside it the rule is neutral or harmful: the
-spread collapses to $7.7\,\%$ when acknowledgements bind, query timeliness degrades to
-$23.3\,\%$ late at nominal load, and in the acknowledgement-free CPU-bound corner the ordering
-inverts (greedy leads equal weights by $56\,\%$ while the rule is within noise of them). The
-envelope is descriptive, not predictive: real workloads sit at $\rho$ of $0.6$ to $1.2$, the
-upper branch of the switch is unvalidated, and a pre-registered blind session failed to turn the
-diagnostic into a predictor. All negative results are retained and the evidence bundle rebuilds
-the paper from a clean clone.
+the binding constraint moves between CPU, storage and uplink. This paper proposes one per-epoch
+CPU scheduler: class weights are taken from the utility a class actually earns per core-second,
+normalised by its offered utility, and the resulting shares are allocated by weighted max-min
+water filling. The scheduler is the contribution; the \emph{operating envelope} is its measured
+domain of validity --- conditions, stated in quantities a gateway can measure, inside which the
+rule is worth enabling and outside which the equal split is not worse. A two-stage fluid
+relaxation, $X=\min(D,f_T/c_T,f_E/c_E)$, supplies necessary conditions for weight-independence
+(stage balance and headroom), but an audit on the real allocation finds the balance leg
+anti-correlated with telemetry service and the headroom leg negative in every measured epoch, so
+those inequalities are reported as a relaxation diagnostic, not as a runtime criterion. The
+condition that survives the audit is acknowledgement position: when acknowledgements are in the
+loop the rule beats the equal split in five of six measured cells (20 to 22\,\% more with a real
+gzip transform on the second device class, $t=2.4$ to $3.1$; $+0.1027$ on the board under CPU scarcity; $+27\,\%$ only under a synthetic stress transform at $\rho\approx4\times10^{2}$,
+labelled as such), and it is neutral or harmful outside: a $7.7\,\%$ spread when acknowledgements
+bind, $23.3\,\%$ late queries at nominal load, and in the acknowledgement-free spool corner
+density order wins by $56\,\%$ while the rule is within noise of equal weights. A switching
+variant that moves to backlog weights above $\rho_0=3$ was tested and rejected: above threshold
+it loses $22\,\%$ to the realised-yield rule in the spool cell and $15\,\%$ in a credit-window
+pilot. A subsequent pre-registered blind session (160 runs, predictions hashed before the
+runs) confirmed the envelope's direction on unseen cells of this testbed: sign correct in
+3 of 4 cells and rank in 4 of 4, with null effects ($0.0\,\%$) in both spool cells and
+$+1.6\,\%$ / $+5.8\,\%$ committed samples in the acknowledgement cells; real gzip workloads
+still sit at $\rho$ of $0.6$ to $1.2$, so the rejected switch remains unreachable there.
+All negative results are retained and the evidence bundle rebuilds the paper from a clean clone.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -72,39 +77,41 @@ this sequence, and a batch-size change cannot fix it because the limiting resour
 moves from CPU to uplink and back. The scheduler therefore needs a signal that
 reflects what CPU is currently achieving, not merely how much work is waiting.
 
-We ask where the rule should be enabled and where it should not: an \emph{operating envelope}
-stated in quantities a gateway can measure, inside which a backlog-aware rule is worth turning on
-and outside which the equal split is not worse. The rule itself is the one an operator would
-already recognise --- weights taken from the utility a class actually earns, a weighted max-min
-allocator, a starvation floor and a closure condition --- and the paper does not present it as a
-new algorithm to be validated in isolation; what is new is the envelope, and the measurement of
-both of its sides. Two narrower questions follow. Can the gain be separated from a
-semantic-coalescing mechanism? And can the boundary be observed on a physical gateway, or only
-reconstructed afterwards?
+We propose one scheduler and ask where it should be enabled and where it should not. The
+scheduler is a per-epoch rule an operator would already recognise --- weights taken from the
+utility a class actually earns, a weighted max-min allocator, a starvation floor and a closure
+condition --- and the paper presents that rule as the algorithm under test. Its \emph{operating
+envelope} is the corollary that bounds it: conditions, stated in quantities a gateway can
+measure, inside which the rule improves on the equal split and outside which the equal split is
+not worse. Two narrower questions follow. Can the gain be separated from a semantic-coalescing
+mechanism? And can the boundary be observed on a physical gateway, or only reconstructed
+afterwards?
 Our answer is deliberately scoped. Earlier intuitive mechanisms such as source
 leasing and deadline floors failed in this setting, because postponing a batch
 saves a small fixed cost while moving completion outside the evaluation horizon,
 and because egress and query utility is already capped by a non-CPU resource. We
 therefore do not re-claim those mechanisms.
 
-The primary contribution is an \emph{operating envelope}: explicit conditions, stated in
-measured quantities, that decide whether the rule should be enabled, together with the measured
-cost of being on each side of the boundary. Section~\ref{sec:pipeline} relaxes the coupled deployment to a
-two-stage fluid system and derives the two conditions under which the objective is
-independent of the weights---stage balance and headroom---together with what happens when
-each fails. Section~\ref{sec:feasible} converts them into a check on the weight vector and
-classifies the eleven vectors we measured with it. The check is a diagnostic for exclusion:
-it identifies the vectors that cannot work, it does not rank those that can.
+The primary contribution is the realised-yield CPU scheduler itself, together with its
+operating envelope as the measured domain in which it pays. Section~\ref{sec:pipeline} relaxes
+the coupled deployment to a two-stage fluid system and derives the conditions under which the
+objective is independent of the weights there; Section~\ref{sec:feasible} converts them into a
+check and classifies the eleven vectors measured at the saturated operating point. On the
+deployed allocator that check is retrospective and exclusionary: it identifies vectors that
+cannot work and does not rank those that can, and the audit in Section~\ref{sec:threats} finds
+its balance leg anti-correlated with telemetry service and its headroom leg never satisfied, so
+the surviving envelope condition is empirical --- acknowledgements in the loop (five of six
+cells) rather than a CPU-saturation threshold (one of six).
 
-Weight selection itself is a design rule, not a validated algorithm. The allocator keeps the
-realised-yield estimator, the deadline floors and the starvation guard unchanged, and the
-vector is chosen from a measured ratio of stage costs, with the threshold fixed a priori at
-$\rho_0=3$. No workload we could build produces a ratio above that threshold with real work;
-Section~\ref{sec:threats} reports that limitation and the crossing experiments that failed to
-resolve it. What the hardware rounds do establish is the regime dependence itself: a
-conditional gain where CPU is scarce and egress is the expensive stage, a documented loss for
-stage-blind priority on a pipeline device, and neutral behaviour when acknowledgements bind
-first. Section~\ref{sec:hil} reports the loop, including the negative results.
+A switching variant that selects the weight vector from the measured stage-cost ratio
+($\rho>3$) was tested as an automation of the envelope decision and is rejected: above
+threshold it loses $22\,\%$ to the realised-yield rule in the spool cell and $15\,\%$ in a
+credit-window pilot, in three independent configurations. It is reported as a rejected variant,
+not as part of the proposed scheduler. What the hardware rounds do establish is the regime
+dependence itself: a conditional gain where acknowledgements are in the loop and CPU is scarce,
+a documented loss for stage-blind priority on a pipeline device, and neutral behaviour when
+acknowledgements bind first. Section~\ref{sec:hil} reports the loop, including the negative
+results.
 
 \section{Related Work}
 \label{sec:related}
@@ -357,10 +364,11 @@ egress bytes are uplink-blocked, egress utility stops growing while work continu
 its yield falls, and CPU moves toward telemetry. If telemetry samples are dropped
 at the node, telemetry yield falls instead and CPU moves to egress.
 
-\subsection{Regime selection: the switching rule}
+\subsection{A rejected switching variant}
 \label{sec:selector}
-Only the weight vector is chosen; the estimator, the allocator, the admission path and the
-deadline floors are identical in every arm. Two candidate vectors are available. The
+This subsection records a variant that was tested and rejected; it is not part of the proposed
+scheduler. Only the weight vector was chosen; the estimator and allocator were unchanged (the
+deadline-floor inputs are inactive in the deployed gateway binary, Section~\ref{sec:impl}). Two candidate vectors are available. The
 \emph{realised-yield} vector of Section~\ref{sec:yield} is
 \begin{equation}
 w_k \;\propto\; \frac{y_k}{V_k^{\mathrm{off}}}, \qquad k\in\{T,E,Q\},
@@ -387,11 +395,16 @@ w \;=\;
 \end{equation}
 The threshold $\rho_0=3$ is a fixed constant declared before the hardware rounds, not a
 fitted parameter; it separates a coupled pipeline (egress an order of magnitude dearer than
-ingest, so the stages are one job) from independent classes of comparable cost. No measured workload reaches $\rho_0$: Section~\ref{sec:hil} reports real ratios of $0.6$ to
-$1.2$ on two device classes and Section~\ref{sec:threats} records both attempted crossings,
-which failed because the ratio and CPU saturation are coupled on these boards. The threshold is
-therefore an a-priori constant whose upper branch is unvalidated, and the paper says so wherever
-the switch is mentioned.
+ingest, so the stages are one job) from independent classes of comparable cost. Real gzip
+workloads on two device classes stay at $\rho$ between $0.6$ and $1.2$
+(Section~\ref{sec:hil}), so the upper branch was first reached only in a spool cell with
+gzip+HMAC/AES egress ($\rho$ 3.8--9.5). There the switch fails its pre-registered criterion: the
+selector commits $25\,670$ batches against $32\,828$ for realised yield ($-22\,\%$) and drops
+$3\,980$ batches where yield drops none, and it loses by $17\,\%$ and $15\,\%$ in two
+credit-window configurations. The deficit is stable across three independent configurations, so
+the variant is rejected and $\rho_0$ is not retuned. No value of the threshold rescues it on
+this testbed: protecting egress by starving ingest destroys data and buys no commits when the
+egress quota is already the binding constraint.
 
 \subsection{Command reservation and reclaim}
 The command lane is protected by a reservation $R_C$ and is never shed by the
@@ -507,22 +520,28 @@ which the second stage idles and the first backlogs; headroom is necessary becau
 $\min(f_T/c_T,f_E/c_E)<D$ otherwise. When both hold, all three terms equal their upper bounds
 and the achievable rate is $D$ for any $w$ that satisfies them. $\square$
 
-\noindent\textbf{Scope.} The proposition is a relaxation, not a description of the allocator.
-The deployed gateway violates (A2) because queries, the ledger transaction and the publish path
-consume CPU outside the $T/E$ split (Section~\ref{sec:hil} measures about $21\,\%$ of the core
-idle or outside the allocation), and it violates (A3) transiently at every epoch boundary
-because demand is revealed one epoch late. Both inequalities are therefore
-\emph{necessary} conditions on the weight vector with a measured margin, and the paper treats
-them as a diagnostic: a vector that violates them loses throughput, while satisfying them does
-not by itself determine the ordering of the remaining arms.Three measurements sit at increasing distance from the boundary. The acknowledgement-limited
-configuration is closest to it and the same arms differ by $7.7\,\%$; equal weights at a measured
-$\rho\approx400$ are far outside it and lose $27.3\,\%$ to backlog weighting
-(Section~\ref{sec:hil}); and over ten minutes the arms outside it degrade by a further
-$13$--$14\,\%$ as their queues grow. The earlier formulation of this section claimed invariance
-of $\tilde X$ to $w$ inside the region without the headroom condition, which is wrong: two
-allocations can satisfy the ratio and still differ by a factor of two in throughput. The two
-inequalities above are the corrected statement, and the measurements locate the boundary (and
-its insufficiency) rather than assert invariance.
+\noindent\textbf{Scope.} Proposition~\ref{thm:pipeline} is a statement about the fluid
+relaxation of a two-stage gateway: continuous time, infinite queues, no credit limit, no
+per-epoch overhead, demand known exactly. Nothing in it is a claim about the deployed allocator.
+Ordering classes by the normalised density $\delta_k=1/(a_k\lambda_k)$ attains the relaxation
+optimum, and the relaxation is insensitive to the weight vector exactly on the set where stage
+balance and headroom hold. The deployed gateway violates at least one hypothesis in every
+configuration we measured: spool egress breaks the $T$/$E$ coupling (A1), the ledger and publish
+paths break the two-class budget (A2, about $21\,\%$ of the core idle or outside the allocation,
+Section~\ref{sec:hil}), demand is revealed one epoch late (A3), and a credit window replaces the
+balance condition with a hard limit on outstanding work (A5). An audit of the two legs on the
+real allocation (after demand caps and floors) finds the balance leg satisfied by exactly the
+arms that under-serve telemetry and violated by the two arms that serve it best, and the
+headroom leg negative in every measured arm; neither leg, as measured, can carry a claim about
+the deployed system. Three measurements sit at increasing distance from the relaxation boundary
+for scale: the acknowledgement-limited configuration is closest and the same arms differ by
+$7.7\,\%$; equal weights at a measured $\rho\approx400$ are far outside it and lose $27.3\,\%$
+to backlog weighting (Section~\ref{sec:hil}); and over ten minutes the arms outside it degrade
+by a further $13$--$14\,\%$ as their queues grow. The earlier formulation of this section
+claimed invariance of $\tilde X$ to $w$ inside the ratio region without the headroom condition,
+which is wrong: two allocations can satisfy the ratio and still differ by a factor of two in
+throughput. The inequalities above are therefore retained only as a diagnostic on the model,
+and the deployed envelope is stated empirically in Section~\ref{sec:envelope}.
 
 \noindent\textbf{Finite samples and the unit of analysis.} The statistical unit is the
 \emph{run}, not the batch: batches inside a run share a queue state, a cost estimate and a warm
@@ -559,7 +578,12 @@ predictive result. The sessions in Table~\ref{tab:arms} differ by up to $10\,\%$
 the $7\,\%$ band used as the criterion; the test does not rank the vectors that pass it; and
 the out-of-sample check below finds a vector that passes by a $1\,\%$ margin and still finishes
 last among the working arms. The test is therefore a diagnostic for exclusion, not a ranking
-function, and we do not claim more for it.
+function, and we do not claim more for it. Evaluated on the allocation the deployed allocator
+actually produced, the balance leg is anti-correlated with telemetry service (satisfied by the
+arms that serve $T$ least, violated by yield and fair) and the headroom leg is negative in every
+measured arm, so neither leg is used as a runtime criterion below; the surviving envelope
+condition is empirical (acknowledgements in the loop, five of six sign agreements in
+Section~\ref{sec:envelope}).
 
 \begin{table}[!htb]
 \centering
@@ -637,9 +661,17 @@ The allocator is a pure function returning a per-class quota. Its inputs are the
 offered utility, earned utility, cumulative work, density prior, starvation floor,
 and current demand. The simulator fills these inputs from its state; the gateway
 fills them from counters incremented at ingress, acknowledgement, egress, and
-query completion. Both call the same decision rule, so a comparison measures the
-measurement source and workload rather than two slightly different implementations
-of the rule. This invariant is locked by a dedicated test in the released suite.
+query completion. Both call the same pure decision function for the weights, so a
+comparison measures the measurement source and workload rather than two slightly
+different implementations of the weight rule; this invariant is locked by a dedicated
+test in the released suite. Two inputs exist only in the simulator model: the urgent
+demand and starvation streaks that feed the deadline-floor and starvation-insurance
+steps. The deployed gateway binary used for every hardware number in this paper
+leaves both at zero, so those two steps never fire on hardware; they are reported as
+model features of the simulator, not as properties of the measured system. The query
+class is a registered synthetic load generated inside the gateway at a configured
+rate with a registered deadline, quota-enforced through the same allocator, never
+node-issued query traffic.
 
 \noindent\textbf{Out-of-sample check.} The test was written from the Jetson rounds and is
 evaluated here against the x86 runs of Section~\ref{sec:hil}, which were collected afterwards and
@@ -687,13 +719,15 @@ Query & one unit per generated query & one unit if answered in time \\
 \end{table}
 
 The two paths differ only in how these counters are obtained. The simulator
-derives them from job records and served work at each epoch. The gateway derives
-them from ingress callbacks, acknowledgement handlers, egress bookkeeping, and
-query completion. Both then call the same pure decision function. A dedicated
-test in the released suite checks that the same input yields the same output on
-both paths, that a closed gap receives zero weight, and that the starvation floor
-is respected. This design prevents a subtle class of errors in which a simulated
-policy and its deployed counterpart differ because of duplicated logic.
+derives them from job records and served work at each epoch and additionally fills
+the urgent-demand and starvation inputs; the gateway derives them from ingress
+callbacks, acknowledgement handlers, egress bookkeeping, and the registered query
+generator. Both then call the same pure weight function. A dedicated test in the
+released suite checks that the same input yields the same output on both paths, that
+a closed gap receives zero weight, and that the starvation floor is respected. This
+design prevents a subtle class of errors in which a simulated policy and its deployed
+counterpart differ because of duplicated logic; the one known divergence is the
+inactive floor inputs above, which are stated wherever a hardware claim is made.
 
 \subsection{Epoch timing and counter invariants}
 The epoch is the unit of both control and measurement. At the gateway, a timer
@@ -1000,19 +1034,26 @@ weights of Section~\ref{sec:selector}; equal split is the fallback.}
 \toprule
 Regime & Condition observed & What the rule did \\
 \midrule
-CPU saturated, acknowledgement in the loop & core 80 to 86\,\%, egress cost $\gg$ ingest cost & \textbf{+20 to +22\,\%} over equal weights with a real transform ($t$ 2.4 to 3.1); $+27\,\%$ at synthetic cost; $+0.1027$ on the board \\
+Acknowledgement in the loop, real transform (x86, ack service) & core 60 to 64\,\%, $\rho$ 0.62--1.20 & realised yield \textbf{+21.7\,\%} over equal weights ($t=3.1$); regime arm +20.2\,\% (yield branch, $\rho<3$) \\
+Acknowledgement in the loop, synthetic stress (Jetson) & core 79\,\%, $\rho\approx4\times10^{2}$ by synthetic transform & backlog family \textbf{+27\,\%} over equal weights ($t=13$); realised yield only +8.1\,\% (labelled synthetic, exploratory) \\
+Acknowledgement in the loop, board mechanism sweep & CPU scarce, 3 boards, synthetic queries & yield \textbf{+0.1027} vs fair, 3/3 rounds, 14\,480 vs 9\,547 rows \\
 Acknowledged-limited device & gateway at 3.5\,\% of a core & 7.7\,\% spread across arms: enable or not, little changes \\
 \addlinespace
 Nominal load on the board & low contention & neutral overall, but 23.3\,\% of queries late: do not enable \\
-CPU-bound with acknowledgements off the critical path & spool egress, 81 to 86\,\% of a core & the rule is $-5.4\,\%$ against equal weights and inside noise; density order wins at $+55.8\,\%$ \\
-Streams with declared latest semantics & application key present & coalescing loses 81.5\,\% of committed samples: never \\
+Spool egress, acknowledgement off the critical path & spool, 81 to 86\,\% of a core & realised yield $-1.5\,\%$ vs equal (noise); density order wins at $+55.8\,\%$ \\
+Above threshold, spool/window (B2, B2-ACK pilot) & $\rho$ 3.8--9.5 spool; credit window 512 ACK & selector \textbf{$-22\,\%$ / $-15\,\%$ vs yield} (rejected variant); yield delivery ratio 1.000 in spool cell \\
+Blind envelope test, pre-registered (B6) & ACK cells and spool cells, predictions hashed before runs & sign 3/4 and rank 4/4 correct; ACK cells $+1.6\,\%$ / $+5.8\,\%$, spool cells tied at $0.0\,\%$ \\
+Coalescing on history streams & history semantics (firmware streams) & coalescing loses 81.5\,\% of committed samples: never on history streams \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-The boundary is an envelope, not a switch, and the paper is explicit about what it does not
-contain: a real workload that crosses the $\rho$ threshold, and a detector that decides the
-crossing online. Both were attempted and both failed (Section~\ref{sec:threats}).
+The boundary is an envelope, not a switch. A spool workload does cross $\rho_0=3$ with real
+gzip+HMAC/AES work ($\rho$ 3.8--9.5), and there the switching variant loses to the realised-yield
+rule it abandons ($-22\,\%$); no detector that decides the boundary online has passed a
+pre-registered test (Sections~\ref{sec:cpu_bound} and~\ref{sec:threats}). The surviving
+condition is empirical: acknowledgements in the loop (five of six sign agreements for
+yield vs equal split), not a CPU-saturation threshold (one of six).
 
 \subsection{Where the rule stops helping}
 The large-scale holdout beats fair queueing in 16 of 16 instances but the strict
@@ -1053,8 +1094,12 @@ result. Metric sensitivity was stable in eighteen cells, with three exact ties f
 backlog-only when telemetry utility was doubled. The best-of-policy upper bound
 shows the realised gain is about 3.24 times the remaining headroom on the scale
 holdout, but it is not an oracle. A counter-based envelope classifier failed: it
-matched three of eleven real traces and much less elsewhere, so the envelope is
-descriptive rather than predictive.
+matched three of eleven real traces and much less elsewhere. The later blind test
+of the empirical acknowledgement condition (Section~\ref{sec:envelope}) is the
+first pre-registered predictive support for the envelope on this testbed.
+On the E-dominant gate workloads the rule also beats fair, WF$^2$Q, DPP, Whittle
+and max-weight adaptations in 12/12 cells and never loses to an EEVDF adaptation
+(6W/18T/0L over 24 cells), which it does not yet separate from.
 
 \begin{figure}[t]
 \centering
@@ -1171,7 +1216,8 @@ fair sharing while CPU is the binding constraint, gains little when the uplink b
 loses slightly under sustained overload. Because the workloads there are independent classes,
 the selector does not fire and tracks realised yield on all five. That is the same behaviour
 the hardware shows in its acknowledgement-limited configuration, and it is the opposite of the
-coupled regime, where the selector switches and the backlog vector wins.
+spool regime above threshold, where switching to the backlog vector loses to realised yield
+(Section~\ref{sec:cpu_bound}).
 This is a sanity check, not a validation of the quantitative envelope: the simulator has no
 uplink cost model (evaluation A2 failed), the egress class is served by a byte budget with a
 paired-job rejection trick, so $	ilde s_E$ is close to zero in the seeds matrix, the
@@ -1369,6 +1415,20 @@ does not transfer, and we report that as a regime boundary rather than as a tuni
 Second, every mechanism that discards data collapses: semantic coalescing loses 81.5\,\% of the
 committed samples because coalescing is data loss on history streams.
 
+A separate spool campaign with sharded ingest reaches the other side of the threshold with real
+work (256-sample batches, gzip-9+HMAC/AES, $\rho$ 3.8--9.5, ten runs per arm, Section~\ref{sec:selector}).
+Above threshold the switching variant commits $25\,670$ batches against $32\,828$ for realised
+yield ($-22\,\%$, delivery ratio 0.866 vs 1.000, $3\,980$ dropped batches vs none), while the
+backlog arm commits slightly more ($34\,345$) only by dropping $3\,072$ batches. Below threshold
+(4\,096 samples, $\rho\approx1.2$) all six work-conserving arms commit exactly $19\,168$ batches
+with zero spread: the run is offered-bound and the choice of vector does not matter. With a
+credit window on outstanding acknowledgements (`-inflight-max`, ACK on the critical path) a
+pilot at $n=2$--$3$ per arm separates the arms by $16.6\,\%$ but the selector still trails yield
+by $15.1\,\%$; that pilot is reported as a pilot, not as confirmatory evidence. Across spool and
+both credit-window configurations the sign is the same: on this testbed the branch the selector
+switches to above $\rho_0=3$ is the worse branch, because reserving egress starves the ingest
+queue that feeds it while the egress quota is already the binding constraint.
+
 On the target board the same seven vectors all commit 132 of 132 offered batches: with a
 200\,kB batch the on-board transform costs about 3\,ms, so the board never enters this corner and
 the run is a negative control rather than a replication
@@ -1559,7 +1619,12 @@ cumulative, so a per-epoch rate must be differenced; differenced, the per-class 
 with the externally measured process CPU ($77$ against $79\,\%$ of one core). The hardware
 claims nevertheless establish saturation with the external figure, because the counters
 were read as per-epoch values in an earlier round and that understated the load. Two voided hardware sweeps are retained so that no
-invalid run contributes to a reported number.
+invalid run contributes to a reported number. Two implementation facts bound the hardware
+claims and are stated here rather than in the simulator model: the deployed gateway binary
+leaves the urgent-demand and starvation inputs at zero, so the deadline-floor and
+starvation-insurance steps never fire in any hardware round reported here (they are simulator
+model features until wired and re-measured); and the query class is a registered synthetic load
+generated inside the gateway, quota-enforced through the allocator, never node-issued traffic.
 
 Two device-level checks bound the claims above. The target board does not enter the
 acknowledgement-free, CPU-bound corner at the payload it can process: with a 200\,kB batch the
@@ -1569,8 +1634,11 @@ Table~\ref{tab:cpu_bound}. And a pre-registered blind session on a fresh configu
 vectors, six interleaved randomised runs each, the rule evaluated from measured weights and
 stage rates before the outcome was examined) produced no vector inside the $7\,\%$ band: the
 session maximum was a single-run extreme and the run-to-run spread exceeded the band, so the
-check is not predictive. Both results are kept as limitations of the diagnostic, not as support
-for it.
+check is not predictive. A later blind session aimed at the empirical acknowledgement
+condition (160 runs, predictions hashed before the runs) passed both its sign (3/4) and
+rank (4/4) criteria, with null effects in both spool cells; it supports direction on this
+testbed only, not the fluid legs above. Both earlier results are kept as limitations of the
+diagnostic, not as support for it.
 
 \subsection{External validity}
 Two device classes and three physical boards are available; all 1000 to 3200-node results are
@@ -1598,8 +1666,10 @@ priority collapses: the reverse of the acknowledgement-limited Jetson ordering, 
 Proposition~\ref{thm:pipeline} predicts when egress becomes the expensive stage. This is a ranking
 transfer, not a second saturation point---the host holds $60$ to $64\,\%$ of its core, so the
 acknowledgement path still binds first. A sweep over payload and compression gives the measured
-ratio, read back from each run: $c_E/c_T$ stays between $0.62$ and $1.20$ for every real
-configuration, so the selector's upper branch is unreachable with real work here too. The ordering
+ratio, read back from each run: with a plain gzip egress stage $c_E/c_T$ stays between $0.62$
+and $1.20$, below $\rho_0=3$; the threshold is reached only in the spool cell with
+gzip+HMAC/AES egress on smaller batches ($\rho$ 3.8--9.5, Section~\ref{sec:cpu_bound}), where
+the switching variant loses to realised yield. The ordering
 follows the ratio---within $3\,\%$ near $\rho\approx1$, and realised yield $18.0\,\%$ ahead of
 backlog weighting when ingest is the expensive stage at 131\,072 samples, a cell added after the
 first four were seen and therefore reported as exploratory ($t=1.64$ at $n=4$, not
@@ -1664,35 +1734,46 @@ sweep validates the path while the mechanism sweep measures the allocator.
 
 \section{Conclusion and Future Work}
 \label{sec:conclusion}
-We asked where a backlog-aware weight rule should be enabled and where it should not, and the
-answer is an operating envelope with both of its sides measured. Inside it --- CPU saturated, the
-egress stage the expensive one, acknowledgements in the loop --- the rule delivers 20 to 22\,\% more
-than equal weights with a real transform ($t$ 2.4 to 3.1), 27\,\% at synthetic egress cost, and
-$+0.1027$ normalized service on the board. Outside it the rule is neutral or harmful: a 7.7\,\%
-spread when the acknowledgement path binds, 23.3\,\% late queries at nominal load, and a reversal
-in the acknowledgement-free CPU-bound corner, where the density order wins by 56\,\% and the rule
-sits within noise of equal weights. Every mechanism that discards data collapses (coalescing loses
-81.5\,\% of committed samples), so the semantic mechanism stays outside the envelope.
+We proposed one scheduler --- realised-yield weights, weighted max-min allocation, a starvation
+floor and a closure condition --- and asked where it should be enabled and where it should not.
+The answer is its operating envelope, with both sides measured. Inside the measured envelope
+(acknowledgements in the loop, CPU scarce, egress the expensive stage) the rule delivers 20 to
+22\,\% more than equal weights with a real transform ($t$ 2.4 to 3.1), $+0.1027$ normalized
+service on the board, and in the above-threshold spool cell it is the only arm with delivery
+ratio 1.000 and zero drops. Outside it the rule is neutral or harmful: a 7.7\,\% spread when the
+acknowledgement path binds, 23.3\,\% late queries at nominal load, and in the
+acknowledgement-free spool corner density order wins by 56\,\% while the rule sits within noise
+of equal weights. Every mechanism that discards data collapses on history streams (coalescing
+loses 81.5\,\% of committed samples), so the semantic mechanism stays an ablation outside the
+envelope.
 
-The envelope is derived, not fitted: a two-stage fluid relaxation gives
-$X=\min(D,f_T/c_T,f_E/c_E)$ and two conditions --- stage balance and headroom --- under which the
-objective is independent of the weights. Checked against the eleven vectors we measured, the six
-that satisfy both conditions land within 11\,\% of the ceiling (four of them within 7\,\%) and the
-violating ones lose 14 to 62\,\%. The earlier formulation claimed invariance from the ratio alone; that was wrong and is
-corrected here. The conditions are a retrospective diagnostic: they exclude vectors, they do not
-rank the ones that pass, and a pre-registered blind session failed to turn them into a predictor.
+The envelope's fluid derivation is stated as a relaxation, not as a deployed-system theorem: a
+two-stage model gives $X=\min(D,f_T/c_T,f_E/c_E)$ and two conditions --- stage balance and
+headroom --- under which the objective is independent of the weights there. Checked against the
+eleven vectors measured at the saturated operating point, the six satisfying both conditions
+land within 11\,\% of the ceiling (four within 7\,\%) and the violating ones lose 14 to 62\,\%;
+but evaluated on the real allocation the balance leg is anti-correlated with telemetry service
+and the headroom leg is negative in every measured arm, so neither leg is retained as a runtime
+criterion. The conditions remain a retrospective diagnostic: they exclude vectors, they do not
+rank those that pass, and a pre-registered blind session did not turn them into a predictor.
+The condition that survives the audit is empirical: acknowledgements in the loop (five of six
+sign agreements for yield vs equal split), not a CPU-saturation threshold (one of six).
 
-The upper branch of the switch remains unvalidated: real workloads sit at a measured $\rho$ of 0.6
-to 1.2, and neither the synthetic crossing nor the trace-driven one reached the threshold, so the
-rule is enabled by hand. Future work: a counter-based detector registered with its latency and
-false-positive rate before evaluation; a versioned latest stream in firmware so the semantic part
-can be measured on hardware; and a deployment larger than three boards, where the envelope can be
-re-measured rather than assumed.
+A switching variant above $\rho_0=3$ was tested and rejected: it loses $22\,\%$ to the
+realised-yield rule in the spool cell above threshold and $15\,\%$ in a credit-window pilot,
+while below threshold all work-conserving arms are bit-identical. The proposed scheduler is
+therefore enabled by hand and by the measured envelope, not by an automatic switch. Future
+work: a counter-based detector registered with its latency and false-positive rate before
+evaluation; a versioned latest stream in firmware so the semantic part can be measured on
+hardware; measuring the wired deadline floors in a starvation regime (an ACK-cell A/B at
+n=6 is inconclusive on throughput and claims no benefit); and a
+deployment larger than three boards, where the envelope can be re-measured rather than assumed.
 
 \section{Data Availability}
 All simulator sources, measurement records and the LaTeX source are released in this repository;
-the ESP32 images are large ESP-IDF projects and are published separately, with the pins and
-settings used for every measurement listed in the firmware directory of the release. The
+the ESP32 images are large ESP-IDF projects kept in their own repositories, with the board pins,
+sample rates and batch sizes used for every measurement listed in the firmware directory of the
+release and the sources available from the authors on request. The
 36-instance grid contains 41 policies (four primary arms plus quota, weight, adaptive-threshold,
 regime and batching baselines); the full list ships with the data. The evidence was frozen before writing; later changes
 affected only prose. Raw records include full per-policy and per-workload output,

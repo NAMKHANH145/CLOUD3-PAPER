@@ -1,7 +1,7 @@
 # PEER-REVIEW-Q1-2 — external review, round 2 (2026-12-08)
 
-Reviewer read: `paper/CLOUD-3-CPU.tex` (16 pp), `docs/PROPOSAL.md`, `paper/ALGORITHM-SPEC.md`,
-`validation/hil/CALIBRATION.md`, `validation/batsim/RESULT.md`, `docs/REVIEW-BACKLOG.md`,
+Reviewer read: `paper/CLOUD-3-CPU.tex` (16 pp), `docs/archive/superseded/PROPOSAL.md`, `paper/ALGORITHM-SPEC.md`,
+`validation/hil/CALIBRATION.md`, `validation/batsim/RESULT.md`, `docs/reviews/REVIEW-BACKLOG.md`,
 `docs/phase-b/`, the gateway sources and the git state.
 
 **Recommendation: Reject in present form; encourage resubmission after substantial new
