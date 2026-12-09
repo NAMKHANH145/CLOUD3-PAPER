@@ -1,0 +1,548 @@
+{
+ "allocation": {
+  "B2/C-HIGH (spool)": {
+   "adaptive": {
+    "n": 10,
+    "balance_median": 16.26,
+    "balance_ge_1": 1.0,
+    "headroom_median": -0.0698,
+    "f_T_median": 0.027,
+    "f_E_median": 0.665,
+    "served_T_median": 0.278,
+    "served_E_median": 1.0,
+    "rho_median": 3.78
+   },
+   "backlog": {
+    "n": 10,
+    "balance_median": 13.55,
+    "balance_ge_1": 1.0,
+    "headroom_median": -0.0733,
+    "f_T_median": 0.034,
+    "f_E_median": 0.89,
+    "served_T_median": 0.315,
+    "served_E_median": 1.0,
+    "rho_median": 4.41
+   },
+   "fair": {
+    "n": 10,
+    "balance_median": 0.49,
+    "balance_ge_1": 0.0,
+    "headroom_median": -0.0605,
+    "f_T_median": 0.061,
+    "f_E_median": 0.832,
+    "served_T_median": 0.497,
+    "served_E_median": 1.0,
+    "rho_median": 6.61
+   },
+   "greedy": {
+    "n": 10,
+    "balance_median": 29.62,
+    "balance_ge_1": 1.0,
+    "headroom_median": -0.0604,
+    "f_T_median": 0.027,
+    "f_E_median": 0.774,
+    "served_T_median": 0.32,
+    "served_E_median": 1.0,
+    "rho_median": 4.4
+   },
+   "max_weight": {
+    "n": 10,
+    "balance_median": 20.51,
+    "balance_ge_1": 1.0,
+    "headroom_median": -0.0649,
+    "f_T_median": 0.029,
+    "f_E_median": 0.811,
+    "served_T_median": 0.309,
+    "served_E_median": 1.0,
+    "rho_median": 4.27
+   },
+   "semantic": {
+    "n": 10,
+    "balance_median": 0.23,
+    "balance_ge_1": 0.0,
+    "headroom_median": -0.4748,
+    "f_T_median": 0.324,
+    "f_E_median": 0.021,
+    "served_T_median": 0.397,
+    "served_E_median": 1.0,
+    "rho_median": 0.06
+   },
+   "strict_priority": {
+    "n": 10,
+    "balance_median": 0.08,
+    "balance_ge_1": 0.0,
+    "headroom_median": -0.0158,
+    "f_T_median": 0.061,
+    "f_E_median": 0.296,
+    "served_T_median": 0.794,
+    "served_E_median": 1.0,
+    "rho_median": 9.57
+   },
+   "yield": {
+    "n": 10,
+    "balance_median": 0.51,
+    "balance_ge_1": 0.0,
+    "headroom_median": -0.0719,
+    "f_T_median": 0.064,
+    "f_E_median": 0.86,
+    "served_T_median": 0.456,
+    "served_E_median": 1.0,
+    "rho_median": 5.89
+   }
+  },
+  "B2/C-VLOW (spool)": {
+   "adaptive": {
+    "n": 10,
+    "balance_median": 1.05,
+    "balance_ge_1": 1.0,
+    "headroom_median": -0.0204,
+    "f_T_median": 0.184,
+    "f_E_median": 0.499,
+    "served_T_median": 0.904,
+    "served_E_median": 1.0,
+    "rho_median": 1.23
+   },
+   "backlog": {
+    "n": 10,
+    "balance_median": 2.82,
+    "balance_ge_1": 1.0,
+    "headroom_median": -0.0246,
+    "f_T_median": 0.185,
+    "f_E_median": 0.503,
+    "served_T_median": 0.881,
+    "served_E_median": 1.0,
+    "rho_median": 1.21
+   },
+   "fair": {
+    "n": 10,
+    "balance_median": 1.0,
+    "balance_ge_1": 1.0,
+    "headroom_median": -0.02,
+    "f_T_median": 0.192,
+    "f_E_median": 0.496,
+    "served_T_median": 0.9,
+    "served_E_median": 1.0,
+    "rho_median": 1.19
+   },
+   "greedy": {
+    "n": 10,
+    "balance_median": 10.5,
+    "balance_ge_1": 1.0,
+    "headroom_median": -0.029,
+    "f_T_median": 0.183,
+    "f_E_median": 0.493,
+    "served_T_median": 0.869,
+    "served_E_median": 1.0,
+    "rho_median": 1.22
+   },
+   "max_weight": {
+    "n": 10,
+    "balance_median": 17.61,
+    "balance_ge_1": 1.0,
+    "headroom_median": -0.0203,
+    "f_T_median": 0.186,
+    "f_E_median": 0.5,
+    "served_T_median": 0.903,
+    "served_E_median": 1.0,
+    "rho_median": 1.23
+   },
+   "semantic": {
+    "n": 10,
+    "balance_median": 0.2,
+    "balance_ge_1": 0.0,
+    "headroom_median": -0.5973,
+    "f_T_median": 0.822,
+    "f_E_median": 0.02,
+    "served_T_median": 0.579,
+    "served_E_median": 1.0,
+    "rho_median": 0.04
+   },
+   "strict_priority": {
+    "n": 10,
+    "balance_median": 0.21,
+    "balance_ge_1": 0.0,
+    "headroom_median": -0.007,
+    "f_T_median": 0.174,
+    "f_E_median": 0.26,
+    "served_T_median": 0.962,
+    "served_E_median": 1.0,
+    "rho_median": 0.89
+   },
+   "yield": {
+    "n": 10,
+    "balance_median": 1.0,
+    "balance_ge_1": 1.0,
+    "headroom_median": -0.019,
+    "f_T_median": 0.19,
+    "f_E_median": 0.499,
+    "served_T_median": 0.907,
+    "served_E_median": 1.0,
+    "rho_median": 1.24
+   }
+  }
+ },
+ "cells": [
+  {
+   "cell": "E4 real gzip (ack in loop)",
+   "ack_in_loop": true,
+   "spool": false,
+   "real_work": true,
+   "core": 0.6,
+   "rho": null,
+   "means": {
+    "greedy": 3445.3,
+    "yield": 3404.5,
+    "adaptive": 3361.5,
+    "max_weight": 3285.5,
+    "edf": 3006.0,
+    "fair": 2797.3,
+    "strict_priority": 934.0
+   },
+   "n": {
+    "fair": 6,
+    "yield": 6,
+    "max_weight": 6,
+    "adaptive": 6,
+    "edf": 6,
+    "strict_priority": 6,
+    "greedy": 6
+   },
+   "yield_rank": 6,
+   "yield_is_best": false,
+   "note": "core 60-72 %"
+  },
+  {
+   "cell": "A4 CPU-bound synthetic (-epasses)",
+   "ack_in_loop": true,
+   "spool": false,
+   "real_work": false,
+   "core": 0.79,
+   "rho": null,
+   "means": {
+    "max_weight": 808.2,
+    "adaptive": 780.5,
+    "greedy": 779.7,
+    "strict_priority": 756.0,
+    "edf": 710.7,
+    "yield": 685.8,
+    "fair": 634.7
+   },
+   "n": {
+    "greedy": 6,
+    "fair": 6,
+    "yield": 6,
+    "edf": 6,
+    "max_weight": 6,
+    "strict_priority": 6,
+    "adaptive": 6
+   },
+   "yield_rank": 2,
+   "yield_is_best": false,
+   "note": "synthetic cost: audit only, not confirmatory"
+  },
+  {
+   "cell": "E6 spool CPU-bound (real gzip)",
+   "ack_in_loop": false,
+   "spool": true,
+   "real_work": true,
+   "core": 0.68,
+   "rho": null,
+   "means": {
+    "greedy": 1952.5,
+    "max_weight": 1661.5,
+    "fair": 1253.3,
+    "yield": 1235.0,
+    "adaptive": 1185.3,
+    "edf": 1030.9,
+    "strict_priority": 511.4
+   },
+   "n": {
+    "adaptive": 10,
+    "greedy": 10,
+    "strict_priority": 10,
+    "max_weight": 10,
+    "fair": 10,
+    "edf": 10,
+    "yield": 10
+   },
+   "yield_rank": 4,
+   "yield_is_best": false,
+   "note": "ack off critical path, core 68-86 %"
+  },
+  {
+   "cell": "B2 C-HIGH (spool, 256/batch)",
+   "ack_in_loop": false,
+   "spool": true,
+   "real_work": true,
+   "core": 0.66,
+   "rho": 6.5,
+   "means": {
+    "backlog": 34345.4,
+    "yield": 32827.7,
+    "fair": 31869.6,
+    "max_weight": 31563.8,
+    "greedy": 29955.5,
+    "adaptive": 25669.8,
+    "strict_priority": 11636.4,
+    "semantic": 659.0
+   },
+   "n": {
+    "fair": 10,
+    "strict_priority": 10,
+    "yield": 10,
+    "max_weight": 10,
+    "semantic": 10,
+    "adaptive": 10,
+    "greedy": 10,
+    "backlog": 10
+   },
+   "yield_rank": 7,
+   "yield_is_best": false,
+   "note": "rho 3.8-9.5, core 0.61-0.67"
+  },
+  {
+   "cell": "B2 C-VLOW (spool, 4096/batch)",
+   "ack_in_loop": false,
+   "spool": true,
+   "real_work": true,
+   "core": 0.71,
+   "rho": 1.18,
+   "means": {
+    "fair": 19168.0,
+    "max_weight": 19168.0,
+    "adaptive": 19168.0,
+    "backlog": 19168.0,
+    "yield": 19167.9,
+    "greedy": 19167.8,
+    "strict_priority": 12568.9,
+    "semantic": 604.0
+   },
+   "n": {
+    "fair": 10,
+    "strict_priority": 10,
+    "yield": 10,
+    "max_weight": 10,
+    "semantic": 10,
+    "adaptive": 10,
+    "greedy": 10,
+    "backlog": 10
+   },
+   "yield_rank": 4,
+   "yield_is_best": false,
+   "note": "rho ~1.2, offered-bound"
+  },
+  {
+   "cell": "B2-ACK w512 (ack in loop)",
+   "ack_in_loop": true,
+   "spool": false,
+   "real_work": true,
+   "core": 0.66,
+   "rho": null,
+   "means": {
+    "backlog": 8237.7,
+    "yield": 7929.7,
+    "fair": 7683.3,
+    "adaptive": 7431.7
+   },
+   "n": {
+    "fair": 3,
+    "adaptive": 3,
+    "backlog": 3,
+    "yield": 3
+   },
+   "yield_rank": 3,
+   "yield_is_best": false,
+   "note": "credit window binds, core 0.56-0.73"
+  },
+  {
+   "cell": "B2-ACK w64 (ack in loop)",
+   "ack_in_loop": true,
+   "spool": false,
+   "real_work": true,
+   "core": 0.36,
+   "rho": null,
+   "means": {
+    "yield": 4168.7,
+    "fair": 3855.0,
+    "backlog": 3804.7,
+    "adaptive": 3473.0
+   },
+   "n": {
+    "fair": 3,
+    "adaptive": 3,
+    "backlog": 3,
+    "yield": 3
+   },
+   "yield_rank": 4,
+   "yield_is_best": false,
+   "note": "credit window binds hard, core 0.33-0.39 (rows recovered from the pilot log)"
+  }
+ ],
+ "envelope_scores": {
+  "paper (ack in loop AND core >= 0.80)": {
+   "hits": 1,
+   "total": 6,
+   "accuracy": 0.167,
+   "detail": [
+    {
+     "cell": "E4 real gzip (ack in loop)",
+     "vs": "fair",
+     "delta": 0.2171,
+     "observed": "+",
+     "predicted": "-",
+     "ok": false
+    },
+    {
+     "cell": "A4 CPU-bound synthetic (-epasses)",
+     "vs": "fair",
+     "delta": 0.0805,
+     "observed": "+",
+     "predicted": "-",
+     "ok": false
+    },
+    {
+     "cell": "E6 spool CPU-bound (real gzip)",
+     "vs": "fair",
+     "delta": -0.0146,
+     "observed": "-",
+     "predicted": "-",
+     "ok": true
+    },
+    {
+     "cell": "B2 C-HIGH (spool, 256/batch)",
+     "vs": "fair",
+     "delta": 0.0301,
+     "observed": "+",
+     "predicted": "-",
+     "ok": false
+    },
+    {
+     "cell": "B2-ACK w512 (ack in loop)",
+     "vs": "fair",
+     "delta": 0.0321,
+     "observed": "+",
+     "predicted": "-",
+     "ok": false
+    },
+    {
+     "cell": "B2-ACK w64 (ack in loop)",
+     "vs": "fair",
+     "delta": 0.0814,
+     "observed": "+",
+     "predicted": "-",
+     "ok": false
+    }
+   ]
+  },
+  "weaker (ack in loop only)": {
+   "hits": 5,
+   "total": 6,
+   "accuracy": 0.833,
+   "detail": [
+    {
+     "cell": "E4 real gzip (ack in loop)",
+     "vs": "fair",
+     "delta": 0.2171,
+     "observed": "+",
+     "predicted": "+",
+     "ok": true
+    },
+    {
+     "cell": "A4 CPU-bound synthetic (-epasses)",
+     "vs": "fair",
+     "delta": 0.0805,
+     "observed": "+",
+     "predicted": "+",
+     "ok": true
+    },
+    {
+     "cell": "E6 spool CPU-bound (real gzip)",
+     "vs": "fair",
+     "delta": -0.0146,
+     "observed": "-",
+     "predicted": "-",
+     "ok": true
+    },
+    {
+     "cell": "B2 C-HIGH (spool, 256/batch)",
+     "vs": "fair",
+     "delta": 0.0301,
+     "observed": "+",
+     "predicted": "-",
+     "ok": false
+    },
+    {
+     "cell": "B2-ACK w512 (ack in loop)",
+     "vs": "fair",
+     "delta": 0.0321,
+     "observed": "+",
+     "predicted": "+",
+     "ok": true
+    },
+    {
+     "cell": "B2-ACK w64 (ack in loop)",
+     "vs": "fair",
+     "delta": 0.0814,
+     "observed": "+",
+     "predicted": "+",
+     "ok": true
+    }
+   ]
+  },
+  "core-only (core >= 0.80)": {
+   "hits": 1,
+   "total": 6,
+   "accuracy": 0.167,
+   "detail": [
+    {
+     "cell": "E4 real gzip (ack in loop)",
+     "vs": "fair",
+     "delta": 0.2171,
+     "observed": "+",
+     "predicted": "-",
+     "ok": false
+    },
+    {
+     "cell": "A4 CPU-bound synthetic (-epasses)",
+     "vs": "fair",
+     "delta": 0.0805,
+     "observed": "+",
+     "predicted": "-",
+     "ok": false
+    },
+    {
+     "cell": "E6 spool CPU-bound (real gzip)",
+     "vs": "fair",
+     "delta": -0.0146,
+     "observed": "-",
+     "predicted": "-",
+     "ok": true
+    },
+    {
+     "cell": "B2 C-HIGH (spool, 256/batch)",
+     "vs": "fair",
+     "delta": 0.0301,
+     "observed": "+",
+     "predicted": "-",
+     "ok": false
+    },
+    {
+     "cell": "B2-ACK w512 (ack in loop)",
+     "vs": "fair",
+     "delta": 0.0321,
+     "observed": "+",
+     "predicted": "-",
+     "ok": false
+    },
+    {
+     "cell": "B2-ACK w64 (ack in loop)",
+     "vs": "fair",
+     "delta": 0.0814,
+     "observed": "+",
+     "predicted": "-",
+     "ok": false
+    }
+   ]
+  }
+ }
+}
