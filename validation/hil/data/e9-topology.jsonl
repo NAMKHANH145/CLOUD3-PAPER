@@ -1,0 +1,3 @@
+{"rate_per_sensor": 8, "sensors": 4, "batch_samples": 256, "offered_batches": 796, "offered_samples": 203776, "persisted_samples": 203776, "persist_ratio": 1.0, "path": "laptop(loadgen) -> jetson gateway -> homeserver postgres"}
+{"rate_per_sensor": 16, "sensors": 4, "batch_samples": 256, "offered_batches": 1596, "offered_samples": 408576, "persisted_samples": 408576, "persist_ratio": 1.0, "path": "laptop(loadgen) -> jetson gateway -> homeserver postgres"}
+{"rate_per_sensor": 32, "sensors": 4, "batch_samples": 256, "offered_batches": 3196, "offered_samples": 818176, "persisted_samples": 331520, "persist_ratio": 0.4052, "path": "laptop(loadgen) -> jetson gateway -> homeserver postgres"}

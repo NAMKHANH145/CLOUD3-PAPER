@@ -58,6 +58,9 @@ docs/                  PLAN.md (work), PLAN-E.md (external validity), REVIEW-BAC
 - On-device Jetson check (`validation/hil/data/e7-jetson-cpu-bound.jsonl`): negative control, all
   seven arms commit 132/132 - the board does not enter the CPU-bound corner at this payload.
 - Node scaling (`validation/hil/data/scale-nodes.jsonl`): 79-81 batch/s from 100 to 10 000 nodes.
+- End-to-end topology (`docs/E9-TOPOLOGY.md`, `validation/hil/data/e9-topology.jsonl`): laptop
+  nodes -> Jetson gateway -> HomeServer Postgres; 100 % of samples persisted up to 64 batch/s,
+  saturation at 64-128 batch/s; backend rejects batches over 1000 samples.
 - Frozen evidence commit: `4fcf644`. The allocator's quota-redistribution fix landed
   after it; the tables in the paper are the frozen ones and `paper/REPRO-MANIFEST.md` maps each to its record.
 
