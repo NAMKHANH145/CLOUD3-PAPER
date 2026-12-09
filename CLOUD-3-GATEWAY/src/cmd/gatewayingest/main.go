@@ -845,6 +845,7 @@ func main() {
 				}
 			}
 			egressN, egressCPU := 0, 0.0
+			var delBuf []string // ledger ids to remove in one transaction at epoch end
 			egStart := cpuSec()
 			var eAcc float64
 			for _, r := range rows {
@@ -936,9 +937,7 @@ func main() {
 						werr = os.WriteFile(filepath.Join(*eSpool, r.ID+".batch"), r.Payload, 0o644)
 					})
 					if werr == nil {
-						measure(0, func() {
-							_, _ = db.Exec(`DELETE FROM ledger WHERE message_id=?`, r.ID)
-						})
+						delBuf = append(delBuf, r.ID)
 						committed.Add(1)
 					}
 					egressN++
@@ -974,6 +973,28 @@ func main() {
 				}
 			}
 			tAfterEgress := time.Now()
+			if len(delBuf) > 0 {
+				// One transaction and one prepared statement per epoch instead of one
+				// transaction per batch: this is the fix the B1 calibration called for
+				// (12 ms of ledger overhead per batch against 0.5 ms of real work).
+				measure(0, func() {
+					tx, err := db.Begin()
+					if err != nil {
+						return
+					}
+					st, err := tx.Prepare(`DELETE FROM ledger WHERE message_id=?`)
+					if err != nil {
+						_ = tx.Rollback()
+						return
+					}
+					for _, id := range delBuf {
+						_, _ = st.Exec(id)
+					}
+					_ = st.Close()
+					_ = tx.Commit()
+				})
+				delBuf = delBuf[:0]
+			}
 			lastEgressRate = float64(egressN) / (*epoch).Seconds()
 			if egressN > 0 {
 				mu.Lock()
