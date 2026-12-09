@@ -1020,3 +1020,23 @@ completes 12 epochs and zero commits; at the 200 kB batch size that fits, the bo
 rate is ~0.5-0.8 batch/s. E7 (`e7_jetson_cpu_bound.sh`) is the on-device re-measurement script
 for when the board is reachable; it is not part of the published evidence and does not replace
 E6, it confirms the direction at the board's own rate.
+
+## E7 — on-device check on the Jetson Nano (2026-12-09)
+
+`e7_jetson_cpu_bound.sh`, data `data/e7-jetson-cpu-bound.jsonl`; the same seven arms on the board
+itself: gateway built for arm64 (Go 1.27.4 on the board), pinned to core 0, three on-board load
+generators on cores 1-3, 4 096-sample batches, gzip 9 + HMAC/AES, spool egress, 55 s runs,
+3 runs per arm.
+
+Result: **all seven arms commit 132/132 batches** (s.d. 0) — no separation, and the board is
+not in the regime the comparison needs. The reason is on the record in the same data: at this
+payload the on-board transform costs ~3 ms per batch (self-reported `t_cost_ms` 2.2-2.9 ms;
+`egress_cpuMeasured` 0.004-0.024 cores per epoch), so even 36 batch/s offered leave no core
+pressure. A saturation probe at 4, 8 and 12 batch/s per generator (up to 36 batch/s) commits
+every offered batch (357/717/1077).
+
+Consequence for the paper's claims: the seven-arm CPU-bound comparison stays on the x86 class
+(E6), where the gzip-9 transform can be made the bottleneck; the board-level check is reported
+as a **negative control** — the ordering does not separate because the board never reaches the
+acknowledgement-free, CPU-bound corner. This matches the existing limits text ("the device stays
+acknowledgement-limited; the CPU-bound regime needs a heavier payload or the second class").
