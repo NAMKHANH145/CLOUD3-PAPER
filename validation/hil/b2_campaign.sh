@@ -9,9 +9,9 @@ META=validation/hil/data/b2-crossing-meta.jsonl
 COMMIT=$(git rev-parse --short HEAD 2>/dev/null || echo unknown)
 SHARDS=8; SPS=4; WARM=3
 ARMS="adaptive yield backlog fair greedy max_weight strict_priority semantic"
-declare -A BATCH=( [C-LOW]=1024 [C-HIGH]=256 )
-declare -A RATE=( [C-LOW]=120  [C-HIGH]=280 )
-declare -A CE=(   [C-LOW]=0.00035 [C-HIGH]=0.0004 )
+declare -A BATCH=( [C-VLOW]=4096 [C-HIGH]=256 )
+declare -A RATE=( [C-VLOW]=30  [C-HIGH]=100 )
+declare -A CE=(   [C-VLOW]=0.0004 [C-HIGH]=0.0004 )
 
 [ -f "$OUT" ] || : > "$OUT"
 [ -f "$META" ] || : > "$META"
@@ -21,12 +21,13 @@ for i in $(seq 0 $((SHARDS-1))); do mosquitto -c /tmp/mosq-shard$i.conf -d 2>/de
 
 done_already() { grep -q "\"cell\": \"$1\", \"arm\": \"$2\", \"rep\": $3" "$OUT" 2>/dev/null; }
 
-for cell in C-LOW C-HIGH; do
+for cell in ${CELLS:-C-HIGH C-VLOW}; do
   N=${BATCH[$cell]}; R=${RATE[$cell]}; CEV=${CE[$cell]}
   for rep in $(seq 1 10); do
     order=$(python3 -c "import random;random.seed($rep);a='$ARMS'.split();random.shuffle(a);print(' '.join(a))")
     for arm in $order; do
       done_already "$cell" "$arm" "$rep" && continue
+      echo "$(date +%H:%M) $cell $arm r$rep" >> /tmp/b2.progress
       tag="$cell-$arm-r$rep"
       killall gw-x86 lg-x86 2>/dev/null; sleep 1
       rm -rf /tmp/spb2; mkdir -p /tmp/spb2; rm -f /tmp/b2-$tag.csv /tmp/b2-$tag.db*
