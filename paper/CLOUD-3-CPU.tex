@@ -71,10 +71,15 @@ this sequence, and a batch-size change cannot fix it because the limiting resour
 moves from CPU to uplink and back. The scheduler therefore needs a signal that
 reflects what CPU is currently achieving, not merely how much work is waiting.
 
-We ask three questions. First, does class-aware allocation beat a fair baseline
-under temporary CPU contention. Second, can the gain be separated from the
-semantic-aware coalescing mechanism, and are the two additive. Third, where does
-the rule stop helping, and can that boundary be observed on a physical gateway.
+We ask one question first and treat the mechanism as a consequence of it: for which
+offered load can a per-epoch weight vector change delivered utility at all? That question
+decides everything else, because when the objective is already independent of the weights no
+allocation rule can help, and when it is not, several rules do. The mechanism we study is
+described in full --- weights from the utility a class actually earns, a weighted max-min
+allocator, a starvation floor and a closure condition --- but it is offered as one instance of
+a feasible rule, not as a validated algorithm. Two narrower questions follow. Can the gain of
+a class-aware rule be separated from a semantic-coalescing mechanism? And where does the rule
+stop helping, and can that boundary be observed on a physical gateway?
 Our answer is deliberately scoped. Earlier intuitive mechanisms such as source
 leasing and deadline floors failed in this setting, because postponing a batch
 saves a small fixed cost while moving completion outside the evaluation horizon,
@@ -1566,36 +1571,36 @@ sweep validates the path while the mechanism sweep measures the allocator.
 
 \section{Conclusion and Future Work}
 \label{sec:conclusion}
-We characterised when a per-epoch weight vector can change delivered utility on a
-fixed-capacity IoT gateway. A two-stage fluid relaxation yields two necessary conditions---stage
-balance and headroom---that together decide whether the objective is independent of the
-weights, and the eleven vectors we measured are separated by them: the ones that satisfy both
-sit within $7\,\%$ of the ceiling, the ones that do not lose $14$ to $62\,\%$. The earlier
-formulation of that boundary claimed invariance from the ratio alone, which is wrong and is now
-corrected. Weight selection itself remains a design rule: its threshold is fixed a priori but
-no real workload on either device class reaches it, so it is reported as an unvalidated branch
-rather than as a validated algorithm; the egress-paced variant failed its registered trace test
-and is retained as a negative result. External literature-style
-baselines lose by a wide margin, but fair coalescing
-remains the strongest external competitor. The prospective trace test of the switching
-rule fails and is retained as a negative result. On 36 parameter instances the combined gain is 20.20
-points; on a fresh holdout the backlog-specific part is 16.94 points at eight nodes
-and 7.58 points at 1000 to 1600 nodes, with a positive but modest average effect at
-scale. The mechanisms overlap and should be read as complementary effects.
-On three boards the rule beats equal splitting under CPU scarcity but trades query
-timeliness at nominal load; both outcomes are retained. A later, pinned round sharpens this: with the CPU saturated and egress the next stage of
-telemetry, equal weights starve the long stage and lose 27\,\% to backlog weighting at a synthetic
-egress cost, and the whole family of backlog-weighted vectors reaches the same band
-(3.97\,mJ per delivered sample against 4.91\,mJ for equal weights). The difference between the
-members of that family is inside the run-to-run spread at six runs per arm, so the paper
-credits the family rather than any single member.
+We asked when a per-epoch weight vector can change delivered utility on a fixed-capacity IoT
+gateway, and the answer is the contribution. A two-stage fluid relaxation gives the
+horizon-free rate $X=\min(D,f_T/c_T,f_E/c_E)$ and two necessary conditions --- stage balance and
+headroom --- under which the objective is independent of the weights. The eleven vectors we
+measured are separated by those conditions: the ones satisfying both sit within $7\,\%$ of the
+ceiling, the ones that do not lose $14$ to $62\,\%$. The earlier formulation claimed invariance
+from the ratio alone; that is wrong and is corrected here. The conditions are a retrospective
+diagnostic: they exclude vectors, they do not rank the ones that pass, and they are not a
+predictor (Section~\ref{sec:threats}, and a pre-registered blind session that failed to
+establish predictive validity).
 
-In practice the rule is enabled by hand: only when ingest CPU is saturated and egress
-grows with granted CPU; disabled or capped when the uplink saturates; never on history
-streams. The one-step counter predicate of Gate fifteen is not sufficient to automate the
-decision. Future work: a counter-based detector for the switch, registered with its latency
-and false-positive rate before evaluation; a versioned latest stream in firmware, so the
-semantic part can be measured on hardware; and a deployment larger than three boards.
+Weight selection itself is a design rule, not a validated algorithm. Its threshold is fixed a
+priori and no workload we built on either device class reaches it with real work, so the upper
+branch is reported as unvalidated; the egress-paced variant failed its registered trace test and
+is retained as a negative result. What the rounds do establish is the regime dependence: a
+conditional gain where CPU is scarce and egress is the expensive stage ($27\,\%$ over equal
+weights at a synthetic egress cost; 20.20 points on the calibration grid), a loss for stage-blind
+fixed priority on a pipeline device ($-59$ to $-67\,\%$), a positive but modest out-of-sample
+effect at scale (1.71 points against the strongest baseline), and a reversal when the
+acknowledgement path leaves the critical path, where greedy leads equal weights by $56\,\%$
+($t=3.4$) and the selector is within noise of equal weights. On three boards the rule beats equal
+splitting under CPU scarcity and trades query timeliness at nominal load ($23.33\,\%$ late); both
+outcomes are retained. These numbers answer different questions and are not added together.
+
+In practice the rule is enabled by hand: when ingest CPU is saturated and egress grows with
+granted CPU, disabled or capped when the uplink saturates, never on history streams. The one-step
+counter predicate of Gate fifteen did not automate that decision, and the blind session did not
+either. Future work: a counter-based detector registered with its latency and false-positive
+rate before evaluation; a versioned latest stream in firmware so the semantic part can be
+measured on hardware; and a deployment larger than three boards.
 
 \section{Data Availability}
 All simulator sources, measurement records, firmware and the LaTeX source are released. The
