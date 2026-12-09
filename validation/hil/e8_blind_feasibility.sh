@@ -28,7 +28,7 @@ for rep in $(seq 1 6); do
     done
     sleep 30; CPU=$(ps -o pcpu= -C gw-x86 | head -1 | tr -d ' ')
     sleep 27; killall gw-x86 lg-x86 2>/dev/null; sleep 2
-    python3 /tmp/agg.py "$tag" "$arm" "$rep" "$CPU" >> "$OUT"
+    python3 "$(dirname "$0")/e8_agg.py" "$tag" "$arm" "$rep" "$CPU" >> "$OUT"
     rm -f /tmp/e8-$tag.db*; rm -rf /tmp/spool
     echo "E8 $tag done" >> /tmp/e8.log
   done
