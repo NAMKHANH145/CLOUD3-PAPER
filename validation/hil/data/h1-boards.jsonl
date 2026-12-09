@@ -1,0 +1,56 @@
+{"cell": "scarce", "arm": "yield", "rep": 1, "db_before": 618, "db_after": 949, "db_delta": 331, "acked": 328.0, "egress_batches": 327.0, "q_late_final": 2.0}
+{"cell": "scarce", "arm": "fair", "rep": 1, "db_before": 949, "db_after": 1288, "db_delta": 339, "acked": 333.0, "egress_batches": 337.0, "q_late_final": 0.0}
+{"cell": "scarce", "arm": "backlog", "rep": 1, "db_before": 1288, "db_after": 1612, "db_delta": 324, "acked": 304.0, "egress_batches": 322.0, "q_late_final": 14.0}
+{"cell": "scarce", "arm": "greedy", "rep": 1, "db_before": 1612, "db_after": 1947, "db_delta": 335, "acked": 323.0, "egress_batches": 333.0, "q_late_final": 6.0}
+{"cell": "scarce", "arm": "dpp", "rep": 1, "db_before": 1947, "db_after": 2278, "db_delta": 331, "acked": 323.0, "egress_batches": 329.0, "q_late_final": 3.0}
+{"cell": "scarce", "arm": "wf2q", "rep": 1, "db_before": 2278, "db_after": 2620, "db_delta": 342, "acked": 324.0, "egress_batches": 340.0, "q_late_final": 3.0}
+{"cell": "scarce", "arm": "eevdf", "rep": 1, "db_before": 2620, "db_after": 2967, "db_delta": 347, "acked": 335.0, "egress_batches": 343.0, "q_late_final": 2.0}
+{"cell": "scarce", "arm": "backlog", "rep": 2, "db_before": 2967, "db_after": 3272, "db_delta": 305, "acked": 292.0, "egress_batches": 301.0, "q_late_final": 0.0}
+{"cell": "scarce", "arm": "greedy", "rep": 2, "db_before": 3272, "db_after": 3579, "db_delta": 307, "acked": 297.0, "egress_batches": 319.0, "q_late_final": 0.0}
+{"cell": "scarce", "arm": "dpp", "rep": 2, "db_before": 3579, "db_after": 3864, "db_delta": 285, "acked": 274.0, "egress_batches": 289.0, "q_late_final": 0.0}
+{"cell": "scarce", "arm": "wf2q", "rep": 2, "db_before": 3864, "db_after": 4215, "db_delta": 351, "acked": 343.0, "egress_batches": 349.0, "q_late_final": 5.0}
+{"cell": "scarce", "arm": "eevdf", "rep": 2, "db_before": 4215, "db_after": 4568, "db_delta": 353, "acked": 344.0, "egress_batches": 349.0, "q_late_final": 3.0}
+{"cell": "scarce", "arm": "fair", "rep": 2, "db_before": 4568, "db_after": 4897, "db_delta": 329, "acked": 318.0, "egress_batches": 325.0, "q_late_final": 0.0}
+{"cell": "scarce", "arm": "dpp", "rep": 3, "db_before": 4897, "db_after": 5240, "db_delta": 343, "acked": 336.0, "egress_batches": 339.0, "q_late_final": 3.0}
+{"cell": "scarce", "arm": "wf2q", "rep": 3, "db_before": 5240, "db_after": 5574, "db_delta": 334, "acked": 328.0, "egress_batches": 331.0, "q_late_final": 0.0}
+{"cell": "scarce", "arm": "eevdf", "rep": 3, "db_before": 5574, "db_after": 5912, "db_delta": 338, "acked": 313.0, "egress_batches": 336.0, "q_late_final": 4.0}
+{"cell": "scarce", "arm": "fair", "rep": 3, "db_before": 5912, "db_after": 6248, "db_delta": 336, "acked": 330.0, "egress_batches": 334.0, "q_late_final": 0.0}
+{"cell": "scarce", "arm": "greedy", "rep": 3, "db_before": 6248, "db_after": 6559, "db_delta": 311, "acked": 304.0, "egress_batches": 308.0, "q_late_final": 2.0}
+{"cell": "scarce", "arm": "eevdf", "rep": 4, "db_before": 6559, "db_after": 6892, "db_delta": 333, "acked": 323.0, "egress_batches": 329.0, "q_late_final": 0.0}
+{"cell": "scarce", "arm": "fair", "rep": 4, "db_before": 6892, "db_after": 7231, "db_delta": 339, "acked": 313.0, "egress_batches": 337.0, "q_late_final": 8.0}
+{"cell": "scarce", "arm": "greedy", "rep": 4, "db_before": 7231, "db_after": 7557, "db_delta": 326, "acked": 318.0, "egress_batches": 322.0, "q_late_final": 2.0}
+{"cell": "scarce", "arm": "wf2q", "rep": 4, "db_before": 7557, "db_after": 7893, "db_delta": 336, "acked": 318.0, "egress_batches": 333.0, "q_late_final": 8.0}
+{"cell": "ackbound", "arm": "yield", "rep": 1, "db_before": 7893, "db_after": 8242, "db_delta": 349, "acked": 334.0, "egress_batches": 345.0, "q_late_final": 2.0}
+{"cell": "ackbound", "arm": "fair", "rep": 1, "db_before": 8242, "db_after": 8576, "db_delta": 334, "acked": 331.0, "egress_batches": 332.0, "q_late_final": 0.0}
+{"cell": "ackbound", "arm": "backlog", "rep": 1, "db_before": 8576, "db_after": 8910, "db_delta": 334, "acked": 325.0, "egress_batches": 332.0, "q_late_final": 0.0}
+{"cell": "ackbound", "arm": "greedy", "rep": 1, "db_before": 8910, "db_after": 9243, "db_delta": 333, "acked": 321.0, "egress_batches": 331.0, "q_late_final": 2.0}
+{"cell": "ackbound", "arm": "dpp", "rep": 1, "db_before": 9243, "db_after": 9566, "db_delta": 323, "acked": 314.0, "egress_batches": 321.0, "q_late_final": 0.0}
+{"cell": "ackbound", "arm": "wf2q", "rep": 1, "db_before": 9566, "db_after": 9922, "db_delta": 356, "acked": 326.0, "egress_batches": 354.0, "q_late_final": 8.0}
+{"cell": "ackbound", "arm": "eevdf", "rep": 1, "db_before": 9922, "db_after": 10254, "db_delta": 332, "acked": 322.0, "egress_batches": 328.0, "q_late_final": 4.0}
+{"cell": "ackbound", "arm": "backlog", "rep": 2, "db_before": 10254, "db_after": 10574, "db_delta": 320, "acked": 314.0, "egress_batches": 318.0, "q_late_final": 6.0}
+{"cell": "ackbound", "arm": "greedy", "rep": 2, "db_before": 10574, "db_after": 10888, "db_delta": 314, "acked": 300.0, "egress_batches": 312.0, "q_late_final": 6.0}
+{"cell": "ackbound", "arm": "dpp", "rep": 2, "db_before": 10888, "db_after": 11202, "db_delta": 314, "acked": 306.0, "egress_batches": 312.0, "q_late_final": 2.0}
+{"cell": "ackbound", "arm": "wf2q", "rep": 2, "db_before": 11202, "db_after": 11500, "db_delta": 298, "acked": 288.0, "egress_batches": 296.0, "q_late_final": 6.0}
+{"cell": "ackbound", "arm": "eevdf", "rep": 2, "db_before": 11500, "db_after": 11822, "db_delta": 322, "acked": 311.0, "egress_batches": 318.0, "q_late_final": 0.0}
+{"cell": "ackbound", "arm": "fair", "rep": 2, "db_before": 11822, "db_after": 12172, "db_delta": 350, "acked": 338.0, "egress_batches": 348.0, "q_late_final": 1.0}
+{"cell": "ackbound", "arm": "dpp", "rep": 3, "db_before": 12172, "db_after": 12467, "db_delta": 295, "acked": 290.0, "egress_batches": 291.0, "q_late_final": 9.0}
+{"cell": "ackbound", "arm": "wf2q", "rep": 3, "db_before": 12467, "db_after": 12792, "db_delta": 325, "acked": 317.0, "egress_batches": 323.0, "q_late_final": 0.0}
+{"cell": "ackbound", "arm": "eevdf", "rep": 3, "db_before": 12792, "db_after": 13110, "db_delta": 318, "acked": 302.0, "egress_batches": 316.0, "q_late_final": 3.0}
+{"cell": "ackbound", "arm": "fair", "rep": 3, "db_before": 13110, "db_after": 13457, "db_delta": 347, "acked": 321.0, "egress_batches": 345.0, "q_late_final": 10.0}
+{"cell": "ackbound", "arm": "greedy", "rep": 3, "db_before": 13457, "db_after": 13801, "db_delta": 344, "acked": 327.0, "egress_batches": 342.0, "q_late_final": 0.0}
+{"cell": "ackbound", "arm": "eevdf", "rep": 4, "db_before": 13801, "db_after": 14135, "db_delta": 334, "acked": 326.0, "egress_batches": 330.0, "q_late_final": 3.0}
+{"cell": "ackbound", "arm": "fair", "rep": 4, "db_before": 14135, "db_after": 14474, "db_delta": 339, "acked": 327.0, "egress_batches": 337.0, "q_late_final": 3.0}
+{"cell": "ackbound", "arm": "greedy", "rep": 4, "db_before": 14474, "db_after": 14793, "db_delta": 319, "acked": 316.0, "egress_batches": 317.0, "q_late_final": 0.0}
+{"cell": "ackbound", "arm": "wf2q", "rep": 4, "db_before": 14793, "db_after": 15131, "db_delta": 338, "acked": 330.0, "egress_batches": 334.0, "q_late_final": 0.0}
+{"cell": "scarce", "arm": "yield", "rep": 2, "db_before": 15131, "db_after": 15469, "db_delta": 338, "note": "missing-run rerun (rotation bug dropped arm in first pass)", "acked": 310.0, "egress_batches": 334.0, "q_late_final": 4.0}
+{"cell": "scarce", "arm": "yield", "rep": 3, "db_before": 15469, "db_after": 15802, "db_delta": 333, "note": "missing-run rerun (rotation bug dropped arm in first pass)", "acked": 318.0, "egress_batches": 331.0, "q_late_final": 0.0}
+{"cell": "scarce", "arm": "yield", "rep": 4, "db_before": 15802, "db_after": 16152, "db_delta": 350, "note": "missing-run rerun (rotation bug dropped arm in first pass)", "acked": 340.0, "egress_batches": 348.0, "q_late_final": 0.0}
+{"cell": "scarce", "arm": "backlog", "rep": 3, "db_before": 16152, "db_after": 16502, "db_delta": 350, "note": "missing-run rerun (rotation bug dropped arm in first pass)", "acked": 340.0, "egress_batches": 348.0, "q_late_final": 4.0}
+{"cell": "scarce", "arm": "backlog", "rep": 4, "db_before": 16502, "db_after": 16830, "db_delta": 328, "note": "missing-run rerun (rotation bug dropped arm in first pass)", "acked": 319.0, "egress_batches": 326.0, "q_late_final": 1.0}
+{"cell": "scarce", "arm": "dpp", "rep": 4, "db_before": 16830, "db_after": 17171, "db_delta": 341, "note": "missing-run rerun (rotation bug dropped arm in first pass)", "acked": 331.0, "egress_batches": 337.0, "q_late_final": 2.0}
+{"cell": "ackbound", "arm": "yield", "rep": 2, "db_before": 17171, "db_after": 17531, "db_delta": 360, "note": "missing-run rerun (rotation bug dropped arm in first pass)", "acked": 336.0, "egress_batches": 356.0, "q_late_final": 2.0}
+{"cell": "ackbound", "arm": "yield", "rep": 3, "db_before": 17531, "db_after": 17870, "db_delta": 339, "note": "missing-run rerun (rotation bug dropped arm in first pass)", "acked": 327.0, "egress_batches": 337.0, "q_late_final": 0.0}
+{"cell": "ackbound", "arm": "yield", "rep": 4, "db_before": 17870, "db_after": 18202, "db_delta": 332, "note": "missing-run rerun (rotation bug dropped arm in first pass)", "acked": 321.0, "egress_batches": 328.0, "q_late_final": 0.0}
+{"cell": "ackbound", "arm": "backlog", "rep": 3, "db_before": 18202, "db_after": 18545, "db_delta": 343, "note": "missing-run rerun (rotation bug dropped arm in first pass)", "acked": 334.0, "egress_batches": 341.0, "q_late_final": 0.0}
+{"cell": "ackbound", "arm": "backlog", "rep": 4, "db_before": 18545, "db_after": 18868, "db_delta": 323, "note": "missing-run rerun (rotation bug dropped arm in first pass)", "acked": 314.0, "egress_batches": 319.0, "q_late_final": 5.0}
+{"cell": "ackbound", "arm": "dpp", "rep": 4, "db_before": 18868, "db_after": 19178, "db_delta": 310, "note": "missing-run rerun (rotation bug dropped arm in first pass)", "acked": 302.0, "egress_batches": 308.0, "q_late_final": 3.0}
