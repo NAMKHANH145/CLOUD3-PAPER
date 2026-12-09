@@ -7,7 +7,7 @@ major comment from that review against the current files.
 |---|---|---|---|
 | M1 | Two conflicting primary contributions | **fixed** | Intro now reads "primary contribution is a characterisation" (`§I`); Related-work row is "feasibility diagnostic"; the duplicated "Summary of contributions" after the Conclusion was removed (its 153 words moved nowhere, the list of 41 policies sits in Data Availability). |
 | M2 | Proposition 2 false without assumptions | **fixed** | The proposition now carries (A1)–(A4), states "independent of w exactly when the allocation satisfies **both**" and no longer claims unconditional invariance; the fluid-relaxation status is explicit. |
-| M3 | Feasibility test is post-hoc, not predictive | **fixed (wording)** | "predicts" is gone from the result statements; the check is "retrospective", "a diagnostic for exclusion", and does not rank the vectors that pass. A blind/pre-registered predictive test is **not** done (see Open). |
+| M3 | Feasibility test is post-hoc, not predictive | **tested (E8) and still exclusion-only** | "predicts" is gone from the result statements; the check is "retrospective", "a diagnostic for exclusion", and does not rank the vectors that pass. A blind/pre-registered predictive test is **not** done (see Open). |
 | M4 | One name, three formulas | **fixed in code and text** | `gatewayingest` now uses `schedsim.CanonicalWeights` on per-epoch offered rates (`lamT` delta, `lamE = ingest`, no cost squared); `sched.py` uses online arrival counters and defines `c_q`; `ALGORITHM-SPEC.md` matches. |
 | M5 | ρ₀ = 3 unvalidated; "both sides" wording | **mostly fixed** | The threshold is called a-priori with the upper branch unvalidated everywhere; the "both sides of it" sentence is gone; the 131 072-sample E5 cell is labelled exploratory in the calibration notes. |
 | M6 | Headline 27 % is synthetic stress | **fixed** | The abstract now says "synthetic stress transform … since no real transform reaches that cost at a usable rate on these boards"; E4 is described as a stand-in acknowledgement service and a ranking transfer. |
@@ -26,8 +26,12 @@ major comment from that review against the current files.
 - Minor: abstract now 267 words; notation table for P/P_opt and a_k/c_k; `72,300 samples/s` label.
 
 **New evidence (needs runs or hardware):**
-- M3/M7 blind, pre-registered feasibility test on a new session/device/workload with confusion matrix.
-- M7 mixed-model or cluster-bootstrap analysis across sessions for MA/A4.
+- M3 blind, pre-registered test: **attempted** (`docs/E8-RESULT.md`); it did not establish
+  predictive validity (noisen > band, headroom leg not identifiable), so the retrospective
+  wording stays. Larger n + session blocking remains open.
+- M7 mixed-model / cluster bootstrap: **bootstrap CIs done** for E4 and E6
+  (`validation/hil/m7_stats.py`, e.g. E6 greedy +55.8 % [1 616, 2 244]), rep-1 sensitivity shown
+  (E4 yield 3 362 -> 3 601 without rep 1); a formal mixed model is still open.
 - M10 real-backend (Postgres) device-class round instead of `acksvc`; semantic/latest firmware.
 - Path B only: a workload with CPU scarcity **and** the ack path off the critical path on
   deployment-like payloads, with a real crossing of ρ₀ in both directions.
