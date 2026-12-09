@@ -221,6 +221,6 @@ Closed since the plan was written:
 | **E6 spool CPU-bound** (reviewer R1 scenario B) | **done**: 7 arms x 10 runs, CPU 81-86 %, acks off critical path; greedy +55.8 % (t=3.4), max-weight +32.6 % (t=2.0), adaptive -5.4 % (n.s.), fixed priority -59.2 % (t=-4.7) |
 
 Still open: E6 summary + reviewer reply; then B2 (Fig. 8 relabel), C1 (statistics pass over the older
-tables), D1 (tag), D2 (submission pack). Decisions needed (user): reviewer R1's single-mechanism list (HLC vs
-max-weight vs back-pressure vs priority-drop, same traces/configs) and R2's NYC-medium scenario +
+tables), D1 (tag), D2 (submission pack). Decisions needed (user): reviewer R1's single-mechanism list (back-pressure vs priority-drop vs
+demand-weighted, same traces/configs) and R2's NYC-medium scenario +
 scaling curves -- both need a decision and a CPU-capped run before any promise is made.

@@ -1,15 +1,19 @@
 # Cover letter — IEEE Internet of Things Journal
 
-**Manuscript:** *Weight-Vector Feasibility and the Scheduling Ceiling on Resource-Constrained
+**Manuscript:** *An Operating Envelope for Backlog-Aware CPU Scheduling on Resource-Constrained
 IoT Gateways*
 
 ## What the paper claims, and what it does not
 
-The contribution is a **stability-region result, not a winning rule**. When egress is the next
-stage of telemetry, the delivered rate is `min(f_T/c_T, f_E/c_E)`, so the objective is invariant
-to the weight vector only inside `f_E/f_T ≥ ρ = c_E/c_T`. From that we derive a **feasibility
-test** on the weight vector and show it classifies all eleven vectors we measured: feasible ones
-land within 7 % of the ceiling, violating ones lose 14–62 %.
+The contribution is an **operating envelope**: explicit, measured conditions under which a
+backlog-aware weight rule is worth enabling, and the measured cost of being on each side of the
+boundary. Inside the envelope the rule delivers 20–22 % more than equal weights with a real gzip
+transform (t = 2.4–3.1) and 27 % at synthetic egress cost; outside it the spread collapses to
+7.7 %, query timeliness degrades to 23.3 % late at nominal load, and in the acknowledgement-free
+CPU-bound corner the ordering inverts. The envelope is derived from
+`min(D, f_T/c_T, f_E/c_E)` and two conditions (stage balance, headroom) that decide when the
+objective is independent of the weights; those conditions exclude vectors (feasible ones land
+within 7 % of the ceiling, violating ones lose 14–62 %) but do not rank the ones that pass.
 
 The paper states plainly where the region does **not** establish the claim: real workloads on
 both device classes sit at a measured ρ between 0.62 and 1.20, below the threshold at which a

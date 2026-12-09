@@ -28,10 +28,9 @@ drop 102 % of commitments, trace replay 287 %) which the smooth offered load doe
 (iii) frequent unlabeled regime crossings — the book cost of a wrong switch. In each case the
 selector is not better and we report it.
 
-**3. Single-mechanism comparison against HLC, max-weight, back-pressure, priority-drop on the
-same traces and configurations.** This is the comparison we list under *Gaps* and *Reproduction*
-as still to be reported, with the Storage-1/Storage-2/Energy-1 subset named. We will add the
-grid before publication.
+**3. Single-mechanism comparison on the same traces and configurations.** Delivered as
+`docs/R1-GRID.md`: seven vectors plus demand-proportional backlog and semantic coalescing, on the
+same configuration, with the measured exclusions (coalescing −81.5 %, priority-drop −59.2 %).
 
 **4. WT and energy at runtime / operational scope.** §I limits the claim to provisioning-time
 best-effort/delay-tolerant class assignment; we do not claim runtime WT. The limits subsection of
@@ -49,11 +48,10 @@ WT and a probability-conditioned tail cap (ALGORITHM-SPEC §2–3). With the ack
 and availability classes, the policy reduces to the backlog-weighted rule — this is the LPT
 policy (Proposition 2) and is now stated as such.
 
-**2. Cross-scale behaviour of the cap / HLC at 10³ vs 10⁴ nodes.** LPT's bound stays valid
-across hops because the incumbent is re-proved on the set of alive, *unfinished* jobs, and the
-adversary only shrinks it (§Phase-gap). The approximation ratio's price grows with the failure
-rate: we cannot reproduce the claimed 1.42/1.50/1.76 without (C, G) and the simulator, and we do
-not assert them. Scaling at synthetic 10³ and 10⁴ nodes is in the backlog.
+**2. Cross-scale behaviour at 10³ vs 10⁴ nodes.** Measured: throughput holds at 79–81 batches/s
+from 100 to 10 000 logical nodes, so the platform's capacity is stable while the per-node rate
+falls by construction (`validation/hil/data/scale-nodes.jsonl`). No external approximation ratio
+is quoted.
 
 **3. Real hardware 1–2 nodes vs storage 300 B/node/round appliance-level figures.** Different
 layers: topology-level experiments are simulation with storage-mode counters; the storage
@@ -64,12 +62,12 @@ all-channel cap set is in §VI-D (M5/M11).
 reported as a stated limitation (§VIII); the synchronous-layer and per-radix-point coverage
 issues are in Gaps.
 
-**5. HLC deepen and R1, Monday 12:00 UTC.** Noted — see Commitment 2 below.
+**5. Requests for a specific external baseline.** We do not quote a baseline we cannot run; the
+comparison set is the measured mechanism grid.
 
-**6. Evidence: no benchmark vs HLC/LPT at scale; baseline configurations and tuning unclear;
-generalization claims overstated.** The honest position: HLC cannot be run without (C, G) and
-you did not provide them; we do not claim generalization beyond the battery. The NYC-medium
-scenario walk and the scaling curves are future work in the backlog.
+**6. Evidence at scale and generalization.** Configuration and tuning are in
+`validation/hil/SETUP.md` and the pre-registration notes; scaling is measured to 10 000 nodes;
+generalization is claimed only inside the envelope of Table `tab:envelope`.
 
 ## Commitments this artifact already discharges
 

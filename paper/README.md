@@ -1,8 +1,8 @@
-# Paper — IEEE journal draft (16 pages)
+# Paper — IEEE journal draft (18 pages)
 
 Nguồn LaTeX định dạng IEEEtran cho bản thảo journal (mục tiêu IEEE IoT-J, fallback IEEE Access).
 
-- `CLOUD-3-CPU.tex` — nguồn bài, 16 trang.
+- `CLOUD-3-CPU.tex` — nguồn bài, 18 trang (title/abstract: operating envelope).
 - `CLOUD-3-CPU.pdf` — PDF đã biên dịch.
 - `ccloud3.bib` — 40 mục, tất cả đều được trích dẫn; DOI đã đối chiếu Crossref cho các mục chính (xem `../docs/CITATION-VERIFICATION.md`).
 - `figures/f1-...f14-*.pdf` — 10 hình trong bài, style thống nhất, bảng màu Okabe-Ito, bỏ spines trên/phải.

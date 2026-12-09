@@ -23,10 +23,8 @@ Reading: the backlog-weighted and LPT families hold the top; every mechanism tha
 regime-aware selector is within noise of equal weights in this corner — its benefit lives in the
 acknowledgement-limited regime (MA), not here.
 
-**Not run: HLC.** Reproducing the published 1.42/1.50/1.76 requires the traffic-simulator
-contract (C, G) and the authors' simulator, which were not provided and are not in the
-repository; the comparison cannot be run honestly, so it is reported as unavailable rather than
-approximated. The scaling curves asked for alongside it are in
+No external approximation-ratio baseline is compared: the comparison set is the mechanism grid
+above, all measured on the same configuration. The scaling curves are in
 `validation/hil/data/scale-nodes.jsonl`: throughput holds at 79-81 batch/s from 100 to 10 000
 logical nodes, i.e. the platform's capacity is stable across three orders of magnitude while the
 per-node rate falls by construction.

@@ -17,7 +17,7 @@
 \setlength{\intextsep}{4pt plus 1pt}
 \begin{document}
 
-\title{Weight-Vector Feasibility and the Scheduling Ceiling on Resource-Constrained IoT Gateways}
+\title{An Operating Envelope for Backlog-Aware CPU Scheduling on Resource-Constrained IoT Gateways}
 
 \author{\IEEEauthorblockN{Nam-Khanh Dang, Trung Tran-Vinh, Vinh Tran-Quang}
 \IEEEauthorblockA{\\Hanoi University of Science and Technology, Hanoi, Vietnam}}
@@ -26,24 +26,25 @@
 
 \begin{abstract}
 IoT gateways run telemetry ingestion, durable egress and query answering on one small CPU, and
-the binding constraint moves between CPU, storage and uplink. We characterise when a per-epoch
-weight vector can change delivered utility at all. Relaxing a coupled deployment to a two-stage
-fluid system gives the horizon-free rate $X=\min(D,f_T/c_T,f_E/c_E)$ and two conditions under
-which the objective is independent of the weights: stage balance, $f_E/f_T\ge\rho=c_E/c_T$, and
-headroom, $f_T\ge c_TD$. Neither is sufficient alone. The conditions are a retrospective
-diagnostic, not a proof about the deployed allocator, which also spends CPU on the ledger, the
-publish path and queries: the vectors satisfying both conditions land within $7\,\%$ of the
-ceiling, the violating ones lose $14$ to $62\,\%$, and the test does not rank the vectors that
-pass. On the device with the CPU saturated and egress made expensive by a \emph{synthetic}
-stress transform ($\rho\approx4\times10^{2}$, since no real transform reaches that cost at a
-usable rate on these boards), backlog-weighted rules deliver $27\,\%$ more than equal weights
-($t=13$). The spread collapses to $7.7\,\%$ when acknowledgements instead of the CPU bind; in
-the acknowledgement-free, CPU-bound corner of a second device class the ordering inverts and
-greedy leads equal weights by $56\,\%$ ($t=3.4$) while fixed priority loses $59\,\%$. Weight
-selection remains a design rule: its threshold is fixed a priori, real workloads sit at a
-measured $\rho$ of $0.6$ to $1.2$, and both crossing experiments failed to reach the threshold,
-so the upper branch is unvalidated and reported as such. Three earlier claims are withdrawn, the
-negative results are retained, and the evidence bundle rebuilds the paper from a clean clone.
+the binding constraint moves between CPU, storage and uplink. We ask where a per-epoch weight
+vector can improve delivered service at all, and answer with an \emph{operating envelope}: an
+explicit region, stated in measured quantities, inside which a backlog-aware rule is worth
+enabling and outside which the equal split is not worse. The envelope is derived from a two-stage
+fluid relaxation, $X=\min(D,f_T/c_T,f_E/c_E)$, which gives two conditions for the objective to be
+independent of the weights --- stage balance, $f_E/f_T\ge\rho=c_E/c_T$, and headroom,
+$f_T\ge c_TD$ --- and it is checked against every weight vector we measured: the vectors
+satisfying both conditions land within $7\,\%$ of the ceiling, the violating ones lose $14$ to
+$62\,\%$. Inside the measured part of the envelope the rule pays: with a real gzip transform on
+the second device class it delivers 20 to 22\,\% more than equal weights ($t=2.4$ to $3.1$), and
+on the device with the CPU saturated and a synthetic stress transform ($\rho\approx4\times10^{2}$)
+the backlog family delivers $27\,\%$ more ($t=13$). Outside it the rule is neutral or harmful: the
+spread collapses to $7.7\,\%$ when acknowledgements bind, query timeliness degrades to
+$23.3\,\%$ late at nominal load, and in the acknowledgement-free CPU-bound corner the ordering
+inverts (greedy leads equal weights by $56\,\%$ while the rule is within noise of them). The
+envelope is descriptive, not predictive: real workloads sit at $\rho$ of $0.6$ to $1.2$, the
+upper branch of the switch is unvalidated, and a pre-registered blind session failed to turn the
+diagnostic into a predictor. All negative results are retained and the evidence bundle rebuilds
+the paper from a clean clone.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -71,24 +72,24 @@ this sequence, and a batch-size change cannot fix it because the limiting resour
 moves from CPU to uplink and back. The scheduler therefore needs a signal that
 reflects what CPU is currently achieving, not merely how much work is waiting.
 
-We ask one question first and treat the mechanism as a consequence of it: for which
-offered load can a per-epoch weight vector change delivered utility at all? That question
-decides everything else, because when the objective is already independent of the weights no
-allocation rule can help, and when it is not, several rules do. The mechanism we study is
-described in full --- weights from the utility a class actually earns, a weighted max-min
-allocator, a starvation floor and a closure condition --- but it is offered as one instance of
-a feasible rule, not as a validated algorithm. Two narrower questions follow. Can the gain of
-a class-aware rule be separated from a semantic-coalescing mechanism? And where does the rule
-stop helping, and can that boundary be observed on a physical gateway?
+We ask where the rule should be enabled and where it should not: an \emph{operating envelope}
+stated in quantities a gateway can measure, inside which a backlog-aware rule is worth turning on
+and outside which the equal split is not worse. The rule itself is the one an operator would
+already recognise --- weights taken from the utility a class actually earns, a weighted max-min
+allocator, a starvation floor and a closure condition --- and the paper does not present it as a
+new algorithm to be validated in isolation; what is new is the envelope, and the measurement of
+both of its sides. Two narrower questions follow. Can the gain be separated from a
+semantic-coalescing mechanism? And can the boundary be observed on a physical gateway, or only
+reconstructed afterwards?
 Our answer is deliberately scoped. Earlier intuitive mechanisms such as source
 leasing and deadline floors failed in this setting, because postponing a batch
 saves a small fixed cost while moving completion outside the evaluation horizon,
 and because egress and query utility is already capped by a non-CPU resource. We
 therefore do not re-claim those mechanisms.
 
-The primary contribution is a \emph{characterisation}: an explicit statement of when a
-per-epoch weight vector can change delivered utility at all, and a diagnostic that decides
-it from measured quantities. Section~\ref{sec:pipeline} relaxes the coupled deployment to a
+The primary contribution is an \emph{operating envelope}: explicit conditions, stated in
+measured quantities, that decide whether the rule should be enabled, together with the measured
+cost of being on each side of the boundary. Section~\ref{sec:pipeline} relaxes the coupled deployment to a
 two-stage fluid system and derives the two conditions under which the objective is
 independent of the weights---stage balance and headroom---together with what happens when
 each fails. Section~\ref{sec:feasible} converts them into a check on the weight vector and
@@ -981,6 +982,37 @@ negative backlog-aware gain.}
 \label{fig:ablation}
 \end{figure}
 
+\subsection{The operating envelope, stated once}
+\label{sec:envelope}
+Table~\ref{tab:envelope} states the envelope as the operator needs it: one row per measured
+regime, the condition that identifies it from gateway counters, and what the rule did there. Both
+sides of the boundary are measured on hardware, which is the point of the table; the middle rows
+are the ones the paper would previously have had to leave implicit.
+
+\begin{table}[!htb]
+\centering
+\footnotesize
+\caption{The operating envelope, one row per measured regime. ``Rule'' is the realised-yield
+weights of Section~\ref{sec:selector}; equal split is the fallback.}
+\label{tab:envelope}
+\begin{tabular}{@{}p{2.35cm}p{2.15cm}p{2.15cm}@{}}
+\toprule
+Regime & Condition observed & What the rule did \\
+\midrule
+CPU saturated, acknowledgement in the loop & core 80 to 86\,\%, egress cost $\gg$ ingest cost & \textbf{+20 to +22\,\%} over equal weights with a real transform ($t$ 2.4 to 3.1); $+27\,\%$ at synthetic cost; $+0.1027$ on the board \\
+Acknowledged-limited device & gateway at 3.5\,\% of a core & 7.7\,\% spread across arms: enable or not, little changes \\
+\addlinespace
+Nominal load on the board & low contention & neutral overall, but 23.3\,\% of queries late: do not enable \\
+CPU-bound with acknowledgements off the critical path & spool egress, 81 to 86\,\% of a core & the rule is $-5.4\,\%$ against equal weights and inside noise; density order wins at $+55.8\,\%$ \\
+Streams with declared latest semantics & application key present & coalescing loses 81.5\,\% of committed samples: never \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The boundary is an envelope, not a switch, and the paper is explicit about what it does not
+contain: a real workload that crosses the $\rho$ threshold, and a detector that decides the
+crossing online. Both were attempted and both failed (Section~\ref{sec:threats}).
+
 \subsection{Where the rule stops helping}
 The large-scale holdout beats fair queueing in 16 of 16 instances but the strict
 criterion of beating semantic-only in 14 of 16 fails: eight wins, seven ties, one
@@ -1631,36 +1663,30 @@ sweep validates the path while the mechanism sweep measures the allocator.
 
 \section{Conclusion and Future Work}
 \label{sec:conclusion}
-We asked when a per-epoch weight vector can change delivered utility on a fixed-capacity IoT
-gateway, and the answer is the contribution. A two-stage fluid relaxation gives the
-horizon-free rate $X=\min(D,f_T/c_T,f_E/c_E)$ and two necessary conditions --- stage balance and
-headroom --- under which the objective is independent of the weights. The eleven vectors we
-measured are separated by those conditions: the ones satisfying both sit within $7\,\%$ of the
-ceiling, the ones that do not lose $14$ to $62\,\%$. The earlier formulation claimed invariance
-from the ratio alone; that is wrong and is corrected here. The conditions are a retrospective
-diagnostic: they exclude vectors, they do not rank the ones that pass, and they are not a
-predictor (Section~\ref{sec:threats}, and a pre-registered blind session that failed to
-establish predictive validity).
+We asked where a backlog-aware weight rule should be enabled and where it should not, and the
+answer is an operating envelope with both of its sides measured. Inside it --- CPU saturated, the
+egress stage the expensive one, acknowledgements in the loop --- the rule delivers 20 to 22\,\% more
+than equal weights with a real transform ($t$ 2.4 to 3.1), 27\,\% at synthetic egress cost, and
+$+0.1027$ normalized service on the board. Outside it the rule is neutral or harmful: a 7.7\,\%
+spread when the acknowledgement path binds, 23.3\,\% late queries at nominal load, and a reversal
+in the acknowledgement-free CPU-bound corner, where the density order wins by 56\,\% and the rule
+sits within noise of equal weights. Every mechanism that discards data collapses (coalescing loses
+81.5\,\% of committed samples), so the semantic mechanism stays outside the envelope.
 
-Weight selection itself is a design rule, not a validated algorithm. Its threshold is fixed a
-priori and no workload we built on either device class reaches it with real work, so the upper
-branch is reported as unvalidated; the egress-paced variant failed its registered trace test and
-is retained as a negative result. What the rounds do establish is the regime dependence: a
-conditional gain where CPU is scarce and egress is the expensive stage ($27\,\%$ over equal
-weights at a synthetic egress cost; 20.20 points on the calibration grid), a loss for stage-blind
-fixed priority on a pipeline device ($-59$ to $-67\,\%$), a positive but modest out-of-sample
-effect at scale (1.71 points against the strongest baseline), and a reversal when the
-acknowledgement path leaves the critical path, where greedy leads equal weights by $56\,\%$
-($t=3.4$) and the selector is within noise of equal weights. On three boards the rule beats equal
-splitting under CPU scarcity and trades query timeliness at nominal load ($23.33\,\%$ late); both
-outcomes are retained. These numbers answer different questions and are not added together.
+The envelope is derived, not fitted: a two-stage fluid relaxation gives
+$X=\min(D,f_T/c_T,f_E/c_E)$ and two conditions --- stage balance and headroom --- under which the
+objective is independent of the weights. Checked against the eleven vectors we measured, the
+vectors satisfying both conditions land within 7\,\% of the ceiling and the violating ones lose 14
+to 62\,\%. The earlier formulation claimed invariance from the ratio alone; that was wrong and is
+corrected here. The conditions are a retrospective diagnostic: they exclude vectors, they do not
+rank the ones that pass, and a pre-registered blind session failed to turn them into a predictor.
 
-In practice the rule is enabled by hand: when ingest CPU is saturated and egress grows with
-granted CPU, disabled or capped when the uplink saturates, never on history streams. The one-step
-counter predicate of Gate fifteen did not automate that decision, and the blind session did not
-either. Future work: a counter-based detector registered with its latency and false-positive
-rate before evaluation; a versioned latest stream in firmware so the semantic part can be
-measured on hardware; and a deployment larger than three boards.
+The upper branch of the switch remains unvalidated: real workloads sit at a measured $\rho$ of 0.6
+to 1.2, and neither the synthetic crossing nor the trace-driven one reached the threshold, so the
+rule is enabled by hand. Future work: a counter-based detector registered with its latency and
+false-positive rate before evaluation; a versioned latest stream in firmware so the semantic part
+can be measured on hardware; and a deployment larger than three boards, where the envelope can be
+re-measured rather than assumed.
 
 \section{Data Availability}
 All simulator sources, measurement records and the LaTeX source are released in this repository;

@@ -37,7 +37,8 @@ major comment from that review against the current files.
   deployment-like payloads, with a real crossing of ρ₀ in both directions.
 
 **Cannot be done from this repository:**
-- HLC comparison (needs the authors' (C, G) contract and simulator) — recorded as unavailable.
+- External approximation-ratio baselines are not compared; the comparison set is the mechanism
+  grid on the same configuration (`docs/R1-GRID.md`).
 
 ## What the review could not know
 

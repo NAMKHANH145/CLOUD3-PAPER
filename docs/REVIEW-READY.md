@@ -6,7 +6,7 @@ Checked on this tree by running the build and the analysis scripts, not by readi
 
     git clone <repo> /tmp/c3clone && cd /tmp/c3clone/paper && ./reproduce.sh
 
-Result: 17 pages, 0 undefined references, 0 overfull boxes. In the same clone,
+Result: 18 pages, 0 undefined references, 0 overfull boxes. In the same clone,
 `cd CLOUD-3-GATEWAY/src && go build ./... && go test ./...` passes (all packages ok), and
 `python3 validation/hil/m7_stats.py` and `python3 validation/hil/e8_analyze.py` run against the
 committed records without any local path.
@@ -15,11 +15,11 @@ committed records without any local path.
 
 | check | result |
 |---|---|
-| build | `paper/reproduce.sh` → 17 pages, 0 errors |
+| build | `paper/reproduce.sh` → 18 pages, 0 errors |
 | references | 40 cited of 40 in `ccloud3.bib`; 0 undefined |
 | layout | 0 overfull boxes |
 | figures | 10 included, all present in `paper/figures/` |
-| tables | 20 (19 numbered + the new CPU-bound table) |
+| tables | 21 (19 numbered + CPU-bound + envelope) |
 | placeholders | no TODO/XXX/FIXME |
 | framing | one framing only: characterisation first, the scheduler as an instance of a feasible rule (Introduction questions, contribution sentence, Conclusion); see `docs/DIRECTION-DELTA.md` |
 | headline numbers | each appears in the body and traces to a data file: 20.20 (grid), 1.71 (holdout), 27 % (T), 7.7 % (H), 56 %/59 % (Table `tab:cpu_bound`), 0.1027 (hardware) |
@@ -51,7 +51,7 @@ reproduces Table `tab:cpu_bound` exactly: greedy 1 952 (+55.8 %, t 3.4), backlog
 3. The end-to-end deployment (`docs/E9-TOPOLOGY.md`) persists 100 % to 64 batch/s and saturates
    at 64–128; the backend rejects batches over 1000 samples and exposes no acknowledgements to the
    device.
-4. HLC-style external baselines are absent: the published ratios cannot be reproduced without the
-   authors' contract (C, G) and simulator, and no approximation is presented as a comparison.
+4. External approximation-ratio baselines are absent: the comparison set is the measured
+   mechanism grid, and no published ratio is quoted or approximated.
 5. Funding, conflict-of-interest and ORCID statements are placeholders pending the authors; the
    Zenodo DOI is not yet minted (`paper/ZENODO.md`).

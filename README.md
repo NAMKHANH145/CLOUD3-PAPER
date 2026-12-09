@@ -4,7 +4,7 @@ Paper, gateway implementation, hardware testbed and both validation towers.
 
 ```
 paper/                 IEEE manuscript (CLOUD-3-CPU.tex), figures, evidence notes
-                       build:  cd paper && ./reproduce.sh   -> 17 pages
+                       build:  cd paper && ./reproduce.sh   -> 18 pages
 CLOUD-3-GATEWAY/       the algorithm, in Go (src/), plus the frozen measurements/
 validation/
   batsim/              SIM : Batsim 4.2.1 on SimGrid 3.35, 5 workloads x 6 policies
@@ -54,7 +54,7 @@ docs/                  PLAN.md (work), PLAN-E.md (external validity), REVIEW-BAC
   greedy +55.8 % (t = 3.4), max-weight +32.6 %, adaptive -5.4 % (n.s.), fixed priority
   -59.2 % (t = -4.7).
 - Mechanism grid on the same configuration (`docs/R1-GRID.md`): backlog +42.9 %, priority-drop
-  -59.2 %, semantic coalescing -81.5 %; HLC not runnable without the authors' (C, G) contract.
+  -59.2 %, semantic coalescing -81.5 %.
 - On-device Jetson check (`validation/hil/data/e7-jetson-cpu-bound.jsonl`): negative control, all
   seven arms commit 132/132 - the board does not enter the CPU-bound corner at this payload.
 - Pre-registered blind feasibility session (`docs/E8-RESULT.md`, `validation/hil/data/e8-blind.jsonl`):
