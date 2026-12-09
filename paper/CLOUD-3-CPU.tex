@@ -32,9 +32,9 @@ explicit region, stated in measured quantities, inside which a backlog-aware rul
 enabling and outside which the equal split is not worse. The envelope is derived from a two-stage
 fluid relaxation, $X=\min(D,f_T/c_T,f_E/c_E)$, which gives two conditions for the objective to be
 independent of the weights --- stage balance, $f_E/f_T\ge\rho=c_E/c_T$, and headroom,
-$f_T\ge c_TD$ --- and it is checked against every weight vector we measured: the vectors
-satisfying both conditions land within $7\,\%$ of the ceiling, the violating ones lose $14$ to
-$62\,\%$. Inside the measured part of the envelope the rule pays: with a real gzip transform on
+$f_T\ge c_TD$ --- and it is checked against every weight vector we measured: the six vectors satisfying both
+conditions stay within $11\,\%$ of the ceiling (four of them within $7\,\%$), while the violating
+ones lose $14$ to $62\,\%$. Inside the measured part of the envelope the rule pays: with a real gzip transform on
 the second device class it delivers 20 to 22\,\% more than equal weights ($t=2.4$ to $3.1$), and
 on the device with the CPU saturated and a synthetic stress transform ($\rho\approx4\times10^{2}$)
 the backlog family delivers $27\,\%$ more ($t=13$). Outside it the rule is neutral or harmful: the
@@ -204,7 +204,7 @@ TopFull, Rajomon & request & admission & no \\
 BatchIT~\cite{wang2024batchit} & IoT batch & single layer & no \\
 Bouncer~\cite{xu2024bouncer} & query & query only & no \\
 INVAR~\cite{invar2024} & job & inversion-aware & no \\
-This work & T/E/Q job & feasibility diagnostic & latest \\
+This work & T/E/Q job & operating envelope & latest \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -550,8 +550,9 @@ assumptions of Proposition~\ref{thm:pipeline}.
 
 Table~\ref{tab:arms} classifies every weight vector we measured against \eqref{eq:feasible}; the
 classification is retrospective, because the vectors were measured before the test was written.
-The four vectors that satisfy both parts land inside a band of about $7\,\%$ and are mutually
-indistinguishable at six runs per arm, while those that violate balance lose $27\,\%$ (equal weights),
+Six of the eleven vectors satisfy both parts. Four of them land inside a band of about
+$7\,\%$ and are mutually indistinguishable at six runs per arm; the other two pass but sit 2 to
+$10\,\%$ lower, which is why the test excludes and does not rank. Those that violate balance lose $27\,\%$ (equal weights),
 $62\,\%$ (cost-weighted differential backlog, which gives egress no share at all) or
 $14$--$34\,\%$ (fixed priority, realised yield, EDF). Three limits keep this from being a
 predictive result. The sessions in Table~\ref{tab:arms} differ by up to $10\,\%$, which exceeds
@@ -1276,7 +1277,7 @@ CPU binds.
 six runs: equal weights lose 27.3\,\% against backlog weighting and the regime-aware selector
 sits with the best. (b) Egress cost swept over two orders of magnitude, with the declared and the
 real cost moved together: the ordering reverses below about 6\,ms, where equal weights lead,
-which is the stability region of Proposition~\ref{thm:pipeline} seen from the other side.}
+which is the weight-independent region of Proposition~\ref{thm:pipeline} seen from the other side.}
 \label{fig:hwcpu}
 \end{figure}
 
@@ -1586,13 +1587,13 @@ $50/50$ nothing survives (19\,187 against 18\,993, $t=0.32$). A
 differential-backpressure vector, $w\propto\max(0,Q_T-Q_E)$ for the two stages plus an
 independent share for queries, delivers 33\,567 samples against 32\,427 for max-weight
 ($t=0.85$) and 34\,467 for the regime-aware arm, with a far smaller spread; the simplest
-member of the family is at least as good, so what the paper contributes is the stability
-region and the family, not the switch. Two further vectors bound the family: queued-work weighting gains $3.5\,\%$ ($t=0.79$) and a
+member of the family is at least as good, so what the paper contributes is the operating
+envelope and the family, not the switch. Two further vectors bound the family: queued-work weighting gains $3.5\,\%$ ($t=0.79$) and a
 cost-weighted differential backlog loses $62.5\,\%$ by starving egress. Table~\ref{tab:arms}
 classifies all eleven vectors against the feasibility test. Finally, a second device class brought the same comparison closer to a real
 egress algorithm. On an x86 host pinned to one core, with a real gzip level~9 transform over
 900\,kB batches and a local broker plus acknowledgement service, equal weights are last among the
-working arms and lose $17$ to $23\,\%$ to backlog-weighted rules ($t=3.1$ to $4.0$), while fixed
+working arms and lose $17$ to $23\,\%$ to backlog-weighted rules ($t=2.4$ to $3.9$), while fixed
 priority collapses: the reverse of the acknowledgement-limited Jetson ordering, as
 Proposition~\ref{thm:pipeline} predicts when egress becomes the expensive stage. This is a ranking
 transfer, not a second saturation point---the host holds $60$ to $64\,\%$ of its core, so the
@@ -1675,9 +1676,9 @@ sits within noise of equal weights. Every mechanism that discards data collapses
 
 The envelope is derived, not fitted: a two-stage fluid relaxation gives
 $X=\min(D,f_T/c_T,f_E/c_E)$ and two conditions --- stage balance and headroom --- under which the
-objective is independent of the weights. Checked against the eleven vectors we measured, the
-vectors satisfying both conditions land within 7\,\% of the ceiling and the violating ones lose 14
-to 62\,\%. The earlier formulation claimed invariance from the ratio alone; that was wrong and is
+objective is independent of the weights. Checked against the eleven vectors we measured, the six
+that satisfy both conditions land within 11\,\% of the ceiling (four of them within 7\,\%) and the
+violating ones lose 14 to 62\,\%. The earlier formulation claimed invariance from the ratio alone; that was wrong and is
 corrected here. The conditions are a retrospective diagnostic: they exclude vectors, they do not
 rank the ones that pass, and a pre-registered blind session failed to turn them into a predictor.
 
