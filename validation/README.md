@@ -28,6 +28,14 @@ content lives in `hil/CALIBRATION.md`, which is the single record of the hardwar
 | `hil/rho_sweep.sh` | declared/real egress cost sweep, the crossover | §Rho sweep |
 | `hil/e3_two_gw.sh` | two gateway instances | §E3 |
 | `hil/b3_cgroup.sh` | cgroup proportional-share baseline | §B3 |
+| `hil/e4_x86_real_egress.sh` | real gzip transform on the second device class | §E4, `data/e4-real-egress.jsonl` |
+| `hil/e5_rho_real.sh` | real-cost ratio sweep | §E5, `data/e5-rho-real.jsonl` |
+| `hil/e6_spool_cpu_bound.sh` | CPU-bound spool, seven arms | §E6, `data/e6-spool-cpubound.jsonl` |
+| `hil/e6b_mechanisms.sh` | mechanism grid on the same configuration | §E6, `data/e6b-mechanisms.jsonl` |
+| `hil/e7_jetson_cpu_bound.sh` | on-device negative control | §E7, `data/e7-jetson-cpu-bound.jsonl` |
+| `hil/e8_blind_feasibility.sh` | pre-registered blind feasibility session | `docs/E8-RESULT.md`, `data/e8-blind.jsonl` |
+| `hil/build_x86.sh` + `hil/SETUP.md` | how to rebuild the host binaries and the TLS broker | — |
+
 | `hil/env_check.sh` | seven environment gates before any run | — |
 
 Cross-device (E2) ran on the x86 workstation with the amd64 build; the commands are in

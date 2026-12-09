@@ -159,9 +159,9 @@ baseline rankings are fixed first.
 
 ## Deliverables
 
-- `validation/hil/results-E.jsonl`: one record per run (config, delivered samples, X~,
-  utilisation, J/sample).
-- `validation/hil/PLAN-E-RESULTS.md`: the table per cell, pre-registered expectation vs
-  outcome, and any falsified statement.
+- Records: the rounds produced `validation/hil/data/e1-cores.jsonl` and
+  `validation/hil/data/e1b-cores-cpu.jsonl`; the per-cell narrative lives in
+  `validation/hil/CALIBRATION.md` (this plan's own `results-E` files were superseded by those
+  records and are not part of the release).
 - Paper: one table (3 core counts x 3 arms) and one sentence per device class; the
   multi-gateway result goes into the threats/discussion if it is neutral.

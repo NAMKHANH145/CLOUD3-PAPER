@@ -1,6 +1,7 @@
 # PEER-REVIEW-Q1-1 — external review, round 1 (2026-12-08)
 
-Reviewer: independent agent running `docs/REVIEWER-PROMPT.md` against
+Reviewer: independent agent running the review protocol (the prompt file was removed after
+this record was written; it is kept here for provenance) against
 `paper/CLOUD-3-CPU.tex` (16 pages). Verdict: **Reject** for IEEE IoT-J as submitted
 (Reject & Resubmit, or Major Revision only if transferred to IEEE Access).
 
