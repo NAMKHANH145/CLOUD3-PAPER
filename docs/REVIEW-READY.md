@@ -2,6 +2,15 @@
 
 Checked on this tree by running the build and the analysis scripts, not by reading prose.
 
+## Fresh-clone check
+
+    git clone <repo> /tmp/c3clone && cd /tmp/c3clone/paper && ./reproduce.sh
+
+Result: 17 pages, 0 undefined references, 0 overfull boxes. In the same clone,
+`cd CLOUD-3-GATEWAY/src && go build ./... && go test ./...` passes (all packages ok), and
+`python3 validation/hil/m7_stats.py` and `python3 validation/hil/e8_analyze.py` run against the
+committed records without any local path.
+
 ## The manuscript
 
 | check | result |
