@@ -30,25 +30,20 @@ the binding constraint moves between CPU, storage and uplink. We characterise wh
 weight vector can change delivered utility at all. Relaxing a coupled deployment to a two-stage
 fluid system gives the horizon-free rate $X=\min(D,f_T/c_T,f_E/c_E)$ and two conditions under
 which the objective is independent of the weights: stage balance, $f_E/f_T\ge\rho=c_E/c_T$, and
-headroom, $f_T\ge c_TD$. Neither is sufficient alone, and the paper states them as a diagnostic
-rather than as a proof about the deployed allocator, which also spends CPU on the ledger, the
-publish path and queries. On the eleven weight vectors we measured the diagnostic is
-retrospective and excludes what cannot work: the vectors satisfying both conditions land within
-$7\,\%$ of the ceiling, the violating ones lose $14$ to $62\,\%$, and the test does not rank the
-vectors that pass. Hardware locates the regime dependence it predicts. With the device
-CPU-saturated and egress made expensive by a \emph{synthetic} transform ($\rho\approx4\times10^{2}$,
-a stress model, since no real transform reaches that cost at a usable rate on these boards),
-backlog-weighted rules deliver $27\,\%$ more than equal weights ($t=13$); the spread collapses to
-$7.7\,\%$ when acknowledgements instead of the CPU bind; and on a second device class with a real
-gzip stage and a stand-in acknowledgement service, equal weights lose $17$ to $23\,\%$
-($t=3.1$ to $4.0$) and the same device is still only $60$ to $64\,\%$ busy. Weight selection
-remains a design rule: its threshold is fixed a priori, real workloads sit at a measured
-$\rho$ of $0.6$ to $1.2$, and both crossing experiments failed to reach the threshold, so the
-upper branch is reported as unvalidated. Three short-round claims are withdrawn (a $3\,\%$
-spread, a $38\,\%$ fixed-priority penalty, adaptive beating greedy at $p\approx0.02$), one hour of
-pinned acknowledgement-limited operation gives $1.392$\,mJ per delivered sample with throughput
-stable to $3.3\,\%$, negative results are retained, and the evidence bundle rebuilds the paper
-from a clean clone.
+headroom, $f_T\ge c_TD$. Neither is sufficient alone. The conditions are a retrospective
+diagnostic, not a proof about the deployed allocator, which also spends CPU on the ledger, the
+publish path and queries: the vectors satisfying both conditions land within $7\,\%$ of the
+ceiling, the violating ones lose $14$ to $62\,\%$, and the test does not rank the vectors that
+pass. On the device with the CPU saturated and egress made expensive by a \emph{synthetic}
+stress transform ($\rho\approx4\times10^{2}$, since no real transform reaches that cost at a
+usable rate on these boards), backlog-weighted rules deliver $27\,\%$ more than equal weights
+($t=13$). The spread collapses to $7.7\,\%$ when acknowledgements instead of the CPU bind; in
+the acknowledgement-free, CPU-bound corner of a second device class the ordering inverts and
+greedy leads equal weights by $56\,\%$ ($t=3.4$) while fixed priority loses $59\,\%$. Weight
+selection remains a design rule: its threshold is fixed a priori, real workloads sit at a
+measured $\rho$ of $0.6$ to $1.2$, and both crossing experiments failed to reach the threshold,
+so the upper branch is unvalidated and reported as such. Three earlier claims are withdrawn, the
+negative results are retained, and the evidence bundle rebuilds the paper from a clean clone.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -491,10 +486,9 @@ X \;=\; \min\!\left(D,\ \frac{f_T}{c_T},\ \frac{f_E}{c_E}\right),
 \end{equation}
 and the objective is independent of $w$ exactly when the allocation satisfies \emph{both}
 \begin{equation}
-\frac{f_E}{f_T}\;\ge\;\rho=\frac{c_E}{c_T}
-\quad\text{(stage balance)}
-\qquad\text{and}\qquad
-f_T\;\ge\;c_T D \quad\text{(headroom)},
+\frac{f_E}{f_T}\ge\rho=\frac{c_E}{c_T}\ \text{(balance)},
+\qquad
+f_T\ge c_TD\ \text{(headroom)},
 \label{eq:region}
 \end{equation}
 in which case $X=D$ and every feasible $w$ is equivalent. If stage balance fails, the egress
@@ -1139,7 +1133,15 @@ fair sharing while CPU is the binding constraint, gains little when the uplink b
 loses slightly under sustained overload. Because the workloads there are independent classes,
 the selector does not fire and tracks realised yield on all five. That is the same behaviour
 the hardware shows in its acknowledgement-limited configuration, and it is the opposite of the
-coupled regime, where the selector switches and the backlog vector wins. The pre-registered
+coupled regime, where the selector switches and the backlog vector wins.
+This is a sanity check, not a validation of the quantitative envelope: the simulator has no
+uplink cost model (evaluation A2 failed), the egress class is served by a byte budget with a
+paired-job rejection trick, so $	ilde s_E$ is close to zero in the seeds matrix, the
+sustained-overload sign disagrees with the scheduler-level simulator, the selector never fires
+in the five calibrated workloads, and the $
+ho$-crossing family is degenerate (egress
+utilisation $2.6	imes10^{-5}$, a handful of distinct $X$ values, one run recorded as an error).
+No calibration error metric is reported, and none is claimed. The pre-registered
 verdicts are: A1 partially met (four of five workloads), A2 failed because Batsim has no uplink
 cost model, A3 passed.
 
@@ -1595,24 +1597,10 @@ decision. Future work: a counter-based detector for the switch, registered with 
 and false-positive rate before evaluation; a versioned latest stream in firmware, so the
 semantic part can be measured on hardware; and a deployment larger than three boards.
 
-\section{Complete Policy Suite}
-The 36-instance grid contains 41 policies (four primary arms plus quota, weight,
-adaptive-threshold, regime and batching baselines); the list is released with the data.
-
-\subsection{Summary of contributions}
-There are three. First, a regime-aware weight selection rule: it keeps a threshold-free
-realised-yield estimator, a starvation floor and deadline floors, and chooses only the
-weight vector, from the measured $\rho=c_E/c_T$. Second, a boundary result: when egress is
-the next stage of telemetry the unit of work is a fused job, the ceiling is
-$1/(c_T+c_E)$ per core, and $\tilde X$ is invariant to the weights in the fluid limit, so a
-scheduler can help only when the classes are independent -- which the hardware confirms
-both ways. Third, the attribution: mechanism, simulator evidence, hardware evidence and
-negative results are kept apart, and no single percentage is presented as the result
-(20.20 in-sample, 0.0171 out-of-sample and 0.1027 on hardware each answer a different
-question).
-
 \section{Data Availability}
-All simulator sources, measurement records, firmware and the LaTeX source are released. The evidence was frozen before writing; later changes
+All simulator sources, measurement records, firmware and the LaTeX source are released. The
+36-instance grid contains 41 policies (four primary arms plus quota, weight, adaptive-threshold,
+regime and batching baselines); the full list ships with the data. The evidence was frozen before writing; later changes
 affected only prose. Raw records include full per-policy and per-workload output,
 so every table can be recomputed. Voided sweeps are retained in clearly marked
 sections of the release, and gates without results are documented as such. The

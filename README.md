@@ -4,7 +4,7 @@ Paper, gateway implementation, hardware testbed and both validation towers.
 
 ```
 paper/                 IEEE manuscript (CLOUD-3-CPU.tex), figures, evidence notes
-                       build:  cd paper && ./reproduce.sh   -> 16 pages
+                       build:  cd paper && ./reproduce.sh   -> 17 pages
 CLOUD-3-GATEWAY/       the algorithm, in Go (src/), plus the frozen measurements/
 validation/
   batsim/              SIM : Batsim 4.2.1 on SimGrid 3.35, 5 workloads x 6 policies
@@ -45,6 +45,19 @@ docs/                  PLAN.md (work), PLAN-E.md (external validity), REVIEW-BAC
   "adaptive beats greedy (t = 2.76, p ~ 0.02)". See `validation/hil/CALIBRATION.md`.
 - The `schedsim` Go package generates the paper's frozen tables; it is not a
   validation tower and is unit-tested.
+- Second device class, real gzip stage (`validation/hil/data/e4-real-egress.jsonl`): greedy
+  +23.2 %, realised yield +21.7 %, equal weights last among the working arms, fixed priority
+  -66.6 %; the host holds only 60-64 % of its core, so this is a ranking transfer.
+- Real-cost ratio sweep (`validation/hil/data/e5-rho-real.jsonl`): measured rho 0.62-1.20 across
+  payload and compression; the rho = 3 branch is unreachable with real work.
+- CPU-bound, acknowledgement off the critical path (`validation/hil/data/e6-spool-cpubound.jsonl`):
+  greedy +55.8 % (t = 3.4), max-weight +32.6 %, adaptive -5.4 % (n.s.), fixed priority
+  -59.2 % (t = -4.7).
+- Mechanism grid on the same configuration (`docs/R1-GRID.md`): backlog +42.9 %, priority-drop
+  -59.2 %, semantic coalescing -81.5 %; HLC not runnable without the authors' (C, G) contract.
+- On-device Jetson check (`validation/hil/data/e7-jetson-cpu-bound.jsonl`): negative control, all
+  seven arms commit 132/132 - the board does not enter the CPU-bound corner at this payload.
+- Node scaling (`validation/hil/data/scale-nodes.jsonl`): 79-81 batch/s from 100 to 10 000 nodes.
 - Frozen evidence commit: `4fcf644`. The allocator's quota-redistribution fix landed
   after it; the tables in the paper are the frozen ones and `paper/REPRO-MANIFEST.md` maps each to its record.
 

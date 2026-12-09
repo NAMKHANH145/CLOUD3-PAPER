@@ -1,6 +1,6 @@
 # ALGORITHM-SPEC — realised-yield epoch scheduler
 
-Status: specification of what is implemented (HEAD `ac9f97d`, evidence `4fcf644`).
+Status: specification of what is implemented (HEAD `657e145`, evidence `4fcf644`).
 It is written so that a reader, a reviewer or a second implementation can reproduce the
 rule without reading Go. No number, threshold or claim is changed by this file.
 Code: `CLOUD-3-GATEWAY/src/internal/schedsim/{policy,alloc,sim,model}.go`.
@@ -199,7 +199,9 @@ Ordered by evidence value per effort. Each needs a prereg before any run.
 
 - No finite-sample optimality; Theorem 1 is a fluid limit.
 - No optimality of `W_min`, `u_c` or `H`; they are contracts.
-- No hardware policy A/B; the three boards validate the data path and one mechanism.
+- No hardware policy A/B on the board for the CPU-bound corner: the board never reaches it
+  (E7, `validation/hil/CALIBRATION.md`); the seven-arm CPU-bound comparison runs on the x86
+  device class (E6) and the board validates the data path and the acknowledgement-limited regime.
 
 ## Regime selector (canonical definition, 2026-12-08)
 
