@@ -1,0 +1,4 @@
+{"nodes": 100, "batches": 4512, "admitted": 5214, "epochs": 114, "dur_s": 57.0, "batch_per_s": 79.2, "samples_per_node_s": 7.92}
+{"nodes": 1000, "batches": 4576, "admitted": 7137, "epochs": 114, "dur_s": 57.0, "batch_per_s": 80.3, "samples_per_node_s": 0.8}
+{"nodes": 3000, "batches": 4640, "admitted": 9215, "epochs": 114, "dur_s": 57.0, "batch_per_s": 81.4, "samples_per_node_s": 0.27}
+{"nodes": 10000, "batches": 4622, "admitted": 9124, "epochs": 114, "dur_s": 57.0, "batch_per_s": 81.1, "samples_per_node_s": 0.08}

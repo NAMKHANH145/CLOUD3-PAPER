@@ -1,0 +1,16 @@
+{"arm": "backlog", "rep": 1, "cpu": "85.8", "batches": 1759, "samples": 115277824, "epochs": 91, "q_answered": 46780, "q_late": 527, "cT_ms": 4.6, "pending_end": 2261}
+{"arm": "semantic", "rep": 1, "cpu": "37.7", "batches": 210, "samples": 13762560, "epochs": 77, "q_answered": 40651, "q_late": 227, "cT_ms": 4.89, "pending_end": 4}
+{"arm": "backlog", "rep": 2, "cpu": "83.9", "batches": 1888, "samples": 123731968, "epochs": 94, "q_answered": 48230, "q_late": 637, "cT_ms": 4.66, "pending_end": 2196}
+{"arm": "semantic", "rep": 2, "cpu": "50.9", "batches": 230, "samples": 15073280, "epochs": 82, "q_answered": 41112, "q_late": 353, "cT_ms": 4.95, "pending_end": 4}
+{"arm": "backlog", "rep": 3, "cpu": "86.1", "batches": 1779, "samples": 116588544, "epochs": 93, "q_answered": 50729, "q_late": 1336, "cT_ms": 4.61, "pending_end": 2417}
+{"arm": "semantic", "rep": 3, "cpu": "40.3", "batches": 234, "samples": 15335424, "epochs": 84, "q_answered": 43929, "q_late": 24, "cT_ms": 5.13, "pending_end": 4}
+{"arm": "backlog", "rep": 4, "cpu": "83.8", "batches": 2003, "samples": 131268608, "epochs": 99, "q_answered": 51710, "q_late": 266, "cT_ms": 4.61, "pending_end": 2211}
+{"arm": "semantic", "rep": 4, "cpu": "38.5", "batches": 222, "samples": 14548992, "epochs": 81, "q_answered": 43293, "q_late": 426, "cT_ms": 5.01, "pending_end": 4}
+{"arm": "semantic", "rep": 5, "cpu": "54.0", "batches": 238, "samples": 15597568, "epochs": 85, "q_answered": 43728, "q_late": 166, "cT_ms": 5.26, "pending_end": 4}
+{"arm": "backlog", "rep": 5, "cpu": "86.9", "batches": 1494, "samples": 97910784, "epochs": 84, "q_answered": 43951, "q_late": 1242, "cT_ms": 4.75, "pending_end": 2388}
+{"arm": "backlog", "rep": 6, "cpu": "84.7", "batches": 1439, "samples": 94306304, "epochs": 76, "q_answered": 35306, "q_late": 711, "cT_ms": 4.47, "pending_end": 2100}
+{"arm": "semantic", "rep": 6, "cpu": "38.2", "batches": 221, "samples": 14483456, "epochs": 78, "q_answered": 42328, "q_late": 489, "cT_ms": 5.06, "pending_end": 4}
+{"arm": "semantic", "rep": 7, "cpu": "70.5", "batches": 267, "samples": 17498112, "epochs": 94, "q_answered": 48485, "q_late": 46, "cT_ms": 5.1, "pending_end": 4}
+{"arm": "backlog", "rep": 7, "cpu": "81.5", "batches": 2219, "samples": 145424384, "epochs": 106, "q_answered": 57547, "q_late": 152, "cT_ms": 4.39, "pending_end": 2284}
+{"arm": "backlog", "rep": 8, "cpu": "82.0", "batches": 1751, "samples": 114753536, "epochs": 90, "q_answered": 45430, "q_late": 1047, "cT_ms": 7.08, "pending_end": 2213}
+{"arm": "semantic", "rep": 8, "cpu": "52.2", "batches": 232, "samples": 15204352, "epochs": 83, "q_answered": 42948, "q_late": 475, "cT_ms": 5.13, "pending_end": 4}
