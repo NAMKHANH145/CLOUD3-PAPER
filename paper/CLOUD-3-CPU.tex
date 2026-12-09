@@ -1295,6 +1295,54 @@ within 7.7\,\%, at 79\,\% they separate by 27.3\,\%.}
 \label{fig:hil}
 \end{figure}
 
+\subsection{CPU-bound egress with the acknowledgement off the critical path}
+\label{sec:cpu_bound}
+The rounds above are acknowledgement-limited on the device. To reach the other side of the
+regime gap we use the second device class with a store-and-forward spool: each batch is
+compressed (gzip level~9) and authenticated (HMAC-SHA256/AES-GCM over the batch), written locally
+and completed, so the uplink acknowledgement is off the critical path, and the gateway is pinned
+to one core (81 to 86\,\%). Batches are 65\,536 samples, runs 55\,s, ten runs per arm in randomised
+order, the first three epochs discarded. Table~\ref{tab:cpu_bound} reports the seven arms.
+
+\begin{table}[!htb]
+\centering
+\footnotesize
+\caption{Seven weight vectors with the egress stage CPU-bound and the acknowledgement off the
+critical path (second device class, spool egress, ten runs per arm).}
+\label{tab:cpu_bound}
+\begin{tabular}{lrrr}
+\toprule
+Vector & Commits & $\Delta$ vs equal & $t$ \\
+\midrule
+greedy (density order) & 1\,952 & $+55.8\,\%$ & 3.4 \\
+demand-proportional backlog & 1\,792 & $+42.9\,\%$ & 3.5 \\
+max-weight backlog & 1\,662 & $+32.6\,\%$ & 2.0 \\
+equal weights & 1\,253 & --- & --- \\
+realised yield & 1\,235 & $-1.5\,\%$ & $-0.1$ \\
+regime-aware selector & 1\,185 & $-5.4\,\%$ & $-0.3$ \\
+earliest deadline & 1\,031 & $-17.7\,\%$ & $-1.1$ \\
+fixed priority & 511 & $-59.2\,\%$ & $-4.7$ \\
+semantic coalescing & 242 & $-81.5\,\%$ & $-7.8$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Two readings matter. First, the ordering inverts with respect to the acknowledgement-limited
+rounds: when the core is the bottleneck and completions do not wait for the uplink, the density
+order wins by 56\,\% and the backlog family follows, while fixed priority loses 59\,\% because the
+expensive stage is starved. The selector's advantage measured under acknowledgement-limited load
+does not transfer, and we report that as a regime boundary rather than as a tuning problem.
+Second, every mechanism that discards data collapses: semantic coalescing loses 81.5\,\% of the
+committed samples because coalescing is data loss on history streams.
+
+On the target board the same seven vectors all commit 132 of 132 offered batches: with a
+200\,kB batch the on-board transform costs about 3\,ms, so the board never enters this corner and
+the run is a negative control rather than a replication
+(Section~\ref{sec:threats}). Finally, the full deployment topology (laptop nodes, the board as the
+single gateway, the real backend with durable commits) persists 100\,\% of the offered samples up
+to 64 batches per second and saturates between 64 and 128, which bounds how much of the
+comparison above can be carried by a deployment rather than by the spool.
+
 \subsection{Analytical interpretation and diagnostics}
 The envelope follows from marginal utility: an efficient split equalises the marginal
 return of CPU across classes with open gaps, and the rule uses the average return as a
@@ -1478,6 +1526,17 @@ with the externally measured process CPU ($77$ against $79\,\%$ of one core). Th
 claims nevertheless establish saturation with the external figure, because the counters
 were read as per-epoch values in an earlier round and that understated the load. Two voided hardware sweeps are retained so that no
 invalid run contributes to a reported number.
+
+Two device-level checks bound the claims above. The target board does not enter the
+acknowledgement-free, CPU-bound corner at the payload it can process: with a 200\,kB batch the
+on-board transform costs about 3\,ms, so all seven vectors commit the same 132 of 132 offered
+batches and the round is a negative control rather than a replication of
+Table~\ref{tab:cpu_bound}. And a pre-registered blind session on a fresh configuration (eleven
+vectors, six interleaved randomised runs each, the rule evaluated from measured weights and
+stage rates before the outcome was examined) produced no vector inside the $7\,\%$ band: the
+session maximum was a single-run extreme and the run-to-run spread exceeded the band, so the
+check is not predictive. Both results are kept as limitations of the diagnostic, not as support
+for it.
 
 \subsection{External validity}
 Two device classes and three physical boards are available; all 1000 to 3200-node results are

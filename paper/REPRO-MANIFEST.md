@@ -30,6 +30,11 @@ manuscript. Paths are relative to the repository root. `HIL` = `validation/hil`,
 | Seven arms with a real transform: equal weights −17 to −23 %, fixed priority −66.6 % | `HIL/data/e4-real-egress.jsonl` | `HIL/e4_x86_real_egress.sh` + `cmd/acksvc` |
 | E6 spool CPU-bound, seven arms | greedy +55.8 % (t=3.4), max-weight +32.6 % (t=2.0), adaptive −5.4 % (n.s.), fixed priority −59.2 % (t=−4.7); CPU 81–86 % | `HIL/data/e6-spool-cpubound.jsonl` | `HIL/e6_spool_cpu_bound.sh` + `cmd/acksvc` + `cmd/gatewayingest` (spool, per-batch gzip/HMAC/AES) |
 | Measured ρ 0.62–1.20, yield +18 % at 131 072 samples | `HIL/data/e5-rho-real.jsonl` | `HIL/e5_rho_real.sh` |
+| Mechanism grid on the same configuration | backlog +42.9 %, demand-proportional, priority-drop −59.2 %, semantic coalescing −81.5 % | `HIL/data/e6b-mechanisms.jsonl` | `HIL/e6b_mechanisms.sh` |
+| On-device Jetson check (negative control) | all seven vectors 132/132, board does not enter the CPU-bound corner | `HIL/data/e7-jetson-cpu-bound.jsonl` | `HIL/e7_jetson_cpu_bound.sh` |
+| Pre-registered blind feasibility session | no vector inside the 7 % band; test not predictive | `HIL/data/e8-blind.jsonl` | `HIL/e8_blind_feasibility.sh`, `HIL/e8_analyze.py` |
+| Node scaling | 79–81 batch/s from 100 to 10 000 logical nodes | `HIL/data/scale-nodes.jsonl` | `HIL` load generator + `cmd/nodesim` |
+| End-to-end topology (laptop → board → real backend) | 100 % of samples persisted to 64 batch/s, saturation 64–128 | `HIL/data/e9-topology.jsonl` | `cmd/loadgen`, `cmd/gatewayingest`, `cloud3-server` on HomeServer |
 | 4.9 % spread on the same broker/backend | `HIL/data/e2-laptop.jsonl` | `HIL/run_hil.py` |
 
 The artifact also contains `internal/schedsim/whittle.go`, a finite-state Whittle-index queue
