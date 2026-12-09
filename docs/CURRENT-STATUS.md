@@ -21,7 +21,12 @@ diagnostic only (Gate 1 audit). Manuscript: `paper/CLOUD-3-CPU.tex`, 19 pp.
   directional only. Three numbers, three conditions — never summed.
 - **When does it pay / tie / lose?** Pays with ACK in the loop; ties when
   ACK binds first or spool cells do not separate arms; loses in the
-  ACK-off spool corner (density +55.8%) and sustained overload.
+  ACK-off spool corner (density +55.8% vs the pre-fix spool yield arm —
+  see caveat below) and sustained overload.
+  **Spool caveat (2026-12-10):** pre-fix spool-mode rounds never incremented
+  `earned`, so spool `yield` arms ran prior-density weights (B2/E6/B6 spool
+  cells). The bug is fixed in source; spool yield claims require the
+  fixed-binary rerun. ACK-mode results are unaffected.
 
 ## Done since the round-2 review
 
@@ -41,14 +46,19 @@ backend trimmed to the `cmd/cloud3` data path and deployed on HomeServer
    See `PATH-B/PAPER-STACK-RESULT.md`.
 2. **EEVDF separation** — attempted on heterogeneous workloads
    (Amendment 3): exact tie in 12/12 cells. Not separated; reported as-is.
-3. **Floors benefit cell** — starvation-regime cell registered and running
-   (`FLOORS-SPOOL-CELLS-PREREG.md`); C4 A/B only bounds harm.
+3. **Floors benefit cell** — starvation cell ran: prediction not supported
+   (max zero-`f_E` run 4–5 epochs both arms; insurance never fires at this
+   load). No floors benefit is claimed (`PATH-B/FLOORS-SPOOL-CELLS-RESULT.md`).
 4. **Spool envelope cell at B2 load** — run with a fresh pre-registration;
    prediction refuted (all arms within run variance, greedy−yield +0.6%).
-   The spool negative side rests on B2 as before. See
+   Pre-fix spool `yield` arms ran prior-density weights (earned bug, fixed);
+   spool yield claims await the fixed-binary rerun. See
    `PATH-B/FLOORS-SPOOL-CELLS-RESULT.md`.
-5. **Firmware versioning** — source lives in external ESP-IDF repos and no
-   ESP32 is available right now; semantic-on-HIL stays unclaimed.
+5. **Hardware semantics** — all 3 boards run current firmware (S3 emits
+   latest-stream with persisted `state_version`); board→gateway→backend
+   flow verified with all 3 sensors persisting. A factorial allocator ×
+   coalescing cell with the S3 latest stream is the remaining hardware
+   semantics evidence; until then semantic-on-HIL stays unclaimed in paper.
 6. **Submission pack** — Zenodo DOI, funding/COI/ORCID/author order (only
    the account holders can supply these); then decide IoT-J vs Access with
    the advisor (B6 pass strengthens IoT-J but does not settle it).

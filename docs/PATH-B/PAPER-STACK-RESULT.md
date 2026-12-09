@@ -92,3 +92,24 @@ Compared with the old E9 record (100% persist to 64 batch/s, saturation
 64–128 batch/s on the full backend with silent >1000-sample rejects),
 the trimmed stack persists everything the gateway egresses up to the
 gateway's own CPU/window ceiling, including 4096-sample batches.
+
+## Durability drill + semantic gating (fixed gateway binary, md5 `9573c72a…`)
+
+Kill/restart recovery: gateway killed −9 mid-run (578 ledger rows pending);
+restarted on the same ledger it logged `reloaded 578 pending ledger rows`,
+drained to 18 pending by exit, and the DB gained +538 processed messages
+(gateway committed 560; the 22 difference is duplicate re-egress after the
+kill, deduped by the backend ledger primary key and ACKed as duplicates).
+ACK-loss resend (15 s inflight threshold) is implemented in the same binary
+but was not separately exercised in this drill — the restart path covers
+the kill case; a backend-kill drill remains open.
+
+Semantic gating with all 3 real boards (30 s, policy `semantic`):
+ingested 418, coalesced 134, committed 250. DB deltas this run:
+esp32s3-01 +5 (latest stream: superseded unsent batches coalesced away),
+esp32d-01 +126 and esp32cam-01 +121 (history streams: zero coalescing
+loss). Coalescing is gated on `stream_type=="latest"` in the gateway;
+pre-fix code would have coalesced any sensor under the semantic policy.
+One firmware defect found en route: the backend whitelist rejected the
+extension fields (`stream_type`/`state_version`/`version`) silently —
+fixed by accepting them as optional fields (backend commit `0955dc9`).

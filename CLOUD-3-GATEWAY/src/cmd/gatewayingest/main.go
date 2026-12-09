@@ -46,6 +46,11 @@ type batch struct {
 	FirstSequence int64     `json:"first_sequence"`
 	SampleCount   int32     `json:"sample_count"`
 	Samples       []float64 `json:"samples"`
+	// Paper-fork firmware extensions (ignored by older firmware): the stream
+	// declaration gates coalescing, state_version/version order latest values.
+	StreamType   string `json:"stream_type"`
+	StateVersion int64  `json:"state_version"`
+	Version      int64  `json:"version"`
 }
 
 type ackMsg struct {
@@ -148,6 +153,7 @@ func main() {
 	asyncPub := flag.Bool("asyncpub", false, "hand publishes to a sender goroutine instead of calling Publish inside the epoch loop")
 	phaseOut := flag.String("phase-out", "", "per-epoch phase timing CSV (diagnostic)")
 	wc := flag.Bool("wc", false, "work-conserving: let egress use the share of T and Q that their own demand does not consume")
+	floors := flag.Bool("floors", true, "deadline floors + starvation insurance in the allocator (-floors=false reproduces the pre-floors binary in one binary)")
 	eGzip := flag.Int("egzip", 0, "real egress work: gzip the payload at this level (0 = off); unlike -epasses this is an actual egress algorithm")
 	eSign := flag.Bool("esign", false, "real egress work: HMAC-SHA256 and AES-GCM over the compressed payload, as a gateway that must deliver authenticated, confidential batches")
 	eSpool := flag.String("spool", "", "store-and-forward egress: write each batch to this directory and complete it locally, so the acknowledgement round trip is not on the critical path")
@@ -258,7 +264,7 @@ func main() {
 		}
 	}
 
-	fmt.Fprintln(eo, "epoch,t,ingest_cpu,bytes_pending,f_T,f_E,f_Q,X_cpu,egress_batches,egress_cpuBudget,egress_cpuMeasured,pending,inflight,committed,infeasible,b_C,offered_T,offered_E,offered_Q,earned_T,earned_E,earned_Q,work_T,work_E,work_Q,w_T,w_E,w_Q,xtilde_gw,q_answered,q_late,t_queue,t_drops,admitted,acked,t_budget_left,t_cost_ms,window_blocked")
+	fmt.Fprintln(eo, "epoch,t,ingest_cpu,bytes_pending,f_T,f_E,f_Q,X_cpu,egress_batches,egress_cpuBudget,egress_cpuMeasured,pending,inflight,committed,infeasible,b_C,offered_T,offered_E,offered_Q,earned_T,earned_E,earned_Q,work_T,work_E,work_Q,w_T,w_E,w_Q,xtilde_gw,q_answered,q_late,t_queue,t_drops,admitted,acked,t_budget_left,t_cost_ms,window_blocked,urg_T,starv_T,starv_E,starv_Q,floor_scaled")
 
 	prior, wMin, cQ := schedsim.YieldDefaults()
 	var signKey = []byte("cloud3-egress-integrity-key-000000") // exactly 32 bytes for AES-256
@@ -273,6 +279,39 @@ func main() {
 	// from the three physical boards, Q from the synthetic gateway load.
 	var offered, earned, classWork [3]float64
 	var qAnswered, qLate atomic.Int64
+	// Restart recovery: reload pending ledger rows so a killed gateway
+	// re-egresses them instead of orphaning durable batches (the ledger was
+	// written every epoch but never read back before this block).
+	if lrows, lerr := db.Query(`SELECT message_id,payload,samples FROM ledger WHERE state='pending' ORDER BY arrived_at`); lerr == nil {
+		reloaded := 0
+		for lrows.Next() {
+			var id string
+			var payload []byte
+			var samples int
+			if err := lrows.Scan(&id, &payload, &samples); err != nil {
+				continue
+			}
+			var hdr struct {
+				SensorID   string `json:"sensor_id"`
+				StreamType string `json:"stream_type"`
+			}
+			_ = json.Unmarshal(payload, &hdr)
+			cp := append([]byte(nil), payload...)
+			mu.Lock()
+			pending[id] = pendingRow{ID: id, Sensor: hdr.SensorID, Payload: cp, Samples: samples, Bytes: len(cp)}
+			offered[0] += float64(samples) * prior[0]
+			offered[1] += float64(len(cp)) * prior[1]
+			if coalesce && hdr.StreamType == "latest" && hdr.SensorID != "" {
+				latest[hdr.SensorID] = id
+			}
+			mu.Unlock()
+			reloaded++
+		}
+		lrows.Close()
+		if reloaded > 0 {
+			fmt.Fprintf(os.Stderr, "gatewayingest: reloaded %d pending ledger rows\n", reloaded)
+		}
+	}
 	var ingestBatches atomic.Int64
 	var workMu sync.Mutex // serialises getrusage deltas so classes do not overlap
 	measure := func(k int, fn func()) float64 {
@@ -364,7 +403,7 @@ func main() {
 		ingested.Add(1)
 		admitsEpoch.Add(1)
 		id := uid
-		if coalesce && b.SensorID != "" {
+		if coalesce && b.StreamType == "latest" && b.SensorID != "" {
 			if old, ok := latest[b.SensorID]; ok && old != id {
 				if _, exists := pending[old]; exists {
 					delete(pending, old)
@@ -376,7 +415,7 @@ func main() {
 		pending[id] = pendingRow{ID: id, Sensor: b.SensorID,
 			Payload: append([]byte(nil), payload...), Samples: int(b.SampleCount),
 			Bytes: len(payload)}
-		if coalesce && b.SensorID != "" {
+		if coalesce && b.StreamType == "latest" && b.SensorID != "" {
 			latest[b.SensorID] = id
 		}
 		mu.Unlock()
@@ -854,6 +893,10 @@ func main() {
 				Weights: weights,
 				Eps:     0.02, SMax: 5,
 			}
+			if !*floors {
+				in.WUrgent = [3]float64{}
+				in.Starv = [3]int{}
+			}
 			x0 := cpuSec()
 			alloc := schedsim.AllocateCPU(in)
 			mu.Lock()
@@ -918,6 +961,47 @@ func main() {
 			egStart := cpuSec()
 			var eAcc float64
 			windowBlocked := 0
+			// ACK-loss recovery: the backend publishes ACKs fire-and-forget, so an
+			// inflight batch older than the resend threshold whose ACK never
+			// arrived is republished instead of holding credit-window space forever.
+			if *eSpool == "" {
+				mu.Lock()
+				nowR := time.Now()
+				type resendJob struct {
+					id, topic string
+					payload   []byte
+				}
+				var resends []resendJob
+				for id, ir := range inflight {
+					if nowR.Sub(ir.At) < 15*time.Second {
+						continue
+					}
+					row, ok := pending[id]
+					if !ok {
+						continue
+					}
+					sensor := "sensor-1"
+					var env struct {
+						SensorID string `json:"sensor_id"`
+					}
+					if json.Unmarshal(row.Payload, &env) == nil && env.SensorID != "" {
+						sensor = env.SensorID
+					}
+					resends = append(resends, resendJob{id, fmt.Sprintf("gateways/%s/telemetry/%s", *gatewayID, sensor), row.Payload})
+					inflight[id] = inflightRow{At: nowR, Samples: ir.Samples, Bytes: ir.Bytes}
+				}
+				mu.Unlock()
+				for _, j := range resends {
+					mu.Lock()
+					ownPublished[j.id] = struct{}{}
+					mu.Unlock()
+					if pubCh != nil {
+						pubCh <- pubJob{id: j.id, topic: j.topic, payload: j.payload}
+					} else {
+						_ = clientOut.Publish(j.topic, 1, false, j.payload)
+					}
+				}
+			}
 			for _, r := range rows {
 				if *inflightMax > 0 && *eSpool == "" {
 					mu.Lock()
@@ -1111,7 +1195,7 @@ func main() {
 			mu.Unlock()
 			xCPU := cpuSec() - x0
 			fmt.Fprintf(eo, "%d,%s,%.6f,%d,%.4f,%.4f,%.4f,%.6f,%d,%.6f,%.6f,%d,%d,%d,%v,%.3f,"+
-				"%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%d,%d,%d,%d,%d,%d,%.6f,%.3f,%d\n",
+				"%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%d,%d,%d,%d,%d,%d,%.6f,%.3f,%d,%.6f,%d,%d,%d,%v\n",
 				epochN, time.Since(start).Round(time.Millisecond), wT, bytesPending,
 				alloc.F[0], alloc.F[1], alloc.F[2], xCPU, egressN, egressCPU, egMeasured,
 				len(pending), inflightN, committed.Load(), alloc.Infeasible, bC,
@@ -1119,7 +1203,8 @@ func main() {
 				yi.Earned[0], yi.Earned[1], yi.Earned[2],
 				yi.Work[0], yi.Work[1], yi.Work[2],
 				weights[0], weights[1], weights[2], xtGW, qaSnap, qlSnap,
-				qDepth, tDrops.Load(), admitted, acked, tBudgetLeftEpoch, tc*1000, windowBlocked)
+				qDepth, tDrops.Load(), admitted, acked, tBudgetLeftEpoch, tc*1000, windowBlocked,
+				urgentT, starveStreak[0], starveStreak[1], starveStreak[2], alloc.FloorScaled)
 			if po != nil {
 				ms := func(a, b time.Time) float64 { return float64(b.Sub(a).Microseconds()) / 1000.0 }
 				body := time.Since(tEpoch)
