@@ -25,6 +25,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"syscall"
@@ -107,8 +108,25 @@ func (s hilSnapshot) qConsistent() bool {
 	return math.Abs(s.Offered[2]-want) < 1e-6*math.Max(1, want)
 }
 
+// multiFlag collects a repeatable string flag (also accepts a comma-separated list),
+// so the ingest path can be sharded across several brokers without changing any
+// other flag. A single value reproduces the previous behaviour exactly.
+type multiFlag []string
+
+func (m *multiFlag) String() string { return strings.Join(*m, ",") }
+
+func (m *multiFlag) Set(v string) error {
+	for _, part := range strings.Split(v, ",") {
+		if p := strings.TrimSpace(part); p != "" {
+			*m = append(*m, p)
+		}
+	}
+	return nil
+}
+
 func main() {
-	brokerIn := flag.String("broker-in", "ssl://localhost:8883", "MQTT broker for node -> gateway path")
+	var brokerIns multiFlag
+	flag.Var(&brokerIns, "broker-in", "MQTT broker for node -> gateway path; repeat the flag (or use a comma-separated list) to shard ingest across brokers")
 	brokerOut := flag.String("broker-out", "ssl://localhost:8884", "MQTT broker for gateway -> backend path")
 	ca := flag.String("ca", "", "CA bundle")
 	user := flag.String("user", "gateway", "MQTT username")
@@ -136,6 +154,9 @@ func main() {
 	ePasses := flag.Int("epasses", 0, "synthetic E-class transforms per egress batch (0 = off); a real numeric pass over the samples, used to put the device under CPU pressure")
 	qDeadline := flag.Duration("q-deadline", 200*time.Millisecond, "per-query deadline")
 	flag.Parse()
+	if len(brokerIns) == 0 {
+		brokerIns = multiFlag{"ssl://localhost:8883"}
+	}
 
 	// semantic/both coalesce unsent batches per sensor. This is only a valid
 	// LATEST comparison if the stream is LATEST; the current firmware emits
@@ -169,12 +190,20 @@ func main() {
 			SetAutoReconnect(true).SetConnectTimeout(10 * time.Second).
 			SetTLSConfig(&tls.Config{RootCAs: roots, MinVersion: tls.VersionTLS12})
 	}
-	clientIn := mqtt.NewClient(newOpts(*brokerIn, "in"))
-	if t := clientIn.Connect(); !t.WaitTimeout(15*time.Second) || t.Error() != nil {
-		fmt.Fprintf(os.Stderr, "connect in: %v\n", t.Error())
-		os.Exit(1)
+	// Ingest shards: one MQTT client per -broker-in. All of them feed the same
+	// handler, the same mutex, the same counters and the same epoch snapshot, so
+	// sharding changes the transport only, never the policy or the accounting.
+	clientsIn := make([]mqtt.Client, 0, len(brokerIns))
+	for i, url := range brokerIns {
+		c := mqtt.NewClient(newOpts(url, fmt.Sprintf("in%d", i)))
+		if t := c.Connect(); !t.WaitTimeout(15*time.Second) || t.Error() != nil {
+			fmt.Fprintf(os.Stderr, "connect in[%d] %s: %v\n", i, url, t.Error())
+			os.Exit(1)
+		}
+		defer c.Disconnect(250)
+		clientsIn = append(clientsIn, c)
 	}
-	defer clientIn.Disconnect(250)
+	fmt.Fprintf(os.Stderr, "ingest shards: %d (%s)\n", len(brokerIns), strings.Join(brokerIns, " "))
 	clientOut := mqtt.NewClient(newOpts(*brokerOut, "out"))
 	if t := clientOut.Connect(); !t.WaitTimeout(15*time.Second) || t.Error() != nil {
 		fmt.Fprintf(os.Stderr, "connect out: %v\n", t.Error())
@@ -349,7 +378,7 @@ func main() {
 		mu.Unlock()
 	}
 
-	clientIn.Subscribe(nodeTopic, 1, func(_ mqtt.Client, msg mqtt.Message) {
+	onNodeMessage := func(_ mqtt.Client, msg mqtt.Message) {
 		ingestBatches.Add(1)
 		t0 := cpuSec()
 		defer func() {
@@ -390,7 +419,13 @@ func main() {
 			return
 		}
 		process(uid, payload, b)
-	})
+	}
+	for i, c := range clientsIn {
+		if t := c.Subscribe(nodeTopic, 1, onNodeMessage); !t.WaitTimeout(15*time.Second) || t.Error() != nil {
+			fmt.Fprintf(os.Stderr, "subscribe in[%d] %s: %v\n", i, nodeTopic, t.Error())
+			os.Exit(1)
+		}
+	}
 
 	// Cloud ACK: the ONLY point that frees an in-flight row.
 	ackTopic := fmt.Sprintf("gateways/%s/acks/#", *gatewayID)

@@ -1,0 +1,1 @@
+{"tag": "b256", "batch": 256, "offered_per_sensor": 900, "shards": 8, "sensors_per_shard": 4, "delivered_batch_per_s": 680.0, "delivered_msg_per_s": 8755.0, "cT_ms": 0.046, "cE_ms": 0.476, "rho": 10.31, "egress_ms_per_epoch": 179.3, "core_frac_from_phases": 0.33, "ce_declared": 0.0004, "warmup_discarded": 3, "commit": "81ea2a6"}

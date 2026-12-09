@@ -39,3 +39,36 @@ func TestHILSnapshotInvariants(t *testing.T) {
 		t.Errorf("late query did not lower xTilde consistently: %v", s.xTilde())
 	}
 }
+
+// TestMultiFlagShards pins the sharded-ingest contract at the flag level: repeated
+// -broker-in occurrences and a comma-separated list both produce one entry per
+// broker, in order, and an empty value is not a shard. A single value must give
+// exactly one entry so the single-broker path is unchanged.
+func TestMultiFlagShards(t *testing.T) {
+	cases := []struct {
+		in   []string
+		want []string
+	}{
+		{[]string{"ssl://a:8883"}, []string{"ssl://a:8883"}},
+		{[]string{"ssl://a:8883", "ssl://b:8883"}, []string{"ssl://a:8883", "ssl://b:8883"}},
+		{[]string{"ssl://a:8883,ssl://b:8883"}, []string{"ssl://a:8883", "ssl://b:8883"}},
+		{[]string{"ssl://a:8883, ssl://b:8883 ,"}, []string{"ssl://a:8883", "ssl://b:8883"}},
+		{[]string{""}, nil},
+	}
+	for _, c := range cases {
+		var m multiFlag
+		for _, v := range c.in {
+			if err := m.Set(v); err != nil {
+				t.Fatalf("Set(%q): %v", v, err)
+			}
+		}
+		if len(m) != len(c.want) {
+			t.Fatalf("%v: got %d shards (%v), want %d", c.in, len(m), []string(m), len(c.want))
+		}
+		for i := range c.want {
+			if m[i] != c.want[i] {
+				t.Fatalf("%v: shard %d = %q, want %q", c.in, i, m[i], c.want[i])
+			}
+		}
+	}
+}
