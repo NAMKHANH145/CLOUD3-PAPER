@@ -1,57 +1,49 @@
-# Review-ready checklist
+# Review-ready checklist (final)
 
-Checked on this tree by running the build and the analysis scripts, not by reading prose.
+Everything below was produced by running the build and the analysis scripts on a **fresh clone**,
+not by reading prose.
 
-## Fresh-clone check
-
-    git clone <repo> /tmp/c3clone && cd /tmp/c3clone/paper && ./reproduce.sh
-
-Result: 18 pages, 0 undefined references, 0 overfull boxes. In the same clone,
-`cd CLOUD-3-GATEWAY/src && go build ./... && go test ./...` passes (all packages ok), and
-`python3 validation/hil/m7_stats.py` and `python3 validation/hil/e8_analyze.py` run against the
-committed records without any local path.
-
-## The manuscript
+## Manuscript
 
 | check | result |
 |---|---|
-| build | `paper/reproduce.sh` → 18 pages, 0 errors |
+| title / focus | *An Operating Envelope for Backlog-Aware CPU Scheduling on Resource-Constrained IoT Gateways*; one claim: the rule pays inside the envelope and not outside it |
+| build | `paper/reproduce.sh` → **18 pages**, 0 errors |
 | references | 40 cited of 40 in `ccloud3.bib`; 0 undefined |
 | layout | 0 overfull boxes |
-| figures | 10 included, all present in `paper/figures/` |
-| tables | 21 (19 numbered + CPU-bound + envelope) |
+| figures / tables | 10 included, all present; **21 tables** (incl. `tab:cpu_bound` and `tab:envelope`) |
 | placeholders | no TODO/XXX/FIXME |
-| framing | one framing only: characterisation first, the scheduler as an instance of a feasible rule (Introduction questions, contribution sentence, Conclusion); see `docs/DIRECTION-DELTA.md` |
-| headline numbers | each appears in the body and traces to a data file: 20.20 (grid), 1.71 (holdout), 27 % (T), 7.7 % (H), 56 %/59 % (Table `tab:cpu_bound`), 0.1027 (hardware) |
-| synthetic labels | the abstract labels the 27 % headline as a synthetic stress transform; E4 is described as stand-in acknowledgement + ranking transfer |
-| uncertainty | bootstrap CI in `validation/hil/m7_stats.py` for E4/E6; rep-1 sensitivity reported |
+| envelope table | both sides measured: `+20 to +22 %` (real gzip, t 2.4–3.1), `+27 %` (synthetic), `+0.1027` (board) inside; `7.7 %` spread, `23.3 %` Q-late, `−5.4 %` / density `+55.8 %` outside |
+| synthetic labels | the 27 % headline is labelled a synthetic stress transform in the same sentence |
+| uncertainty | bootstrap CIs (E4/E6) in `validation/hil/m7_stats.py`; rep-1 sensitivity reported |
 
 ## Numbers re-derived from the frozen records
 
-`validation/hil/data/e6-spool-cpubound.jsonl` (ten runs per arm; eight for backlog and coalescing)
-reproduces Table `tab:cpu_bound` exactly: greedy 1 952 (+55.8 %, t 3.4), backlog 1 792 (+42.9 %, t 3.5, from
-`e6b-mechanisms.jsonl`), max-weight 1 662 (+32.6 %), equal 1 253, yield 1 235 (−1.5 %), selector
-1 185 (−5.4 %), EDF 1 031 (−17.7 %), fixed priority 511 (−59.2 %), coalescing 232 (−81.5 %).
+| claim in the paper | data | value |
+|---|---|---|
+| rule +20 to +22 % vs equal, real gzip | `e4-real-egress.jsonl` | yield +21.7, adaptive +20.2 |
+| greedy +56 %, priority-drop −59 % | `e6-spool-cpubound.jsonl` | +55.8, −59.2 |
+| coalescing −81.5 % | `e6b-mechanisms.jsonl` | −81.5 |
+| 26 JSONL records, 0 malformed lines | `validation/hil/data/` | all parse |
 
-## Artifact
+## Source
 
-| item | state |
+| check | result |
 |---|---|
-| Overleaf bundle | `paper/remote-upload/overleaf.zip` — tex, bbl, bib, 15 figure PDFs |
-| repro manifest | every table/round mapped to a data file and producer, including E6/E7/E8/E9, the mechanism grid and the scaling run |
-| data present | `validation/hil/data/` holds the JSONL for E4/E5/E6/E6b/E7/E8/E9 and the scaling run |
-| scripts executable | `e6_spool_cpu_bound.sh`, `e6b_mechanisms.sh`, `e7_jetson_cpu_bound.sh`, `e8_blind_feasibility.sh`, `e8_analyze.py`, `m7_stats.py` |
-| README | status section lists E4/E5/E6/E7/E8/E9, the grid and the scaling run |
+| `go build ./...` / `go test ./...` (fresh clone) | build ok; 7 packages `ok`, 0 failures |
+| shell scripts | `bash -n` clean; every HIL script has a binary preflight pointing at `build_x86.sh` |
+| python | `py_compile` clean; `m7_stats.py` and `e8_analyze.py` run on the committed records |
+| HIL setup | `validation/hil/SETUP.md` (TLS, broker, ack service, disk) + `build_x86.sh` |
+| secrets | none in tracked files |
+| docs links | broken references fixed; `validation/README.md` lists every round |
 
-## Known gaps that a reviewer will still find, stated here first
+## Stated gaps (in the paper and here)
 
-1. The selector is not validated: real $\rho$ is 0.62–1.20, the registered classifier matched
-   3/11, 2/32, 7/16, and the blind session failed (`docs/E8-RESULT.md`).
-2. The CPU-bound comparison is on the x86 class; the board-level run is a negative control.
-3. The end-to-end deployment (`docs/E9-TOPOLOGY.md`) persists 100 % to 64 batch/s and saturates
-   at 64–128; the backend rejects batches over 1000 samples and exposes no acknowledgements to the
-   device.
-4. External approximation-ratio baselines are absent: the comparison set is the measured
-   mechanism grid, and no published ratio is quoted or approximated.
-5. Funding, conflict-of-interest and ORCID statements are placeholders pending the authors; the
-   Zenodo DOI is not yet minted (`paper/ZENODO.md`).
+1. Upper branch of the switch unvalidated: measured $\rho$ 0.6–1.2; both crossings failed.
+2. Envelope is descriptive: the registered classifier and the blind session both failed.
+3. CPU-bound comparison is on the second (x86) device class; the board run is a negative control.
+4. End-to-end deployment persists 100 % to 64 batch/s, saturates at 64–128; backend rejects
+   batches over 1000 samples and exposes no acknowledgements to the device.
+5. No external approximation-ratio baseline is quoted or approximated; the comparison set is the
+   measured mechanism grid.
+6. Funding, COI, ORCID and the Zenodo DOI are the authors' to supply (`paper/ZENODO.md`).
