@@ -15,6 +15,10 @@ equal weights, realised yield and the regime-aware selector are within noise of 
 (|t| < 0.4). This is the other side of the regime gap: inside the staging-limited regime the
 backlog family leads (§VI-C); when the acknowledgement path leaves the critical path and the
 core binds, greedy wins. The selector's MA advantage does **not** transfer, and we say so.
+The same seven arms were also run on the Jetson Nano itself (arm64 build, pinned core, on-board
+generators): all seven commit 132/132 batches — the board does not enter the CPU-bound corner at
+this payload (~3 ms per batch), so the board-level check is a negative control, and we do not
+present it as a positive result.
 
 **2. The value of a selector that ends up as ~max-weight under CPU-bound load.**
 Agreed, and the manuscript does not claim otherwise. The concrete cases where it misses both
