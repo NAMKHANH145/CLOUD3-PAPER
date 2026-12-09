@@ -14,7 +14,7 @@ major comment from that review against the current files.
 | M7 | Statistics not confirmatory | **open (partly)** | E6/E7/grid use randomised order, run-level units and pre-registered warm-up; the older MA/A4 rounds remain n = 6 with session variation. A mixed model over sessions is not run. |
 | M8 | Batsim called a validation without error metric | **fixed (wording)** | The Batsim paragraph now states: sanity check, not validation; no uplink cost model, byte-budget egress, sustained-overload sign disagreement, degenerate ρ-crossing family, no calibration metric claimed. |
 | M9 | X̃ self-referential | **open** | The correlation r = 0.9997 with delivery shares is reported as construct validity; the multi-objective (Pareto + Q SLO) reporting exists only for the x86 round. |
-| M10 | External validity for IoT-J | **open** | Only the data path is validated on the three ESP32 boards; no field deployment, no semantic/latest firmware, Q not quota-enforced. |
+| M10 | External validity for IoT-J | **open, attempted** (`HomeServer` backend is reachable and subscribes to `gateways/+/telemetry/#`, a verification instance on port 18181 runs, but nothing lands in `telemetry`; the Jetson publishes batches the backend does not ingest) | Only the data path is validated on the three ESP32 boards; no field deployment, no semantic/latest firmware, Q not quota-enforced. |
 | M11 | Artifact not fresh-clone clean | **mostly fixed** | Stale `validation/simgrid` reference replaced by the removal note; firmware symlink removed; no `.whl` tracked; `ALGORITHM-SPEC` HEAD updated; README status now lists E4/E5/E6/E7/grid/scaling. Still open: backend submodule init in a fresh clone, Zenodo DOI, funding/COI/ORCID. |
 
 ## Open items, grouped by what they cost
