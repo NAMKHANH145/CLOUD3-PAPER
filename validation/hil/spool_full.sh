@@ -3,8 +3,8 @@
 # 32 loadgen sensors (4 shards x 8), batch 4096, rate 30/s, spool egress,
 # arms yield/fair/greedy/backlog, n=3, rotating order. Laptop-local brokers.
 set -u; cd "/home/namkhanh/VirtualBox VMs/CLOUD-3"; CA=/tmp/x3ca/ca.crt; GW=gwtest
-OUT=validation/hil/data/spool-full.jsonl; : > "$OUT"
-COMMIT=$(git rev-parse --short HEAD); SH=4; SPS=8; B=4096; R=30; GWX=/tmp/gw-floors
+OUT=validation/hil/data/spool-full-fixed.jsonl; : > "$OUT"
+COMMIT=$(git rev-parse --short HEAD); SH=4; SPS=8; B=4096; R=30; GWX=/tmp/gw-floors2
 pkill -f "mosquitto -c /tmp/mosq-shard" 2>/dev/null; sleep 2
 for i in $(seq 0 $((SH-1))); do mosquitto -c /tmp/mosq-shard$i.conf -d 2>/dev/null; done; sleep 3
 run_one () {  # arm rep

@@ -28,7 +28,7 @@ manuscript. Paths are relative to the repository root. `HIL` = `validation/hil`,
 | Result in the paper | Raw record | Producer |
 |---|---|---|
 | Seven arms with a real transform: equal weights −17 to −23 %, fixed priority −66.6 % | `HIL/data/e4-real-egress.jsonl` | `HIL/e4_x86_real_egress.sh` + `cmd/acksvc` |
-| E6 spool CPU-bound, seven arms | greedy +55.8 % (t=3.4), max-weight +32.6 % (t=2.0), adaptive −5.4 % (n.s.), fixed priority −59.2 % (t=−4.7); CPU 81–86 % | `HIL/data/e6-spool-cpubound.jsonl` | `HIL/e6_spool_cpu_bound.sh` + `cmd/acksvc` + `cmd/gatewayingest` (spool, per-batch gzip/HMAC/AES) |
+| E6 spool CPU-bound, seven arms | greedy +55.8 % (t=3.4), max-weight +32.6 % (t=2.0), adaptive −5.4 % (n.s.), fixed priority −59.2 % (t=−4.7); CPU 81–86 % | `HIL/data/e6-spool-cpubound.jsonl` | `HIL/e6_spool_cpu_bound.sh` + `cmd/acksvc` + `cmd/gatewayingest` (spool, per-batch gzip/HMAC/AES). **Caveat:** spool-mode `earned` was not incremented before the fix, so the spool yield arm in this record ran prior-density weights (see `docs/PATH-B/FLOORS-SPOOL-CELLS-RESULT.md`) |
 | Measured ρ 0.62–1.20, yield +18 % at 131 072 samples | `HIL/data/e5-rho-real.jsonl` | `HIL/e5_rho_real.sh` |
 | Mechanism grid on the same configuration | backlog +42.9 %, demand-proportional, priority-drop −59.2 %, semantic coalescing −81.5 % | `HIL/data/e6b-mechanisms.jsonl` | `HIL/e6b_mechanisms.sh` |
 | On-device Jetson check (negative control) | all seven vectors 132/132, board does not enter the CPU-bound corner | `HIL/data/e7-jetson-cpu-bound.jsonl` | `HIL/e7_jetson_cpu_bound.sh` |
@@ -64,5 +64,14 @@ No figure is hand-edited.
 cd paper && ./reproduce.sh          # figures -> pdflatex -> bibtex -> pdflatex x2 -> page check
 ```
 
-Expects 16 pages, no overfull boxes, no undefined references, and prints the frozen evidence
+Expects 19 pages, no overfull boxes, no undefined references, and prints the frozen evidence
 commit. The LaTeX tree needs no network access.
+
+## Post-freeze Path B records (not part of commit `4fcf644`)
+
+| Result in the paper | Raw record | Producer |
+|---|---|---|
+| B6 blind envelope test (sign 3/4, rank 4/4) | `validation/hil/data/b6-blind.jsonl`, `b6-blind-result.json` | `validation/hil/b6_blind.sh` + `b6_analyze.py` (predictions hashed before runs, `docs/PATH-B/B6-BLIND-PREREG.md`) |
+| Q1-baseline confrontation (gate workloads) | `validation/q1-gate/seed*.csv`, `validation/q1-het/seed*.csv` | `cmd/eval -mode q1` / `-mode q1het` (`docs/PATH-B/Q1-BASELINES-RESULT.md`) |
+| Floors A/B + starvation cell (inconclusive) | `validation/hil/data/floors-ab.jsonl`, `starvation-ab.jsonl` | `validation/hil/floors_ab.sh`, `starvation_ab.sh` |
+| Paper-stack deployment + E9 sweep on trimmed backend | `validation/hil/data/paper-stack-sweep.jsonl`, `paper-sweep-rate*.csv` | `docs/PATH-B/PAPER-STACK-RESULT.md` (HomeServer `iot_paper` DB) |

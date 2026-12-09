@@ -17,7 +17,7 @@ below is the whole suite; anything not listed here is harness or history.
 | E4 x86 real gzip `+21,7%` | Q2 | x86 + acksvc stand-in | **Keep.** Ranking transfer measured; stand-in ACK is the condition under test |
 | E5 rho sweep, E6 spool, E7 Jetson negative control | Q2 | hardware / spool | **Keep.** Envelope boundaries; spool has no backend |
 | E8 blind feasibility (fail) | Q2 | hardware | **Keep as negative.** Superseded as a test by B6, still true as a record |
-| B1/B2/B2-ACK (selector −22%/−15%) | Q2 | spool + ACK pilot | **Keep.** Selector rejection stands; spool cells are backend-free |
+| B1/B2/B2-ACK (selector −22%/−15%) | Q2 | spool + ACK pilot | **Keep with caveat.** Selector rejection stands (also vs backlog); pre-fix spool `yield` arms ran prior-density weights (earned bug, fixed) — spool yield numbers must be relabelled |
 | B6 blind envelope (sign 3/4, rank 4/4) | Q2 | hardware, acksvc + spool | **Keep scored.** Predictions hashed before runs; rerunning voids it |
 | Q1 baselines on gate workloads (seeds 7–9) | Q1 | schedsim `eval -mode q1` | **Reproduced on current HEAD** — identical deltas; CSVs in `validation/q1-gate/` |
 | E9 topology (persist vs rate, old backend) | Q1/Q2 | laptop → Jetson → old full backend | **Rerun on paper stack** — the only backend-dependent claim; numbers move to `PATH-B/PAPER-STACK-RESULT.md` |

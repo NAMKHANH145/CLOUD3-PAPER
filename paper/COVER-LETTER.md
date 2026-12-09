@@ -5,10 +5,12 @@ Resource-Constrained IoT Gateways*
 
 ## What the paper claims, and what it does not
 
-The contribution is an **operating envelope**: explicit, measured conditions under which a
-backlog-aware weight rule is worth enabling, and the measured cost of being on each side of the
-boundary. Inside the envelope the rule delivers 20–22 % more than equal weights with a real gzip
-transform (t = 2.4–3.1) and 27 % at synthetic egress cost; outside it the spread collapses to
+The contribution is one realised-yield CPU scheduler together with its measured
+**operating envelope**: explicit conditions under which the rule is worth enabling, and the
+measured cost of being on each side of the boundary. Inside the envelope the rule delivers
+20–22 % more than equal weights with a real gzip transform (t = 2.4–3.1) on the second device
+class; at synthetic egress cost the backlog family gains 27 % and realised yield only 8.1 %
+(labelled exploratory). Outside it the spread collapses to
 7.7 %, query timeliness degrades to 23.3 % late at nominal load, and in the acknowledgement-free
 CPU-bound corner the ordering inverts. The envelope is derived from
 `min(D, f_T/c_T, f_E/c_E)` and two conditions (stage balance, headroom) that decide when the

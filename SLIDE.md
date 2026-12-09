@@ -57,7 +57,8 @@ B6 đã đăng ký dự đoán trước: đúng dấu 3/4 cells và đúng hạn
 # Trạng thái
 
 - Đã hoàn thành mô phỏng, gateway, bàn thử ESP32 → Jetson → HomeServer, và B6 mù (đủ 160 lượt).
-- Cơ chế bảo vệ thời hạn/chống đói tài nguyên: simulator có, binary gateway mới (`gw-x86-next`) đã nối dây nhưng chưa đo đối chứng on/off.
+- Cơ chế bảo vệ thời hạn/chống đói tài nguyên: binary gateway hiện tại đã nối dây; đo đối chứng on/off chưa cho thấy lợi ích đo được nên chưa claim.
+- Cả 3 board ESP32 thật đã phát qua gateway vào backend giấy và persist đủ (S3: 176, ESP32D: 96, CAM: 94 batch trong lượt kiểm chứng).
 
 ---
 

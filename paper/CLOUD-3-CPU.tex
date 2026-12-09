@@ -38,8 +38,7 @@ anti-correlated with telemetry service and the headroom leg negative in every me
 those inequalities are reported as a relaxation diagnostic, not as a runtime criterion. The
 condition that survives the audit is acknowledgement position: when acknowledgements are in the
 loop the rule beats the equal split in five of six measured cells (20 to 22\,\% more with a real
-gzip transform on the second device class, $t=2.4$ to $3.1$; $+0.1027$ on the board under CPU scarcity; $+27\,\%$ only under a synthetic stress transform at $\rho\approx4\times10^{2}$,
-labelled as such), and it is neutral or harmful outside: a $7.7\,\%$ spread when acknowledgements
+gzip transform on the second device class, $t=2.4$ to $3.1$; $+0.1027$ on the board under CPU scarcity; under a synthetic stress transform at $\rho\approx4\times10^{2}$ (labelled exploratory) the backlog family gains $27\,\%$ over equal weights and realised yield only $8.1\,\%$), and it is neutral or harmful outside: a $7.7\,\%$ spread when acknowledgements
 bind, $23.3\,\%$ late queries at nominal load, and in the acknowledgement-free spool corner
 density order wins by $56\,\%$ while the rule is within noise of equal weights. A switching
 variant that moves to backlog weights above $\rho_0=3$ was tested and rejected: above threshold
@@ -666,9 +665,11 @@ comparison measures the measurement source and workload rather than two slightly
 different implementations of the weight rule; this invariant is locked by a dedicated
 test in the released suite. Two inputs exist only in the simulator model: the urgent
 demand and starvation streaks that feed the deadline-floor and starvation-insurance
-steps. The deployed gateway binary used for every hardware number in this paper
-leaves both at zero, so those two steps never fire on hardware; they are reported as
-model features of the simulator, not as properties of the measured system. The query
+steps. The gateway binary used for the hardware rounds in this paper leaves both at
+zero, so those steps never fire in those rounds. A current-source binary wires them
+(urgent telemetry aged at least one epoch; per-class zero-service streaks), and its
+A/B run in the acknowledgement cell is inconclusive on throughput at n=6, so no
+benefit is claimed for them. The query
 class is a registered synthetic load generated inside the gateway at a configured
 rate with a registered deadline, quota-enforced through the same allocator, never
 node-issued query traffic.
@@ -1620,11 +1621,16 @@ with the externally measured process CPU ($77$ against $79\,\%$ of one core). Th
 claims nevertheless establish saturation with the external figure, because the counters
 were read as per-epoch values in an earlier round and that understated the load. Two voided hardware sweeps are retained so that no
 invalid run contributes to a reported number. Two implementation facts bound the hardware
-claims and are stated here rather than in the simulator model: the deployed gateway binary
-leaves the urgent-demand and starvation inputs at zero, so the deadline-floor and
-starvation-insurance steps never fire in any hardware round reported here (they are simulator
-model features until wired and re-measured); and the query class is a registered synthetic load
+claims and are stated here rather than in the simulator model: the gateway binary
+used for the rounds reported here leaves the urgent-demand and starvation inputs at
+zero (they are wired in the current binary, but their A/B and starvation-regime cells
+are inconclusive, so no benefit is claimed); and the query class is a registered synthetic load
 generated inside the gateway, quota-enforced through the allocator, never node-issued traffic.
+One accounting defect also bounds the spool rounds: before its fix, spool-mode completion
+did not increment earned utility, so spool-mode yield arms ran prior-density weights rather
+than realised yield (acknowledgement-mode rounds are unaffected); spool yield rows in earlier
+records are therefore prior-density results, and spool yield claims await a rerun with the
+fixed binary.
 
 Two device-level checks bound the claims above. The target board does not enter the
 acknowledgement-free, CPU-bound corner at the payload it can process: with a 200\,kB batch the
@@ -1636,7 +1642,8 @@ stage rates before the outcome was examined) produced no vector inside the $7\,\
 session maximum was a single-run extreme and the run-to-run spread exceeded the band, so the
 check is not predictive. A later blind session aimed at the empirical acknowledgement
 condition (160 runs, predictions hashed before the runs) passed both its sign (3/4) and
-rank (4/4) criteria, with null effects in both spool cells; it supports direction on this
+rank (4/4) criteria, with null effects in both spool cells and per-cell bootstrap intervals
+that include zero in both acknowledgement cells; it supports direction on this
 testbed only, not the fluid legs above. Both earlier results are kept as limitations of the
 diagnostic, not as support for it.
 
