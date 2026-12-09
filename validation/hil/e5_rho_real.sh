@@ -2,6 +2,11 @@
 # E5: real-cost rho sweep on the x86 class. Payload and gzip level move the measured
 # c_E/c_T ratio; three arms; four runs per cell. rho is read back from each run's own CSV
 # (mean t_cost_ms against egress cost per egress batch), so the x-axis is measured, not declared.
+
+for b in /tmp/gw-x86 /tmp/lg-x86 /tmp/acksvc; do
+  [ -x "$b" ] || { echo "missing $b -- run validation/hil/build_x86.sh /tmp"; exit 1; }
+done
+
 OUT=validation/hil/data/e5-rho-real.jsonl; : > "$OUT"
 CA=/tmp/x3ca/ca.crt
 CELLS="8192:1 8192:9 32768:9 65536:9 131072:9"

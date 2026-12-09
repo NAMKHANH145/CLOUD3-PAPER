@@ -1308,7 +1308,8 @@ order, the first three epochs discarded. Table~\ref{tab:cpu_bound} reports the s
 \centering
 \footnotesize
 \caption{Seven weight vectors with the egress stage CPU-bound and the acknowledgement off the
-critical path (second device class, spool egress, ten runs per arm).}
+critical path (second device class, spool egress; ten runs per arm for the seven primary
+vectors, eight for the two mechanisms added afterwards).}
 \label{tab:cpu_bound}
 \begin{tabular}{lrrr}
 \toprule
@@ -1662,7 +1663,9 @@ rate before evaluation; a versioned latest stream in firmware so the semantic pa
 measured on hardware; and a deployment larger than three boards.
 
 \section{Data Availability}
-All simulator sources, measurement records, firmware and the LaTeX source are released. The
+All simulator sources, measurement records and the LaTeX source are released in this repository;
+the ESP32 images are large ESP-IDF projects and are published separately, with the pins and
+settings used for every measurement listed in the firmware directory of the release. The
 36-instance grid contains 41 policies (four primary arms plus quota, weight, adaptive-threshold,
 regime and batching baselines); the full list ships with the data. The evidence was frozen before writing; later changes
 affected only prose. Raw records include full per-policy and per-workload output,

@@ -19,8 +19,8 @@ Checked on this tree by running the build and the analysis scripts, not by readi
 
 ## Numbers re-derived from the frozen records
 
-`validation/hil/data/e6-spool-cpubound.jsonl` (ten runs per arm) reproduces Table `tab:cpu_bound`
-exactly: greedy 1 952 (+55.8 %, t 3.4), backlog 1 792 (+42.9 %, t 3.5, from
+`validation/hil/data/e6-spool-cpubound.jsonl` (ten runs per arm; eight for backlog and coalescing)
+reproduces Table `tab:cpu_bound` exactly: greedy 1 952 (+55.8 %, t 3.4), backlog 1 792 (+42.9 %, t 3.5, from
 `e6b-mechanisms.jsonl`), max-weight 1 662 (+32.6 %), equal 1 253, yield 1 235 (−1.5 %), selector
 1 185 (−5.4 %), EDF 1 031 (−17.7 %), fixed priority 511 (−59.2 %), coalescing 232 (−81.5 %).
 

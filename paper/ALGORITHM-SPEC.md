@@ -1,6 +1,7 @@
 # ALGORITHM-SPEC — realised-yield epoch scheduler
 
-Status: specification of what is implemented (HEAD `657e145`, evidence `4fcf644`).
+Status: specification of what is implemented (evidence `4fcf644`; the code tracks this
+specification, so no HEAD hash is pinned here).
 It is written so that a reader, a reviewer or a second implementation can reproduce the
 rule without reading Go. No number, threshold or claim is changed by this file.
 Code: `CLOUD-3-GATEWAY/src/internal/schedsim/{policy,alloc,sim,model}.go`.

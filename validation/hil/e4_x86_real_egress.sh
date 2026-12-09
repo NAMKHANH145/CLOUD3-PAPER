@@ -4,6 +4,11 @@
 # 65 536-sample batches (~900 kB) compressed at gzip level 9 on one pinned core.
 # The payload/rate pair is the largest the local ack path carries (~40 MB/s), which
 # makes the egress stage the most expensive stage for the first time in this work.
+
+for b in /tmp/gw-x86 /tmp/lg-x86 /tmp/acksvc; do
+  [ -x "$b" ] || { echo "missing $b -- run validation/hil/build_x86.sh /tmp"; exit 1; }
+done
+
 OUT=validation/hil/data/e4-real-egress.jsonl; : > "$OUT"
 CA=/tmp/x3ca/ca.crt
 for rep in 1 2 3 4 5 6; do

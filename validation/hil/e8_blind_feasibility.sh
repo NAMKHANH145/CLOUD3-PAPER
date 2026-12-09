@@ -5,6 +5,11 @@
 # plus commits and Q lateness. The prediction rule is applied afterwards, never here.
 set -u
 cd "$(dirname "$0")/../.." || exit 1
+
+for b in /tmp/gw-x86 /tmp/lg-x86 /tmp/acksvc; do
+  [ -x "$b" ] || { echo "missing $b -- run validation/hil/build_x86.sh /tmp"; exit 1; }
+done
+
 OUT=validation/hil/data/e8-blind.jsonl; : > "$OUT"
 CA=/tmp/x3ca/ca.crt
 ARMS="fair yield adaptive greedy max_weight edf strict_priority backlog semantic both adaptive_q0"
