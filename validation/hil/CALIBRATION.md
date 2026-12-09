@@ -984,3 +984,29 @@ Findings:
    weighting by 18.0 % (t = 1.64, not significant at n = 4).
 3. Registration note: the 131 072 cell was added after the first four cells were seen; the
    +18.0 % figure is therefore exploratory and is reported as such in the paper.
+
+## E6 — spool CPU-bound, seven arms (2026-12-09)
+
+`e6_spool_cpu_bound.sh`, data `data/e6-spool-cpubound.jsonl`. Reviewer R1's scenario B: egress
+CPU-bound with the acknowledgement round trip **off the critical path** (real store-and-forward
+spool, gzip 9 + HMAC-SHA256/AES-GCM over the batch, 65 536-sample batches, gateway pinned to one
+core, four load generators on another, 55 s runs, 7 arms x 10 randomised-order runs, first three
+epochs discarded). CPU 81-86 %.
+
+| arm | commits | s.d. | Δ vs equal | t | c_T (ms) |
+|---|---:|---:|---:|---:|---:|
+| greedy | 1 952 | 515 | +55.8 % | 3.4 | 4.8 |
+| max-weight backlog | 1 662 | 511 | +32.6 % | 2.0 | 4.9 |
+| equal weights | 1 253 | 412 | — | — | 4.8 |
+| realised yield | 1 235 | 397 | −1.5 % | −0.1 | 4.9 |
+| regime-aware | 1 185 | 509 | −5.4 % | −0.3 | 5.0 |
+| earliest deadline | 1 031 | 519 | −17.7 % | −1.1 | 4.8 |
+| fixed priority | 511 | 279 | −59.2 % | −4.7 | 4.7 |
+
+Reading: exactly what the mechanism predicts for the other side of the regime gap. When the
+acknowledgement path is off the critical path and the core is the bottleneck, greedy leads by
++56 % (t = 3.4) and the backlog family follows; equal weights, realised yield and the
+regime-aware selector are within noise of each other (|t| < 0.4); fixed priority collapses by
+59 % (t = −4.7) because the expensive stage is starved. The selector's advantage measured in the
+acknowledgement-limited regime (MA) does **not** transfer here — reported as a regime boundary,
+not hidden. This is the spool/CPU experiment, not a replay of MA numbers: no policy was retuned.

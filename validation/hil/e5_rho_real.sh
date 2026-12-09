@@ -34,6 +34,7 @@ print(json.dumps({"arm":arm,"samples_per_batch":s,"gzip":gz,"rep":rep,"cpu":cpu,
                   "cE_ms":round(1000*ce/eb,2) if eb else None,
                   "rho":round((ce/eb)/(ct/1000),2) if eb and ct else None}))
 PY
+   rm -f /tmp/e5-$tag.db*   # db files are deleted: the ledger grows to ~1 GB per run when egress lags
    echo "E5 done $tag cpu=$CPU"
   done
  done

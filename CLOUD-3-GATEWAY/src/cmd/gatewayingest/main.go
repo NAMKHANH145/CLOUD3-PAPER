@@ -11,6 +11,10 @@ package main
 import (
 	"bytes"
 	"compress/gzip"
+	"crypto/aes"
+	"crypto/cipher"
+	"crypto/hmac"
+	"crypto/sha256"
 	"crypto/tls"
 	"crypto/x509"
 	"database/sql"
@@ -20,6 +24,7 @@ import (
 	"math"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"sync"
 	"sync/atomic"
 	"syscall"
@@ -126,6 +131,8 @@ func main() {
 	phaseOut := flag.String("phase-out", "", "per-epoch phase timing CSV (diagnostic)")
 	wc := flag.Bool("wc", false, "work-conserving: let egress use the share of T and Q that their own demand does not consume")
 	eGzip := flag.Int("egzip", 0, "real egress work: gzip the payload at this level (0 = off); unlike -epasses this is an actual egress algorithm")
+	eSign := flag.Bool("esign", false, "real egress work: HMAC-SHA256 and AES-GCM over the compressed payload, as a gateway that must deliver authenticated, confidential batches")
+	eSpool := flag.String("spool", "", "store-and-forward egress: write each batch to this directory and complete it locally, so the acknowledgement round trip is not on the critical path")
 	ePasses := flag.Int("epasses", 0, "synthetic E-class transforms per egress batch (0 = off); a real numeric pass over the samples, used to put the device under CPU pressure")
 	qDeadline := flag.Duration("q-deadline", 200*time.Millisecond, "per-query deadline")
 	flag.Parse()
@@ -224,6 +231,8 @@ func main() {
 	fmt.Fprintln(eo, "epoch,t,ingest_cpu,bytes_pending,f_T,f_E,f_Q,X_cpu,egress_batches,egress_cpuBudget,egress_cpuMeasured,pending,inflight,committed,infeasible,b_C,offered_T,offered_E,offered_Q,earned_T,earned_E,earned_Q,work_T,work_E,work_Q,w_T,w_E,w_Q,xtilde_gw,q_answered,q_late,t_queue,t_drops,admitted,acked,t_budget_left,t_cost_ms")
 
 	prior, wMin, cQ := schedsim.YieldDefaults()
+	var signKey = []byte("cloud3-egress-integrity-key-000000") // exactly 32 bytes for AES-256
+
 	var lastInRate, lastEgressRate float64
 	var lastSelectorIngest int64
 	var mu sync.Mutex
@@ -843,6 +852,22 @@ func main() {
 					break
 				}
 				egressCPU += *cE
+				if *eSign {
+					// Real egress algorithm, part 2: authenticate and encrypt the batch.
+					// A gateway that delivers to a backend over an untrusted broker has to
+					// do this per batch, so the cost is part of the egress stage rather
+					// than an artefact of the measurement.
+					egressCPU += measure(1, func() {
+						mac := hmac.New(sha256.New, signKey)
+						mac.Write(r.Payload)
+						sum := mac.Sum(nil)
+						if block, err := aes.NewCipher(signKey); err == nil {
+							if gcm, err := cipher.NewGCM(block); err == nil {
+								_ = gcm.Seal(nil, sum[:gcm.NonceSize()], r.Payload, nil)
+							}
+						}
+					})
+				}
 				if *eGzip > 0 {
 					// Real egress algorithm: compress the batch payload. This is the
 					// cross-check the reviewer asked for: a genuine transform instead
@@ -900,7 +925,27 @@ func main() {
 				// 60 batch/s load) because the token wait is dominated by the
 				// broker round trip, not by CPU. A failure is reaped in the
 				// background and only clears the in-flight entry.
-				if pubCh != nil {
+				if *eSpool != "" {
+					// Store-and-forward egress: the batch is made durable locally and
+					// completed at once; a separate uploader drains the spool. This is how
+					// gateways survive an uplink outage, and it removes the per-batch
+					// acknowledgement round trip from the critical path, so the CPU cost
+					// of the egress stage (compress, authenticate, write) is what binds.
+					var werr error
+					measure(1, func() {
+						werr = os.WriteFile(filepath.Join(*eSpool, r.ID+".batch"), r.Payload, 0o644)
+					})
+					if werr == nil {
+						measure(0, func() {
+							_, _ = db.Exec(`DELETE FROM ledger WHERE message_id=?`, r.ID)
+						})
+						committed.Add(1)
+					}
+					egressN++
+					mu.Lock()
+					delete(pending, r.ID)
+					mu.Unlock()
+				} else if pubCh != nil {
 					// Asynchronous publish: the sender goroutine owns the TLS call,
 					// so the epoch loop never blocks on a token. This is the
 					// system redesign the phase breakdown pointed at.

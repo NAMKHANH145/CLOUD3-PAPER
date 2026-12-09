@@ -24,6 +24,8 @@ func main() {
 	broker := flag.String("broker", "ssl://127.0.0.1:8883", "broker URL")
 	caFile := flag.String("ca", "/tmp/x3ca/ca.crt", "CA bundle")
 	gw := flag.String("gateway", "gw-test", "gateway id")
+	workers := flag.Int("workers", 4, "parallel ack publishers (each own client)")
+	qos := flag.Int("ack-qos", 0, "QoS for the acknowledgement (0 removes the ack round trip)")
 	flag.Parse()
 
 	ca, err := os.ReadFile(*caFile)
@@ -39,6 +41,17 @@ func main() {
 	if t := c.Connect(); t.Wait() && t.Error() != nil {
 		log.Fatal(t.Error())
 	}
+	pubs := make([]mqtt.Client, *workers)
+	for i := range pubs {
+		o := mqtt.NewClientOptions().AddBroker(*broker).
+			SetTLSConfig(&tls.Config{RootCAs: pool, ServerName: "localhost"}).
+			SetClientID(fmt.Sprintf("acksvc-pub%d", i)).SetAutoReconnect(true)
+		pc := mqtt.NewClient(o)
+		if t := pc.Connect(); t.Wait() && t.Error() != nil {
+			log.Fatal(t.Error())
+		}
+		pubs[i] = pc
+	}
 	var n int64
 	in := fmt.Sprintf("gateways/%s/telemetry/#", *gw)
 	t := c.Subscribe(in, 1, func(_ mqtt.Client, m mqtt.Message) {
@@ -49,8 +62,8 @@ func main() {
 			return
 		}
 		out, _ := json.Marshal(map[string]string{"message_id": env.MessageID, "status": "committed"})
-		c.Publish(fmt.Sprintf("gateways/%s/acks/%s", *gw, env.MessageID), 1, false, out)
-		atomic.AddInt64(&n, 1)
+		k := int(atomic.AddInt64(&n, 1)) % len(pubs)
+		pubs[k].Publish(fmt.Sprintf("gateways/%s/acks/%s", *gw, env.MessageID), byte(*qos), false, out)
 	})
 	if t.Wait() && t.Error() != nil {
 		log.Fatal(t.Error())

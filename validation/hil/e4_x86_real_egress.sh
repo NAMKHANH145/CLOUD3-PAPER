@@ -28,6 +28,7 @@ a=sum(int(x["acked"]) for x in r)
 print(json.dumps({"arm":arm,"rep":rep,"cpu":cpu,"batches":a,"samples":a*65536,
                   "epochs":len(r),"pending":int(r[-1]["pending"]),"inflight":int(r[-1]["inflight"])}))
 PY
+  rm -f /tmp/e4-$tag.db*   # db files are deleted: the ledger grows to ~1 GB per run when egress lags
   echo "E4 done $tag cpu=$CPU"
  done
 done
