@@ -52,7 +52,7 @@ All negative results are retained and the evidence bundle rebuilds the paper fro
 \end{abstract}
 
 \begin{IEEEkeywords}
-IoT edge gateway, CPU scheduling, backlog-aware resource allocation, service-gap feedback, stream semantics, operating envelope, measurement-driven evaluation.
+IoT edge gateway, CPU scheduling, backlog-aware resource allocation, service-gap feedback, operating envelope, measurement-driven evaluation.
 \end{IEEEkeywords}
 
 \section{Introduction}
@@ -193,9 +193,10 @@ allocator.
 \subsection{Positioning}
 Table~\ref{tab:related} positions this work along three axes: the scheduling
 unit, the CPU split rule, and whether stream semantics are explicit. The novelty
-is not max-min, batching, or queue management alone. It is the interaction between
-a realised-yield CPU quota and declared value semantics, together with the
-measured boundary where the quota stops helping.
+is not max-min, batching, or queue management alone. It is the realised-yield
+CPU quota together with the measured boundary where the quota stops helping;
+declared latest-value semantics enter only as a simulator ablation, not as a
+hardware claim.
 
 \begin{table}[t]
 \centering
@@ -212,7 +213,7 @@ TopFull, Rajomon & request & admission & no \\
 BatchIT~\cite{wang2024batchit} & IoT batch & single layer & no \\
 Bouncer~\cite{xu2024bouncer} & query & query only & no \\
 INVAR~\cite{invar2024} & job & inversion-aware & no \\
-This work & T/E/Q job & operating envelope & latest \\
+This work & T/E/Q job & operating envelope & --- \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -1234,11 +1235,10 @@ spool regime above threshold, where switching to the backlog vector loses to rea
 (Section~\ref{sec:cpu_bound}).
 This is a sanity check, not a validation of the quantitative envelope: the simulator has no
 uplink cost model (evaluation A2 failed), the egress class is served by a byte budget with a
-paired-job rejection trick, so $	ilde s_E$ is close to zero in the seeds matrix, the
+paired-job rejection trick, so $\tilde s_E$ is close to zero in the seeds matrix, the
 sustained-overload sign disagrees with the scheduler-level simulator, the selector never fires
-in the five calibrated workloads, and the $
-ho$-crossing family is degenerate (egress
-utilisation $2.6	imes10^{-5}$, a handful of distinct $X$ values, one run recorded as an error).
+in the five calibrated workloads, and the $\rho$-crossing family is degenerate (egress
+utilisation $2.6\times10^{-5}$, a handful of distinct $X$ values, one run recorded as an error).
 No calibration error metric is reported, and none is claimed. The pre-registered
 verdicts are: A1 partially met (four of five workloads), A2 failed because Batsim has no uplink
 cost model, A3 passed.

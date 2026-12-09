@@ -800,7 +800,15 @@ func main() {
 			P := pOpt + bC
 			// Demand: T from measured ingest work, E from pending bytes × c_E,
 			// Q is zero in this plumbing test (no query workload yet).
-			wE := float64(len(rows)) * *cE // one egress batch costs c_E core·s
+			// E demand from measured egress cost (EWMA of actual gzip/sign/publish
+			// time per batch), not the declared -ce constant: with -egzip/-esign
+			// the true cost is 10-30x the declared 0.4ms, and understating wE let
+			// the allocator bypass the weighted branch entirely.
+			cEmeas := eCost
+			if cEmeas <= 0 {
+				cEmeas = *cE
+			}
+			wE := float64(len(rows)) * cEmeas
 			weights := [3]float64{1.0 / 3, 1.0 / 3, 1.0 / 3}
 			if useDemandWeights {
 				// Backlog-aware arm: share CPU in proportion to the measured
