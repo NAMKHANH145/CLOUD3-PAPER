@@ -1010,3 +1010,13 @@ regime-aware selector are within noise of each other (|t| < 0.4); fixed priority
 59 % (t = −4.7) because the expensive stage is starved. The selector's advantage measured in the
 acknowledgement-limited regime (MA) does **not** transfer here — reported as a regime boundary,
 not hidden. This is the spool/CPU experiment, not a replay of MA numbers: no policy was retuned.
+
+## Why the CPU-bound result sits on the x86 class, not the Jetson
+
+The paper's device under test is the Jetson Nano; every MA/A number is the board. The CPU-bound
+seven-arm result (E6) is the *second* device class, and this is stated in the paper. The reason
+is physical: one gzip-9 pass over a 65 536-sample batch costs ~1.2 s on the board, so a 55 s run
+completes 12 epochs and zero commits; at the 200 kB batch size that fits, the board's sustainable
+rate is ~0.5-0.8 batch/s. E7 (`e7_jetson_cpu_bound.sh`) is the on-device re-measurement script
+for when the board is reachable; it is not part of the published evidence and does not replace
+E6, it confirms the direction at the board's own rate.
