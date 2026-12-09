@@ -1,6 +1,6 @@
 > **Superseded (2026-12-09).** This is the original proposal: 15 pages, realised-yield framing.
-> The manuscript is now `paper/CLOUD-3-CPU.tex` (characterisation of the weight-vector
-> feasibility region, 17 pages). Kept for provenance; do not cite the numbers below.
+> The manuscript is now `paper/CLOUD-3-CPU.tex` (an operating envelope for the backlog-aware
+> rule, 18 pages). Kept for provenance; do not cite the numbers below.
 
 # Backlog-Aware CPU Scheduling with an Operating Envelope for Resource-Constrained IoT Gateways
 

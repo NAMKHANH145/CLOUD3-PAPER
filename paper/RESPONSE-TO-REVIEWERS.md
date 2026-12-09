@@ -5,6 +5,14 @@ in the manuscript or the artifact. Citations refer to sections of `CLOUD-3-CPU.t
 
 ## Reviewer 1
 
+**0. What the paper now claims.** An operating envelope for the backlog-aware rule: conditions,
+stated in measured quantities, under which it pays (real gzip transform on the second device
+class: +20 to +22 % over equal weights, t 2.4–3.1; synthetic egress cost: +27 %; board: +0.1027)
+and the measured cost of being outside it (7.7 % spread when acknowledgements bind, 23.3 % late
+queries at nominal load, a reversal in the acknowledgement-free CPU-bound corner). The mechanism
+is the incumbent rule from earlier versions, not a newly proposed algorithm, and no external
+approximation-ratio baseline is quoted.
+
 **1. Scenario B (CPU-bound egress, acknowledgment off the critical path) is missing.**
 We ran it with the real stack, not a model: store-and-forward spool, 65 536-sample batches with
 gzip level 9 plus HMAC-SHA256/AES-GCM over the batch, gateway pinned to one core, four load
