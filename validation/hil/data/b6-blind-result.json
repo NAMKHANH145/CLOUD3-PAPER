@@ -1,0 +1,119 @@
+{
+ "sha256": "525e873733d9da022e4e0165c03adf177189390bf6ca0cafe20adc46cf29cea9",
+ "hash_ok": true,
+ "primary": [
+  3,
+  4
+ ],
+ "secondary": [
+  4,
+  4
+ ],
+ "verdict": "PASS",
+ "cells": [
+  {
+   "cell": "C1",
+   "observed_sign": "0",
+   "predicted_sign": "-",
+   "hit": false,
+   "delta": 0.0001,
+   "observed_rank": 2,
+   "predicted_rank": 3,
+   "rank_ok": true,
+   "means": {
+    "yield": 14331.3,
+    "backlog": 14332.7,
+    "fair": 14329.4,
+    "greedy": 14324.2
+   },
+   "n": {
+    "yield": 10,
+    "backlog": 10,
+    "fair": 10,
+    "greedy": 10
+   },
+   "ci": [
+    -11.9,
+    16.4
+   ]
+  },
+  {
+   "cell": "C2",
+   "observed_sign": "0",
+   "predicted_sign": "0",
+   "hit": true,
+   "delta": 0.0003,
+   "observed_rank": 2,
+   "predicted_rank": 2,
+   "rank_ok": true,
+   "means": {
+    "yield": 4294.4,
+    "backlog": 4295.2,
+    "fair": 4293.3,
+    "greedy": 4292.3
+   },
+   "n": {
+    "yield": 10,
+    "backlog": 10,
+    "fair": 10,
+    "greedy": 10
+   },
+   "ci": [
+    -1.8,
+    4.3
+   ]
+  },
+  {
+   "cell": "C3",
+   "observed_sign": "+",
+   "predicted_sign": "+",
+   "hit": true,
+   "delta": 0.0158,
+   "observed_rank": 1,
+   "predicted_rank": 2,
+   "rank_ok": true,
+   "means": {
+    "yield": 9774.7,
+    "backlog": 9566.8,
+    "fair": 9622.7,
+    "greedy": 9585.1
+   },
+   "n": {
+    "yield": 10,
+    "backlog": 10,
+    "fair": 10,
+    "greedy": 10
+   },
+   "ci": [
+    -616.1,
+    798.8
+   ]
+  },
+  {
+   "cell": "C4",
+   "observed_sign": "+",
+   "predicted_sign": "+",
+   "hit": true,
+   "delta": 0.0583,
+   "observed_rank": 1,
+   "predicted_rank": 1,
+   "rank_ok": true,
+   "means": {
+    "yield": 4721.6,
+    "backlog": 4381.8,
+    "fair": 4461.5,
+    "greedy": 4391
+   },
+   "n": {
+    "yield": 10,
+    "backlog": 10,
+    "fair": 10,
+    "greedy": 10
+   },
+   "ci": [
+    -47.6,
+    578.4
+   ]
+  }
+ ]
+}
