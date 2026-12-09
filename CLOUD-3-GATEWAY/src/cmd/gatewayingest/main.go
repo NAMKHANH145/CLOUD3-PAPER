@@ -177,6 +177,39 @@ func eevdfWeightsGW(yi schedsim.YieldInput, demand [3]float64) [3]float64 {
 	return finishGW(w, demand, yi.WMin)
 }
 
+// yieldLagWeightsGW mirrors schedsim yieldLagWeights: realised-yield raw
+// weights amplified by positive EEVDF-style lag fraction.
+func yieldLagWeightsGW(yi schedsim.YieldInput, demand [3]float64) [3]float64 {
+	share := densityShares(yi.Prior)
+	var wtot float64
+	for _, wrk := range yi.Work {
+		wtot += wrk
+	}
+	var w [3]float64
+	for k := 0; k < 3; k++ {
+		if yi.Offered[k] <= 0 {
+			continue
+		}
+		if yi.Earned[k]/yi.Offered[k] >= 1-1e-9 {
+			continue
+		}
+		y := yi.Prior[k]
+		if yi.Earned[k] > 0 && yi.Work[k] > 1e-12 {
+			y = yi.Earned[k] / yi.Work[k]
+		}
+		raw := y / yi.Offered[k]
+		lagFrac := 0.0
+		if wtot > 0 {
+			lagFrac = share[k] - yi.Work[k]/wtot
+		}
+		if lagFrac > 0 {
+			raw *= 1 + lagFrac
+		}
+		w[k] = raw
+	}
+	return finishGW(w, demand, yi.WMin)
+}
+
 func cpuSec() float64 {
 	var ru syscall.Rusage
 	if err := syscall.Getrusage(syscall.RUSAGE_SELF, &ru); err != nil {
@@ -800,6 +833,8 @@ func main() {
 				weights = wf2qWeightsGW(yi, [3]float64{wT, wE, float64(*qRate) * cQ})
 			} else if *policyName == "eevdf" {
 				weights = eevdfWeightsGW(yi, [3]float64{wT, wE, float64(*qRate) * cQ})
+			} else if *policyName == "yieldlag" {
+				weights = yieldLagWeightsGW(yi, [3]float64{wT, wE, float64(*qRate) * cQ})
 			} else if *policyName == "strict_priority" {
 				// Industrial baseline: fixed priority T > E > Q, no weights, no
 				// estimator. The highest-priority class with a backlog takes the

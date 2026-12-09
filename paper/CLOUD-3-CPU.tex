@@ -1102,7 +1102,18 @@ of the empirical acknowledgement condition (Section~\ref{sec:envelope}) is the
 first pre-registered predictive support for the envelope on this testbed.
 On the E-dominant gate workloads the rule also beats fair, WF$^2$Q, DPP, Whittle
 and max-weight adaptations in 12/12 cells and never loses to an EEVDF adaptation
-(6W/18T/0L over 24 cells), which it does not yet separate from.
+(6W/18T/0L over 24 cells), which it does not yet separate from. On hardware
+(three boards, Jetson gateway, real backend; 56 runs) the same seven arms do
+not separate either: in the scarce acknowledgement-window cell realised yield
+trails the best baseline (EEVDF) by $1.4\,\%$ with every paired interval
+including zero, and in the acknowledgement-bound cell it is within $0.7\,\%$
+of the equal split. The hardware confrontation therefore does not establish
+superiority over the fair-queueing family; the separation above is
+simulation-regime only. Three principled variants (in-flight credit,
+marginal-window yield, lag-amplified yield) were also tried; none separates
+from EEVDF on hardware or in simulation beyond one coalesce cell, because
+demand caps and the credit window dominate the weight signal in the
+measured regimes.
 
 \begin{figure}[t]
 \centering

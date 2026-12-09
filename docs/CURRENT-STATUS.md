@@ -45,15 +45,17 @@ backend trimmed to the `cmd/cloud3` data path and deployed on HomeServer
    exactly); saturation is gateway CPU/window-side, not backend rejects.
    See `PATH-B/PAPER-STACK-RESULT.md`.
 2. **EEVDF separation** — attempted on heterogeneous workloads
-   (Amendment 3): exact tie in 12/12 cells. Not separated; reported as-is.
+   (Amendment 3): exact tie in 12/12 cells. Hardware H1 scarce cell also
+   fails (yield −1.4% vs EEVDF best baseline). Three variants tried
+   (in-flight credit, marginal window, lag amplification) — none separates
+   (`PATH-B/H1-HARDWARE-RESULT.md`, `H1-LAG-RESULT.md`).
 3. **Floors benefit cell** — starvation cell ran: prediction not supported
    (max zero-`f_E` run 4–5 epochs both arms; insurance never fires at this
    load). No floors benefit is claimed (`PATH-B/FLOORS-SPOOL-CELLS-RESULT.md`).
-4. **Spool envelope cell at B2 load** — run with a fresh pre-registration;
-   prediction refuted (all arms within run variance, greedy−yield +0.6%).
-   Pre-fix spool `yield` arms ran prior-density weights (earned bug, fixed);
-   spool yield claims await the fixed-binary rerun. See
-   `PATH-B/FLOORS-SPOOL-CELLS-RESULT.md`.
+4. **Spool envelope cell at B2 load** — fixed-binary rerun complete
+   (n=10/arm, Jetson gateway): all arms within noise (backlog 1654,
+   yield 1598, fair 1498, greedy 1456; earned manipulation check passes).
+   See `PATH-B/FLOORS-SPOOL-CELLS-RESULT.md`.
 5. **Hardware semantics** — all 3 boards run current firmware (S3 emits
    latest-stream with persisted `state_version`); board→gateway→backend
    flow verified with all 3 sensors persisting. A factorial allocator ×

@@ -36,7 +36,12 @@ PY
 }
 ARMS="yield fair greedy backlog"
 for rep in 1 2 3 4 5 6 7 8 9 10; do
-  order=$(echo $ARMS | cut -d' ' -f$(( (rep-1) % 4 + 1 ))-,$(( (rep-1) % 4 + 4 ))) $(echo $ARMS | cut -d' ' -f1-$(( (rep-1) % 4 )))
+  case $(( (rep-1) % 4 )) in
+    0) order="yield fair greedy backlog";;
+    1) order="fair greedy backlog yield";;
+    2) order="greedy backlog yield fair";;
+    3) order="backlog yield fair greedy";;
+  esac
   for arm in $order; do run_one $arm $rep; done
 done
 echo ALLDONE

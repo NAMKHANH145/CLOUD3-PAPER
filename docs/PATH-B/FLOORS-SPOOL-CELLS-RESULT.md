@@ -26,14 +26,22 @@ measured under its own registered harness; this cell neither confirms
 nor refutes it, and the envelope's spool side remains exactly what B2
 measured — no new claim is made from this cell.
 
-**Correction discovered during the Q1 system review (fixed in source,
-not yet rerun):** in spool mode the gateway incremented `committed` but
-never `earned[T/E]`, so the snapshot fed to the realised-yield weights
-stayed at earned = 0 and the spool `yield` arm actually ran prior-density
-weights throughout (B2, B6 spool cells, E6 and this cell). ACK-mode cells
-are unaffected (earned increments in the ACK handler). The spool
-`yield` numbers in those records must be read as prior-density results;
-a fixed-binary spool rerun is required before any spool yield claim.
+**Correction discovered during the Q1 system review (fixed in source):**
+in spool mode the gateway incremented `committed` but never `earned[T/E]`,
+so the snapshot fed to the realised-yield weights stayed at earned = 0 and
+the spool `yield` arm actually ran prior-density weights throughout
+(B2, B6 spool cells, E6 and this cell). ACK-mode cells are unaffected
+(earned increments in the ACK handler). The spool `yield` numbers in
+those records must be read as prior-density results.
+
+**Fixed-binary spool rerun** (`SPOOL-RERUN-PREREG.md`, Jetson gateway,
+32 loadgen sensors, n=10/arm): manipulation check passes (yield arm
+earned_T > 0 in 10/10 runs). Means: backlog 1654, yield 1598, fair 1498,
+greedy 1456 commits; every paired CI includes zero (yield−greedy +142,
+95% CI [−496,+780]). The registered prediction (greedy ≥ yield +10% with
+CI > 0) is again not supported — and not refuted in yield's favour either:
+at this harness the arms are indistinguishable, so the spool side of the
+envelope remains exactly what B2 measured under its own harness.
 
 ## Cell S — floors starvation (Jetson, ACK in loop, batch 4096, 120/s)
 

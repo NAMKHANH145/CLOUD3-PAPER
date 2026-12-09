@@ -1,0 +1,16 @@
+{"cell": "scarce-lag", "arm": "yieldlag", "rep": 1, "db_before": 19178, "db_after": 19513, "db_delta": 335, "acked": 329.0, "egress_batches": 333.0}
+{"cell": "scarce-lag", "arm": "yield", "rep": 1, "db_before": 19513, "db_after": 19847, "db_delta": 334, "acked": 325.0, "egress_batches": 330.0}
+{"cell": "scarce-lag", "arm": "eevdf", "rep": 1, "db_before": 19847, "db_after": 20159, "db_delta": 312, "acked": 306.0, "egress_batches": 310.0}
+{"cell": "scarce-lag", "arm": "wf2q", "rep": 1, "db_before": 20159, "db_after": 20505, "db_delta": 346, "acked": 331.0, "egress_batches": 344.0}
+{"cell": "scarce-lag", "arm": "yield", "rep": 2, "db_before": 20505, "db_after": 20856, "db_delta": 351, "acked": 342.0, "egress_batches": 349.0}
+{"cell": "scarce-lag", "arm": "eevdf", "rep": 2, "db_before": 20856, "db_after": 21203, "db_delta": 347, "acked": 335.0, "egress_batches": 343.0}
+{"cell": "scarce-lag", "arm": "wf2q", "rep": 2, "db_before": 21203, "db_after": 21540, "db_delta": 337, "acked": 318.0, "egress_batches": 333.0}
+{"cell": "scarce-lag", "arm": "yieldlag", "rep": 2, "db_before": 21540, "db_after": 21877, "db_delta": 337, "acked": 331.0, "egress_batches": 335.0}
+{"cell": "scarce-lag", "arm": "eevdf", "rep": 3, "db_before": 21877, "db_after": 22207, "db_delta": 330, "acked": 318.0, "egress_batches": 326.0}
+{"cell": "scarce-lag", "arm": "wf2q", "rep": 3, "db_before": 22207, "db_after": 22540, "db_delta": 333, "acked": 325.0, "egress_batches": 329.0}
+{"cell": "scarce-lag", "arm": "yieldlag", "rep": 3, "db_before": 22540, "db_after": 22870, "db_delta": 330, "acked": 321.0, "egress_batches": 328.0}
+{"cell": "scarce-lag", "arm": "yield", "rep": 3, "db_before": 22870, "db_after": 23199, "db_delta": 329, "acked": 316.0, "egress_batches": 327.0}
+{"cell": "scarce-lag", "arm": "wf2q", "rep": 4, "db_before": 23199, "db_after": 23529, "db_delta": 330, "acked": 317.0, "egress_batches": 328.0}
+{"cell": "scarce-lag", "arm": "yieldlag", "rep": 4, "db_before": 23529, "db_after": 23887, "db_delta": 358, "acked": 343.0, "egress_batches": 356.0}
+{"cell": "scarce-lag", "arm": "yield", "rep": 4, "db_before": 23887, "db_after": 24242, "db_delta": 355, "acked": 334.0, "egress_batches": 351.0}
+{"cell": "scarce-lag", "arm": "eevdf", "rep": 4, "db_before": 24242, "db_after": 24486, "db_delta": 244, "acked": 234.0, "egress_batches": 240.0}
