@@ -5,7 +5,7 @@ this record was written; it is kept here for provenance) against
 `paper/CLOUD-3-CPU.tex` (16 pages). Verdict: **Reject** for IEEE IoT-J as submitted
 (Reject & Resubmit, or Major Revision only if transferred to IEEE Access).
 
-Recorded here in full because the work items are tracked in `docs/reviews/REVIEW-BACKLOG.md`
+Recorded here in full because the work items are tracked in `docs/archive/reviews/REVIEW-BACKLOG.md`
 §"From reviewer round 1". The `V` column is my verification against the repository.
 
 ## 1. Verdict and the three reasons given

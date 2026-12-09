@@ -1,0 +1,4 @@
+{"rate_per_sensor": 40, "sensors": 2, "batch": 256, "admitted_batches": 1438.0, "egress_batches": 1058.0, "acked_csv": 1050.0}
+{"rate_per_sensor": 120, "sensors": 2, "batch": 256, "admitted_batches": 4318.0, "egress_batches": 2261.0, "acked_csv": 1863.0}
+{"rate_per_sensor": 240, "sensors": 2, "batch": 256, "admitted_batches": 8633.0, "egress_batches": 2118.0, "acked_csv": 1748.0}
+{"db_before": {"processed_messages": 1175, "telemetry": 857600}, "db_after": {"processed_messages": 6612, "telemetry": 2249472}}

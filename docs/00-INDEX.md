@@ -41,19 +41,18 @@ B6 đang chạy lúc lập index này: dữ liệu ghi ở `../validation/hil/da
 | `ZENODO.md` | Recipe công bố artifact (DOI chưa có) |
 | `make_figures.py`, `ccloud3.bib`, `figures/` | Sinh hình + trích dẫn |
 
-## 4. Planning & reviews — hồ sơ làm việc cũ
+## 4. Trạng thái hiện tại — đọc hai file này trước mọi thứ cũ
 
-- Kế hoạch: `planning/PLAN.md`, `planning/PLAN-E.md`
-- Review/backlog: `reviews/REVIEW-BACKLOG.md`, `reviews/PEER-REVIEW-Q1-1.md`, `reviews/PEER-REVIEW-Q1-2.md`, `reviews/GAP-REVIEW-R3.md`, `reviews/SELF-REVIEW.md`, `reviews/REVIEW-READY.md`
+- `CURRENT-STATUS.md` — trang trạng thái duy nhất (thay PLAN + REVIEW-BACKLOG): claim, bằng chứng, việc còn mở.
+- `CANONICAL-TESTS.md` — toàn bộ bài kiểm thử chuẩn theo 2 câu hỏi, kèm phán quyết giữ nguyên / chạy lại / không chạy lại.
 
-Nhóm này để truy vết quyết định, không phải nguồn số liệu hiện hành.
+## 5. Planning, reviews & theory drafts — hồ sơ cũ đã archive
 
-## 5. Theory drafts
+- Kế hoạch cũ: `archive/superseded/PLAN.md`, `archive/superseded/PLAN-E.md`
+- Review/backlog cũ: `archive/reviews/` (PEER-REVIEW-Q1-1/2, GAP-REVIEW-R3, SELF-REVIEW, REVIEW-READY, REVIEW-BACKLOG)
+- Bản nháp lý thuyết: `archive/superseded/THEORY-BOUND.md`, `archive/superseded/PIPELINE-BOUNDARY.md`
 
-- `theory-drafts/THEORY-BOUND.md`
-- `theory-drafts/PIPELINE-BOUNDARY.md`
-
-Bản nháp mục paper-ready; nội dung đã vào manuscript thì lấy manuscript làm chuẩn.
+Nhóm này để truy vết quyết định, không phải nguồn số liệu hay trạng thái hiện hành; mâu thuẫn với mục 1–4 thì lấy mục 1–4.
 
 ## 6. Superseded / historical — không trích làm bằng chứng
 

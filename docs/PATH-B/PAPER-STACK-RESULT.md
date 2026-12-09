@@ -64,3 +64,31 @@ exactly matching the sample sum. **Large batches now persist.**
 - What should be rerun on this stack, as a *new* record (not a deletion):
   the E9 topology cell (persist ratio vs offered rate, saturation point),
   since its numbers describe the old full backend.
+
+## E9-style sweep on the paper stack (rerun, 2 sensors × 256 samples, window 64)
+
+Offered rate is per sensor; gateway pinned to 1 core with real
+gzip+HMAC egress, same harness as the flow runs above. Before/after DB
+counts bracket the three cells (`processed_messages` 1175 → 6612,
+`telemetry` 857,600 → 2,249,472; deltas +5,437 batches / +1,391,872 samples
+= 5437 × 256 exactly).
+
+| Offered (batch/s/sensor) | Admitted | Egressed | ACKed (CSV) | Persisted (DB delta share) |
+|---:|---:|---:|---:|---:|
+| 40 | 1438 | 1058 | 1050 | egressed = persisted |
+| 120 | 4318 | 2261 | 1863 | egressed = persisted |
+| 240 | 8633 | 2118 | 1748 | egressed = persisted |
+
+Sum of egressed batches (5437) equals the DB delta exactly: **every
+egressed batch persisted at all three rates; the backend rejected none.**
+The bottleneck at 240/s/sensor is gateway-side (1-core gzip egress +
+credit window 64), not the backend: egress throughput saturates around
+2.1–2.3k batches per 18 s load window (~120 batch/s) while admission
+keeps rising. CSV ACK sums lag persisted counts because the gateway is
+stopped at duration end with up to 64 batches inflight; the database is
+the ground truth for persistence. Raw data:
+`validation/hil/data/paper-stack-sweep.jsonl` and `paper-sweep-rate*.csv`.
+Compared with the old E9 record (100% persist to 64 batch/s, saturation
+64–128 batch/s on the full backend with silent >1000-sample rejects),
+the trimmed stack persists everything the gateway egresses up to the
+gateway's own CPU/window ceiling, including 4096-sample batches.

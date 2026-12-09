@@ -1,0 +1,52 @@
+# Current status — single page (supersedes PLAN.md and REVIEW-BACKLOG.md)
+
+Last updated after Gate 3 (B6) and the paper-stack deployment. Historical
+versions are in `archive/superseded/` (plans/drafts) and `archive/reviews/`
+(round-1/2 reviews, self-review, gap review, backlog). Evidence records are
+not archived away: see `00-INDEX.md` §2 and `CANONICAL-TESTS.md`.
+
+## What the paper claims now
+
+One scheduler (realised-yield weights + weighted max-min) and its measured
+operating envelope. The `ρ > 3` switch is a **rejected variant** (−22% spool,
+−15% ACK pilot). The envelope condition is empirical — acknowledgement in
+the loop — and passed its pre-registered blind test (B6: sign 3/4, rank
+4/4; spool cells tied). Fluid balance/headroom legs remain a retrospective
+diagnostic only (Gate 1 audit). Manuscript: `paper/CLOUD-3-CPU.tex`, 19 pp.
+
+## Evidence in one line per question
+
+- **Does it improve?** Holdout (sim) +1.71 points, strict per-case criterion
+  failed; hardware scarce-CPU +10.27 points (54.18% → 64.45%); Batsim
+  directional only. Three numbers, three conditions — never summed.
+- **When does it pay / tie / lose?** Pays with ACK in the loop; ties when
+  ACK binds first or spool cells do not separate arms; loses in the
+  ACK-off spool corner (density +55.8%) and sustained overload.
+
+## Done since the round-2 review
+
+Second device class with real gzip (E4); selector measured above threshold
+and rejected (B1/B2/B2-ACK); Gate 1 envelope audit; B6 blind PASS;
+deadline floors/starvation wired in the gateway (A/B inconclusive, n=6);
+Q1-baseline confrontation on gate workloads (beats fair/WF²Q/DPP/Whittle/
+MaxWeight 12/12 coalesce cells; EEVDF not separated, 6W/18T/0L);
+backend trimmed to the `cmd/cloud3` data path and deployed on HomeServer
+(`iot_paper` DB, ACK loop closed end-to-end, large batches persist).
+
+## Still open (in priority order)
+
+1. **E9-style topology sweep on the paper stack** — done: at 40/120/240
+   batch/s/sensor every egressed batch persisted (DB delta = gateway egress
+   exactly); saturation is gateway CPU/window-side, not backend rejects.
+   See `PATH-B/PAPER-STACK-RESULT.md`.
+2. **EEVDF separation** — needs a regime where lag-based eligibility bites
+   differently from yield weights; current tie is reported, not hidden.
+3. **Floors benefit cell** — needs a starvation-regime design (skewed
+   demand + per-class service/late outcomes); C4 A/B only bounds harm.
+4. **Spool envelope cell at B2 load** — B6 spool cells were under-loaded
+   ties; testing the negative side needs a *new* pre-registration.
+5. **Firmware versioning** — source lives in external ESP-IDF repos and no
+   ESP32 is available right now; semantic-on-HIL stays unclaimed.
+6. **Submission pack** — Zenodo DOI, funding/COI/ORCID/author order (only
+   the account holders can supply these); then decide IoT-J vs Access with
+   the advisor (B6 pass strengthens IoT-J but does not settle it).

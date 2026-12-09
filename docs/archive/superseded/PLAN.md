@@ -154,7 +154,7 @@ the backend, each with its own load generator.
 Same pinned run for four hours to test drift beyond the one-hour result.
 - Acceptance: throughput drift < 5 % between the first and last hour.
 
-Detailed plan, pre-registered expectations and the risk register: **`docs/planning/PLAN-E.md`.**
+Detailed plan, pre-registered expectations and the risk register: **`docs/archive/superseded/PLAN-E.md`.**
 
 These four tasks convert "one core, one device" from a weakness into a measured
 statement: the mechanism is shown at 1, 2 and 4 cores, on two CPU classes, and with two

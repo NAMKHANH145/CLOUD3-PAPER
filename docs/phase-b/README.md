@@ -1,6 +1,6 @@
 # Phase B — tách artifact, đăng ký trước khi đo
 
-**Không sửa Phase A.** Không đổi số cũ `4fcf644`, không đụng `measurements/`, không sửa `../archive/superseded/PROPOSAL.md`, `paper/`, và các ghi chú cũ (nay đã gộp vào `../planning/PLAN.md`/`../reviews/REVIEW-BACKLOG.md`), test/CI. Phase B không nâng claim hiện tại. Nếu kết quả âm, giữ. Nếu chưa chạy, ghi `NOT_RUN`, không bịa.
+**Không sửa Phase A.** Không đổi số cũ `4fcf644`, không đụng `measurements/`, không sửa `../archive/superseded/PROPOSAL.md`, `paper/`, và các ghi chú cũ (nay đã gộp vào `../archive/superseded/PLAN.md`/`../archive/reviews/REVIEW-BACKLOG.md`), test/CI. Phase B không nâng claim hiện tại. Nếu kết quả âm, giữ. Nếu chưa chạy, ghi `NOT_RUN`, không bịa.
 
 Mỗi `b*-*/PREREG.md` là bản đăng ký **trước** khi đo. Mỗi `b*-*/RESULT.md` là kết quả sau; không được chọn ngưỡng/cửa sổ sau khi đã thấy kết quả. `STATUS.md` tóm tắt.
 
