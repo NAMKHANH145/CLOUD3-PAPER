@@ -28,6 +28,7 @@ manuscript. Paths are relative to the repository root. `HIL` = `validation/hil`,
 | Result in the paper | Raw record | Producer |
 |---|---|---|
 | Seven arms with a real transform: equal weights −17 to −23 %, fixed priority −66.6 % | `HIL/data/e4-real-egress.jsonl` | `HIL/e4_x86_real_egress.sh` + `cmd/acksvc` |
+| E6 spool CPU-bound, seven arms | greedy +55.8 % (t=3.4), max-weight +32.6 % (t=2.0), adaptive −5.4 % (n.s.), fixed priority −59.2 % (t=−4.7); CPU 81–86 % | `HIL/data/e6-spool-cpubound.jsonl` | `HIL/e6_spool_cpu_bound.sh` + `cmd/acksvc` + `cmd/gatewayingest` (spool, per-batch gzip/HMAC/AES) |
 | Measured ρ 0.62–1.20, yield +18 % at 131 072 samples | `HIL/data/e5-rho-real.jsonl` | `HIL/e5_rho_real.sh` |
 | 4.9 % spread on the same broker/backend | `HIL/data/e2-laptop.jsonl` | `HIL/run_hil.py` |
 
