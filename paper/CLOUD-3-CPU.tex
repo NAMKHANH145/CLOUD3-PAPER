@@ -78,8 +78,10 @@ reflects what CPU is currently achieving, not merely how much work is waiting.
 
 We propose one scheduler and ask where it should be enabled and where it should not. The
 scheduler is a per-epoch rule an operator would already recognise --- weights taken from the
-utility a class actually earns, a weighted max-min allocator, a starvation floor and a closure
-condition --- and the paper presents that rule as the algorithm under test. Its \emph{operating
+utility a class actually earns, a weighted max-min allocator and a closure condition (the
+simulator model additionally carries deadline-floor and starvation-insurance steps that the
+measured gateway rounds do not exercise) --- and the paper presents that rule as the algorithm
+under test. Its \emph{operating
 envelope} is the corollary that bounds it: conditions, stated in quantities a gateway can
 measure, inside which the rule improves on the equal split and outside which the equal split is
 not worse. Two narrower questions follow. Can the gain be separated from a semantic-coalescing
@@ -671,7 +673,7 @@ zero, so those steps never fire in those rounds. A current-source binary wires t
 A/B run in the acknowledgement cell is inconclusive on throughput at n=6, so no
 benefit is claimed for them. The query
 class is a registered synthetic load generated inside the gateway at a configured
-rate with a registered deadline, quota-enforced through the same allocator, never
+rate with a registered deadline, never
 node-issued query traffic.
 
 \noindent\textbf{Out-of-sample check.} The test was written from the Jetson rounds and is
@@ -1625,7 +1627,9 @@ claims and are stated here rather than in the simulator model: the gateway binar
 used for the rounds reported here leaves the urgent-demand and starvation inputs at
 zero (they are wired in the current binary, but their A/B and starvation-regime cells
 are inconclusive, so no benefit is claimed); and the query class is a registered synthetic load
-generated inside the gateway, quota-enforced through the allocator, never node-issued traffic.
+generated inside the gateway at its registered rate (its budget share is enforced only in
+the work-conserving variant; in the headline cells it re-enters solely through next-epoch
+weights), never node-issued traffic.
 One accounting defect also bounds the spool rounds: before its fix, spool-mode completion
 did not increment earned utility, so spool-mode yield arms ran prior-density weights rather
 than realised yield (acknowledgement-mode rounds are unaffected); spool yield rows in earlier

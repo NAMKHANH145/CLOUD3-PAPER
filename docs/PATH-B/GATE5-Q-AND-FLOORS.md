@@ -1,5 +1,13 @@
 # Gate 5 audit — Q quota and the deadline floors in the deployed binary
 
+> **Superseding note (2026-12-10):** the floors half of this audit describes the
+> pre-fix binary. The current gateway wires urgent-demand/starvation inputs
+> (with a `-floors` toggle and CSV observability columns); A/B and starvation
+> cells measured no benefit at the loads run, so no floors claim is made.
+> The Q half stands with one scoping correction from the system re-review:
+> the Q budget only bites under `-wc`; in most recorded cells Q ran at the
+> registered rate regardless of allocation.
+
 Read from the shipped code, not from the proposal text. Two questions were asked: is the Q class
 actually quota-enforced, and are the deadline floors and starvation insurance actually wired in the
 binary the experiments ran?

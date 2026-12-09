@@ -61,6 +61,122 @@ type ackMsg struct {
 	CommittedAt     time.Time `json:"committed_at"`
 }
 
+// --- Q1 baseline weight adaptations (mirror schedsim quota variants) ---
+// finishGW floors active entries at wmin and normalises to sum 1.
+func finishGW(w, demand [3]float64, wmin float64) [3]float64 {
+	var sum float64
+	for k := 0; k < 3; k++ {
+		if w[k] > 0 {
+			if w[k] < wmin {
+				w[k] = wmin
+			}
+			sum += w[k]
+		}
+	}
+	if sum <= 0 {
+		var n float64
+		for k := 0; k < 3; k++ {
+			if demand[k] > 0 {
+				n++
+			}
+		}
+		if n == 0 {
+			return [3]float64{1.0 / 3, 1.0 / 3, 1.0 / 3}
+		}
+		for k := 0; k < 3; k++ {
+			if demand[k] > 0 {
+				w[k] = 1.0 / n
+			}
+		}
+		return w
+	}
+	for k := range w {
+		w[k] /= sum
+	}
+	return w
+}
+
+func densityShares(prior [3]float64) [3]float64 {
+	var s float64
+	for _, d := range prior {
+		s += d
+	}
+	var share [3]float64
+	for k := range prior {
+		share[k] = prior[k] / s
+	}
+	return share
+}
+
+// dppWeightsGW: virtual queue = remaining offered utility, scored by prior
+// density (schedsim dppWeights mirror).
+func dppWeightsGW(yi schedsim.YieldInput, demand [3]float64) [3]float64 {
+	var w [3]float64
+	for k := 0; k < 3; k++ {
+		if demand[k] <= 0 {
+			continue
+		}
+		if gap := yi.Offered[k] - yi.Earned[k]; gap > 0 {
+			w[k] = gap * yi.Prior[k]
+		}
+	}
+	return finishGW(w, demand, yi.WMin)
+}
+
+// wf2qWeightsGW: virtual finish tags from cumulative work / density share;
+// only classes at system virtual time receive full share weight.
+func wf2qWeightsGW(yi schedsim.YieldInput, demand [3]float64) [3]float64 {
+	share := densityShares(yi.Prior)
+	vt := math.Inf(1)
+	var finish [3]float64
+	for k := 0; k < 3; k++ {
+		if share[k] > 0 {
+			finish[k] = yi.Work[k] / share[k]
+		}
+		if demand[k] > 0 && finish[k] < vt {
+			vt = finish[k]
+		}
+	}
+	var w [3]float64
+	for k := 0; k < 3; k++ {
+		if demand[k] <= 0 {
+			continue
+		}
+		if finish[k] <= vt+1e-9 {
+			w[k] = share[k]
+		} else {
+			w[k] = yi.WMin
+		}
+	}
+	return finishGW(w, demand, yi.WMin)
+}
+
+// eevdfWeightsGW: lag vs ideal share of cumulative work; eligible classes
+// weighted by share amplified by lag fraction.
+func eevdfWeightsGW(yi schedsim.YieldInput, demand [3]float64) [3]float64 {
+	share := densityShares(yi.Prior)
+	var wtot float64
+	for _, wrk := range yi.Work {
+		wtot += wrk
+	}
+	var w [3]float64
+	for k := 0; k < 3; k++ {
+		if demand[k] <= 0 {
+			continue
+		}
+		lagFrac := 0.0
+		if wtot > 0 {
+			lagFrac = share[k] - yi.Work[k]/wtot
+		}
+		if lagFrac >= 0 {
+			w[k] = share[k] * (1 + lagFrac)
+		} else {
+			w[k] = yi.WMin
+		}
+	}
+	return finishGW(w, demand, yi.WMin)
+}
+
 func cpuSec() float64 {
 	var ru syscall.Rusage
 	if err := syscall.Getrusage(syscall.RUSAGE_SELF, &ru); err != nil {
@@ -147,7 +263,7 @@ func main() {
 	commandAt := flag.Duration("command-at", 0, "inject a command at this time to exercise C reclaim")
 	duration := flag.Duration("duration", 30*time.Second, "total run duration")
 	epochOut := flag.String("epoch-out", "", "per-epoch CSV")
-	policyName := flag.String("policy", "fair", "fair|backlog|semantic|both|yield|edf|greedy|max_weight|strict_priority|adaptive (hardware policy comparison)")
+	policyName := flag.String("policy", "fair", "fair|backlog|semantic|both|yield|edf|greedy|max_weight|dpp|wf2q|eevdf|strict_priority|adaptive (hardware policy comparison)")
 	fromBackendTopic := flag.Bool("backend-topic", false, "subscribe to gateways/<gw>/telemetry/+ (real ESP32 path)")
 	qRate := flag.Int("q-rate", 0, "synthetic queries/s at the gateway (0 disables Q load)")
 	asyncPub := flag.Bool("asyncpub", false, "hand publishes to a sender goroutine instead of calling Publish inside the epoch loop")
@@ -678,6 +794,12 @@ func main() {
 			mu.Unlock()
 			if useYieldWeights {
 				weights = schedsim.WeightsFromYield(yi)
+			} else if *policyName == "dpp" {
+				weights = dppWeightsGW(yi, [3]float64{wT, wE, float64(*qRate) * cQ})
+			} else if *policyName == "wf2q" {
+				weights = wf2qWeightsGW(yi, [3]float64{wT, wE, float64(*qRate) * cQ})
+			} else if *policyName == "eevdf" {
+				weights = eevdfWeightsGW(yi, [3]float64{wT, wE, float64(*qRate) * cQ})
 			} else if *policyName == "strict_priority" {
 				// Industrial baseline: fixed priority T > E > Q, no weights, no
 				// estimator. The highest-priority class with a backlog takes the
