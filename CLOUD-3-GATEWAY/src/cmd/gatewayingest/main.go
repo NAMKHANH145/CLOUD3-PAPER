@@ -151,6 +151,7 @@ func main() {
 	eGzip := flag.Int("egzip", 0, "real egress work: gzip the payload at this level (0 = off); unlike -epasses this is an actual egress algorithm")
 	eSign := flag.Bool("esign", false, "real egress work: HMAC-SHA256 and AES-GCM over the compressed payload, as a gateway that must deliver authenticated, confidential batches")
 	eSpool := flag.String("spool", "", "store-and-forward egress: write each batch to this directory and complete it locally, so the acknowledgement round trip is not on the critical path")
+	inflightMax := flag.Int("inflight-max", 0, "credit window: cap on outstanding unacknowledged batches; 0 = unbounded. With a cap, unacknowledged work throttles admission instead of growing an unbounded map")
 	ePasses := flag.Int("epasses", 0, "synthetic E-class transforms per egress batch (0 = off); a real numeric pass over the samples, used to put the device under CPU pressure")
 	qDeadline := flag.Duration("q-deadline", 200*time.Millisecond, "per-query deadline")
 	flag.Parse()
@@ -257,7 +258,7 @@ func main() {
 		}
 	}
 
-	fmt.Fprintln(eo, "epoch,t,ingest_cpu,bytes_pending,f_T,f_E,f_Q,X_cpu,egress_batches,egress_cpuBudget,egress_cpuMeasured,pending,inflight,committed,infeasible,b_C,offered_T,offered_E,offered_Q,earned_T,earned_E,earned_Q,work_T,work_E,work_Q,w_T,w_E,w_Q,xtilde_gw,q_answered,q_late,t_queue,t_drops,admitted,acked,t_budget_left,t_cost_ms")
+	fmt.Fprintln(eo, "epoch,t,ingest_cpu,bytes_pending,f_T,f_E,f_Q,X_cpu,egress_batches,egress_cpuBudget,egress_cpuMeasured,pending,inflight,committed,infeasible,b_C,offered_T,offered_E,offered_Q,earned_T,earned_E,earned_Q,work_T,work_E,work_Q,w_T,w_E,w_Q,xtilde_gw,q_answered,q_late,t_queue,t_drops,admitted,acked,t_budget_left,t_cost_ms,window_blocked")
 
 	prior, wMin, cQ := schedsim.YieldDefaults()
 	var signKey = []byte("cloud3-egress-integrity-key-000000") // exactly 32 bytes for AES-256
@@ -883,7 +884,22 @@ func main() {
 			var delBuf []string // ledger ids to remove in one transaction at epoch end
 			egStart := cpuSec()
 			var eAcc float64
+			windowBlocked := 0
 			for _, r := range rows {
+				if *inflightMax > 0 && *eSpool == "" {
+					mu.Lock()
+					full := len(inflight) >= *inflightMax
+					mu.Unlock()
+					if full {
+						// Credit window exhausted: the backend has not acknowledged
+						// enough batches, so no further egress grant is issued this
+						// epoch. The rows stay pending, which is the backlog the
+						// weighted allocator is supposed to trade against. Without
+						// this cap an unresponsive backend cannot throttle anything.
+						windowBlocked++
+						break
+					}
+				}
 				if egressCPU+*cE > budget {
 					break
 				}
@@ -1051,7 +1067,7 @@ func main() {
 			mu.Unlock()
 			xCPU := cpuSec() - x0
 			fmt.Fprintf(eo, "%d,%s,%.6f,%d,%.4f,%.4f,%.4f,%.6f,%d,%.6f,%.6f,%d,%d,%d,%v,%.3f,"+
-				"%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%d,%d,%d,%d,%d,%d,%.6f,%.3f\n",
+				"%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%d,%d,%d,%d,%d,%d,%.6f,%.3f,%d\n",
 				epochN, time.Since(start).Round(time.Millisecond), wT, bytesPending,
 				alloc.F[0], alloc.F[1], alloc.F[2], xCPU, egressN, egressCPU, egMeasured,
 				len(pending), inflightN, committed.Load(), alloc.Infeasible, bC,
@@ -1059,7 +1075,7 @@ func main() {
 				yi.Earned[0], yi.Earned[1], yi.Earned[2],
 				yi.Work[0], yi.Work[1], yi.Work[2],
 				weights[0], weights[1], weights[2], xtGW, qaSnap, qlSnap,
-				qDepth, tDrops.Load(), admitted, acked, tBudgetLeftEpoch, tc*1000)
+				qDepth, tDrops.Load(), admitted, acked, tBudgetLeftEpoch, tc*1000, windowBlocked)
 			if po != nil {
 				ms := func(a, b time.Time) float64 { return float64(b.Sub(a).Microseconds()) / 1000.0 }
 				body := time.Since(tEpoch)
