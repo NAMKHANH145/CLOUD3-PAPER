@@ -46,9 +46,11 @@ backend trimmed to the `cmd/cloud3` data path and deployed on HomeServer
    See `PATH-B/PAPER-STACK-RESULT.md`.
 2. **EEVDF separation** — attempted on heterogeneous workloads
    (Amendment 3): exact tie in 12/12 cells. Hardware H1 scarce cell also
-   fails (yield −1.4% vs EEVDF best baseline). Three variants tried
+   fails (yield −1.4% vs EEVDF best baseline), and the registered
+   E-dominant hardware cell fails too (yield −6.6% vs EEVDF, all CIs
+   include 0; pilots had shown +13–15% single-run). Three variants tried
    (in-flight credit, marginal window, lag amplification) — none separates
-   (`PATH-B/H1-HARDWARE-RESULT.md`, `H1-LAG-RESULT.md`).
+   (`PATH-B/H1-HARDWARE-RESULT.md`, `H1-LAG-RESULT.md`, `EDOMINANT-RESULT.md`).
 3. **Floors benefit cell** — starvation cell ran: prediction not supported
    (max zero-`f_E` run 4–5 epochs both arms; insurance never fires at this
    load). No floors benefit is claimed (`PATH-B/FLOORS-SPOOL-CELLS-RESULT.md`).

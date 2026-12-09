@@ -1110,11 +1110,14 @@ trails the best baseline (EEVDF) by $1.4\,\%$ with every paired interval
 including zero, and in the acknowledgement-bound cell it is within $0.7\,\%$
 of the equal split. The hardware confrontation therefore does not establish
 superiority over the fair-queueing family; the separation above is
-simulation-regime only. Three principled variants (in-flight credit,
-marginal-window yield, lag-amplified yield) were also tried; none separates
-from EEVDF on hardware or in simulation beyond one coalesce cell, because
-demand caps and the credit window dominate the weight signal in the
-measured regimes.
+simulation-regime only. In a registered E-dominant hardware cell
+(15 paired blocks, measured egress cost in the demand model, real
+backend) realised yield trails the best baseline by $6.6\,\%$ with every
+paired interval including zero, reversing the single-run pilot signal.
+Three principled variants (in-flight credit, marginal-window yield,
+lag-amplified yield) were also tried; none separates from EEVDF on
+hardware or in simulation beyond one coalesce cell, because demand caps
+and the credit window dominate the weight signal in the measured regimes.
 
 \begin{figure}[t]
 \centering
