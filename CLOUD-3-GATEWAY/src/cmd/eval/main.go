@@ -691,7 +691,7 @@ func main() {
 	w.Write(header)
 
 	ps := policies()
-	if *mode == "q1" {
+	if *mode == "q1" || *mode == "q1het" {
 		ps = q1Policies()
 	}
 	switch *mode {
@@ -749,12 +749,16 @@ func main() {
 				w.Write(row("trace_"+*split, wl.name, *seed, wl.cfg.RatePerNode, p, r))
 			}
 		}
-	case "suite", "cpu", "het", "esp32", "esp32cpu", "realnode", "realnode8", "fastcpu", "coalesce", "q1":
+	case "suite", "cpu", "het", "esp32", "esp32cpu", "realnode", "realnode8", "fastcpu", "coalesce", "q1", "q1het":
 		wls := workloads(*seed)
 		label := "suite"
 		if *mode == "q1" {
 			wls = append(cpuContended(*seed), coalesceWorkloads(*seed)...)
 			label = "q1"
+		}
+		if *mode == "q1het" {
+			wls = heterogeneous(*seed)
+			label = "q1het"
 		}
 		if *mode == "cpu" {
 			wls = cpuContended(*seed)

@@ -333,6 +333,7 @@ func main() {
 	var admitsEpoch, acksEpoch atomic.Int64
 	var tBudgetLeftEpoch float64
 	starveStreak := [3]int{} // consecutive epochs with zero service, per class
+	var prevQAnswered int64  // qAnswered is cumulative; starvation needs the per-epoch delta
 
 	process := func(uid string, payload []byte, b batch) {
 		var execErr error
@@ -836,7 +837,9 @@ func main() {
 				}
 			}
 			mu.Unlock()
-			servedThisEpoch := [3]bool{admitsEpoch.Load() > 0, acksEpoch.Load() > 0, qAnswered.Load() > 0}
+			qNow := qAnswered.Load()
+			servedThisEpoch := [3]bool{admitsEpoch.Load() > 0, acksEpoch.Load() > 0, qNow > prevQAnswered}
+			prevQAnswered = qNow
 			for k, served := range servedThisEpoch {
 				if served {
 					starveStreak[k] = 0
@@ -1020,6 +1023,17 @@ func main() {
 					if werr == nil {
 						delBuf = append(delBuf, r.ID)
 						committed.Add(1)
+						// Spool completion earns utility exactly like a backend
+						// ACK (see the ack handler): without this the realised-
+						// yield snapshot stays at earned=0 in spool cells and
+						// the yield arm silently degenerates to prior-density
+						// weights. Also clear the in-flight entry credit.
+						mu.Lock()
+						earned[0] += float64(r.Samples) * prior[0]
+						earned[1] += float64(r.Bytes) * prior[1]
+						delete(inflight, r.ID)
+						mu.Unlock()
+						acksEpoch.Add(1) // spool completion counts as E service for starvation
 					}
 					egressN++
 					mu.Lock()

@@ -1,0 +1,12 @@
+{"cell": "spool-full", "arm": "yield", "rep": 1, "commit": "bba649e", "batch": 4096, "rate": 30, "sensors": 32, "commits": 9387, "admitted": 17248, "egress_per_s": 408.1, "delivery_ratio": 0.5442}
+{"cell": "spool-full", "arm": "fair", "rep": 1, "commit": "bba649e", "batch": 4096, "rate": 30, "sensors": 32, "commits": 2460, "admitted": 17248, "egress_per_s": 109.3, "delivery_ratio": 0.1426}
+{"cell": "spool-full", "arm": "greedy", "rep": 1, "commit": "bba649e", "batch": 4096, "rate": 30, "sensors": 32, "commits": 7455, "admitted": 17248, "egress_per_s": 331.3, "delivery_ratio": 0.4322}
+{"cell": "spool-full", "arm": "backlog", "rep": 1, "commit": "bba649e", "batch": 4096, "rate": 30, "sensors": 32, "commits": 11912, "admitted": 17248, "egress_per_s": 529.4, "delivery_ratio": 0.6906}
+{"cell": "spool-full", "arm": "backlog", "rep": 2, "commit": "bba649e", "batch": 4096, "rate": 30, "sensors": 32, "commits": 5503, "admitted": 17248, "egress_per_s": 250.1, "delivery_ratio": 0.3191}
+{"cell": "spool-full", "arm": "greedy", "rep": 2, "commit": "bba649e", "batch": 4096, "rate": 30, "sensors": 32, "commits": 8418, "admitted": 17248, "egress_per_s": 382.6, "delivery_ratio": 0.4881}
+{"cell": "spool-full", "arm": "fair", "rep": 2, "commit": "bba649e", "batch": 4096, "rate": 30, "sensors": 32, "commits": 11010, "admitted": 17248, "egress_per_s": 500.5, "delivery_ratio": 0.6383}
+{"cell": "spool-full", "arm": "yield", "rep": 2, "commit": "bba649e", "batch": 4096, "rate": 30, "sensors": 32, "commits": 11353, "admitted": 17248, "egress_per_s": 516.0, "delivery_ratio": 0.6582}
+{"cell": "spool-full", "arm": "fair", "rep": 3, "commit": "bba649e", "batch": 4096, "rate": 30, "sensors": 32, "commits": 12518, "admitted": 17248, "egress_per_s": 569.0, "delivery_ratio": 0.7258}
+{"cell": "spool-full", "arm": "yield", "rep": 3, "commit": "bba649e", "batch": 4096, "rate": 30, "sensors": 32, "commits": 4237, "admitted": 17248, "egress_per_s": 184.2, "delivery_ratio": 0.2457}
+{"cell": "spool-full", "arm": "backlog", "rep": 3, "commit": "bba649e", "batch": 4096, "rate": 30, "sensors": 32, "commits": 5876, "admitted": 17248, "egress_per_s": 261.2, "delivery_ratio": 0.3407}
+{"cell": "spool-full", "arm": "greedy", "rep": 3, "commit": "bba649e", "batch": 4096, "rate": 30, "sensors": 32, "commits": 9257, "admitted": 17248, "egress_per_s": 411.4, "delivery_ratio": 0.5367}

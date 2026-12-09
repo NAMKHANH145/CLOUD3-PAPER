@@ -69,3 +69,14 @@ EEVDF is **not** demonstrated (6W/18T/0L overall). Paper wording allowed:
 "on the E-dominant gate workloads realised-yield beats fair, WF²Q, DPP,
 Whittle and MaxWeight in 12/12 cells and never loses to the EEVDF
 adaptation (6W/18T/0L), which it does not yet separate from."
+
+## Amendment 3 grid (heterogeneous workloads, `eval -mode q1het`, seeds 7–9)
+
+Registered in `Q1-BASELINES-PREREG-AMENDMENT-3.md` before the run; CSVs in
+`validation/q1-het/`. All quota variants tie exactly in all 12 cells
+(`X_tilde` 0.935–0.941 per workload; yield−fair = yield−WF²Q =
+yield−EEVDF = 0.0000, 0W/12T/0L each). DPP is mixed (3W/6T/3L vs yield,
+mean +0.0282); Whittle/MaxWeight fall below in all cells (+0.2207).
+The heterogeneous regime as configured does not separate the quota family
+either — demand is met within the horizon — so the EEVDF separation
+attempt **fails**: EEVDF remains not separated from realised-yield.

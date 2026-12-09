@@ -39,12 +39,14 @@ backend trimmed to the `cmd/cloud3` data path and deployed on HomeServer
    batch/s/sensor every egressed batch persisted (DB delta = gateway egress
    exactly); saturation is gateway CPU/window-side, not backend rejects.
    See `PATH-B/PAPER-STACK-RESULT.md`.
-2. **EEVDF separation** — needs a regime where lag-based eligibility bites
-   differently from yield weights; current tie is reported, not hidden.
-3. **Floors benefit cell** — needs a starvation-regime design (skewed
-   demand + per-class service/late outcomes); C4 A/B only bounds harm.
-4. **Spool envelope cell at B2 load** — B6 spool cells were under-loaded
-   ties; testing the negative side needs a *new* pre-registration.
+2. **EEVDF separation** — attempted on heterogeneous workloads
+   (Amendment 3): exact tie in 12/12 cells. Not separated; reported as-is.
+3. **Floors benefit cell** — starvation-regime cell registered and running
+   (`FLOORS-SPOOL-CELLS-PREREG.md`); C4 A/B only bounds harm.
+4. **Spool envelope cell at B2 load** — run with a fresh pre-registration;
+   prediction refuted (all arms within run variance, greedy−yield +0.6%).
+   The spool negative side rests on B2 as before. See
+   `PATH-B/FLOORS-SPOOL-CELLS-RESULT.md`.
 5. **Firmware versioning** — source lives in external ESP-IDF repos and no
    ESP32 is available right now; semantic-on-HIL stays unclaimed.
 6. **Submission pack** — Zenodo DOI, funding/COI/ORCID/author order (only
