@@ -12,7 +12,7 @@ Paper, gateway implementation, hardware testbed và hai validation towers.
 | `CLOUD-3-GATEWAY/` | Thuật toán lõi bằng Go (`src/`) + `measurements/` đóng băng (chỉ đọc) |
 | `validation/batsim/` | SIM: Batsim/SimGrid độc lập |
 | `validation/hil/` | HIL: gateway Jetson + ESP32 thật + backend/Postgres |
-| `backend/` | cloud3-server (MQTT ingress → Postgres) cho HIL |
+| `backend/` | cloud3-server (MQTT ingress → Postgres) cho HIL; bản cắt cho paper ở `backend/docker-compose.paper.yml` (chỉ `cmd/cloud3`) |
 | `firmware/` | ESP32 node firmware |
 | `docs/` | Tài liệu hệ thống — xem `docs/00-INDEX.md` để biết file nào canonical |
 
