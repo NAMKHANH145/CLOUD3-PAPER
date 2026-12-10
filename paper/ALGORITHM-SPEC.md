@@ -204,7 +204,13 @@ Ordered by evidence value per effort. Each needs a prereg before any run.
   (E7, `validation/hil/CALIBRATION.md`); the seven-arm CPU-bound comparison runs on the x86
   device class (E6) and the board validates the data path and the acknowledgement-limited regime.
 
-## Regime selector (canonical definition, 2026-12-08)
+## Regime selector (canonical definition, 2026-12-08) — REJECTED VARIANT
+
+> Superseded: the ρ>3 switch below was measured and rejected (B2/B2-ACK;
+> spool comparator was prior-density due to the spool earned bug). It is
+> retained only as the historical definition. Current accounting is
+> terminal-ACK credit for both T and E (the earlier Way-1A insert credit
+> was reverted after review F1). See `docs/PATH-B/EDOMINANT2-PREREG.md`.
 
 One selector is used in the paper, in `gatewayingest`, in `schedsim` and in
 `validation/batsim/sched.py`; any other variant is a bug.

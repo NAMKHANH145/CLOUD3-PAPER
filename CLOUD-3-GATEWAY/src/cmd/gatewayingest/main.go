@@ -326,6 +326,7 @@ func main() {
 	phaseOut := flag.String("phase-out", "", "per-epoch phase timing CSV (diagnostic)")
 	wc := flag.Bool("wc", false, "work-conserving: let egress use the share of T and Q that their own demand does not consume")
 	floors := flag.Bool("floors", true, "deadline floors + starvation insurance in the allocator (-floors=false reproduces the pre-floors binary in one binary)")
+	borrowFlag := flag.Bool("borrow", false, "lend the idle command share to P (paper default: loan kept at zero)")
 	eGzip := flag.Int("egzip", 0, "real egress work: gzip the payload at this level (0 = off); unlike -epasses this is an actual egress algorithm")
 	eSign := flag.Bool("esign", false, "real egress work: HMAC-SHA256 and AES-GCM over the compressed payload, as a gateway that must deliver authenticated, confidential batches")
 	eSpool := flag.String("spool", "", "store-and-forward egress: write each batch to this directory and complete it locally, so the acknowledgement round trip is not on the critical path")
@@ -567,15 +568,14 @@ func main() {
 			mu.Unlock()
 		}
 		mu.Lock()
-		// Stage accounting: T earns at durable ledger insert (its own stage
-		// completed), not at backend ACK. E earns at ACK/spool completion.
-		// Crediting both at ACK made s_T = s_E and throttled the expensive
-		// egress stage by ~1/rho. But offered_T must NOT also jump here:
-		// offered counts arrivals at the gateway (including queue-waiting
-		// and dropped batches, mirroring the simulator's OfferedSamples),
-		// otherwise earned_T/offered_T is identically 1.
-		earned[0] += float64(b.SampleCount) * prior[0]
-		// offered[0] already counted at arrival (onNodeMessage).
+		// Stage accounting: T utility is credited only when its batch is
+		// ACKed (terminal), exactly like E — the end-to-end objective in the
+		// paper. Crediting T at insert (the earlier Way-1A fix) made
+		// earned_T/offered_T collapse to the window ratio and let the
+		// scheduler "win" by filling the ledger without committing (§F1 of
+		// the latest Q1 review). The 1/rho throttle is instead removed in
+		// the weight formula (yieldcn), not by moving the reward.
+		_ = b.SampleCount
 		// E jobs exist as soon as a batch waits in the durable ledger, not
 		// only once egressed. Mirrors the simulator's E job creation; without
 		// this the yield rule sees offered_E=0 and never grants E any CPU.
@@ -699,7 +699,8 @@ func main() {
 			committed.Add(1)
 			acksEpoch.Add(1)
 			mu.Lock()
-			// Way 1A: T already earned at ledger insert; only E earns here.
+			// Terminal credit: both stages earn only here, at backend ACK.
+			earned[0] += float64(ir.Samples) * prior[0]
 			earned[1] += float64(ir.Bytes) * prior[1]
 			mu.Unlock()
 		}
@@ -710,7 +711,8 @@ func main() {
 	// Report it honestly as scheduler reaction + grant revocation, not as a
 	// hard real-time guarantee.
 	var borrow atomic.Bool
-	borrow.Store(true)
+	// Command loan is OFF by default (paper: kept at zero); enable with -borrow.
+	borrow.Store(*borrowFlag)
 	var reclaimArrival atomic.Int64 // unix ns of the pending command, 0 = none
 	if *commandAt > 0 {
 		go func() {
@@ -1377,7 +1379,8 @@ func main() {
 						// the yield arm silently degenerates to prior-density
 						// weights. Also clear the in-flight entry credit.
 						mu.Lock()
-						// Way 1A: T already earned at insert; spool completion earns E.
+						// Terminal credit at spool completion (both stages).
+						earned[0] += float64(r.Samples) * prior[0]
 						earned[1] += float64(r.Bytes) * prior[1]
 						delete(inflight, r.ID)
 						mu.Unlock()

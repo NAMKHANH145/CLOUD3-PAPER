@@ -1344,13 +1344,10 @@ func offeredEarned(cfg Config, st State) (offered, earned [3]float64) {
 		case OutcomeCommitted, OutcomeAnswered, OutcomeAcked:
 			earned[k] += j.Utility
 		}
-		// Way 1A accounting: telemetry earns when durably stored
-		// (BytesStored>0), not when its fused egress job later ACKs.
-		// Committed() means fully ACKed, so stored-but-unacked T jobs are
-		// counted here exactly once (OutcomeCommitted excluded).
-		if j.Class == ClassT && j.BytesStored > 0 && j.Outcome != OutcomeCommitted && j.Outcome != OutcomeCoalesced {
-			earned[k] += j.Utility
-		}
+		// Terminal accounting (matches gateway): utility is earned only at
+		// backend ACK (OutcomeCommitted for fused T→E jobs). Stored-but-
+		// unacked telemetry earns nothing — the earlier Way-1A insert credit
+		// let the scheduler win by filling the ledger (review F1).
 	}
 	return offered, earned
 }

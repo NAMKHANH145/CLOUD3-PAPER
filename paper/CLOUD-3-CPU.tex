@@ -695,15 +695,15 @@ water filling. The rule is constant time per epoch, and water filling over three
 classes is negligible relative to an epoch.
 
 Table~\ref{tab:counters} defines the counters used by the gateway. Offered
-telemetry utility increases when a batch is accepted from a board; earned
+telemetry utility increases when a batch arrives from a board (before
+admission, so queued and dropped batches remain in the denominator); earned
 telemetry utility increases only when the backend acknowledgement removes the
-corresponding ledger row. Offered egress utility increases when a batch becomes
+corresponding ledger row, exactly like egress --- utility is credited at
+terminal ACK, not at local insert. Offered egress utility increases when a batch becomes
 pending, not when it is transmitted, because the egress job exists as soon as it
-is durably stored. This detail matters: an earlier version increased offered
-egress only on successful egress, so the rule saw no egress demand and never
-granted egress any CPU. Earned egress utility increases at acknowledgement. Query
-offered utility increases when a deadline-bounded query is generated; earned
-utility increases only if the answer arrives before the deadline.
+is durably stored. Earned egress utility increases at acknowledgement. Query
+offered utility increases when a query is generated; earned utility increases
+only if the answer arrives before the deadline within its allocated budget.
 
 \begin{table}[t]
 \centering
@@ -714,7 +714,7 @@ utility increases only if the answer arrives before the deadline.
 \toprule
 Class & Offered utility & Earned utility \\
 \midrule
-Telemetry & accepted samples times unit utility & samples acknowledged by backend \\
+Telemetry & arrived samples times unit utility & samples acknowledged by backend \\
 Egress & durable pending bytes times unit utility & bytes acknowledged by backend \\
 Query & one unit per generated query & one unit if answered in time \\
 \bottomrule

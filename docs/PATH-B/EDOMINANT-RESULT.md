@@ -1,7 +1,12 @@
 # E-dominant hardware cell — result (75/75 runs, pre-registered)
 
 Pre-registration: `EDOMINANT-PREREG.md`. Data:
-`validation/hil/data/edominant.jsonl`. Setup: Jetson gateway (measured
+`validation/hil/data/edominant.jsonl` — **provenance warning (2026-12-10):**
+this file was overwritten by the aborted v2 attempt (script truncates at
+launch). It now holds 14 rows from that abort, not the 75-run record
+analysed below. The numbers in this document are the ones computed at run
+time from the complete dataset; they cannot be recomputed from the current
+JSONL. See `EDOMINANT2-PROVENANCE.md`. Setup: Jetson gateway (measured
 `wE` from EWMA egress cost), 4 loadgen sensors × 60 batch/s × 1024 samples,
 `-q-rate 400`, window 512, gzip+HMAC egress, real Postgres backend,
 DB-delta primary metric, 15 paired blocks × 5 arms.
