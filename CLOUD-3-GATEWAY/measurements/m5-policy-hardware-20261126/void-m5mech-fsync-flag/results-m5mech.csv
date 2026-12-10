@@ -1,5 +1,0 @@
-cfg,round,policy,ccpu,rows,ids,bad,committed,ingested,q_answered,q_late,xtilde_gw,s_T,s_E,s_Q,w_T,w_E,w_Q,sensors,exit_code,invalid
-L,1,fair,0.016,11240,281,0,281,283,,,,,,,,,,esp32cam-01 esp32d-01 esp32s3-01,0,0
-L,1,backlog,0.016,15880,397,0,397,411,,,,,,,,,,esp32cam-01 esp32d-01 esp32s3-01,0,0
-L,1,yield,0.016,0,0,0,0,437,,,,,,,,,,-,0,1
-L,2,backlog,0.016,4680,117,0,54,72,,,,,,,,,,esp32cam-01 esp32d-01 esp32s3-01,0,0

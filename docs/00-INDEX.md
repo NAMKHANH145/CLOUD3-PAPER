@@ -17,7 +17,10 @@ bác bỏ và chỉ còn một bản ghi: [`PATH-B/REJECTED-VARIANTS.md`](PATH-B
 ## Bằng chứng của bản tốt nhất (giữ nguyên, không sửa số)
 
 - Đóng băng `4fcf644`: `validation/hil/CALIBRATION.md`, `validation/batsim/RESULT.md`,
-  `validation/**/data/*.jsonl`, `CLOUD-3-GATEWAY/measurements/` (chỉ đọc).
+  `validation/**/data/*.jsonl`. `CLOUD-3-GATEWAY/measurements/` đã thu gọn
+  còn đúng input vẽ hình (`make_figures.py`), trace corpus cho `eval -trace-dir`
+  và `GATE-ARTIFACT-GAPS.md`; toàn bộ Phase-A archive còn trong Git history
+  tại `4fcf644` (không chạy lại, không sửa số).
 - Path B: `PATH-B/*-PREREG.md` (đăng ký trước) cặp với `*-RESULT.md` (kết quả sau) —
   B6 blind, H1 hardware, E-dominant, spool/floors, Q1 baselines, B2/B2-ACK
   (bác bỏ selector), paper-stack/E9. Kết quả âm giữ nguyên.

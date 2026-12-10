@@ -1,4 +1,0 @@
-trace,connected_tx,beta,bytes_mean,pub_us_mean,pub_us_median,pub_us_p95,pub_us_p99,rssi_mean,heap_min,dt_ms_mean,dt_ms_p95,note
-esp32s3-01.txt,254,40,557.2,2208.9,2096.0,,,-66.9,,,,S3
-esp32d-01.txt,249,40,556.0,4589.8,4271.0,,,-47.6,,,,ESP32D
-esp32cam-01.txt,248,40,558.0,4207.2,4042.5,,,-65.5,,,,ESP32-CAM

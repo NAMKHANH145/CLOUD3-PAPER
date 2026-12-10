@@ -32,5 +32,7 @@ below is the whole suite; anything not listed here is harness or history.
   only the E9 sweep above.
 - Pre-registered sessions (B6, E8) are never rerun under the same name; a
   follow-up is a new pre-registration (e.g. B2-load spool cell).
-- Frozen Phase A (`4fcf644`, `measurements/`) is never modified or rerun;
+- Frozen Phase A (`4fcf644`) is never rerun; its `measurements/` archive was
+  trimmed from the worktree to figure/trace inputs only (full archive in Git
+  history at `4fcf644`),
   new results live in `docs/PATH-B/` records with their own commits.

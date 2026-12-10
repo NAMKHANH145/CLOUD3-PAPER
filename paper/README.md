@@ -27,7 +27,7 @@ Bằng chứng đóng băng tại commit `4fcf644`. Các commit sau đổi prose
 
 - `paper/./reproduce.sh` -> PDF 16 trang; 10 hình trong bài; 19 bảng; 40/40 refs; không undefined citation/reference; 0 overfull hbox; không `!` lỗi trong log.
 - `CLOUD-3-CPU.tex`: không đổi claim khóa hay số đo đã khóa; các bổ sung hậu khóa (theorem, phase diagram, max-weight baseline, P5–P7 scope) được ghi rõ là analytical/exploratory; không đổi policy/seed/tập tải; không thêm citation chưa verify; kết quả âm giữ nguyên. (Proposal gốc `archive/superseded/PROPOSAL.md` đã gỡ khỏi worktree, còn trong Git history.)
-- Go module `CLOUD-3-GATEWAY/src`: `go build ./...`, `go vet ./...`, `go test ./...` xanh với Go 1.27.4; không đụng `measurements/`.
+- Go module `CLOUD-3-GATEWAY/src`: `go build ./...`, `go vet ./...`, `go test ./...` xanh với Go 1.27.4. `measurements/` chỉ còn input cho `make_figures.py` + trace corpus (archive đầy đủ tại `4fcf644` trong Git history); `make_figures.py` chạy trọn với phần giữ lại.
 
 ## Sửa sau audit (12/2026)
 
