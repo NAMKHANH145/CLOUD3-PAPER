@@ -1691,6 +1691,18 @@ did not increment earned utility, so spool-mode yield arms ran prior-density wei
 than realised yield (acknowledgement-mode rounds are unaffected); spool yield rows in earlier
 records are therefore prior-density results. A fixed-binary rerun (n=10/arm, Jetson gateway)
 shows all arms within noise in that cell, so no spool yield ordering is claimed.
+Why simulation win rates (92\% of coalesce-like sweep cells vs fair) do not
+transfer to hardware was measured by ablation rather than assumed: in the
+coalesce configuration the yield advantage (mean $+0.17$ $\tilde X$ vs fair
+over five seeds) requires exogenous E offered load --- setting
+$\texttt{EbytesPerEpoch}=0$ (E generated only by T completions, as on the
+deployed pipeline) reduces it to zero on every seed, and raising the ACK
+delay from 1 to 8 epochs with exogenous load retained reduces it to
+$-0.0008$. The simulator win region is allocator behaviour under
+independent E pressure with per-byte placeholder egress costs and exact
+feedback; the deployed pipeline has endogenous E load, fixed-dominated
+egress cost and delayed feedback, under which the same arms tie --- matching
+the hardware cells of Section~\ref{sec:hil}.
 
 Two device-level checks bound the claims above. The target board does not enter the
 acknowledgement-free, CPU-bound corner at the payload it can process: with a 200\,kB batch the

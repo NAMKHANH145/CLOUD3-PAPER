@@ -467,6 +467,15 @@ Four measured causes, in decreasing order of effect size:
    beyond any run so far (n=6–10). Hardware cells to date can only exclude
    effects ≳15–20%; they cannot confirm or refute 2–7% effects.
 
+**Ablation (measured, 2026-12-10):** toggling one sim feature at a time
+from the coalesce base (5 seeds × 4 policies; base mean Δyield−fair
++0.1725, win 5/5 vs fair and vs best): endogenous E
+(`EbytesPerEpoch = 0`) collapses the advantage to 0.0000 on every seed;
+fixed-dominated egress cost (`CEF` 8 ms, `CEM` 0, endogenous E) likewise
+0.0000; long feedback alone (`AckDelay` 8, exogenous E retained) collapses
+it to −0.0008. Each cause is individually sufficient to erase the sim win
+region; the deployed pipeline has all of them at once.
+
 Conclusion: the sim/hardware win-rate gap is explained, not anomalous.
 The simulator's coalesce win region measures allocator behaviour under
 exogenous E pressure with placeholder costs and exact feedback; the
