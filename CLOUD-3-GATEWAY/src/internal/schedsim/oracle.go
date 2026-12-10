@@ -261,5 +261,6 @@ func initialState(cfg Config) State {
 	return State{
 		Backlog: make([][]chunk, cfg.Nodes),
 		Jobs:    make([]Job, 0, 64),
+		rng:     newRNG(cfg.Seed),
 	}
 }

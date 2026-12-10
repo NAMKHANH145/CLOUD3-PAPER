@@ -515,6 +515,7 @@ func row(mode, name string, seed int64, rate int, p schedsim.Policy, r schedsim.
 }
 
 func main() {
+	noise := flag.Float64("noise", 0, "service-time jitter level for hwlike/noise-studies (0 = deterministic frozen behaviour)")
 	mode := flag.String("mode", "suite", "suite|cpu|het|esp32|esp32cpu|realnode|realnode8|fastcpu|coalesce|jitter|trace|trace2|betasweep|limit|ceilings|q1|q1het|hwlike")
 	out := flag.String("out", "", "CSV path (default stdout)")
 	seed := flag.Int64("seed", 7, "seed recorded with every run")
@@ -820,6 +821,11 @@ func main() {
 		if *nodes != 8 {
 			for i := range wls {
 				wls[i].cfg.Nodes = *nodes
+			}
+		}
+		if *noise != 0 {
+			for i := range wls {
+				wls[i].cfg.Noise = *noise
 			}
 		}
 		if *horizonMult != 1 || *uRatio != "1:1:1" {

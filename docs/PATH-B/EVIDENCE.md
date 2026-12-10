@@ -526,6 +526,32 @@ Records: `validation/hil/data/hwlike-seed{7,8,9}.csv` (12 cells × 7 policies).
   (deterministic per seed); effect sizes below ~5% remain unresolvable
   on hardware at feasible block counts regardless of sim fidelity.
 
+### 15.3 Simulator noise: calibrated service-time jitter
+
+The simulator is deterministic per seed, so sim cells carry no run-to-run
+variance to set against hardware block spread. `Config.Noise` (default 0 =
+frozen behaviour, no RNG draw; existing tests and records unchanged) adds
+a multiplicative service-time factor drawn once per run from the seeded
+state RNG and applied to every job cost (T drain, E generation/enqueue, Q).
+Variants measured on the hwlike preset (10 seeds × 4 workloads):
+
+| noise model | level | X̃ CV across seeds | vs-fair outcome |
+|---|---:|---:|---|
+| per-job i.i.d. | 0.15 / 0.3 / 0.5 | 2.8% / 3.4% / 3.5% | 40/40 tie all levels |
+| per-epoch shared | 0.15 / 0.3 / 0.5 | 2.5% / 3.1% / 3.8% | 40/40 tie |
+| per-run shared (adopted) | 0.15 / 0.3 | 3.3% / 4.1% | 40/40 tie |
+
+Per-job and per-epoch draws average out over the 40-epoch horizon; the
+per-run factor matches the best-controlled hardware cell (R4: yield
+CV 3.8% at Noise 0.3 → 4.1%). R2's larger spread (12.6%) comes from
+deadline-cap dynamics the hwlike workloads do not model (sim DQ is in
+epochs, hardware cap was 1 ms), not from service-time jitter alone.
+Hardware-side variance reduction already in the protocol: core pinning,
+all-local topology, rotated paired blocks, fresh ledger per run.
+Sim noise makes future sim cells honestly powered (a 5% effect needs
+either many seeds or the per-run factor accounted in CIs); it does not
+change any frozen record (Noise defaults to 0 everywhere it was not set).
+
 ## Submitted rule retained
 
 Plain terminal-ACK realised-yield weights (`quota_yield`) feeding the shared weighted

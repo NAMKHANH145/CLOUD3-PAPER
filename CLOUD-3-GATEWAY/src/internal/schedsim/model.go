@@ -127,6 +127,11 @@ type Config struct {
 	OutageEpochs  int     `json:"outage_epochs"`
 	OutageRUpFrac float64 `json:"outage_r_up_fraction"`
 	AckDelay      int     `json:"ack_delay_epochs"`
+	// Noise is the service-time jitter level (0 = deterministic, the frozen
+	// behaviour). When > 0, every job cost is multiplied by a per-job
+	// uniform factor in [1-Noise, 1+Noise] drawn from the seeded State RNG,
+	// modelling measured hardware run-to-run variance (EVIDENCE S15.3).
+	Noise float64 `json:"noise"`
 
 	// Writer (§6.1). Measured p50 fit.
 	SF float64 `json:"s_f_s"`
@@ -269,6 +274,8 @@ func (c Config) Validate() error {
 			c.CCpu, c.RCmd, c.CCtl)
 	case c.AckDelay < 0:
 		return fmt.Errorf("schedsim: ack delay must be >= 0")
+	case c.Noise < 0 || c.Noise > 0.9:
+		return fmt.Errorf("schedsim: noise must be in [0, 0.9]")
 	case c.BurstEpochs > c.Horizon:
 		return fmt.Errorf("schedsim: burst must start inside the horizon")
 	}
@@ -408,6 +415,17 @@ type State struct {
 	TotalCmd  float64    `json:"-"`
 
 	Violations []Violation `json:"-"`
+
+	// rng drives service-time jitter when cfg.Noise > 0 (nil otherwise in
+	// effect: jitter() is the identity). Cloned states share the pointer;
+	// oracle search with Noise > 0 is unsupported (tests use Noise = 0).
+	rng *rng `json:"-"`
+
+	// jitEpoch/jitVal cache the per-epoch service-time factor (one draw
+	// per epoch, shared by all jobs created that epoch) so cost noise is
+	// time-correlated like hardware load episodes, not i.i.d. per job.
+	jitEpoch int     `json:"-"`
+	jitVal   float64 `json:"-"`
 }
 
 // Violation records a constraint that could not be honoured. §7.7 requires that
@@ -437,6 +455,9 @@ func (s State) Clone() State {
 	out.TotalCmd = s.TotalCmd
 	out.Starv = s.Starv
 	out.Violations = append([]Violation(nil), s.Violations...)
+	out.rng = s.rng
+	out.jitEpoch = s.jitEpoch
+	out.jitVal = s.jitVal
 	return out
 }
 

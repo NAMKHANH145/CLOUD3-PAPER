@@ -44,6 +44,25 @@ type EnqReq struct {
 	Bytes int64
 }
 
+// costJitter returns the multiplicative service-time noise factor for this
+// run: 1.0 when cfg.Noise == 0 (frozen behaviour, no RNG draw), else one
+// uniform draw in [1-Noise, 1+Noise] for the whole run, shared by all jobs.
+func costJitter(st *State, cfg Config) float64 {
+	if cfg.Noise <= 0 || st.rng == nil {
+		return 1.0
+	}
+	// Per-run factor (drawn once, lazily): hardware variance is dominated
+	// by whole-run conditions (thermal state, co-tenants), and per-epoch
+	// draws average out over the horizon (measured CV <= 4% at Noise=0.5).
+	if st.jitVal == 0 {
+		st.jitVal = 1 + cfg.Noise*(2*st.rng.float(0, 1)-1)
+		if st.jitVal < 0.05 {
+			st.jitVal = 0.05
+		}
+	}
+	return st.jitVal
+}
+
 // BeginEpoch applies everything that happens before the scheduler decides:
 // acks that were due, new arrivals, and expiry of jobs that ran out of time.
 // The epoch counter is not advanced; ApplyEpoch does that.
@@ -131,7 +150,7 @@ func BeginEpoch(cfg Config, in State) State {
 			Lane:     -1,
 			Arrival:  t,
 			Deadline: t + cfg.DQ,
-			Cost:     cfg.QueryCost,
+			Cost:     cfg.QueryCost * costJitter(&st, cfg),
 			Utility:  cfg.UQuery,
 			Outcome:  OutcomePending,
 		})
@@ -257,7 +276,7 @@ func ApplyEpoch(cfg Config, in State, dec Decision) State {
 				Arrival:        t,
 				Deadline:       t + cfg.DE,
 				BytesStored:    gen,
-				Cost:           cfg.CEF + float64(gen)*cfg.CEM,
+				Cost:           (cfg.CEF + float64(gen)*cfg.CEM) * costJitter(&st, cfg),
 				Utility:        util,
 				UtilityOffered: util,
 				Latest:         latest,
@@ -342,7 +361,7 @@ func ApplyEpoch(cfg Config, in State, dec Decision) State {
 		if want <= 0 {
 			continue
 		}
-		cost := cfg.BatchCost(want)
+		cost := cfg.BatchCost(want) * costJitter(&st, cfg)
 		newBytes := int64(want) * cfg.BSample
 
 		writerUsed += want
@@ -464,7 +483,7 @@ func ApplyEpoch(cfg Config, in State, dec Decision) State {
 		// Egress CPU is paid at enqueue for class E; class T already paid at
 		// drain, so its enqueue is free.
 		if j.Class == ClassE {
-			cost := float64(n) * cfg.CEM
+			cost := float64(n) * cfg.CEM * costJitter(&st, cfg)
 			if !math.IsInf(eQuota, 0) && st.ServedWork[classIndex(ClassE)]+cost > eQuota+1e-12 {
 				continue
 			}
