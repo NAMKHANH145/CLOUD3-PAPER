@@ -350,12 +350,29 @@ Training data are simulator cells only; hardware cells are held out.
   (model p≈0.00; disagrees with the §13 mechanism hypothesis — the
   disagreement itself is the test). R3 (spool): predict not-win/tie.
   R4 (regime shift, not yet run): predict not-win vs fair.
+- **R2 check (2026-12-10):** frozen prediction for R2 was not-win; R2b
+  outcome is not-win vs best baseline (see §13 result) — predictor correct
+  on this cell, mechanism hypothesis wrong.
 - **Conclusion:** the sim-trained envelope predictor is a negative result
   and is **not** implemented in the gateway or simulator (no `PredictEnvelope`
   code was added; a measured-feature version remains future work, consistent
   with the manuscript's statement that no online boundary detector has yet
   passed a pre-registered test). Predictor fitting code and sweep CSV were
   exploratory artifacts, not committed.
+
+- **Result R2b (32/32 runs): FAIL on the primary criterion.** Means
+  (persisted batches/run): fair 7468.5, eevdf 7273.8, yield 7130.8,
+  wf2q 6986.5. Yield vs best baseline (fair): **−4.5%**, paired diffs
+  [+52, −1470, +33, −332, +1167, −292, −1017, −843], 95% CI [−1012, +337],
+  3W/5L. Yield−eevdf −2.0% (CI [−1146, +860]); yield−wf2q +2.1%
+  (CI [−980, +1269]). Manipulation checks pass (Q completion 55–59% on all
+  arms under the 1 ms deadline; window_blocked = 0; admitted = offered),
+  so the regime was as designed — but allocator behaviour converged:
+  Q completion fractions are nearly identical across arms, and the yield
+  mechanism (cut Q weight by earn/work) produced no throughput edge.
+  The §15 sim-trained predictor's frozen R2 prediction (not-win) was
+  **correct**; the §13 mechanism hypothesis was not. Data:
+  `validation/hil/data/r2-efficiency.jsonl`.
 
 ## Submitted rule retained
 
