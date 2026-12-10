@@ -250,6 +250,37 @@ criterion:
   separate from EEVDF/WF²Q/fair on hardware. Data:
   `validation/hil/data/r1-separation.jsonl`.
 
+## 13. R2 efficiency-heterogeneity cell — PRE-REGISTRATION (written before any R2 run)
+
+Question: in a regime built from the yield mechanism itself — persistent
+per-class efficiency heterogeneity with a non-CPU cap on one class — does
+realised-yield separate from the fair-queueing family on a real
+gateway+backend path? Rationale (from §5–§6 mechanism analysis): static or
+lag-based weights keep granting CPU by entitlement/share; yield grants by
+measured earned-per-core-second, so a class whose completions are capped by
+a non-CPU limit (here: tight query deadlines) loses weight automatically.
+EEVDF's lag term may partially mimic this, so the primary bar is unchanged.
+
+- **Topology (all-local for variance control):** laptop `loadgen` (2 sensors
+  × 120 batch/s × 256 samples, 45 s) → local TLS broker :8883 →
+  `gatewayingest` (current build, `taskset -c 0`, `-ccpu 1`, real gzip+HMAC
+  egress, `-inflight-max 64`, `-q-rate 300`, `-q-deadline 50ms`, fresh ledger
+  per run, gateway duration 60 s) → `cloud3-paper` (current build) →
+  local Postgres container (trimmed migrations) → ACK. Simulated nodes are
+  declared: the scheduler mechanism sees identical wire traffic; radio/SRAM
+  are not part of it.
+- **Arms:** yield, eevdf, wf2q, fair. 8 paired blocks, order rotated per
+  block (32 runs), fresh gateway DB per run, DB-delta bracketing.
+- **Primary metric/criterion (frozen, same bar):** yield beats best baseline
+  mean by ≥5% AND paired (by block) 95% CI lower bound > 0.
+- **Secondary:** yield vs fair and vs wf2q paired CIs separately.
+- **Manipulation checks:** Q completion fraction low under the 50 ms deadline
+  (q_answered/(q_answered+q_late) reported per arm); per-class work shares
+  from epoch CSVs differ by arm (yield's Q share below fair's); window
+  blocked > 0 in most runs; admitted ≈ offered sent.
+- Raw record: `validation/hil/data/r2-efficiency.jsonl`. Result appended
+  below regardless of outcome. No criterion changes after seeing runs.
+
 ## Submitted rule retained
 
 Plain terminal-ACK realised-yield weights (`quota_yield`) feeding the shared weighted
