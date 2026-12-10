@@ -280,6 +280,31 @@ EEVDF's lag term may partially mimic this, so the primary bar is unchanged.
   blocked > 0 in most runs; admitted ≈ offered sent.
 - Raw record: `validation/hil/data/r2-efficiency.jsonl`. Result appended
   below regardless of outcome. No criterion changes after seeing runs.
+- **Amendment (infra fault, before any valid run):** the first five attempts
+  produced no CSVs and `db_delta = 0`: the `/tmp/x3ca` certificate directory
+  had been cleaned from the machine and the local broker had exited, so every
+  binary failed at CA load. Provisioning fault, not a result: attempts
+  excluded, certificates regenerated and broker restarted, cell restarted
+  clean from block 1. No criterion, arm, load or duration changed.
+
+## 14. R3 spool-corner cell — PRE-REGISTRATION (written before any R3 run)
+
+Envelope completion probes (R2–R4) map one axis each; every cell is
+registered before its runs and reported regardless of outcome, so the
+envelope gains both a predicted-win region and predicted-null/loss regions.
+
+- **Region:** acknowledgement *off* the critical path (spool egress,
+  `-spool`), with the same efficiency heterogeneity as R2 (q-rate 300,
+  50 ms deadlines). Envelope theory prediction: yield does **not** separate
+  here (B6 spool cells tied; fixed-binary spool rerun tied; R1-grid spool
+  corner favours density order). A ≥5% win with CI > 0 would refute the
+  current envelope statement and be recorded as such.
+- **Topology:** all-local as R2, plus `-spool <dir>` on the gateway (fresh
+  dir per run; spool drainer ships to the same Postgres backend, DB-delta
+  metric unchanged). Load: 2 × 120 batch/s × 256 samples, 45 s; gateway 60 s.
+- **Arms/blocks/criterion:** yield/eevdf/wf2q/fair, 6 paired blocks rotated,
+  same frozen primary bar (≥5% + paired CI lower bound > 0 vs best baseline).
+  Raw record: `validation/hil/data/r3-spool.jsonl`.
 
 ## Submitted rule retained
 
