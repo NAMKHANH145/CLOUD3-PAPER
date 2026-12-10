@@ -456,6 +456,10 @@ type Quota struct {
 	// raw yield weight is multiplied by (1 + positive lag fraction), so a
 	// class behind its ideal share is boosted beyond its average yield.
 	YieldLagWeights bool
+	// YieldAdmWeights is realised yield with admission discount: the T weight
+	// is scaled by 1/(1+PendingE/1MiB) so ingest is throttled while egress
+	// backlog is large, reserving CPU for the stage that commits utility.
+	YieldAdmWeights bool
 	// DPPWeights is the drift-plus-penalty adaptation registered in
 	// docs/PATH-B/Q1-BASELINES-PREREG.md: virtual queue = remaining offered
 	// utility, scored by prior density. No realised-yield feedback.
@@ -501,6 +505,9 @@ func (q Quota) Name() string {
 	}
 	if q.YieldLagWeights && q.NoLease && q.NoFloors {
 		return "quota_yield_lag"
+	}
+	if q.YieldAdmWeights && q.NoLease && q.NoFloors {
+		return "quota_yield_adm"
 	}
 	if q.DPPWeights {
 		return "quota_dpp"
@@ -631,6 +638,9 @@ func (q Quota) Decide(cfg Config, st State) Decision {
 	}
 	if q.YieldLagWeights {
 		weights = yieldLagWeights(cfg, st)
+	}
+	if q.YieldAdmWeights {
+		weights = yieldAdmWeights(cfg, st)
 	}
 	if q.DPPWeights {
 		weights = dppWeights(cfg, st, demand)
@@ -1541,6 +1551,16 @@ func yieldLagWeights(cfg Config, st State) [3]float64 {
 			raw *= 1 + lagFrac
 		}
 		w[k] = raw
+	}
+	return finishWeights(w, [3]float64{1, 1, 1}, cfg.WMin)
+}
+
+// yieldAdmWeights: plain realised-yield weights with the T weight discounted
+// by egress backlog pressure 1/(1+PendingE/1MiB).
+func yieldAdmWeights(cfg Config, st State) [3]float64 {
+	w := yieldWeights(cfg, st)
+	if st.PendingE > 0 {
+		w[0] /= 1 + float64(st.PendingE)/(1<<20)
 	}
 	return finishWeights(w, [3]float64{1, 1, 1}, cfg.WMin)
 }

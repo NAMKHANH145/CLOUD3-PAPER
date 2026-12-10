@@ -51,6 +51,7 @@ func TestYieldInflightGateComparison(t *testing.T) {
 		Quota{YieldInflightWeights: true, NoLease: true, NoFloors: true},
 		Quota{MarginalYieldWeights: true, NoLease: true, NoFloors: true},
 		Quota{YieldLagWeights: true, NoLease: true, NoFloors: true},
+		Quota{YieldAdmWeights: true, NoLease: true, NoFloors: true},
 		Quota{EEVDFWeights: true, NoLease: true, NoFloors: true},
 		Quota{WF2QWeights: true, NoLease: true, NoFloors: true},
 		FairQueue{},

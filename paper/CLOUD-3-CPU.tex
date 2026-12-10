@@ -84,9 +84,8 @@ measured gateway rounds do not exercise) --- and the paper presents that rule as
 under test. Its \emph{operating
 envelope} is the corollary that bounds it: conditions, stated in quantities a gateway can
 measure, inside which the rule improves on the equal split and outside which the equal split is
-not worse. Two narrower questions follow. Can the gain be separated from a semantic-coalescing
-mechanism? And can the boundary be observed on a physical gateway, or only reconstructed
-afterwards?
+not worse. One narrower question follows: can the boundary be observed on a physical gateway,
+or only reconstructed afterwards?
 Our answer is deliberately scoped. Earlier intuitive mechanisms such as source
 leasing and deadline floors failed in this setting, because postponing a batch
 saves a small fixed cost while moving completion outside the evaluation horizon,
@@ -191,8 +190,8 @@ motivates keeping the data path in the evaluation rather than simulating only th
 allocator.
 
 \subsection{Positioning}
-Table~\ref{tab:related} positions this work along three axes: the scheduling
-unit, the CPU split rule, and whether stream semantics are explicit. The novelty
+Table~\ref{tab:related} positions this work along two axes: the scheduling
+unit and the CPU split rule. The novelty
 is not max-min, batching, or queue management alone. It is the realised-yield
 CPU quota together with the measured boundary where the quota stops helping;
 declared latest-value semantics enter only as a simulator ablation, not as a
@@ -763,7 +762,9 @@ tests run against both paths, so a difference in outcome comes from the workload
 or the measurement source, not from a different decision procedure.
 
 \subsection{Semantic-aware coalescing}
-Each egress stream is declared history or latest-value. History preserves every byte in
+This mechanism is a simulator ablation only; it is not part of the hardware
+contribution and no hardware semantic claim is made. Each egress stream is declared
+history or latest-value. History preserves every byte in
 order. For a latest stream, only the newest value per application key must remain. When a
 newer pending update exists, unsent bytes of the older update are removed from the
 durable ledger, counted as coalesced, and their offered utility is removed. The

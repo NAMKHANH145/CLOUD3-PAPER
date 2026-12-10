@@ -626,6 +626,12 @@ func main() {
 		if err := json.Unmarshal(msg.Payload(), &a); err != nil || a.Status != "committed" {
 			return
 		}
+		if *eSpool != "" {
+			// Spool drainer ACK: the batch persisted at the backend; drop the
+			// local spool file. (Earned/committed were already counted at
+			// spool-write time, so nothing else happens here.)
+			_ = os.Remove(filepath.Join(*eSpool, a.MessageID.String()+".batch"))
+		}
 		mu.Lock()
 		ir, ok := inflight[a.MessageID.String()]
 		if !ok {
@@ -1126,6 +1132,42 @@ func main() {
 			egStart := cpuSec()
 			var eAcc float64
 			windowBlocked := 0
+			// Spool drainer: publish batches completed locally in spool mode to
+			// the backend (bounded per epoch). Files are deleted only when the
+			// backend ACKs them (see ack handler), so a crash before ACK simply
+			// republishes on the next epoch/restart — backend dedups by id.
+			if *eSpool != "" {
+				if ents, err := os.ReadDir(*eSpool); err == nil {
+					drained := 0
+					for _, ent := range ents {
+						if drained >= 64 || ent.IsDir() || !strings.HasSuffix(ent.Name(), ".batch") {
+							continue
+						}
+						payload, rerr := os.ReadFile(filepath.Join(*eSpool, ent.Name()))
+						if rerr != nil {
+							continue
+						}
+						sensor := "sensor-1"
+						var env struct {
+							SensorID string `json:"sensor_id"`
+						}
+						if json.Unmarshal(payload, &env) == nil && env.SensorID != "" {
+							sensor = env.SensorID
+						}
+						topic := fmt.Sprintf("gateways/%s/telemetry/%s", *gatewayID, sensor)
+						id := strings.TrimSuffix(ent.Name(), ".batch")
+						mu.Lock()
+						ownPublished[id] = struct{}{}
+						mu.Unlock()
+						if pubCh != nil {
+							pubCh <- pubJob{id: id, topic: topic, payload: payload}
+						} else {
+							_ = clientOut.Publish(topic, 1, false, payload)
+						}
+						drained++
+					}
+				}
+			}
 			// ACK-loss recovery: the backend publishes ACKs fire-and-forget, so an
 			// inflight batch older than the resend threshold whose ACK never
 			// arrived is republished instead of holding credit-window space forever.
