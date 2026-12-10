@@ -522,6 +522,7 @@ func main() {
 	var tBudgetLeftEpoch float64
 	starveStreak := [3]int{} // consecutive epochs with zero service, per class
 	var prevQAnswered int64  // qAnswered is cumulative; starvation needs the per-epoch delta
+	qBudgetEpoch := 5.0      // Q CPU budget (core·s/epoch) from alloc.F[2]; starts generous until first allocation
 
 	process := func(uid string, payload []byte, b batch) {
 		var execErr error
@@ -543,6 +544,11 @@ func main() {
 			mu.Unlock()
 		}
 		mu.Lock()
+		// Way 1A accounting: T earns at durable ledger insert (its own stage
+		// completed), not at backend ACK. E earns at ACK/spool completion.
+		// Crediting both at ACK made s_T = s_E and throttled the expensive
+		// egress stage by ~1/rho in the yield weights.
+		earned[0] += float64(b.SampleCount) * prior[0]
 		offered[0] += float64(b.SampleCount) * prior[0]
 		// E jobs exist as soon as a batch waits in the durable ledger, not
 		// only once egressed. Mirrors the simulator's E job creation; without
@@ -657,7 +663,7 @@ func main() {
 			committed.Add(1)
 			acksEpoch.Add(1)
 			mu.Lock()
-			earned[0] += float64(ir.Samples) * prior[0]
+			// Way 1A: T already earned at ledger insert; only E earns here.
 			earned[1] += float64(ir.Bytes) * prior[1]
 			mu.Unlock()
 		}
@@ -717,15 +723,24 @@ func main() {
 					return
 				case at := <-tq.C:
 					deadline := at.Add(*qDeadline)
-					measure(2, func() {
+					cost := measure(2, func() {
 						var n int
 						_ = db.QueryRow(`SELECT count(*) FROM ledger`).Scan(&n)
 					})
+					_ = cost
 					mu.Lock()
 					offered[2] += prior[2]
-					if time.Now().Before(deadline) {
-						earned[2] += prior[2]
-						qAnswered.Add(1)
+					// Q runs under its allocated budget alloc.F[2]: decrement by
+					// the registered query cost; over-budget ticks count late
+					// instead of executing (no free CPU outside the allocator).
+					if qBudgetEpoch >= cQ {
+						qBudgetEpoch -= cQ
+						if time.Now().Before(deadline) {
+							earned[2] += prior[2]
+							qAnswered.Add(1)
+						} else {
+							qLate.Add(1)
+						}
 					} else {
 						qLate.Add(1)
 					}
@@ -1071,6 +1086,9 @@ func main() {
 			x0 := cpuSec()
 			alloc := schedsim.AllocateCPU(in)
 			mu.Lock()
+			qBudgetEpoch = alloc.F[2] * (*epoch).Seconds()
+			mu.Unlock()
+			mu.Lock()
 			tBudget = alloc.F[0] * (*epoch).Seconds()
 			drain := tQueue
 			tQueue = nil
@@ -1320,7 +1338,7 @@ func main() {
 						// the yield arm silently degenerates to prior-density
 						// weights. Also clear the in-flight entry credit.
 						mu.Lock()
-						earned[0] += float64(r.Samples) * prior[0]
+						// Way 1A: T already earned at insert; spool completion earns E.
 						earned[1] += float64(r.Bytes) * prior[1]
 						delete(inflight, r.ID)
 						mu.Unlock()
