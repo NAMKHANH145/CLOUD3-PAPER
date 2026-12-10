@@ -421,6 +421,57 @@ envelope gains both a predicted-win region and predicted-null/loss regions.
 - Raw record: `validation/hil/data/r4-shift.jsonl`. Result appended below
   regardless of outcome.
 
+### 15.1 Why sim and hardware win-rates differ (audited 2026-12-10)
+
+Breakdowns of the §15 sweep (win = yield − fair > 0.005 in X̃):
+
+| slice | win/tie/lose | win rate |
+|---|---:|---:|
+| Ebytes = 4 KiB | 0 / 48 / 0 | 0% |
+| Ebytes = 2 MiB (coalesce-like) | 44 / 4 / 0 | 92% |
+| AckDelay 0 / 1 / 4 | 16/16/0 · 16/16/0 · 12/20/0 | 50% / 50% / 38% |
+| ELatestFrac 0 vs 0.5 (E-large) | 22/2/0 both | 92% both |
+
+Four measured causes, in decreasing order of effect size:
+
+1. **E-load exogeneity (dominant).** In the simulator, E offered load is an
+   exogenous per-epoch injection (`PendingE += EbytesPerEpoch`, sim.go),
+   independent of T throughput: at 2 MiB/epoch it demands ≈0.084 core·s
+   against a 0.024 core·s budget (3.5×), so the allocator's E/T split
+   directly decides how much of a huge E backlog converts to utility —
+   hence 92% wins. On hardware, E jobs are *produced by* T completions
+   (one egress per ingested batch): E work shares measure 54–59% (R2 epoch
+   CSVs) yet shifting CPU to E only drains the same pipeline — throughput
+   is min(stage rates), and most weight vectors near balance tie. The sim
+   win region is largely an artifact of exogenous E pressure that the
+   deployed pipeline cannot generate.
+2. **Cost-model placeholders.** Sim egress cost is per-byte (`CEM` 40 ns/B,
+   commented "placeholder: unmeasured in the paper" in model.go) plus a
+   small fixed term; hardware egress is fixed-dominated crypto
+   (≈0.37 ms/batch at 256 samples, gzip+HMAC). The sweep's winning knob
+   (per-byte E volume) barely exists on hardware at fixed batch sizes.
+3. **Feedback exactness and lag.** Sim allocator sees exact
+   offered/earned/work each epoch; AckDelay 4 already cuts the sim win
+   rate to 38%. Hardware yield feedback is delayed (500 ms epochs + ACK
+   drain lag; EWMA egress-cost estimate) — the same degradation applies
+   to EEVDF's lag signal, so both arms converge to tie rather than yield
+   losing alone.
+4. **Statistical power.** Sim cells are deterministic per seed; hardware
+   blocks vary with SD 12% (R2, all-local) to 25% (R1, distributed) of the
+   mean. At R2's paired-difference SD (≈1,100 batches), resolving a 5%
+   effect (≈357 batches) at 95% confidence needs ≈53 paired blocks —
+   beyond any run so far (n=6–10). Hardware cells to date can only exclude
+   effects ≳15–20%; they cannot confirm or refute 2–7% effects.
+
+Conclusion: the sim/hardware win-rate gap is explained, not anomalous.
+The simulator's coalesce win region measures allocator behaviour under
+exogenous E pressure with placeholder costs and exact feedback; the
+deployed pipeline has endogenous E load, fixed-dominated egress cost,
+delayed feedback and irreducible run variance. An envelope predictor
+must therefore be trained on measured (same-scale) features from both
+domains — the §15 transfer failure is this same gap seen from the
+feature side.
+
 ## Submitted rule retained
 
 Plain terminal-ACK realised-yield weights (`quota_yield`) feeding the shared weighted
