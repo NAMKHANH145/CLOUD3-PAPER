@@ -500,6 +500,32 @@ feature side.
   all-local setup), so the cell resolves ~5% effects: yield is not ≥5%
   above any baseline here. Data: `validation/hil/data/r4-shift.jsonl`.
 
+### 15.2 Simulator fidelity upgrade (`hwlike` preset) and what sim results mean
+
+`cmd/eval -mode hwlike` (added to the existing eval driver, frozen modes
+unchanged) mirrors the deployed pipeline inside the simulator: endogenous
+E (`EbytesPerEpoch = 0`), fixed-dominated egress cost (`CEF` 8 ms,
+`CEM = 0`), delayed ACK feedback (`AckDelay = 4`), contended budget.
+Records: `validation/hil/data/hwlike-seed{7,8,9}.csv` (12 cells × 7 policies).
+
+- **Win/tie/lose vs fair, WF²Q, EEVDF: 0 / 12 / 0 on every comparison**
+  (mean Δ = 0.0000). The hardware-like preset reproduces the hardware tie
+  pattern that the exogenous-E coalesce preset did not (92% wins).
+- **Absolute level:** sim hwlike mean X̃ = 0.6569 for every arm; hardware
+  final-epoch X̃_gw means are 0.634–0.651 (R4) and 0.530–0.602 (R2b, Q
+  deadline-capped). The preset lands at the top of the hardware range.
+- **What simulator results mean after this:** the simulator is a mechanism
+  laboratory — it measures allocator behaviour under specified pressures
+  (and falsified the selector, LSBS, MPC and chain probes cheaply). Its
+  coalesce win region is real allocator behaviour under exogenous E
+  pressure, but that pressure cannot arise in the deployed pipeline;
+  quoting sim win-rates as expected hardware gains would be a category
+  error. With the hwlike preset the same simulator now also reproduces
+  the hardware null, which is the fidelity check §15.1 asked for.
+  Remaining gap: hardware run variance (12–25% SD) has no sim counterpart
+  (deterministic per seed); effect sizes below ~5% remain unresolvable
+  on hardware at feasible block counts regardless of sim fidelity.
+
 ## Submitted rule retained
 
 Plain terminal-ACK realised-yield weights (`quota_yield`) feeding the shared weighted

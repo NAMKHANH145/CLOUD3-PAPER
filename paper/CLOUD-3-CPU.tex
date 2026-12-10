@@ -1702,7 +1702,11 @@ $-0.0008$. The simulator win region is allocator behaviour under
 independent E pressure with per-byte placeholder egress costs and exact
 feedback; the deployed pipeline has endogenous E load, fixed-dominated
 egress cost and delayed feedback, under which the same arms tie --- matching
-the hardware cells of Section~\ref{sec:hil}.
+the hardware cells of Section~\ref{sec:hil}. A hardware-like simulator preset
+(endogenous E, fixed-dominated egress cost, delayed feedback) reproduces
+that tie pattern in simulation (12/12 cells tied, mean $\tilde X=0.657$ on every
+arm, against $0.63$--$0.65$ measured on hardware), closing the fidelity gap
+from the simulator side.
 
 Two device-level checks bound the claims above. The target board does not enter the
 acknowledgement-free, CPU-bound corner at the payload it can process: with a 200\,kB batch the

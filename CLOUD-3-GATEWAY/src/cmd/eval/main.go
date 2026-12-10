@@ -161,6 +161,25 @@ func coalesceWorkloads(seed int64) []workload {
 	return ws
 }
 
+// hwlikeWorkloads is the contamination-controlled mirror of the deployed
+// pipeline (EVIDENCE S15.1 ablation): E load is endogenous (generated only
+// by T completions, EbytesPerEpoch=0), egress cost is fixed-dominated
+// (CEF 8ms, CEM=0, matching measured gzip+HMAC per-batch cost), and ACK
+// feedback is delayed (AckDelay=4 epochs). Everything else follows
+// cpuContended. Added after the sim-vs-hardware gap audit; the frozen
+// q1/coalesce modes above are unchanged.
+func hwlikeWorkloads(seed int64) []workload {
+	ws := cpuContended(seed)
+	for i := range ws {
+		ws[i].cfg.EbytesPerEpoch = 0
+		ws[i].cfg.CEF = 0.008
+		ws[i].cfg.CEM = 0
+		ws[i].cfg.AckDelay = 4
+		ws[i].name = "hwlike_" + ws[i].name
+	}
+	return ws
+}
+
 // traceParams are measured on the real ESP32-S3 (measurements/esp32-trace-20261126).
 // dtMS includes serial logging and MQTT reconnect overhead, so RatePerNode is a
 // conservative offered rate, not the configured sample generator rate.
@@ -496,7 +515,7 @@ func row(mode, name string, seed int64, rate int, p schedsim.Policy, r schedsim.
 }
 
 func main() {
-	mode := flag.String("mode", "suite", "suite|cpu|het|esp32|esp32cpu|realnode|realnode8|fastcpu|coalesce|jitter|trace|trace2|betasweep|limit|ceilings|q1")
+	mode := flag.String("mode", "suite", "suite|cpu|het|esp32|esp32cpu|realnode|realnode8|fastcpu|coalesce|jitter|trace|trace2|betasweep|limit|ceilings|q1|q1het|hwlike")
 	out := flag.String("out", "", "CSV path (default stdout)")
 	seed := flag.Int64("seed", 7, "seed recorded with every run")
 	traceDir := flag.String("trace-dir", "", "directory holding esp32-trace-summary.csv")
@@ -688,7 +707,7 @@ func main() {
 	w.Write(header)
 
 	ps := policies()
-	if *mode == "q1" || *mode == "q1het" {
+	if *mode == "q1" || *mode == "q1het" || *mode == "hwlike" {
 		ps = q1Policies()
 	}
 	switch *mode {
@@ -746,7 +765,7 @@ func main() {
 				w.Write(row("trace_"+*split, wl.name, *seed, wl.cfg.RatePerNode, p, r))
 			}
 		}
-	case "suite", "cpu", "het", "esp32", "esp32cpu", "realnode", "realnode8", "fastcpu", "coalesce", "q1", "q1het":
+	case "suite", "cpu", "het", "esp32", "esp32cpu", "realnode", "realnode8", "fastcpu", "coalesce", "q1", "q1het", "hwlike":
 		wls := workloads(*seed)
 		label := "suite"
 		if *mode == "q1" {
@@ -756,6 +775,10 @@ func main() {
 		if *mode == "q1het" {
 			wls = heterogeneous(*seed)
 			label = "q1het"
+		}
+		if *mode == "hwlike" {
+			wls = hwlikeWorkloads(*seed)
+			label = "hwlike"
 		}
 		if *mode == "cpu" {
 			wls = cpuContended(*seed)
