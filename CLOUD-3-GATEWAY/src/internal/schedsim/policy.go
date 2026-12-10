@@ -1641,19 +1641,14 @@ func marginalNormWeights(cfg Config, st State) [3]float64 {
 		if k < 0 || j.Class == ClassC || j.OutcomeAt <= st.T-marginalWindow {
 			continue
 		}
-		earnedNow := false
+		// Marginal probe uses the same terminal-ACK accounting as the
+		// submitted rule. The earlier variant additionally credited stored-
+		// but-unacked T jobs inside the window; that insert credit is removed
+		// so the variant no longer gets an accounting shortcut.
 		switch j.Outcome {
 		case OutcomeCommitted, OutcomeAnswered, OutcomeAcked:
 			dE[k] += j.Utility
 			dW[k] += j.Cost
-			earnedNow = true
-		}
-		_ = earnedNow
-		if j.Class == ClassT && j.BytesStored > 0 && j.Outcome != OutcomeCommitted && j.Outcome != OutcomeCoalesced {
-			if !(j.Outcome == OutcomeCommitted || j.Outcome == OutcomeAnswered || j.Outcome == OutcomeAcked) {
-				dE[k] += j.Utility
-				dW[k] += j.Cost
-			}
 		}
 	}
 	var w [3]float64
