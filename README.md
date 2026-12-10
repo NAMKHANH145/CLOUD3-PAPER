@@ -19,7 +19,7 @@ Tài liệu: [`docs/00-INDEX.md`](docs/00-INDEX.md).
 | `validation/hil/data/` | Bằng chứng đóng băng (`4fcf644`) — chỉ đọc. |
 
 Các probe/variant đã bác bỏ (MPC, LSBS, chain, selector ρ>3, weight variants…)
-chỉ còn bản ghi ở `docs/PATH-B/REJECTED-VARIANTS.md`; code gỡ khỏi worktree,
+chỉ còn bản ghi ở `docs/PATH-B/EVIDENCE.md`; code gỡ khỏi worktree,
 khôi phục được từ Git history.
 
 ## Lệnh chạy
@@ -61,4 +61,4 @@ CA=/tmp/x3ca/ca.crt   # hoặc CA của broker đang chạy
 Đo: `sent` của loadgen; cột `acked/committed/egress_batches/admitted` trong
 epoch CSV của gateway; số dòng `commit_log` trong SQLite của backendstub
 (ground truth persistence). Kết quả lần đo chuẩn gần nhất:
-[`docs/PATH-B/LAPTOP-PATH-RESULT.md`](docs/PATH-B/LAPTOP-PATH-RESULT.md).
+[`docs/PATH-B/EVIDENCE.md`](docs/PATH-B/EVIDENCE.md).

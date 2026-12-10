@@ -2,7 +2,7 @@
 
 Thuật toán nộp duy nhất: **realised-yield weights + weighted max-min**
 (`quota_yield`, terminal-ACK accounting). Mọi biến thể khác đã thử đều bị
-bác bỏ và chỉ còn một bản ghi: [`PATH-B/REJECTED-VARIANTS.md`](PATH-B/REJECTED-VARIANTS.md).
+bác bỏ và chỉ còn một bản ghi: [`PATH-B/EVIDENCE.md`](PATH-B/EVIDENCE.md).
 
 ## Đọc theo nhu cầu
 
@@ -11,7 +11,7 @@ bác bỏ và chỉ còn một bản ghi: [`PATH-B/REJECTED-VARIANTS.md`](PATH-B
 | Trạng thái + claim hiện tại | [`CURRENT-STATUS.md`](CURRENT-STATUS.md) |
 | Test nào giữ/chạy lại/không chạy lại | [`CANONICAL-TESTS.md`](CANONICAL-TESTS.md) |
 | Chạy đường truyền laptop → gateway → backend | [`../README.md`](../README.md) mục "Đường truyền chuẩn trên laptop" |
-| Kết quả đo lại trên laptop (yield vs fair) | [`PATH-B/LAPTOP-PATH-RESULT.md`](PATH-B/LAPTOP-PATH-RESULT.md) |
+| Kết quả đo lại trên laptop (yield vs fair) | [`PATH-B/EVIDENCE.md`](PATH-B/EVIDENCE.md) |
 | Manuscript + map bằng chứng đóng băng | [`../paper/CLOUD-3-CPU.tex`](../paper/CLOUD-3-CPU.tex), [`../paper/REPRO-MANIFEST.md`](../paper/REPRO-MANIFEST.md) |
 
 ## Bằng chứng của bản tốt nhất (giữ nguyên, không sửa số)
@@ -32,7 +32,7 @@ bác bỏ và chỉ còn một bản ghi: [`PATH-B/REJECTED-VARIANTS.md`](PATH-B
 - `phase-b/` cũ (trùng với PATH-B), `archive/` (reviews/superseded), `bench/cfcm`.
 - Code + dữ liệu các probe đã bác bỏ: MPC, LSBS, chain/ack-clock/bulk-ordering,
   các weight variant (in-flight/marginal/lag/admission/costnorm), selector `ρ>3`.
-  Tóm tắt kết quả: `PATH-B/REJECTED-VARIANTS.md` + `PATH-B/REJECTED-SELECTOR.md`.
+  Tóm tắt kết quả: `PATH-B/EVIDENCE.md`.
 
 ## Luật
 

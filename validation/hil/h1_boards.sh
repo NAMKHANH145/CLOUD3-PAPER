@@ -1,5 +1,5 @@
 #!/bin/bash
-# H1 hardware baseline confrontation (docs/PATH-B/H1-HARDWARE-PREREG.md).
+# H1 hardware baseline confrontation (docs/PATH-B/EVIDENCE.md).
 # 3 real boards publish continuously to the Jetson broker; this script runs
 # the Jetson gateway per arm/cell/rep and brackets DB processed_messages.
 set -u; cd "/home/namkhanh/VirtualBox VMs/CLOUD-3"

@@ -210,7 +210,7 @@ Ordered by evidence value per effort. Each needs a prereg before any run.
 > spool comparator was prior-density due to the spool earned bug). It is
 > retained only as the historical definition. Current accounting is
 > terminal-ACK credit for both T and E (the earlier Way-1A insert credit
-> was reverted after review F1). See `docs/PATH-B/EDOMINANT2-PREREG.md`.
+> was reverted after review F1). See `docs/PATH-B/EVIDENCE.md`.
 
 One selector is used in the paper, in `gatewayingest`, in `schedsim` and in
 `validation/batsim/sched.py`; any other variant is a bug.

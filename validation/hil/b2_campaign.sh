@@ -1,5 +1,5 @@
 #!/bin/bash
-# B2 confirmatory campaign — exactly the design in docs/PATH-B/B2-PREREG.md.
+# B2 confirmatory campaign — exactly the design in docs/PATH-B/EVIDENCE.md.
 # Resumable: completed (cell,arm,rep) triples are skipped on restart.
 set -u
 cd "$(dirname "$0")/../.." || exit 1

@@ -1,7 +1,7 @@
 # Current status — single page (supersedes PLAN.md and REVIEW-BACKLOG.md)
 
 Last updated after Gate 3 (B6), the paper-stack deployment, and the
-laptop-path re-measurement (`PATH-B/LAPTOP-PATH-RESULT.md`). Historical
+laptop-path re-measurement (`PATH-B/EVIDENCE.md`). Historical
 plans/reviews were removed from the worktree in the best-only cleanup and
 remain in Git history. Evidence records are not archived away: see
 `00-INDEX.md` and `CANONICAL-TESTS.md`.
@@ -44,21 +44,21 @@ backend trimmed to the `cmd/cloud3` data path and deployed on HomeServer
 1. **E9-style topology sweep on the paper stack** — done: at 40/120/240
    batch/s/sensor every egressed batch persisted (DB delta = gateway egress
    exactly); saturation is gateway CPU/window-side, not backend rejects.
-   See `PATH-B/PAPER-STACK-RESULT.md`.
+   See `PATH-B/EVIDENCE.md`.
 2. **EEVDF separation** — attempted on heterogeneous workloads
    (Amendment 3): exact tie in 12/12 cells. Hardware H1 scarce cell also
    fails (yield −1.4% vs EEVDF best baseline), and the registered
    E-dominant hardware cell fails too (yield −6.6% vs EEVDF, all CIs
    include 0; pilots had shown +13–15% single-run). Three variants tried
    (in-flight credit, marginal window, lag amplification) — none separates
-   (`PATH-B/H1-HARDWARE-RESULT.md`, `PATH-B/REJECTED-VARIANTS.md`, `PATH-B/EDOMINANT-RESULT.md`).
+   (`PATH-B/EVIDENCE.md` §§6, 10).
 3. **Floors benefit cell** — starvation cell ran: prediction not supported
    (max zero-`f_E` run 4–5 epochs both arms; insurance never fires at this
-   load). No floors benefit is claimed (`PATH-B/FLOORS-SPOOL-CELLS-RESULT.md`).
+   load). No floors benefit is claimed (`PATH-B/EVIDENCE.md`).
 4. **Spool envelope cell at B2 load** — fixed-binary rerun complete
    (n=10/arm, Jetson gateway): all arms within noise (backlog 1654,
    yield 1598, fair 1498, greedy 1456; earned manipulation check passes).
-   See `PATH-B/FLOORS-SPOOL-CELLS-RESULT.md`.
+   See `PATH-B/EVIDENCE.md`.
 5. **Hardware semantics** — all 3 boards run current firmware (S3 emits
    latest-stream with persisted `state_version`); board→gateway→backend
    flow verified with all 3 sensors persisting. A factorial allocator ×

@@ -20,7 +20,7 @@ below is the whole suite; anything not listed here is harness or history.
 | B1/B2/B2-ACK (selector −22%/−15%) | Q2 | spool + ACK pilot | **Keep with caveat.** Selector rejection stands (also vs backlog); pre-fix spool `yield` arms ran prior-density weights (earned bug, fixed) — spool yield numbers must be relabelled |
 | B6 blind envelope (sign 3/4, rank 4/4) | Q2 | hardware, acksvc + spool | **Keep scored.** Predictions hashed before runs; rerunning voids it |
 | Q1 baselines on gate workloads (seeds 7–9) | Q1 | schedsim `eval -mode q1` | **Reproduced on current HEAD** — identical deltas; CSVs in `validation/q1-gate/` |
-| E9 topology (persist vs rate, old backend) | Q1/Q2 | laptop → Jetson → old full backend | **Rerun on paper stack** — the only backend-dependent claim; numbers move to `PATH-B/PAPER-STACK-RESULT.md` |
+| E9 topology (persist vs rate, old backend) | Q1/Q2 | laptop → Jetson → old full backend | **Rerun on paper stack** — the only backend-dependent claim; numbers move to `PATH-B/EVIDENCE.md` |
 | Floors A/B (ACK cell, n=6) | Q1 | Jetson gateway old vs new binary | **Bounded inconclusive.** Benefit needs a starvation-regime cell (new design) |
 | Paper-stack flow (1030/1030, 4096-sample) | Q1/Q2 | laptop → Jetson → HomeServer paper backend | **Done** (smoke/deployment record) |
 

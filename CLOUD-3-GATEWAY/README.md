@@ -41,7 +41,7 @@ Node giả lập (`loadgen`/`nodesim`) → broker → `gatewayingest`
 (`-policy yield`, mặc định) → backend (`backend/cmd/cloud3` trên Postgres,
 hoặc `backendstub` cho đường đo nhanh). Lệnh đầy đủ ở README gốc của repo
 (`../../README.md`, mục "Đường truyền chuẩn trên laptop"); kết quả đo:
-`../../docs/PATH-B/LAPTOP-PATH-RESULT.md`.
+`../../docs/PATH-B/EVIDENCE.md`.
 
 ## Simulator
 
