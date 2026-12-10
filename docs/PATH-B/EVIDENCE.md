@@ -361,6 +361,10 @@ Training data are simulator cells only; hardware cells are held out.
 - **R3 check (2026-12-10):** frozen prediction was not-win/tie; R3 outcome
   is not-win vs best baseline (see §14 result) — predictor correct again
   (2/2 frozen hardware predictions).
+- **R4 check (2026-12-10):** frozen prediction was not-win; R4 outcome is
+  not-win vs best baseline (§16) — predictor 3/3 on hardware cells, with
+  the caveat that it predicts not-win for every hardware feature vector
+  tried, so the record is consistent with a base-rate artifact.
 - **Conclusion:** the sim-trained envelope predictor is a negative result
   and is **not** implemented in the gateway or simulator (no `PredictEnvelope`
   code was added; a measured-feature version remains future work, consistent
@@ -471,6 +475,21 @@ delayed feedback and irreducible run variance. An envelope predictor
 must therefore be trained on measured (same-scale) features from both
 domains — the §15 transfer failure is this same gap seen from the
 feature side.
+
+- **Result R4 (32/32 runs): FAIL on the primary criterion — as predicted.**
+  Means (persisted batches/run): fair 6917.2, wf2q 6902.5, eevdf 6887.9,
+  yield 6752.6. Yield vs best baseline (fair): **−2.4%**, paired diffs
+  [−132, +261, −369, −795, +7, +3, +6, −298], 95% CI [−434, +105], 4W/4L.
+  Yield−eevdf −2.0% (CI [−343, +72]); yield−wf2q −2.2% (CI [−342, +43],
+  1W/7L point-wise). Secondary recovery egress (t ≥ 50 s): yield 997.5 vs
+  eevdf 1023.5 / fair 1025.4 per run; yield−eevdf −26.0 (CI [−72, +20]),
+  yield−fair −27.9 (CI [−72, +16]) — direction matches the adaptation-speed
+  prediction (EEVDF recovers slightly faster) without significance.
+  Manipulation checks pass: pause-window egress ≈0 beyond the pre-pause
+  window fill (17–64 batches = window size), window-blocked 40/40 epochs
+  in the pause window on every run. Run variance is low (SD 2–4% of mean,
+  all-local setup), so the cell resolves ~5% effects: yield is not ≥5%
+  above any baseline here. Data: `validation/hil/data/r4-shift.jsonl`.
 
 ## Submitted rule retained
 

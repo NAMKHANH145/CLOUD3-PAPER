@@ -1134,7 +1134,13 @@ converge even where the weight signal should bite hardest. In the spool
 corner (acknowledgement off the critical path, same heterogeneity, 6 paired
 blocks) all arms persist $\approx$8,900--9,000 batches and yield again does
 not separate ($-1.5\,\%$ vs EEVDF, interval including zero), confirming the
-predicted-null side of the envelope.
+predicted-null side of the envelope. A fourth registered cell with a
+mid-run backend pause (regime shift, 8 paired blocks) also does not
+separate: realised yield persists the fewest batches of the four arms
+(6,753 vs fair 6,917 and EEVDF 6,888 per run; paired intervals include
+zero), and its post-shift recovery egress is likewise lowest
+(998 vs 1,024--1,025 for EEVDF/fair), consistent with cumulative-average
+weights adapting more slowly than lag-based weights after a shift.
 Three principled variants (in-flight credit, marginal-window yield,
 lag-amplified yield) were also tried; none separates from EEVDF on
 hardware or in simulation beyond one coalesce cell, because demand caps
