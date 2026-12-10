@@ -29,7 +29,7 @@ IoT gateways run telemetry ingestion, durable egress and query answering on one 
 the binding constraint moves between CPU, storage and uplink. This paper proposes one per-epoch
 CPU scheduler: class weights are taken from the utility a class actually earns per core-second,
 normalised by its offered utility, and the resulting shares are allocated by weighted max-min
-water filling. The scheduler is the contribution; the \emph{operating envelope} is its measured
+water filling. The scheduler together with its \emph{operating envelope} is the contribution; the envelope is the rule's measured
 domain of validity --- conditions, stated in quantities a gateway can measure, inside which the
 rule is worth enabling and outside which the equal split is not worse. A two-stage fluid
 relaxation, $X=\min(D,f_T/c_T,f_E/c_E)$, supplies necessary conditions for weight-independence
@@ -38,7 +38,7 @@ anti-correlated with telemetry service and the headroom leg negative in every me
 those inequalities are reported as a relaxation diagnostic, not as a runtime criterion. The
 condition that survives the audit is acknowledgement position: when acknowledgements are in the
 loop the rule beats the equal split in five of six measured cells (20 to 22\,\% more with a real
-gzip transform on the second device class, $t=2.4$ to $3.1$; $+0.1027$ on the board under CPU scarcity; under a synthetic stress transform at $\rho\approx4\times10^{2}$ (labelled exploratory) the backlog family gains $27\,\%$ over equal weights and realised yield only $8.1\,\%$), Against fair-queueing-family baselines (fair, WF$^2$Q, EEVDF) the rule separates only in simulation coalesce cells and does not separate on hardware (Section~\ref{sec:hil}). It is neutral or harmful outside: a $7.7\,\%$ spread when acknowledgements
+gzip transform on the second device class, $t=2.4$ to $3.1$; $+0.1027$ on the board under CPU scarcity; under a synthetic stress transform at $\rho\approx4\times10^{2}$ (labelled exploratory) the backlog family gains $27\,\%$ over equal weights and realised yield only $8.1\,\%$). Against fair-queueing-family baselines (fair, WF$^2$Q, EEVDF) the rule separates only in simulation coalesce cells and does not separate on hardware (Section~\ref{sec:hil}). It is neutral or harmful outside: a $7.7\,\%$ spread when acknowledgements
 bind, $23.3\,\%$ late queries at nominal load, and in the acknowledgement-free spool corner
 density order wins by $56\,\%$ while the rule is within noise of equal weights. A switching
 variant that moves to backlog weights above $\rho_0=3$ was tested and rejected: above threshold
@@ -46,7 +46,7 @@ it loses $22\,\%$ to the realised-yield rule in the spool cell and $15\,\%$ in a
 pilot. A subsequent pre-registered blind session (160 runs, predictions hashed before the
 runs) confirmed the envelope's direction on unseen cells of this testbed: sign correct in
 3 of 4 cells and rank in 4 of 4, with null effects ($0.0\,\%$) in both spool cells and paired acknowledgement-cell effects of $+2.2\,\%$ [$-6.9$, $+11.3$] and $+6.4\,\%$ [$-2.4$, $+15.2$], whose intervals include zero, so the support is sign and rank rather than per-cell significance; real gzip workloads
-still sit at $\rho$ of $0.6$ to $1.2$, so the rejected switch remains unreachable there.
+still sit below the switch threshold at the 65,536-sample batches of the real-transform rounds, so the rejected switch remains unreachable there.
 All negative results are retained and the evidence bundle rebuilds the paper from a clean clone.
 \end{abstract}
 
@@ -1272,9 +1272,9 @@ both loads. Hardware therefore confirms that realised yield beats equal splittin
 under CPU scarcity, but does not establish it as the best policy on hardware.
 The demand-proportional split wins these board rounds because pending demand
 is directly measurable there and the fluid-optimal weights are known; realised
-yield is retained as the studied rule because it needs no offered-rate estimate
-and its ACK-bound advantage over equal weights is the larger effect on the
-second device class (+21.7\%), while on hardware it does not separate from
+yield is retained as the studied rule whose envelope this paper maps: it beats
+equal splitting by +21.7\% on the second device class and in the ACK-bound
+coalesce simulation cells, while on hardware it does not separate from
 EEVDF, WF$^2$Q or fair queueing (above). We therefore present realised yield as
 a feedback rule with a measured envelope, not as the board winner.
 
