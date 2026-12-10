@@ -567,12 +567,15 @@ func main() {
 			mu.Unlock()
 		}
 		mu.Lock()
-		// Way 1A accounting: T earns at durable ledger insert (its own stage
+		// Stage accounting: T earns at durable ledger insert (its own stage
 		// completed), not at backend ACK. E earns at ACK/spool completion.
 		// Crediting both at ACK made s_T = s_E and throttled the expensive
-		// egress stage by ~1/rho in the yield weights.
+		// egress stage by ~1/rho. But offered_T must NOT also jump here:
+		// offered counts arrivals at the gateway (including queue-waiting
+		// and dropped batches, mirroring the simulator's OfferedSamples),
+		// otherwise earned_T/offered_T is identically 1.
 		earned[0] += float64(b.SampleCount) * prior[0]
-		offered[0] += float64(b.SampleCount) * prior[0]
+		// offered[0] already counted at arrival (onNodeMessage).
 		// E jobs exist as soon as a batch waits in the durable ledger, not
 		// only once egressed. Mirrors the simulator's E job creation; without
 		// this the yield rule sees offered_E=0 and never grants E any CPU.
@@ -617,6 +620,12 @@ func main() {
 		if err := json.Unmarshal(msg.Payload(), &b); err != nil || b.MessageID == uuid.Nil {
 			return
 		}
+		// Offered counts arrivals at the gateway BEFORE admission/queueing
+		// (mirrors simulator OfferedSamples incl. node drops): batches that
+		// wait in tQueue or are dropped there still enter the denominator.
+		mu.Lock()
+		offered[0] += float64(b.SampleCount) * prior[0]
+		mu.Unlock()
 		orig := b.MessageID.String()
 		uid := orig
 		if b.SampleCount > 0 {

@@ -20,7 +20,16 @@ intermittently; reported, not hidden).
 | q150, window 2048 | 454 | 466 | CPU 0.61–0.62, winBlk 0/54, tie |
 
 With the credit window fully open (2048) and CPU-bound operation, the
-Q1-realistic pilot ties (yield 454 vs eevdf 466). The confirmatory cell
+Q1-realistic pilot ties (yield 454 vs eevdf 466).
+
+**Second accounting fix (offered at arrival):** after Way 1A, the gateway
+incremented `earned[0]` and `offered[0]` by the same amount at the same
+insert point, making `earned_T/offered_T ≡ 1` and `w_T = 0` in ~90% of
+epochs (verified in CSVs: mean w_T 0.04, zero in 47–52 of ~55 epochs).
+`offered[0]` is now counted at message arrival (before admission/queueing,
+mirroring the simulator's OfferedSamples including queued/dropped
+batches). Post-fix pilot at the same cell: w_T mean 0.262 (zero in 9/56
+epochs), DB delta 546 vs 454 pre-fix at the same configuration.
 is therefore **not registered**: the manipulation now satisfies its own
 checks (CPU-bound, window unblocked) but the pilot effect is null, and
 registering a foreknown-null cell adds no information. The accounting fix
