@@ -314,7 +314,12 @@ envelope gains both a predicted-win region and predicted-null/loss regions.
   current envelope statement and be recorded as such.
 - **Topology:** all-local as R2, plus `-spool <dir>` on the gateway (fresh
   dir per run; spool drainer ships to the same Postgres backend, DB-delta
-  metric unchanged). Load: 2 × 120 batch/s × 256 samples, 45 s; gateway 60 s.
+  metric unchanged). Load: 2 × 120 batch/s × 256 samples, 45 s; gateway 75 s
+  (drain window so the spool empties before exit).
+- **Amendment (before any R3 run):** query deadline is **1 ms**, not the
+  50 ms originally written here — the R2 manipulation audit showed 50 ms
+  never binds (Q completion 99–100%). Everything else in this registration
+  is unchanged.
 - **Arms/blocks/criterion:** yield/eevdf/wf2q/fair, 6 paired blocks rotated,
   same frozen primary bar (≥5% + paired CI lower bound > 0 vs best baseline).
   Raw record: `validation/hil/data/r3-spool.jsonl`.
