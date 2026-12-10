@@ -1,9 +1,10 @@
 # Current status — single page (supersedes PLAN.md and REVIEW-BACKLOG.md)
 
-Last updated after Gate 3 (B6) and the paper-stack deployment. Historical
-versions are in `archive/superseded/` (plans/drafts) and `archive/reviews/`
-(round-1/2 reviews, self-review, gap review, backlog). Evidence records are
-not archived away: see `00-INDEX.md` §2 and `CANONICAL-TESTS.md`.
+Last updated after Gate 3 (B6), the paper-stack deployment, and the
+laptop-path re-measurement (`PATH-B/LAPTOP-PATH-RESULT.md`). Historical
+plans/reviews were removed from the worktree in the best-only cleanup and
+remain in Git history. Evidence records are not archived away: see
+`00-INDEX.md` and `CANONICAL-TESTS.md`.
 
 ## What the paper claims now
 
@@ -50,7 +51,7 @@ backend trimmed to the `cmd/cloud3` data path and deployed on HomeServer
    E-dominant hardware cell fails too (yield −6.6% vs EEVDF, all CIs
    include 0; pilots had shown +13–15% single-run). Three variants tried
    (in-flight credit, marginal window, lag amplification) — none separates
-   (`PATH-B/H1-HARDWARE-RESULT.md`, `H1-LAG-RESULT.md`, `EDOMINANT-RESULT.md`).
+   (`PATH-B/H1-HARDWARE-RESULT.md`, `PATH-B/REJECTED-VARIANTS.md`, `PATH-B/EDOMINANT-RESULT.md`).
 3. **Floors benefit cell** — starvation cell ran: prediction not supported
    (max zero-`f_E` run 4–5 epochs both arms; insurance never fires at this
    load). No floors benefit is claimed (`PATH-B/FLOORS-SPOOL-CELLS-RESULT.md`).

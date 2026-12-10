@@ -427,11 +427,6 @@ type Quota struct {
 	// samples can no longer be served, so their T gap must not keep steered CPU.
 	AdaptiveGap   bool
 	AdaptDropFrac float64 // threshold carried in the name; copied into cfg in Decide
-	// RegimeSelect chooses the weight rule from the observed backlog fraction:
-	// low backlog -> E/Q gap, medium -> gapdrop, high -> density-anchored hybrid.
-	RegimeSelect bool
-	BLo, BHi     float64 // backlog-fraction thresholds; 0 means built-in defaults
-	DHi          float64 // drop fraction that identifies a burst-like regime
 	// YieldWeights allocates in proportion to the realised X̃ yield per core·s
 	// of each class: s_k / work_k, where s_k is the share of offered utility
 	// already earned and work_k the CPU actually spent on the class. It is the
@@ -442,32 +437,6 @@ type Quota struct {
 	// the feedback form of the backlog-aware idea: allocation follows what the
 	// backlog actually turned into, not the nominal gap.
 	YieldWeights bool
-	// YieldInflightWeights is realised yield with in-flight egress credited:
-	// earned_E is augmented by the utility of bytes already transmitted but
-	// not yet ACKed (LaneInFlight × U_E, capped at offered_E), removing the
-	// ACK-latency lag that blinds plain yield on the real backend path.
-	YieldInflightWeights bool
-	// MarginalYieldWeights replaces cumulative earned/work with the recent
-	// window (last marginalWindow epochs) earned/work, keeping the cumulative
-	// offered denominator and closed-gap exclusion. Targets the cumulative
-	// average's lag after regime shifts (outage recovery).
-	MarginalYieldWeights bool
-	// YieldLagWeights is realised yield amplified by EEVDF-style lag: the
-	// raw yield weight is multiplied by (1 + positive lag fraction), so a
-	// class behind its ideal share is boosted beyond its average yield.
-	YieldLagWeights bool
-	// YieldAdmWeights is realised yield with admission discount: the T weight
-	// is scaled by 1/(1+PendingE/1MiB) so ingest is throttled while egress
-	// backlog is large, reserving CPU for the stage that commits utility.
-	YieldAdmWeights bool
-	// YieldCostNormWeights: realised yield normalised by expected work:
-	// w_k = (s_k * c_k) / W_k^tot with Way-1A accounting. Removes the 1/rho
-	// throttle on the expensive stage.
-	YieldCostNormWeights bool
-	// MarginalNormWeights: normalised marginal yield over the last
-	// marginalWindow epochs, w_k = ((ΔE_k/ΔW_k)/Voff_k) * c_k with a
-	// relative floor epsRel * max_j(score_j) instead of an absolute floor.
-	MarginalNormWeights bool
 	// DPPWeights is the drift-plus-penalty adaptation registered in
 	// docs/PATH-B/Q1-BASELINES-PREREG.md: virtual queue = remaining offered
 	// utility, scored by prior density. No realised-yield feedback.
@@ -505,24 +474,6 @@ type Quota struct {
 }
 
 func (q Quota) Name() string {
-	if q.YieldInflightWeights && q.NoLease && q.NoFloors {
-		return "quota_yield_inflight"
-	}
-	if q.MarginalYieldWeights && q.NoLease && q.NoFloors {
-		return "quota_yield_marginal"
-	}
-	if q.YieldLagWeights && q.NoLease && q.NoFloors {
-		return "quota_yield_lag"
-	}
-	if q.YieldAdmWeights && q.NoLease && q.NoFloors {
-		return "quota_yield_adm"
-	}
-	if q.YieldCostNormWeights && q.NoLease && q.NoFloors {
-		return "quota_yield_costnorm"
-	}
-	if q.MarginalNormWeights && q.NoLease && q.NoFloors {
-		return "quota_yield_margnorm"
-	}
 	if q.DPPWeights {
 		return "quota_dpp"
 	}
@@ -550,9 +501,6 @@ func (q Quota) Name() string {
 	// weights, which would silently merge it into the baseline in every CSV.
 	if q.YieldWeights && q.NoLease && q.NoFloors {
 		return "quota_yield"
-	}
-	if q.RegimeSelect && q.CoalesceLatest && q.NoLease && q.NoFloors {
-		return fmt.Sprintf("quota_regime%05d_d%02d_coalesce", int(q.BLo*100000), int(q.DHi*100))
 	}
 	if q.AdaptiveGap && q.CoalesceLatest && q.NoLease && q.NoFloors {
 		return fmt.Sprintf("quota_adapt%02d_coalesce", int(q.AdaptDropFrac*100))
@@ -644,24 +592,6 @@ func (q Quota) Decide(cfg Config, st State) Decision {
 	if q.YieldWeights {
 		weights = yieldWeights(cfg, st)
 	}
-	if q.YieldInflightWeights {
-		weights = yieldInflightWeights(cfg, st)
-	}
-	if q.MarginalYieldWeights {
-		weights = marginalYieldWeights(cfg, st)
-	}
-	if q.YieldLagWeights {
-		weights = yieldLagWeights(cfg, st)
-	}
-	if q.YieldAdmWeights {
-		weights = yieldAdmWeights(cfg, st)
-	}
-	if q.YieldCostNormWeights {
-		weights = yieldCostNormWeights(cfg, st)
-	}
-	if q.MarginalNormWeights {
-		weights = marginalNormWeights(cfg, st)
-	}
 	if q.DPPWeights {
 		weights = dppWeights(cfg, st, demand)
 	}
@@ -670,36 +600,6 @@ func (q Quota) Decide(cfg Config, st State) Decision {
 	}
 	if q.EEVDFWeights {
 		weights = eevdfWeights(cfg, st, demand)
-	}
-	if q.RegimeSelect {
-		lo, hi := q.BLo, q.BHi
-		if lo == 0 {
-			lo = 0.0011
-		}
-		if hi == 0 {
-			hi = 0.0025
-		}
-		bf := float64(st.TotalBacklog()) / float64(cfg.Nodes*cfg.BNode)
-		df := 0.0
-		if st.OfferedSamples > 0 {
-			df = float64(st.NodeDropped) / float64(st.OfferedSamples)
-		}
-		if q.DHi > 0 && df > q.DHi && bf < hi {
-			if df > 0.4 {
-				weights = eGapWeights(cfg, st)
-			} else {
-				weights = gapWeights(cfg, st, true)
-			}
-		} else {
-			switch {
-			case bf < lo:
-				weights = eGapWeights(cfg, st)
-			case bf < hi:
-				weights = gapWeights(cfg, st, true)
-			default:
-				weights = hybridWeights(cfg, st, true)
-			}
-		}
 	}
 	if q.AdaptiveGap {
 		cfg.AdaptDropThreshold = q.AdaptDropFrac
@@ -1493,196 +1393,6 @@ func eevdfWeights(cfg Config, st State, demand [3]float64) [3]float64 {
 		}
 	}
 	return finishWeights(w, demand, cfg.WMin)
-}
-
-// yieldInflightWeights credits in-flight egress bytes (transmitted, awaiting
-// ACK) to earned_E at the registered per-byte utility, capped at offered_E,
-// then applies the plain realised-yield rule.
-func yieldInflightWeights(cfg Config, st State) [3]float64 {
-	offered, earned := offeredEarned(cfg, st)
-	inflightUtil := float64(st.LaneInFlight(EgressLane)) * cfg.UHistory
-	earned[1] += inflightUtil
-	if offered[1] > 0 && earned[1] > offered[1] {
-		earned[1] = offered[1]
-	}
-	return WeightsFromYield(YieldInput{
-		Offered: offered, Earned: earned, Work: st.TotalWork,
-		Prior: priorDensity(cfg), WMin: cfg.WMin,
-	})
-}
-
-const marginalWindow = 8
-
-// marginalYieldWeights: windowed earned/work over the last marginalWindow
-// epochs (jobs by OutcomeAt), cumulative offered denominator, cumulative
-// closed-gap exclusion, prior density until anything completes in-window.
-func marginalYieldWeights(cfg Config, st State) [3]float64 {
-	offered, earnedCum := offeredEarned(cfg, st)
-	var recentEarned, recentWork [3]float64
-	for i := range st.Jobs {
-		j := &st.Jobs[i]
-		k := classIndex(j.Class)
-		if k < 0 || j.Class == ClassC || j.OutcomeAt <= st.T-marginalWindow {
-			continue
-		}
-		switch j.Outcome {
-		case OutcomeCommitted, OutcomeAnswered, OutcomeAcked:
-			recentEarned[k] += j.Utility
-			recentWork[k] += j.Cost
-		}
-	}
-	prior := priorDensity(cfg)
-	var w [3]float64
-	for k := 0; k < 3; k++ {
-		if offered[k] <= 0 {
-			continue
-		}
-		if earnedCum[k]/offered[k] >= 1-1e-9 {
-			continue
-		}
-		y := prior[k]
-		if recentEarned[k] > 0 && recentWork[k] > 0 {
-			y = recentEarned[k] / recentWork[k]
-		}
-		w[k] = y / offered[k]
-	}
-	return finishWeights(w, [3]float64{1, 1, 1}, cfg.WMin)
-}
-
-// yieldLagWeights: realised-yield raw weights amplified by positive lag
-// fraction (ideal share of cumulative work minus actual share), floored and
-// normalised like the other quota variants.
-func yieldLagWeights(cfg Config, st State) [3]float64 {
-	offered, earned := offeredEarned(cfg, st)
-	prior := priorDensity(cfg)
-	var wtot float64
-	for _, wrk := range st.TotalWork {
-		wtot += wrk
-	}
-	var dsum float64
-	for _, d := range prior {
-		dsum += d
-	}
-	var w [3]float64
-	for k := 0; k < 3; k++ {
-		if offered[k] <= 0 {
-			continue
-		}
-		if earned[k]/offered[k] >= 1-1e-9 {
-			continue
-		}
-		y := prior[k]
-		if earned[k] > 0 && st.TotalWork[k] > 1e-12 {
-			y = earned[k] / st.TotalWork[k]
-		}
-		raw := y / offered[k]
-		lagFrac := 0.0
-		if wtot > 0 {
-			lagFrac = prior[k]/dsum - st.TotalWork[k]/wtot
-		}
-		if lagFrac > 0 {
-			raw *= 1 + lagFrac
-		}
-		w[k] = raw
-	}
-	return finishWeights(w, [3]float64{1, 1, 1}, cfg.WMin)
-}
-
-// yieldAdmWeights: plain realised-yield weights with the T weight discounted
-// by egress backlog pressure 1/(1+PendingE/1MiB).
-func yieldAdmWeights(cfg Config, st State) [3]float64 {
-	w := yieldWeights(cfg, st)
-	if st.PendingE > 0 {
-		w[0] /= 1 + float64(st.PendingE)/(1<<20)
-	}
-	return finishWeights(w, [3]float64{1, 1, 1}, cfg.WMin)
-}
-
-// yieldCostNormWeights: w_k = (s_k * c_k) / W_k^tot using Way-1A earned
-// accounting; expected per-unit costs c_k come from the prior density
-// inverse (c_k = u_k / prior_k).
-func yieldCostNormWeights(cfg Config, st State) [3]float64 {
-	offered, earned := offeredEarned(cfg, st)
-	prior := priorDensity(cfg)
-	util := [3]float64{cfg.UTelemetry, cfg.UHistory, cfg.UQuery}
-	var w [3]float64
-	for k := 0; k < 3; k++ {
-		if offered[k] <= 0 {
-			continue
-		}
-		s := earned[k] / offered[k]
-		if s >= 1-1e-9 {
-			continue
-		}
-		ck := 0.0
-		if prior[k] > 0 {
-			ck = util[k] / prior[k]
-		}
-		if st.TotalWork[k] > 1e-12 {
-			w[k] = s * ck / st.TotalWork[k]
-		} else {
-			w[k] = prior[k] / offered[k]
-		}
-	}
-	return finishWeights(w, [3]float64{1, 1, 1}, cfg.WMin)
-}
-
-// marginalNormWeights: windowed Δearned/ΔW normalised by expected cost and
-// offered utility, with a relative floor (epsRel of the max score) instead
-// of the absolute WMin floor, and the cumulative gap-closure exclusion.
-func marginalNormWeights(cfg Config, st State) [3]float64 {
-	offered, earnedCum := offeredEarned(cfg, st)
-	prior := priorDensity(cfg)
-	util := [3]float64{cfg.UTelemetry, cfg.UHistory, cfg.UQuery}
-	var dE, dW [3]float64
-	for i := range st.Jobs {
-		j := &st.Jobs[i]
-		k := classIndex(j.Class)
-		if k < 0 || j.Class == ClassC || j.OutcomeAt <= st.T-marginalWindow {
-			continue
-		}
-		// Marginal probe uses the same terminal-ACK accounting as the
-		// submitted rule. The earlier variant additionally credited stored-
-		// but-unacked T jobs inside the window; that insert credit is removed
-		// so the variant no longer gets an accounting shortcut.
-		switch j.Outcome {
-		case OutcomeCommitted, OutcomeAnswered, OutcomeAcked:
-			dE[k] += j.Utility
-			dW[k] += j.Cost
-		}
-	}
-	var w [3]float64
-	var mx float64
-	for k := 0; k < 3; k++ {
-		if offered[k] <= 0 {
-			continue
-		}
-		if earnedCum[k]/offered[k] >= 1-1e-9 {
-			continue
-		}
-		ck := 0.0
-		if prior[k] > 0 {
-			ck = util[k] / prior[k]
-		}
-		score := 0.0
-		if dE[k] > 0 && dW[k] > 0 {
-			score = (dE[k] / dW[k]) * ck / offered[k]
-		} else {
-			score = prior[k] / offered[k]
-		}
-		w[k] = score
-		if score > mx {
-			mx = score
-		}
-	}
-	if mx > 0 {
-		for k := 0; k < 3; k++ {
-			if w[k] > 0 && w[k] < cfg.Eps*mx {
-				w[k] = cfg.Eps * mx
-			}
-		}
-	}
-	return finishWeights(w, [3]float64{1, 1, 1}, 0)
 }
 
 func yieldWeights(cfg Config, st State) [3]float64 {

@@ -177,62 +177,6 @@ func eevdfWeightsGW(yi schedsim.YieldInput, demand [3]float64) [3]float64 {
 	return finishGW(w, demand, yi.WMin)
 }
 
-// yieldLagWeightsGW mirrors schedsim yieldLagWeights: realised-yield raw
-// weights amplified by positive EEVDF-style lag fraction.
-func yieldLagWeightsGW(yi schedsim.YieldInput, demand [3]float64) [3]float64 {
-	share := densityShares(yi.Prior)
-	var wtot float64
-	for _, wrk := range yi.Work {
-		wtot += wrk
-	}
-	var w [3]float64
-	for k := 0; k < 3; k++ {
-		if yi.Offered[k] <= 0 {
-			continue
-		}
-		if yi.Earned[k]/yi.Offered[k] >= 1-1e-9 {
-			continue
-		}
-		y := yi.Prior[k]
-		if yi.Earned[k] > 0 && yi.Work[k] > 1e-12 {
-			y = yi.Earned[k] / yi.Work[k]
-		}
-		raw := y / yi.Offered[k]
-		lagFrac := 0.0
-		if wtot > 0 {
-			lagFrac = share[k] - yi.Work[k]/wtot
-		}
-		if lagFrac > 0 {
-			raw *= 1 + lagFrac
-		}
-		w[k] = raw
-	}
-	return finishGW(w, demand, yi.WMin)
-}
-
-// yieldCostNormWeightsGW mirrors schedsim yieldCostNormWeights: w=(s*c_k)/Wtot
-// with Way-1A earned accounting; c_k = prior utility of the class.
-func yieldCostNormWeightsGW(yi schedsim.YieldInput, demand [3]float64) [3]float64 {
-	_, _, cQv := schedsim.YieldDefaults()
-	ck := [3]float64{1.0, 0.02, cQv}
-	var w [3]float64
-	for k := 0; k < 3; k++ {
-		if yi.Offered[k] <= 0 {
-			continue
-		}
-		s := yi.Earned[k] / yi.Offered[k]
-		if s >= 1-1e-9 {
-			continue
-		}
-		if yi.Work[k] > 1e-12 {
-			w[k] = s * ck[k] / yi.Work[k]
-		} else {
-			w[k] = yi.Prior[k] / yi.Offered[k]
-		}
-	}
-	return finishGW(w, demand, yi.WMin)
-}
-
 func cpuSec() float64 {
 	var ru syscall.Rusage
 	if err := syscall.Getrusage(syscall.RUSAGE_SELF, &ru); err != nil {
@@ -319,7 +263,7 @@ func main() {
 	commandAt := flag.Duration("command-at", 0, "inject a command at this time to exercise C reclaim")
 	duration := flag.Duration("duration", 30*time.Second, "total run duration")
 	epochOut := flag.String("epoch-out", "", "per-epoch CSV")
-	policyName := flag.String("policy", "fair", "fair|backlog|semantic|both|yield|edf|greedy|max_weight|dpp|wf2q|eevdf|strict_priority|adaptive (hardware policy comparison)")
+	policyName := flag.String("policy", "yield", "yield (submitted realised-yield rule, default)|fair|backlog|semantic|both|edf|greedy|max_weight|dpp|wf2q|eevdf|strict_priority|demand|wip|bp_cost|backpressure (comparison arms)")
 	fromBackendTopic := flag.Bool("backend-topic", false, "subscribe to gateways/<gw>/telemetry/+ (real ESP32 path)")
 	qRate := flag.Int("q-rate", 0, "synthetic queries/s at the gateway (0 disables Q load)")
 	asyncPub := flag.Bool("asyncpub", false, "hand publishes to a sender goroutine instead of calling Publish inside the epoch loop")
@@ -443,7 +387,6 @@ func main() {
 	var signKey = []byte("cloud3-egress-integrity-key-000000") // exactly 32 bytes for AES-256
 
 	var lastInRate, lastEgressRate float64
-	var lastSelectorIngest int64
 	var mu sync.Mutex
 	pending := make(map[string]pendingRow)
 	latest := make(map[string]string) // sensor -> message_id of newest unsent LATEST value
@@ -572,9 +515,7 @@ func main() {
 		// ACKed (terminal), exactly like E — the end-to-end objective in the
 		// paper. Crediting T at insert (the earlier Way-1A fix) made
 		// earned_T/offered_T collapse to the window ratio and let the
-		// scheduler "win" by filling the ledger without committing (§F1 of
-		// the latest Q1 review). The 1/rho throttle is instead removed in
-		// the weight formula (yieldcn), not by moving the reward.
+		// scheduler "win" by filling the ledger without committing.
 		_ = b.SampleCount
 		// E jobs exist as soon as a batch waits in the durable ledger, not
 		// only once egressed. Mirrors the simulator's E job creation; without
@@ -901,10 +842,6 @@ func main() {
 				weights = wf2qWeightsGW(yi, [3]float64{wT, wE, float64(*qRate) * cQ})
 			} else if *policyName == "eevdf" {
 				weights = eevdfWeightsGW(yi, [3]float64{wT, wE, float64(*qRate) * cQ})
-			} else if *policyName == "yieldlag" {
-				weights = yieldLagWeightsGW(yi, [3]float64{wT, wE, float64(*qRate) * cQ})
-			} else if *policyName == "yieldcn" {
-				weights = yieldCostNormWeightsGW(yi, [3]float64{wT, wE, float64(*qRate) * cQ})
 			} else if *policyName == "strict_priority" {
 				// Industrial baseline: fixed priority T > E > Q, no weights, no
 				// estimator. The highest-priority class with a backlog takes the
@@ -923,36 +860,6 @@ func main() {
 					serv = [3]float64{0, 0, 1}
 				}
 				weights = serv
-			} else if *policyName == "adaptive" {
-				// Regime-aware weight rule. The estimator and allocator are
-				// unchanged; only the weight vector is chosen by the measured
-				// cost ratio between the egress stage and the ingest stage.
-				//
-				//   c_E / c_T > 3  : telemetry and egress are two stages of the
-				//                    same job, so a class that is credited for
-				//                    its utility per core-second undervalues
-				//                    the expensive stage. Balance the stages
-				//                    by weighting with the pending backlog.
-				//   otherwise      : the classes are independent consumers of
-				//                    CPU, so the realised-yield rule applies.
-				mu.Lock()
-				ce := eCost
-				ct := tCost
-				mu.Unlock()
-				if ct > 0 && ce/ct > 3 {
-					// Canonical backlog branch (paper Eq. 4): w_k = lambda_k c_k / sum_j
-					// lambda_j c_j. Everything here is an *offered* rate over the epoch
-					// that just ended, so the vector is causal and free of the feedback
-					// trap in which a starved stage reports a low rate and stays starved:
-					// one egress batch is offered per accepted telemetry batch, so
-					// lambda_E is the accepted ingest rate, not the egress completion
-					// rate. No weight is multiplied by a cost twice.
-					lamT := float64(ingestBatches.Load()-lastSelectorIngest) / (*epoch).Seconds()
-					lastSelectorIngest = ingestBatches.Load()
-					weights = schedsim.CanonicalWeights(lamT, ct, ce, float64(*qRate), cQ)
-				} else {
-					weights = schedsim.WeightsFromYield(yi)
-				}
 			} else if *policyName == "demand" {
 				// Fluid-optimal weighting: in the fluid limit a pipeline reaches its
 				// ceiling when every stage's service rate matches its offered work,
