@@ -1,38 +1,43 @@
 # Paper — IEEE journal draft (19 pages)
 
-Nguồn LaTeX định dạng IEEEtran cho bản thảo journal (mục tiêu IEEE IoT-J, fallback IEEE Access).
+Nguồn LaTeX IEEEtran cho bản thảo journal (mục tiêu IEEE IoT-J, fallback IEEE Access).
 
-- `CLOUD-3-CPU.tex` — nguồn bài, 19 trang (title/abstract: operating envelope).
-- `CLOUD-3-CPU.pdf` — PDF đã biên dịch.
-- `ccloud3.bib` — 40 mục, tất cả đều được trích dẫn; DOI đã đối chiếu Crossref cho các mục chính (xem `../docs/README.md (mục Kiểm chứng trích dẫn)`).
-- `figures/f1-...f14-*.pdf` — 10 hình trong bài, style thống nhất, bảng màu Okabe-Ito, bỏ spines trên/phải.
-- `make_figures.py` — sinh lại hình từ các CSV đo đã đóng băng.
-- `reproduce.sh` — 1 lệnh: sinh hình + bibtex + 3 lần pdflatex.
-- `ALGORITHM-SPEC.md` — mô hình, estimator, pseudocode, đăng ký tham số, kiểm thử nhất quán, baseline.
-- `COVER-LETTER.md` — thư gửi toà soạn (IoT-J), nêu novelty và các kết quả âm đã công bố.
-- `REPRO-MANIFEST.md` — bản kê tái lập; `SUPPLEMENT-PLAN.md`, `FINITE-SAMPLE-BOUND.md` — ghi chú bổ trợ.
-- Tình trạng hiện tại và việc còn lại: `../docs/README.md`. Mục lục toàn repo: `../docs/README.md`.
-
-Hiện trạng: 19 trang, 10 hình, 19 bảng, 40 tài liệu tham khảo, 0 overfull, 0 undefined.
-Ràng buộc trình bày: chỉ dùng `\textbf` và chữ thường; không dùng in nghiêng, code, hay tên file trong thân bài.
+- `CLOUD-3-CPU.tex` / `CLOUD-3-CPU.pdf` — nguồn bài và PDF đã biên dịch (19 trang).
+- `ccloud3.bib` — 40 mục, tất cả đều được trích dẫn; DOI các mục chính đã đối chiếu
+  Crossref (xem `../docs/README.md`, mục Kiểm chứng trích dẫn).
+- `figures/*.pdf` — hình do `make_figures.py` sinh từ số đo đóng băng (10 hình trong bài).
+- `make_figures.py` + `reproduce.sh` — build lại toàn bộ: sinh hình + bibtex + pdflatex.
 
 ```bash
-cd paper
-./reproduce.sh   # → PDF 19 trang
+cd paper && ./reproduce.sh   # → PDF 19 trang
 ```
 
-Bằng chứng đóng băng tại commit `4fcf644`. Các commit sau đổi prose, hình, tài liệu tham khảo và thêm caveat post-lock; không đổi số liệu hay policy của các claim đã khóa. Mọi kết quả âm được giữ trong Limitations.
+Hiện trạng: 19 trang, 10 hình, 19 bảng, 40 tài liệu tham khảo, 0 overfull,
+0 undefined. Ràng buộc trình bày: chỉ dùng `\textbf` và chữ thường; không
+dùng in nghiêng, code hay tên file trong thân bài.
 
-## Phase A verification
+- `REPRO-MANIFEST.md` — bản kê tái lập từng bảng/số.
+- `ALGORITHM-SPEC.md` — đặc tả thuật toán (mô hình, estimator, pseudocode,
+  baseline); được `validation/batsim` và `validation/hil/CALIBRATION.md` tham chiếu.
 
-- `paper/./reproduce.sh` -> PDF 16 trang; 10 hình trong bài; 19 bảng; 40/40 refs; không undefined citation/reference; 0 overfull hbox; không `!` lỗi trong log.
-- `CLOUD-3-CPU.tex`: không đổi claim khóa hay số đo đã khóa; các bổ sung hậu khóa (theorem, phase diagram, max-weight baseline, P5–P7 scope) được ghi rõ là analytical/exploratory; không đổi policy/seed/tập tải; không thêm citation chưa verify; kết quả âm giữ nguyên. (Proposal gốc `archive/superseded/PROPOSAL.md` đã gỡ khỏi worktree, còn trong Git history.)
-- Go module `CLOUD-3-GATEWAY/src`: `go build ./...`, `go vet ./...`, `go test ./...` xanh với Go 1.27.4. `measurements/` chỉ còn input cho `make_figures.py` + trace corpus (archive đầy đủ tại `4fcf644` trong Git history); `make_figures.py` chạy trọn với phần giữ lại.
+Bằng chứng đóng băng tại commit `4fcf644`; các commit sau chỉ đổi prose/hình/
+tài liệu tham khảo và thêm caveat hậu khoá — không đổi số liệu hay policy của
+các claim đã khoá, không đổi seed/tập tải, không thêm citation chưa verify.
+Mọi kết quả âm nằm trong Limitations. `measurements/` chỉ còn input cho
+`make_figures.py` + trace corpus (archive đầy đủ tại `4fcf644` trong Git history).
 
-## Sửa sau audit (12/2026)
+Verify (Go 1.27.4): `go build/vet/test ./...` xanh ở `CLOUD-3-GATEWAY/src`;
+`paper/reproduce.sh` -> PDF 19 trang, 0 overfull, không undefined.
 
-- Table XII/XIII trong paper được sinh lại từ lưới đã đăng ký (24 cell trace2 và 11 trace thật);
-  số cũ không tái lập được từ code đóng băng. Không đổi claim đã khóa.
-- Gate 9 được gán đúng arm (`fair_coalesce`, `quota_gapdrop`, `quota_gapdrop_coalesce`).
-- qmatch không còn được quảng bá trong abstract/intro/kết luận; FAIL trên trace được báo.
-- Việc còn mở: `../docs/README.md` mục "Still open".
+## Submission
+
+- Zenodo (chỉ account holder làm được): `git archive --format=zip --prefix=cloud3-evidence/ -o paper/cloud3-evidence-$(date +%F).zip HEAD`
+  từ thư mục gốc repo; metadata phải khớp tác giả/ORCID trong manuscript, CC-BY-4.0
+  (data/text) + MIT (code). DOI chưa có — xem việc còn mở ở `../docs/README.md`.
+- Overleaf bundle: tự zip `CLOUD-3-CPU.tex`, `ccloud3.bib`, `figures/*.pdf` khi cần
+  (bản đóng gói cũ trong `remote-upload/` đã gỡ).
+- Cover letter, response-to-reviewers, finite-sample bound (+`bound_synth.py`) và
+  supplement plan là bản nháp/ghi chú exploratory đã gỡ khỏi worktree — còn trong
+  Git history (trạng thái trước commit dọn `paper/` này); khôi phục và cập nhật
+  claim cho khớp bản hiện tại trước khi dùng lại (bản cũ còn nhắc balance/headroom
+  như điều kiện quyết định, đã bị Gate 1 hạ xuống diagnostic).
