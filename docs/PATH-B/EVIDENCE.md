@@ -195,6 +195,40 @@ offered 4798): yield persisted **2509** batches vs fair **2244** (+11.8%; 642,30
 574,464 samples), X̃_gw 0.626 vs 0.526, at the cost of 10 late queries. Data:
 `validation/hil/data/laptop-path.jsonl` + `laptop-path-*.csv`.
 
+## 12. R1 separation cell — PRE-REGISTRATION (written before any R1 run)
+
+Question: can realised-yield be separated from the fair-queueing family
+(EEVDF / WF²Q / fair adaptations) on real gateway hardware in a regime
+designed for the weight signal to bite? Prior attempts failed: H1 scarce
+(yield −1.4% vs EEVDF), E-dominant (−6.6%), simulator Amendment 3 (exact
+ties). Mechanism analysis says the failures share a cause: class demands
+were either met within the horizon or capped by the credit window, so the
+weight signal never differentiated. This cell changes the regime, not the
+criterion:
+
+- **Topology (real hardware):** laptop `loadgen` (2 sensors × 120 batch/s ×
+  256 samples, 45 s) → Jetson broker :8883 → Jetson `gatewayingest`
+  (fresh arm64 build of current source, `taskset -c 0`, `-ccpu 1`, real
+  gzip+HMAC egress, `-inflight-max 64`, `-q-rate 100`, measured EWMA egress
+  cost, fresh ledger per run, gateway duration 60 s) → HomeServer paper
+  Mosquitto :18883 → deployed `cloud3-paper` → Postgres `iot_paper` → ACK.
+  Declared deviations from H1: simulated nodes instead of ESP32 boards
+  (identical wire protocol; radio/SRAM are not part of the scheduler
+  mechanism), stricter 1-core pinning, longer 45 s load and q-rate 100 so
+  class demands are comparable and the cumulative yield estimator has time
+  to differentiate.
+- **Arms:** yield, eevdf, wf2q, fair — same binary, weight rule only.
+  6 paired blocks, order rotated per block (24 runs).
+- **Primary metric:** per-run `processed_messages` DB delta for `gw-test`
+  (bracketed counts, H1 convention). **Primary criterion (frozen, same bar
+  as H1/E-dominant):** yield beats the best baseline mean by ≥5% AND the
+  paired (by block) 95% CI lower bound of yield−best is > 0. Anything else
+  is a fail; no retuning after seeing results.
+- **Secondary:** yield−fair paired CI; per-arm means; manipulation checks
+  (offered = admitted, window_blocked > 0 in most runs, gateway CPU from
+  epoch CSVs). Raw record: `validation/hil/data/r1-separation.jsonl`.
+- Result will be appended below this registration regardless of outcome.
+
 ## Submitted rule retained
 
 Plain terminal-ACK realised-yield weights (`quota_yield`) feeding the shared weighted
