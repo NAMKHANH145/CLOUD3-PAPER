@@ -414,8 +414,10 @@ envelope gains both a predicted-win region and predicted-null/loss regions.
   yield beats best baseline mean by ≥5% AND paired 95% CI lower bound > 0.
 - **Secondary (frozen):** recovery egress = `egress_batches` summed over
   epoch CSV rows with gateway-clock t ≥ 50 s (resume at ≈48 s).
-- **Manipulation checks:** DB delta during the pause window ≈ 0 reported
-  per run; window-blocked epochs > 0 during pause; admitted ≈ offered.
+- **Manipulation checks (amended before runs):** egress in epoch-CSV rows
+  with gateway-clock t in the pause window [28 s, 48 s] ≈ 0 and
+  window-blocked epochs > 0 in that window (DB counts cannot be taken
+  while the container is paused); admitted ≈ offered.
 - Raw record: `validation/hil/data/r4-shift.jsonl`. Result appended below
   regardless of outcome.
 
