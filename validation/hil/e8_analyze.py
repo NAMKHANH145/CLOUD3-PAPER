@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Apply the pre-registered rule of docs/BLIND-TEST-PREREG.md to e8-blind.jsonl.
+"""Apply the pre-registered rule of docs/CANONICAL-TESTS.md appendix to e8-blind.jsonl.
 Prediction (computed from the run's weights and measured stage rates/costs, never from the
 outcome): balance  w_E/w_T >= rho * d_T/d_E,  headroom  w_T*F >= c_T*D.
 Units are normalised: c_T = 1 per batch of T work, rho = c_E/c_T with c_E the measured

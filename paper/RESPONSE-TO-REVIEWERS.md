@@ -37,7 +37,7 @@ drop 102 % of commitments, trace replay 287 %) which the smooth offered load doe
 selector is not better and we report it.
 
 **3. Single-mechanism comparison on the same traces and configurations.** Delivered as
-`docs/R1-GRID.md`: seven vectors plus demand-proportional backlog and semantic coalescing, on the
+`docs/CANONICAL-TESTS.md appendix`: seven vectors plus demand-proportional backlog and semantic coalescing, on the
 same configuration, with the measured exclusions (coalescing −81.5 %, priority-drop −59.2 %).
 
 **4. WT and energy at runtime / operational scope.** §I limits the claim to provisioning-time

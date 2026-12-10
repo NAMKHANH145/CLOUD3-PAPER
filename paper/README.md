@@ -4,14 +4,14 @@ Nguồn LaTeX định dạng IEEEtran cho bản thảo journal (mục tiêu IEEE
 
 - `CLOUD-3-CPU.tex` — nguồn bài, 19 trang (title/abstract: operating envelope).
 - `CLOUD-3-CPU.pdf` — PDF đã biên dịch.
-- `ccloud3.bib` — 40 mục, tất cả đều được trích dẫn; DOI đã đối chiếu Crossref cho các mục chính (xem `../docs/CITATION-VERIFICATION.md`).
+- `ccloud3.bib` — 40 mục, tất cả đều được trích dẫn; DOI đã đối chiếu Crossref cho các mục chính (xem `../docs/README.md (mục Kiểm chứng trích dẫn)`).
 - `figures/f1-...f14-*.pdf` — 10 hình trong bài, style thống nhất, bảng màu Okabe-Ito, bỏ spines trên/phải.
 - `make_figures.py` — sinh lại hình từ các CSV đo đã đóng băng.
 - `reproduce.sh` — 1 lệnh: sinh hình + bibtex + 3 lần pdflatex.
 - `ALGORITHM-SPEC.md` — mô hình, estimator, pseudocode, đăng ký tham số, kiểm thử nhất quán, baseline.
 - `COVER-LETTER.md` — thư gửi toà soạn (IoT-J), nêu novelty và các kết quả âm đã công bố.
 - `REPRO-MANIFEST.md` — bản kê tái lập; `SUPPLEMENT-PLAN.md`, `FINITE-SAMPLE-BOUND.md` — ghi chú bổ trợ.
-- Tình trạng hiện tại và việc còn lại: `../docs/CURRENT-STATUS.md`. Mục lục toàn repo: `../docs/00-INDEX.md`.
+- Tình trạng hiện tại và việc còn lại: `../docs/README.md`. Mục lục toàn repo: `../docs/README.md`.
 
 Hiện trạng: 19 trang, 10 hình, 19 bảng, 40 tài liệu tham khảo, 0 overfull, 0 undefined.
 Ràng buộc trình bày: chỉ dùng `\textbf` và chữ thường; không dùng in nghiêng, code, hay tên file trong thân bài.
@@ -35,4 +35,4 @@ Bằng chứng đóng băng tại commit `4fcf644`. Các commit sau đổi prose
   số cũ không tái lập được từ code đóng băng. Không đổi claim đã khóa.
 - Gate 9 được gán đúng arm (`fair_coalesce`, `quota_gapdrop`, `quota_gapdrop_coalesce`).
 - qmatch không còn được quảng bá trong abstract/intro/kết luận; FAIL trên trace được báo.
-- Việc còn mở: `../docs/CURRENT-STATUS.md` mục "Still open".
+- Việc còn mở: `../docs/README.md` mục "Still open".

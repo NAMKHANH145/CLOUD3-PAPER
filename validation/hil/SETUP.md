@@ -59,4 +59,4 @@ spool directory. The scripts delete both at the end of every run; if you interru
 | `m7_stats.py` | bootstrap CIs for E4/E6 | reads the JSONL records |
 
 The end-to-end topology run (laptop → board → real backend) is described in
-`docs/E9-TOPOLOGY.md`; it needs the backend and its PostgreSQL, not the ack service.
+`docs/CANONICAL-TESTS.md appendix`; it needs the backend and its PostgreSQL, not the ack service.

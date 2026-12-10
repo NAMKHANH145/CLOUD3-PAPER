@@ -3,7 +3,7 @@
 Một thuật toán duy nhất được nộp: **realised-yield weights** (`w_k ∝ s_k/W_k`,
 utility chỉ earned tại terminal ACK) đưa vào **weighted max-min allocator**.
 Operating envelope là phạm vi đo được (ACK in the loop), không phải thuật toán thứ hai.
-Tài liệu: [`docs/00-INDEX.md`](docs/00-INDEX.md).
+Tài liệu: [`docs/README.md`](docs/README.md).
 
 ## Bản đồ source (đã thu gọn về bản tốt nhất)
 

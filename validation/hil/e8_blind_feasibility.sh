@@ -1,5 +1,5 @@
 #!/bin/bash
-# E8 -- pre-registered blind feasibility test (docs/BLIND-TEST-PREREG.md).
+# E8 -- pre-registered blind feasibility test (docs/CANONICAL-TESTS.md appendix).
 # Eleven vectors x six interleaved randomized runs, E6 spool configuration.
 # Measurement: per-run means of the weight vector, stage shares, transform cost and rates,
 # plus commits and Q lateness. The prediction rule is applied afterwards, never here.

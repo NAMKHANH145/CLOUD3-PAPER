@@ -34,5 +34,50 @@ below is the whole suite; anything not listed here is harness or history.
   follow-up is a new pre-registration (e.g. B2-load spool cell).
 - Frozen Phase A (`4fcf644`) is never rerun; its `measurements/` archive was
   trimmed from the worktree to figure/trace inputs only (full archive in Git
-  history at `4fcf644`),
-  new results live in `docs/PATH-B/` records with their own commits.
+  history at `4fcf644`); new results live in `docs/PATH-B/EVIDENCE.md`.
+
+
+## Appendix — superseded records (merged gist; originals in Git history)
+
+### E8 blind feasibility (round 3, fail — superseded as a test by B6)
+
+Pre-registered before runs: E6 spool config, 11 policy vectors × 6 interleaved
+randomised reps, 55 s runs, prediction rule computed per run from measured
+weights/rates (balance + headroom legs), near-ceiling = within 7% of session
+max. Data: `validation/hil/data/e8-blind.jsonl` (66 runs).
+
+Result: **predictive validity not established.** Session max 2,406 commits
+(single-run extreme); no vector's mean inside the 7% band (best `adaptive`
+Q-off 1,972; realised yield 1,105). Headroom leg not identifiable from recorded
+quantities (trivially satisfied or violated depending on demand definition).
+Only stable effects are exclusion effects: coalescing vectors −80%, fixed
+priority −60%. Recorded as a documented failed attempt to promote the
+diagnostic to a predictor.
+
+### E9 topology on the old full backend (superseded by paper-stack sweep)
+
+Laptop loadgen (4 sensors × 256 samples) → Jetson broker/gateway (1 core) →
+old HomeServer backend: persist ratio 1.000 at 8 and 16 batch/s/sensor
+(203,776 / 408,576 samples), 0.405 at 32/s (331,520 of 818,176); saturation
+64–128 batch/s. Two old-stack facts: silent rejection above the then-default
+1000-sample validator cap, and `acked=0` (ACK path not subscribed). Both are
+fixed on the trimmed paper stack — see `PATH-B/EVIDENCE.md` §8 for the rerun.
+Data: `validation/hil/data/e9-topology.jsonl`.
+
+### R1 mechanism grid (CPU-bound spool, reviewer R1-3)
+
+65,536-sample batches, gzip9+HMAC/AES, 1 core (81–86%), spool, 55 s runs,
+randomised order, n=10/arm (8 for later mechanisms); data
+`validation/hil/data/e6-spool-cpubound.jsonl` + `e6b-mechanisms.jsonl`.
+
+| mechanism | n | commits | Δ vs equal | t |
+|---|---:|---:|---:|---:|
+| greedy (LPT order) | 10 | 1,952 | +55.8% | 3.4 |
+| backlog (demand-proportional) | 8 | 1,792 | +42.9% | 3.5 |
+| max-weight backlog | 10 | 1,662 | +32.6% | 2.0 |
+| equal weights | 10 | 1,253 | — | — |
+| realised yield | 10 | 1,235 | −1.5% | −0.1 |
+| regime-aware selector | 10 | 1,185 | −5.4% | −0.3 |
+| earliest deadline | 10 | 1,031 | −17.7% | −1.1 |
+| fixed priority | 10 | 511 | −59.2% | −4.7 |
+| semantic coalescing | 8 | 232 | −81.5% | −7.8 |
