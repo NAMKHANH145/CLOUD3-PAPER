@@ -542,8 +542,9 @@ Variants measured on the hwlike preset (10 seeds × 4 workloads):
 | per-run shared (adopted) | 0.15 / 0.3 | 3.3% / 4.1% | 40/40 tie |
 
 Per-job and per-epoch draws average out over the 40-epoch horizon; the
-per-run factor matches the best-controlled hardware cell (R4: yield
-CV 3.8% at Noise 0.3 → 4.1%). R2's larger spread (12.6%) comes from
+per-run factor at Noise 0.3 gives per-workload CV 1.6% mean (6.6% max),
+pooled 4.1% — same order as the best-controlled hardware cell (R4 yield
+CV 3.8%, single config). R2's larger spread (12.6%) comes from
 deadline-cap dynamics the hwlike workloads do not model (sim DQ is in
 epochs, hardware cap was 1 ms), not from service-time jitter alone.
 Hardware-side variance reduction already in the protocol: core pinning,
