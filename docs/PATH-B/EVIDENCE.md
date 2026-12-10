@@ -228,6 +228,14 @@ criterion:
   (offered = admitted, window_blocked > 0 in most runs, gateway CPU from
   epoch CSVs). Raw record: `validation/hil/data/r1-separation.jsonl`.
 - Result will be appended below this registration regardless of outcome.
+- **Amendment (harness fault, before any valid run):** the first three
+  attempts (block 1: yield/eevdf/wf2q) produced `db_delta = 0`, `acked = 0`,
+  egress stuck at the 64-batch window. Diagnosis from the backend log:
+  every batch rejected `unknown_sensor` — `gw-test` in `iot_paper` only had
+  the ESP32 board sensor ids seeded, not the loadgen ids `sensor-00/01`.
+  Provisioning fault, not a result: those runs are excluded, the sensors
+  and their twin graph were seeded, and the cell was restarted clean from
+  block 1. No criterion, arm, load or duration changed.
 
 ## Submitted rule retained
 
