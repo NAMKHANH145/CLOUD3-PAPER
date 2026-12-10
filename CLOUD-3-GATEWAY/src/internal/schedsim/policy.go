@@ -1009,13 +1009,6 @@ func psi(cfg Config, b float64) float64 {
 	return cfg.Pi * b / room
 }
 
-// pMiss is a linear ramp: a sample aged a epochs misses if the remaining time
-// is shorter than the drain plus one ack round trip. Placeholder model, not a
-// measurement.
-func pMiss(cfg Config, age float64) float64 {
-	return pMissDT(cfg, cfg.DT, age)
-}
-
 func pMissDT(cfg Config, dt int, age float64) float64 {
 	if dt <= 0 {
 		return 1

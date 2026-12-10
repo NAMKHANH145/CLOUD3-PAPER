@@ -237,6 +237,19 @@ criterion:
   and their twin graph were seeded, and the cell was restarted clean from
   block 1. No criterion, arm, load or duration changed.
 
+- **Result (24/24 runs, after restart): FAIL on the primary criterion.**
+  Means (DB delta/run): eevdf 4730.8, yield 4684.3, wf2q 4671.2, fair 4379.8.
+  Yield vs best baseline (EEVDF): **−1.0%**, paired diffs by block
+  [+1712, −2400, +1060, −1945, +2500, −1206], 95% CI [−2212, +2119], 3W/3L.
+  Yield−WF²Q +0.3% (CI [−2485, +2511]); yield−fair +7.0% mean but CI
+  [−1769, +2378] includes zero. Manipulation checks pass (window blocked
+  ~100/120 epochs every run; admitted ≈9,500–9,900 of 10,798 offered), so
+  the cell was in the intended ACK-bound regime — but run-to-run spread
+  (SD ≈1,200–1,400, ~25% of the mean) swamps arm effects at n=6. Even in a
+  regime built for the weight signal to bite, realised-yield does not
+  separate from EEVDF/WF²Q/fair on hardware. Data:
+  `validation/hil/data/r1-separation.jsonl`.
+
 ## Submitted rule retained
 
 Plain terminal-ACK realised-yield weights (`quota_yield`) feeding the shared weighted

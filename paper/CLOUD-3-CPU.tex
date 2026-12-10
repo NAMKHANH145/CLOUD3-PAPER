@@ -17,7 +17,7 @@
 \setlength{\intextsep}{4pt plus 1pt}
 \begin{document}
 
-\title{Backlog-Aware CPU Scheduling with an Operating Envelope for Resource-Constrained IoT Gateways}
+\title{Realised-Yield CPU Scheduling with an Operating Envelope for Resource-Constrained IoT Gateways}
 
 \author{\IEEEauthorblockN{Nam-Khanh Dang, Trung Tran-Vinh, Vinh Tran-Quang}
 \IEEEauthorblockA{\\Hanoi University of Science and Technology, Hanoi, Vietnam}}
@@ -135,7 +135,12 @@ event-driven pipelines~\cite{welsh2001}. Queue stability and congestion control 
 IoT and edge settings are studied in~\cite{queuerl2025,congestion2024,gateway2025,rlqueue2025,back2024,auction2024}.
 Our allocator also uses weighted max-min water filling, but its weights come from
 realised utility per CPU second rather than nominal demand, queue length, or a
-fixed priority. This distinction matters because a deficit that cannot be closed
+fixed priority. For scale, the closest quantitative neighbour, Rajomon~\cite{xing2025},
+reports 78\% lower tail latency and 45\% higher goodput against state-of-the-art
+overload control on microservice graphs up to 140 cores; the settings are not
+directly comparable (distributed token-market admission and shedding across services
+versus a single-gateway CPU split), and our gains are measured against equal splitting
+and fair-queueing adaptations on one core. This distinction matters because a deficit that cannot be closed
 by CPU should not attract CPU.
 
 \subsection{Batching, freshness, and stream semantics}
@@ -1112,6 +1117,14 @@ simulation-regime only. In a registered E-dominant hardware cell
 (15 paired blocks, measured egress cost in the demand model, real
 backend) realised yield trails the best baseline by $6.6\,\%$ with every
 paired interval including zero, reversing the single-run pilot signal.
+A third registered attempt designed for the weight signal to bite
+(45\,s acknowledgement-bound cell, credit window 64, query rate 100/s,
+Jetson gateway on one core, PostgreSQL backend, 6 paired blocks) also does
+not separate: realised yield averages 4,684 persisted batches per run
+against EEVDF's 4,731 ($-1.0\%$, paired interval including zero, 3W/3L)
+and WF$^2$Q's 4,671, ahead of fair by $7.0\%$ on average with its interval
+also including zero; run-to-run spread (SD $\approx$25\% of the mean)
+swamps arm effects at this scale.
 Three principled variants (in-flight credit, marginal-window yield,
 lag-amplified yield) were also tried; none separates from EEVDF on
 hardware or in simulation beyond one coalesce cell, because demand caps
@@ -1136,8 +1149,8 @@ superiority over an optimal index policy: the baselines are not a Whittle index,
 and fair coalescing remains the strongest external competitor. The fair-queueing
 adaptations implement the published definitions at epoch granularity --- EEVDF
 lag, eligibility and virtual deadlines as in the Linux kernel EEVDF
-(docs.kernel.org/scheduler/sched-eevdf), WF$^2$Q virtual start/finish-tag
-eligibility, the drift-plus-penalty score, and a finite-state Whittle relaxation
+~\cite{kernelEEVDF}, WF$^2$Q virtual start/finish-tag
+eligibility~\cite{bennett1996wf2q}, the drift-plus-penalty score, and a finite-state Whittle relaxation
 --- with pseudocode in the specification supplement (ALGORITHM-SPEC \S6); every
 arm shares the same allocator and dispatch in the simulator, so only the weight
 signal varies. They are adaptations, not kernel or network-simulator ports, and

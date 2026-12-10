@@ -71,14 +71,18 @@ Còn mở (theo thứ tự):
 
 ## Kiểm chứng trích dẫn (26/11/2026)
 
-Đã đối chiếu Crossref trực tiếp cho 3 mục trong `paper/ccloud3.bib` —
-khớp tiêu đề/tác giả đầu/năm/trang/venue: `luo2021`
-(10.1109/COMST.2021.3106401), `xu2024bouncer`
-(10.1145/3626246.3653384), `wang2024batchit`
-(10.1109/NOMS59830.2024.10575298). **Chưa kiểm chứng:** `zdebroy2023`,
-`xing2025`, `park2024`, `zhou2018`, `neely2010`, `welsh2001`, `nagle1984`,
-`mqtt5`, `yates2021` và toàn bộ danh sách §15.3 của bản thảo cũ — không
-trích §15.3 vào paper khi chưa xác minh DOI.
+Đã đối chiếu Crossref trực tiếp (26/11/2026 cho các mục chính;
+10/12/2026 cho phần còn lại) — khớp tiêu đề/tác giả/năm/trang/venue/DOI:
+`luo2021`, `xu2024bouncer`, `wang2024batchit`, `zdebroy2023` (sửa pages
+1--37 theo Crossref), `park2024`, `zhou2018` (bổ sung pages 149--161),
+`welsh2001`, `nagle1984` (sửa pages 61--65 của bản tái bản CCR 1995),
+`yates2021`, `neely2010` (ISBN qua OpenLibrary, DOI nhà xuất bản),
+`xing2025` (trang USENIX NSDI'25, khớp bibtex chính thức),
+`mqtt5` (trang chuẩn OASIS, 07/03/2019). Hai mục thêm ở vòng review này
+(`bennett1996wf2q` DOI 10.1109/INFCOM.1996.497885;
+`kernelEEVDF` docs.kernel.org) cũng đã xác minh trực tiếp. Lưu ý: danh
+sách §15.3 của bản thảo cũ vẫn không được trích khi chưa xác minh riêng
+từng mục.
 
 ## Đã gỡ khỏi worktree (vẫn khôi phục được từ Git)
 

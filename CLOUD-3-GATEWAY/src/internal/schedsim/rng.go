@@ -27,11 +27,3 @@ func (r *rng) float(lo, hi float64) float64 {
 	u := float64(r.next()>>11) / float64(1<<53)
 	return lo + u*(hi-lo)
 }
-
-// intn returns a value in [0, n).
-func (r *rng) intn(n int) int {
-	if n <= 0 {
-		return 0
-	}
-	return int(r.next() % uint64(n))
-}
