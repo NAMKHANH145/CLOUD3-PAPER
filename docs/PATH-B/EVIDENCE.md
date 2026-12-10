@@ -306,6 +306,44 @@ envelope gains both a predicted-win region and predicted-null/loss regions.
   same frozen primary bar (≥5% + paired CI lower bound > 0 vs best baseline).
   Raw record: `validation/hil/data/r3-spool.jsonl`.
 
+## 15. Envelope predictor exploration — sim-trained, hardware transfer fails (negative result)
+
+Question: can a small predictor over measurable cell features forecast the
+sign of realised-yield's advantage (vs fair) before running a cell?
+Training data are simulator cells only; hardware cells are held out.
+
+- **Sweep:** 96 configurations from `schedsim` (temporary sweep driver,
+  deleted after use): rate {150, 600} × E-bytes {4 KiB, 2 MiB} × AckDelay
+  {0, 1, 4} × homogeneous/heterogeneous nodes × ELatestFrac {0, 0.5} ×
+  seeds {7, 8}, contended budget (CCpu 0.03). Policies: yield, fair, EEVDF,
+  WF²Q. Features (config-derived): ack_loop, log1p(ack_delay), log saturation
+  (offered work / P_opt), log E-share, log Q-share, min-class comparable
+  share, heterogeneity flag. Target: yield − fair > 0.005 (win).
+- **Fit:** L2 logistic regression (numpy, standardised features).
+  Leave-one-out accuracy on sim cells: **95.8%** (majority baseline 54.2%).
+  Largest coefficients: E-share +2.33, saturation +1.48, Q-share −1.10,
+  ack_delay −1.02, comparable −0.41. Note: in this sweep the win-vs-fair and
+  win-vs-best labels coincide on all 96 cells (no cell where yield beats
+  fair but not EEVDF/WF²Q), so the sweep cannot teach the vs-best distinction.
+- **Transfer to hardware cells (held out, hand-mapped features from records):**
+  E4-real-gzip, H1-scarce, H1-ack-bound, E-dominant, B6 C1–C4, R1 = 9 cells.
+  The sim-trained model predicts win-probability ≈ 0.00 for every hardware
+  cell: 6/9 "correct" by predicting not-win everywhere, missing all three
+  actual wins (E4, B6 C3, B6 C4). **Transfer fails** — config-proxy feature
+  scales do not carry across domains; a usable detector needs measured
+  (same-scale) features on both sides.
+- **Frozen predictions recorded before R2/R3 outcomes are analysed:**
+  R2 (efficiency-heterogeneous, ACK-bound): predict **not-win** vs fair
+  (model p≈0.00; disagrees with the §13 mechanism hypothesis — the
+  disagreement itself is the test). R3 (spool): predict not-win/tie.
+  R4 (regime shift, not yet run): predict not-win vs fair.
+- **Conclusion:** the sim-trained envelope predictor is a negative result
+  and is **not** implemented in the gateway or simulator (no `PredictEnvelope`
+  code was added; a measured-feature version remains future work, consistent
+  with the manuscript's statement that no online boundary detector has yet
+  passed a pre-registered test). Predictor fitting code and sweep CSV were
+  exploratory artifacts, not committed.
+
 ## Submitted rule retained
 
 Plain terminal-ACK realised-yield weights (`quota_yield`) feeding the shared weighted
