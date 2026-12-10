@@ -73,5 +73,7 @@ commit. The LaTeX tree needs no network access.
 |---|---|---|
 | B6 blind envelope test (sign 3/4, rank 4/4) | `validation/hil/data/b6-blind.jsonl`, `b6-blind-result.json` | `validation/hil/b6_blind.sh` + `b6_analyze.py` (predictions hashed before runs, `docs/PATH-B/EVIDENCE.md`) |
 | Q1-baseline confrontation (gate workloads) | `validation/q1-gate/seed*.csv`, `validation/q1-het/seed*.csv` | `cmd/eval -mode q1` / `-mode q1het` (`docs/PATH-B/EVIDENCE.md`) |
-| Floors A/B + starvation cell (inconclusive) | `validation/hil/data/floors-ab.jsonl`, `starvation-ab.jsonl` | `validation/hil/floors_ab.sh`, `starvation_ab.sh` |
+| Floors A/B + starvation cell (inconclusive) | `validation/hil/data/floors-ab.jsonl`, `starvation-ab.jsonl` (removed from worktree in cleanup; recoverable in Git history before `ea0ebba`) | `validation/hil/floors_ab.sh`, `starvation_ab.sh` (likewise in Git history) |
+| H1 hardware confrontation, scarce + ACK-bound cells (56 runs) | `validation/hil/data/h1-boards.jsonl` | `validation/hil/h1_boards.sh` (`docs/PATH-B/EVIDENCE.md`) |
+| E-dominant hardware cell (75 runs) | `validation/hil/data/edominant.jsonl` — **truncated**: aborted rerun overwrote the complete record; 14 partial rows remain | Numbers analysed at run time, recorded in `docs/PATH-B/EVIDENCE.md`; table cannot be recomputed from the released JSONL |
 | Paper-stack deployment + E9 sweep on trimmed backend | `validation/hil/data/paper-stack-sweep.jsonl`, `paper-sweep-rate*.csv` | `docs/PATH-B/EVIDENCE.md` (HomeServer `iot_paper` DB) |

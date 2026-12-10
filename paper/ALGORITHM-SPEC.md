@@ -164,6 +164,16 @@ to stay at the frozen page/overfull/undefined counts.
 Every baseline is paired on `(trace, configuration)`; no baseline is run on a different
 grid or seed. The 24-cell and 11-trace grids are reported separately.
 
+Provenance: the adaptations implement the published definitions at epoch granularity,
+sharing this simulator's allocator and dispatch so only the weight signal varies. EEVDF
+follows the kernel definition (lag, eligibility, virtual deadline; Linux kernel
+documentation `docs.kernel.org/scheduler/sched-eevdf`, EEVDF since kernel 6.6, Zijlstra
+proposal 2023; original publication 1995). WF^2Q follows Bennett--Zhang virtual
+start/finish-tag eligibility. DPP follows the drift-plus-penalty score (per-class virtual
+queue = remaining offered utility, scored by prior density). Whittle is the finite-state
+relaxation of Section 2's index problem, not an optimal index policy. These are
+adaptations for controlled comparison, not kernel or network-simulator ports.
+
 ## 7. Candidate algorithm improvements (none applied)
 
 Ordered by evidence value per effort. Each needs a prereg before any run.

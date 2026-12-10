@@ -67,7 +67,10 @@ Predictions hashed before runs (`b6-blind-predictions.sha256` =
 | C3 | ack window 512 | 9,775 | 9,623 | 9,585 | 9,567 | +1.6% | `+` hit |
 | C4 | ack window 64 | 4,722 | 4,462 | 4,391 | 4,382 | +5.8% | `+` hit |
 
-Primary (sign ≥3/4): **PASS 3/4**. Secondary (rank ±1 ≥3/4): **PASS 4/4**. Caveat recorded
+Primary (sign ≥3/4): **PASS 3/4**. Secondary (rank ±1 ≥3/4): **PASS 4/4**. Paired yield−fair effects recomputed from `b6-blind.jsonl` (n=10/cell):
+C1 +0.01% [−0.11%, +0.13%], C2 +0.03% [−0.06%, +0.11%],
+C3 +2.20% [−6.85%, +11.25%], C4 +6.42% [−2.35%, +15.20%] — every 95% CI includes
+zero, so B6 is sign/rank support, not per-cell significance. Caveat recorded
 in the original result: spool cells were under-loaded (8 sensors, spread 0.06%), so the
 spool side of the envelope remains untested by B6 — not refuted. Never rerun under this name.
 
