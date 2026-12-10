@@ -773,6 +773,15 @@ func (q Quota) Decide(cfg Config, st State) Decision {
 			}
 		}
 	}
+	dec := buildQuotaDispatch(cfg, st, q, alloc, demand, urgent)
+	return dec
+}
+
+// buildQuotaDispatch constructs the item-level dispatch (T drains, Q serves,
+// E enqueues) for a quota vector. It is split from Quota.Decide so that
+// lookahead probes can evaluate alternative quotas with exactly the same
+// dispatch semantics instead of merely relabelling a base decision.
+func buildQuotaDispatch(cfg Config, st State, q Quota, alloc AllocResult, demand, urgent [3]float64) Decision {
 	dec := Decision{
 		Quota:          alloc.F,
 		TotalCap:       cfg.BOpt(),
