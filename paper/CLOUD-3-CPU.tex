@@ -266,9 +266,8 @@ $[t_0,t_0+H)$:
 Jobs arriving during drain may complete but do not enter the denominator. A
 superseded latest update is not a distinct offered value, so both its offered
 utility and its work disappear from the accounting. Egress completes only at the backend
-acknowledgement emitted after a durable commit; telemetry earns when durably stored in the
-gateway ledger (its own stage completing), and queries complete on an on-time answer under
-their allocated budget.
+acknowledgement; telemetry earns when durably stored in the gateway ledger; queries complete
+on an on-time answer under their allocated budget.
 
 \subsection{Job states and failure taxonomy}
 A telemetry sample can be pending at the node, stored in the gateway ledger,
@@ -1010,9 +1009,8 @@ and Figure~\ref{fig:ablation} shows the ablation and the overlap between mechani
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\columnwidth]{figures/f2-envelope.pdf}
-\caption{Operating envelope over 59 holdout instances; the shaded band marks
-negative backlog-aware gain.}
+\includegraphics[width=0.97\columnwidth]{figures/f2-envelope.pdf}
+\caption{Operating envelope over 59 holdout instances.}
 \label{fig:envelope}
 \end{figure}
 

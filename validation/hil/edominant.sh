@@ -12,7 +12,7 @@ run_one () {  # arm rep
   local before=$(dbcount)
   $JT "rm -f /tmp/ed.csv /tmp/ed.db*; nohup /usr/local/bin/gatewayingest.fix -broker-out ssl://100.72.161.110:18883 -ca /home/long/c3-hil/certs/ca.crt -user gateway -pass gateway -gateway gwtest -policy $arm -q-rate 400 -ccpu 1 -ce 0.0004 -egzip 9 -esign -broker-in ssl://127.0.0.1:8883 -duration 30s -inflight-max 512 -epoch-out /tmp/ed.csv -db /tmp/ed.db -fsync=false >/tmp/ed-$arm-$rep.log 2>&1 & echo up" >/dev/null
   sleep 3
-  for i in 0 1 2 3; do /tmp/lg-x86 -broker ssl://100.80.1.14:8883 -ca /tmp/jetson-ca/ca.crt -gateway gwtest -sensor sensor-0$i -rate 60 -samples 1024 -interval-us 15 -duration 22s >/dev/null 2>&1 & done
+  for i in 0 1 2 3; do /tmp/lg-x86 -broker ssl://100.80.1.14:8883 -ca /tmp/jetson-ca/ca.crt -gateway gwtest -sensor sensor-0$i -rate 12 -samples 4096 -interval-us 20 -duration 22s >/dev/null 2>&1 & done
   sleep 28
   local after=$(dbcount)
   scp -q root@100.80.1.14:/tmp/ed.csv /tmp/ed-$arm-$rep.csv 2>/dev/null || true
