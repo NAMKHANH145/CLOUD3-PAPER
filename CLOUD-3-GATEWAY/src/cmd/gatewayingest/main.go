@@ -210,6 +210,29 @@ func yieldLagWeightsGW(yi schedsim.YieldInput, demand [3]float64) [3]float64 {
 	return finishGW(w, demand, yi.WMin)
 }
 
+// yieldCostNormWeightsGW mirrors schedsim yieldCostNormWeights: w=(s*c_k)/Wtot
+// with Way-1A earned accounting; c_k = prior utility of the class.
+func yieldCostNormWeightsGW(yi schedsim.YieldInput, demand [3]float64) [3]float64 {
+	_, _, cQv := schedsim.YieldDefaults()
+	ck := [3]float64{1.0, 0.02, cQv}
+	var w [3]float64
+	for k := 0; k < 3; k++ {
+		if yi.Offered[k] <= 0 {
+			continue
+		}
+		s := yi.Earned[k] / yi.Offered[k]
+		if s >= 1-1e-9 {
+			continue
+		}
+		if yi.Work[k] > 1e-12 {
+			w[k] = s * ck[k] / yi.Work[k]
+		} else {
+			w[k] = yi.Prior[k] / yi.Offered[k]
+		}
+	}
+	return finishGW(w, demand, yi.WMin)
+}
+
 func cpuSec() float64 {
 	var ru syscall.Rusage
 	if err := syscall.Getrusage(syscall.RUSAGE_SELF, &ru); err != nil {
@@ -864,6 +887,8 @@ func main() {
 				weights = eevdfWeightsGW(yi, [3]float64{wT, wE, float64(*qRate) * cQ})
 			} else if *policyName == "yieldlag" {
 				weights = yieldLagWeightsGW(yi, [3]float64{wT, wE, float64(*qRate) * cQ})
+			} else if *policyName == "yieldcn" {
+				weights = yieldCostNormWeightsGW(yi, [3]float64{wT, wE, float64(*qRate) * cQ})
 			} else if *policyName == "strict_priority" {
 				// Industrial baseline: fixed priority T > E > Q, no weights, no
 				// estimator. The highest-priority class with a backlog takes the

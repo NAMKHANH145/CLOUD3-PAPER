@@ -27,6 +27,19 @@ registering a foreknown-null cell adds no information. The accounting fix
 itself (T earns at durable insert; Q under budget) is retained as correct
 instrumentation, identical in simulator and gateway.
 
+## Cost-normalised variant (Way 1B) — pilot outcome
+
+`w_k = (s_k·c_k)/W_k^tot` (schedsim `quota_yield_costnorm`, gateway arm
+`yieldcn`) wins the sustained coalesce cell in simulation (0.6624 vs yield
+0.5881, EEVDF 0.5108) but loses the near/outage coalesce cells slightly.
+On hardware at window 2048/q150, two pilot pairs reverse each other
+(577 vs 666; then 450 vs 403) — run-to-run variance exceeds any weight
+effect, and yieldcn inflates late queries (268–337 vs EEVDF 8–81) via the
+Q budget. Not registered as confirmatory; recorded here as a tested and
+rejected variant branch. Four weight-rule variants have now been tried
+(inflight, marginal, lag, costnorm) plus admission discount: none
+separates on hardware.
+
 ## Frozen configuration
 
 - Binary: Jetson `gatewayingest.fix` md5 `5414a79e…` (Way-1A accounting +

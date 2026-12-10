@@ -460,6 +460,10 @@ type Quota struct {
 	// is scaled by 1/(1+PendingE/1MiB) so ingest is throttled while egress
 	// backlog is large, reserving CPU for the stage that commits utility.
 	YieldAdmWeights bool
+	// YieldCostNormWeights: realised yield normalised by expected work:
+	// w_k = (s_k * c_k) / W_k^tot with Way-1A accounting. Removes the 1/rho
+	// throttle on the expensive stage.
+	YieldCostNormWeights bool
 	// DPPWeights is the drift-plus-penalty adaptation registered in
 	// docs/PATH-B/Q1-BASELINES-PREREG.md: virtual queue = remaining offered
 	// utility, scored by prior density. No realised-yield feedback.
@@ -508,6 +512,9 @@ func (q Quota) Name() string {
 	}
 	if q.YieldAdmWeights && q.NoLease && q.NoFloors {
 		return "quota_yield_adm"
+	}
+	if q.YieldCostNormWeights && q.NoLease && q.NoFloors {
+		return "quota_yield_costnorm"
 	}
 	if q.DPPWeights {
 		return "quota_dpp"
@@ -641,6 +648,9 @@ func (q Quota) Decide(cfg Config, st State) Decision {
 	}
 	if q.YieldAdmWeights {
 		weights = yieldAdmWeights(cfg, st)
+	}
+	if q.YieldCostNormWeights {
+		weights = yieldCostNormWeights(cfg, st)
 	}
 	if q.DPPWeights {
 		weights = dppWeights(cfg, st, demand)
@@ -1568,6 +1578,35 @@ func yieldAdmWeights(cfg Config, st State) [3]float64 {
 	w := yieldWeights(cfg, st)
 	if st.PendingE > 0 {
 		w[0] /= 1 + float64(st.PendingE)/(1<<20)
+	}
+	return finishWeights(w, [3]float64{1, 1, 1}, cfg.WMin)
+}
+
+// yieldCostNormWeights: w_k = (s_k * c_k) / W_k^tot using Way-1A earned
+// accounting; expected per-unit costs c_k come from the prior density
+// inverse (c_k = u_k / prior_k).
+func yieldCostNormWeights(cfg Config, st State) [3]float64 {
+	offered, earned := offeredEarned(cfg, st)
+	prior := priorDensity(cfg)
+	util := [3]float64{cfg.UTelemetry, cfg.UHistory, cfg.UQuery}
+	var w [3]float64
+	for k := 0; k < 3; k++ {
+		if offered[k] <= 0 {
+			continue
+		}
+		s := earned[k] / offered[k]
+		if s >= 1-1e-9 {
+			continue
+		}
+		ck := 0.0
+		if prior[k] > 0 {
+			ck = util[k] / prior[k]
+		}
+		if st.TotalWork[k] > 1e-12 {
+			w[k] = s * ck / st.TotalWork[k]
+		} else {
+			w[k] = prior[k] / offered[k]
+		}
 	}
 	return finishWeights(w, [3]float64{1, 1, 1}, cfg.WMin)
 }
