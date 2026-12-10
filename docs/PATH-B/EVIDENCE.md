@@ -286,6 +286,19 @@ EEVDF's lag term may partially mimic this, so the primary bar is unchanged.
   binary failed at CA load. Provisioning fault, not a result: attempts
   excluded, certificates regenerated and broker restarted, cell restarted
   clean from block 1. No criterion, arm, load or duration changed.
+- **Amendment R2b (manipulation failure in v1, before any analysed run):**
+  the first 15 attempts under the v1 parameters are **excluded**: measured
+  Q completion was 99.2–100% at the 50 ms deadline (the synthetic query is
+  a ~1 ms SQLite count, so the deadline never binds), and with window 64
+  over a loopback backend every arm persisted 7,161–7,336 batches (spread
+  2.4%) — throughput was window/RTT-bound, not CPU-bound, so the weight
+  signal had nothing to act on. Excluded pilot (not analysed): at
+  `-q-deadline 1ms` with no window cap, Q completion falls to 79.7% and
+  egress becomes CPU-bound (window_blocked = 0, inflight grows).
+  **R2b parameters (frozen now):** `-q-deadline 1ms`, no `-inflight-max`
+  (unbounded window), everything else unchanged (arms, 8 blocks, load,
+  durations, primary criterion). Manipulation checks for R2b: Q completion
+  fraction ∈ [0.2, 0.9] per arm reported; window_blocked ≈ 0 expected.
 
 ## 14. R3 spool-corner cell — PRE-REGISTRATION (written before any R3 run)
 
