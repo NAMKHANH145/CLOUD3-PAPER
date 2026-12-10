@@ -22,6 +22,14 @@ type Decision struct {
 	// X is the number of samples to drain from each node this epoch.
 	X []int
 
+	// TChunks optionally identifies exact backlog chunks to drain, per node.
+	// It is empty for every registered policy. LSBS probes use it to select
+	// discrete batches instead of pretending that a per-node total can
+	// represent item ordering. Entries are (node, arrival epoch, samples);
+	// ApplyEpoch still enforces quota/writer/ledger caps and FIFO remnant
+	// accounting for anything not selected.
+	TChunks []ChunkSel
+
 	// Enqueue lists how many bytes of each stored job to hand to the uplink
 	// queue this epoch. Jobs absent from the list are not enqueued.
 	Enqueue []EnqReq
@@ -36,6 +44,15 @@ type Decision struct {
 	// CoalesceLatest enables LATEST supersession in ApplyEpoch. Only a policy
 	// that explicitly opts in may drop an unsent LATEST value.
 	CoalesceLatest bool
+}
+
+// ChunkSel identifies one backlog chunk in a node's FIFO queue. Arrival is
+// the chunk's arrival epoch in State.Backlog; simulator arrivals are unique
+// per (node, arrival) in BeginEpoch because one chunk is appended per epoch.
+type ChunkSel struct {
+	Node    int
+	Arrival int
+	Samples int
 }
 
 // EnqReq asks to move Bytes of job Job into the uplink queue.
@@ -348,32 +365,80 @@ func ApplyEpoch(cfg Config, in State, dec Decision) State {
 		writerUsed += want
 		st.Ledger += newBytes
 
-		// Consume the drained samples FIFO and derive the deadline from the
-		// oldest sample that leaves the node.
+		// Consume the drained samples. Legacy policies use FIFO. LSBS probes
+		// may name exact chunks; selected chunks are removed in selection
+		// order and unselected chunks keep their relative order.
 		oldest := t
 		left := want
 		horizonSamples := 0
-		for len(st.Backlog[i]) > 0 && left > 0 {
-			c := &st.Backlog[i][0]
-			if c.arrival < oldest {
-				oldest = c.arrival
+		var selected []ChunkSel
+		for _, cs := range dec.TChunks {
+			if cs.Node == i {
+				selected = append(selected, cs)
 			}
-			take := c.samples
-			if take > left {
-				take = left
+		}
+		if len(selected) > 0 {
+			// Clamp the explicit selection to the enforced want computed above.
+			remaining := make([]chunk, 0, len(st.Backlog[i]))
+			for _, c := range st.Backlog[i] {
+				remaining = append(remaining, c)
 			}
-			// A batch may mix epochs. Only the portion that arrived before H
-			// belongs to X̃_H's cohort (§9.26).
-			if c.arrival < cfg.Horizon {
-				horizonSamples += take
+			for _, cs := range selected {
+				if left <= 0 {
+					break
+				}
+				for idx := range remaining {
+					if remaining[idx].arrival != cs.Arrival {
+						continue
+					}
+					take := remaining[idx].samples
+					if cs.Samples > 0 && cs.Samples < take {
+						take = cs.Samples
+					}
+					if take > left {
+						take = left
+					}
+					if take <= 0 {
+						break
+					}
+					if remaining[idx].arrival < oldest {
+						oldest = remaining[idx].arrival
+					}
+					if remaining[idx].arrival < cfg.Horizon {
+						horizonSamples += take
+					}
+					remaining[idx].samples -= take
+					left -= take
+					if remaining[idx].samples == 0 {
+						remaining = append(remaining[:idx], remaining[idx+1:]...)
+					}
+					break
+				}
 			}
-			if c.samples <= left {
-				left -= c.samples
-				st.Backlog[i] = st.Backlog[i][1:]
-				continue
+			st.Backlog[i] = remaining
+		} else {
+			for len(st.Backlog[i]) > 0 && left > 0 {
+				c := &st.Backlog[i][0]
+				if c.arrival < oldest {
+					oldest = c.arrival
+				}
+				take := c.samples
+				if take > left {
+					take = left
+				}
+				// A batch may mix epochs. Only the portion that arrived before H
+				// belongs to X̃_H's cohort (§9.26).
+				if c.arrival < cfg.Horizon {
+					horizonSamples += take
+				}
+				if c.samples <= left {
+					left -= c.samples
+					st.Backlog[i] = st.Backlog[i][1:]
+					continue
+				}
+				c.samples -= left
+				left = 0
 			}
-			c.samples -= left
-			left = 0
 		}
 		st.Jobs = append(st.Jobs, Job{
 			ID:          len(st.Jobs),
