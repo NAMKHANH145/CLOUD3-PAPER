@@ -118,6 +118,9 @@ func TestChainMechanismProbe(t *testing.T) {
 	base := Quota{YieldWeights: true, NoLease: true, NoFloors: true}
 	policies := []Policy{
 		base,
+		ChainIndexQuota{Base: base},
+		ChainIndexQuota{Base: base, GateOrdering: true},
+		ChainIndexQuota{Base: base, PressureEpochs: 1},
 		AckClockQuota{Base: base},
 		ChainPriorityQuota{Base: base},
 		BulkQuota{Base: base},
