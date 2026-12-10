@@ -603,9 +603,13 @@ func main() {
 		ingestBatches.Add(1)
 		t0 := cpuSec()
 		defer func() {
+			// Same lock as measure(): both write classWork, and the epoch
+			// snapshot reads it under mu — one lock for all three accesses.
+			workMu.Lock()
 			d := cpuSec() - t0
-			mu.Lock()
 			classWork[0] += d
+			workMu.Unlock()
+			mu.Lock()
 			tCost = 0.95*tCost + 0.05*d
 			mu.Unlock()
 		}()
@@ -746,24 +750,25 @@ func main() {
 					return
 				case at := <-tq.C:
 					deadline := at.Add(*qDeadline)
-					cost := measure(2, func() {
+					mu.Lock()
+					offered[2] += prior[2]
+					// Budget gate BEFORE executing: over-budget ticks count
+					// late without consuming CPU outside the allocator.
+					if qBudgetEpoch < cQ {
+						qLate.Add(1)
+						mu.Unlock()
+						continue
+					}
+					qBudgetEpoch -= cQ
+					mu.Unlock()
+					measure(2, func() {
 						var n int
 						_ = db.QueryRow(`SELECT count(*) FROM ledger`).Scan(&n)
 					})
-					_ = cost
 					mu.Lock()
-					offered[2] += prior[2]
-					// Q runs under its allocated budget alloc.F[2]: decrement by
-					// the registered query cost; over-budget ticks count late
-					// instead of executing (no free CPU outside the allocator).
-					if qBudgetEpoch >= cQ {
-						qBudgetEpoch -= cQ
-						if time.Now().Before(deadline) {
-							earned[2] += prior[2]
-							qAnswered.Add(1)
-						} else {
-							qLate.Add(1)
-						}
+					if time.Now().Before(deadline) {
+						earned[2] += prior[2]
+						qAnswered.Add(1)
 					} else {
 						qLate.Add(1)
 					}
@@ -1391,14 +1396,17 @@ func main() {
 					mu.Lock()
 					delete(pending, r.ID)
 					mu.Unlock()
-					go func(id string, t mqtt.Token) {
+					go func(row pendingRow, t mqtt.Token) {
 						if t.WaitTimeout(10*time.Second) && t.Error() != nil {
+							// Publish failed: restore the batch to pending so it is
+							// retried next epoch instead of hanging until restart.
 							mu.Lock()
-							delete(inflight, id)
-							delete(ownPublished, id)
+							delete(inflight, row.ID)
+							delete(ownPublished, row.ID)
+							pending[row.ID] = row
 							mu.Unlock()
 						}
-					}(r.ID, tok)
+					}(r, tok)
 				}
 			}
 			tAfterEgress := time.Now()

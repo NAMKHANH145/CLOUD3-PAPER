@@ -464,6 +464,10 @@ type Quota struct {
 	// w_k = (s_k * c_k) / W_k^tot with Way-1A accounting. Removes the 1/rho
 	// throttle on the expensive stage.
 	YieldCostNormWeights bool
+	// MarginalNormWeights: normalised marginal yield over the last
+	// marginalWindow epochs, w_k = ((ΔE_k/ΔW_k)/Voff_k) * c_k with a
+	// relative floor epsRel * max_j(score_j) instead of an absolute floor.
+	MarginalNormWeights bool
 	// DPPWeights is the drift-plus-penalty adaptation registered in
 	// docs/PATH-B/Q1-BASELINES-PREREG.md: virtual queue = remaining offered
 	// utility, scored by prior density. No realised-yield feedback.
@@ -515,6 +519,9 @@ func (q Quota) Name() string {
 	}
 	if q.YieldCostNormWeights && q.NoLease && q.NoFloors {
 		return "quota_yield_costnorm"
+	}
+	if q.MarginalNormWeights && q.NoLease && q.NoFloors {
+		return "quota_yield_margnorm"
 	}
 	if q.DPPWeights {
 		return "quota_dpp"
@@ -651,6 +658,9 @@ func (q Quota) Decide(cfg Config, st State) Decision {
 	}
 	if q.YieldCostNormWeights {
 		weights = yieldCostNormWeights(cfg, st)
+	}
+	if q.MarginalNormWeights {
+		weights = marginalNormWeights(cfg, st)
 	}
 	if q.DPPWeights {
 		weights = dppWeights(cfg, st, demand)
@@ -1609,6 +1619,69 @@ func yieldCostNormWeights(cfg Config, st State) [3]float64 {
 		}
 	}
 	return finishWeights(w, [3]float64{1, 1, 1}, cfg.WMin)
+}
+
+// marginalNormWeights: windowed Δearned/ΔW normalised by expected cost and
+// offered utility, with a relative floor (epsRel of the max score) instead
+// of the absolute WMin floor, and the cumulative gap-closure exclusion.
+func marginalNormWeights(cfg Config, st State) [3]float64 {
+	offered, earnedCum := offeredEarned(cfg, st)
+	prior := priorDensity(cfg)
+	util := [3]float64{cfg.UTelemetry, cfg.UHistory, cfg.UQuery}
+	var dE, dW [3]float64
+	for i := range st.Jobs {
+		j := &st.Jobs[i]
+		k := classIndex(j.Class)
+		if k < 0 || j.Class == ClassC || j.OutcomeAt <= st.T-marginalWindow {
+			continue
+		}
+		earnedNow := false
+		switch j.Outcome {
+		case OutcomeCommitted, OutcomeAnswered, OutcomeAcked:
+			dE[k] += j.Utility
+			dW[k] += j.Cost
+			earnedNow = true
+		}
+		_ = earnedNow
+		if j.Class == ClassT && j.BytesStored > 0 && j.Outcome != OutcomeCommitted && j.Outcome != OutcomeCoalesced {
+			if !(j.Outcome == OutcomeCommitted || j.Outcome == OutcomeAnswered || j.Outcome == OutcomeAcked) {
+				dE[k] += j.Utility
+				dW[k] += j.Cost
+			}
+		}
+	}
+	var w [3]float64
+	var mx float64
+	for k := 0; k < 3; k++ {
+		if offered[k] <= 0 {
+			continue
+		}
+		if earnedCum[k]/offered[k] >= 1-1e-9 {
+			continue
+		}
+		ck := 0.0
+		if prior[k] > 0 {
+			ck = util[k] / prior[k]
+		}
+		score := 0.0
+		if dE[k] > 0 && dW[k] > 0 {
+			score = (dE[k] / dW[k]) * ck / offered[k]
+		} else {
+			score = prior[k] / offered[k]
+		}
+		w[k] = score
+		if score > mx {
+			mx = score
+		}
+	}
+	if mx > 0 {
+		for k := 0; k < 3; k++ {
+			if w[k] > 0 && w[k] < cfg.Eps*mx {
+				w[k] = cfg.Eps * mx
+			}
+		}
+	}
+	return finishWeights(w, [3]float64{1, 1, 1}, 0)
 }
 
 func yieldWeights(cfg Config, st State) [3]float64 {

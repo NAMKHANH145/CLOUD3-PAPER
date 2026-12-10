@@ -265,9 +265,10 @@ $[t_0,t_0+H)$:
 \end{equation}
 Jobs arriving during drain may complete but do not enter the denominator. A
 superseded latest update is not a distinct offered value, so both its offered
-utility and its work disappear from the accounting. Telemetry and egress complete
-only at the backend acknowledgement emitted after a durable commit; queries
-complete on an on-time answer.
+utility and its work disappear from the accounting. Egress completes only at the backend
+acknowledgement emitted after a durable commit; telemetry earns when durably stored in the
+gateway ledger (its own stage completing), and queries complete on an on-time answer under
+their allocated budget.
 
 \subsection{Job states and failure taxonomy}
 A telemetry sample can be pending at the node, stored in the gateway ledger,
@@ -1046,7 +1047,7 @@ Acknowledged-limited device & gateway at 3.5\,\% of a core & 7.7\,\% spread acro
 \addlinespace
 Nominal load on the board & low contention & neutral overall, but 23.3\,\% of queries late: do not enable \\
 Spool egress, acknowledgement off the critical path & spool, 81 to 86\,\% of a core & realised yield $-1.5\,\%$ vs equal (noise); density order wins at $+55.8\,\%$ \\
-Above threshold, spool/window (B2, B2-ACK pilot) & $\rho$ 3.8--9.5 spool; credit window 512 ACK & selector \textbf{$-22\,\%$ / $-15\,\%$ vs yield} (rejected variant); yield delivery ratio 1.000 in spool cell \\
+Above threshold, spool/window (B2, B2-ACK pilot) & $\rho$ 3.8--9.5 spool; credit window 512 ACK & selector \textbf{$-22\,\%$ / $-15\,\%$ vs prior-density and ACK-mode comparators} (rejected variant) \\
 Blind envelope test (B6, pre-registered) & ACK and spool cells, hashed predictions & sign 3/4, rank 4/4; ACK $+1.6\,\%$/$+5.8\,\%$, spool tied \\
 Coalescing on history streams & history semantics (firmware streams) & coalescing loses 81.5\,\% of committed samples: never on history streams \\
 \bottomrule
@@ -1648,8 +1649,8 @@ weights), never node-issued traffic.
 One accounting defect also bounds the spool rounds: before its fix, spool-mode completion
 did not increment earned utility, so spool-mode yield arms ran prior-density weights rather
 than realised yield (acknowledgement-mode rounds are unaffected); spool yield rows in earlier
-records are therefore prior-density results, and spool yield claims await a rerun with the
-fixed binary.
+records are therefore prior-density results. A fixed-binary rerun (n=10/arm, Jetson gateway)
+shows all arms within noise in that cell, so no spool yield ordering is claimed.
 
 Two device-level checks bound the claims above. The target board does not enter the
 acknowledgement-free, CPU-bound corner at the payload it can process: with a 200\,kB batch the
@@ -1760,13 +1761,13 @@ sweep validates the path while the mechanism sweep measures the allocator.
 
 \section{Conclusion and Future Work}
 \label{sec:conclusion}
-We proposed one scheduler --- realised-yield weights, weighted max-min allocation, a starvation
-floor and a closure condition --- and asked where it should be enabled and where it should not.
+We proposed one scheduler --- realised-yield weights and weighted max-min allocation with a
+closure condition --- and asked where it should be enabled and where it should not.
 The answer is its operating envelope, with both sides measured. Inside the measured envelope
 (acknowledgements in the loop, CPU scarce, egress the expensive stage) the rule delivers 20 to
-22\,\% more than equal weights with a real transform ($t$ 2.4 to 3.1), $+0.1027$ normalized
-service on the board, and in the above-threshold spool cell it is the only arm with delivery
-ratio 1.000 and zero drops. Outside it the rule is neutral or harmful: a 7.7\,\% spread when the
+22\,\% more than equal weights with a real transform ($t$ 2.4 to 3.1) in the second-device
+rounds, and $+0.1027$ normalized service on the board; in pre-registered hardware cells
+against EEVDF, WF$^2$Q and fair baselines it does not separate statistically. Outside it the rule is neutral or harmful: a 7.7\,\% spread when the
 acknowledgement path binds, 23.3\,\% late queries at nominal load, and in the
 acknowledgement-free spool corner density order wins by 56\,\% while the rule sits within noise
 of equal weights. Every mechanism that discards data collapses on history streams (coalescing
