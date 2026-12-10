@@ -358,6 +358,9 @@ Training data are simulator cells only; hardware cells are held out.
 - **R2 check (2026-12-10):** frozen prediction for R2 was not-win; R2b
   outcome is not-win vs best baseline (see §13 result) — predictor correct
   on this cell, mechanism hypothesis wrong.
+- **R3 check (2026-12-10):** frozen prediction was not-win/tie; R3 outcome
+  is not-win vs best baseline (see §14 result) — predictor correct again
+  (2/2 frozen hardware predictions).
 - **Conclusion:** the sim-trained envelope predictor is a negative result
   and is **not** implemented in the gateway or simulator (no `PredictEnvelope`
   code was added; a measured-feature version remains future work, consistent
@@ -378,6 +381,43 @@ Training data are simulator cells only; hardware cells are held out.
   The §15 sim-trained predictor's frozen R2 prediction (not-win) was
   **correct**; the §13 mechanism hypothesis was not. Data:
   `validation/hil/data/r2-efficiency.jsonl`.
+
+- **Result R3 (24/24 runs): FAIL on the primary criterion — as predicted.**
+  Means (persisted batches/run): eevdf 9001.7, fair 8933.3, yield 8869.2,
+  wf2q 8860.5. Yield vs best (EEVDF): **−1.5%**, paired diffs
+  [−19, −868, +32, +35, +11, +14], 95% CI [−511, +246], 4W/2L — the width
+  is driven by one incomplete-drain run (yield block 2: 8144); excluding
+  no data, every other run in every arm lands in [8956, 9032]. Yield−fair
+  −0.7% (CI [−522, +394]). Manipulation checks pass (spool mode,
+  admitted = offered 10,798 every run, Q completion ≈90% on all arms).
+  The spool corner is a confirmed null region of the envelope. Data:
+  `validation/hil/data/r3-spool.jsonl`.
+
+## 16. R4 regime-shift cell — PRE-REGISTRATION (written before any R4 run)
+
+Envelope completion probes (R2–R4) map one axis each; every cell is
+registered before its runs and reported regardless of outcome, so the
+envelope gains both a predicted-win region and predicted-null/loss regions.
+
+- **Region:** mid-run regime shift. Load is continuous (2 × 120 batch/s ×
+  256 samples, 60 s); at load-second 25 the backend container is paused
+  for 20 s (ACKs stall, credit window fills, egress stalls while ingest
+  continues), then resumed. Prediction from adaptation speed: EEVDF's lag
+  term rebalances faster after the shift than yield's cumulative earn/work
+  averages, so yield is expected **not** to separate (predicted-loss/tie
+  region). The §15 sim-trained predictor also predicts not-win here
+  (recorded in §15).
+- **Topology:** all-local as R2b but `-inflight-max 64`, `-q-rate 100`,
+  default query deadline (200 ms), gateway duration 85 s, fresh ledger
+  per run. Arms yield/eevdf/wf2q/fair, 8 paired blocks rotated (32 runs).
+- **Primary metric/criterion (frozen, same bar):** total DB delta per run;
+  yield beats best baseline mean by ≥5% AND paired 95% CI lower bound > 0.
+- **Secondary (frozen):** recovery egress = `egress_batches` summed over
+  epoch CSV rows with gateway-clock t ≥ 50 s (resume at ≈48 s).
+- **Manipulation checks:** DB delta during the pause window ≈ 0 reported
+  per run; window-blocked epochs > 0 during pause; admitted ≈ offered.
+- Raw record: `validation/hil/data/r4-shift.jsonl`. Result appended below
+  regardless of outcome.
 
 ## Submitted rule retained
 

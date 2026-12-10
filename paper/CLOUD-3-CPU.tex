@@ -1130,7 +1130,11 @@ by a non-CPU limit, CPU-bound egress, 8 paired blocks) also does not
 separate: realised yield averages 7,131 persisted batches per run against
 fair's 7,469 ($-4.5\%$, paired interval including zero) and EEVDF's 7,274,
 with Q completion at 55--59\% on every arm --- the allocator behaviours
-converge even where the weight signal should bite hardest.
+converge even where the weight signal should bite hardest. In the spool
+corner (acknowledgement off the critical path, same heterogeneity, 6 paired
+blocks) all arms persist $\approx$8,900--9,000 batches and yield again does
+not separate ($-1.5\,\%$ vs EEVDF, interval including zero), confirming the
+predicted-null side of the envelope.
 Three principled variants (in-flight credit, marginal-window yield,
 lag-amplified yield) were also tried; none separates from EEVDF on
 hardware or in simulation beyond one coalesce cell, because demand caps
