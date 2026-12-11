@@ -18,7 +18,7 @@ envelope đã đo. Selector `ρ > 3` là **variant bị bác bỏ** (−22% spoo
 −15% ACK pilot). Điều kiện envelope là thực nghiệm — acknowledgement in
 the loop — và đã qua blind test đăng ký trước (B6: sign 3/4, rank 4/4;
 spool cells hoà). Hai chân fluid balance/headroom chỉ còn là diagnostic
-hồi cứu (Gate 1 audit). Manuscript: `paper/CLOUD-3-CPU.tex` (19 pp.).
+hồi cứu (Gate 1 audit). Manuscript: `paper/CLOUD-3-CPU.tex` (20 pp.).
 
 Bằng chứng một dòng mỗi câu hỏi:
 
