@@ -28,7 +28,8 @@ chạy trên laptop** (xem Luật số 4).
 nhật ký preregistration 559 dòng):
 
 1. [`../README.md`](../README.md) — bản đồ source + lệnh build/test + đường
-   chạy thử trên laptop (backendstub SQLite, không cần hardware).
+   chạy thử trên laptop (backendstub SQLite, không cần hardware). Clone kèm
+   submodule: `git clone --recurse-submodules <url-repo>`.
 2. Mục *Claim hiện tại* trong file này — bài claim gì, bằng chứng một dòng.
 3. [`../paper/ALGORITHM-SPEC.md`](../paper/ALGORITHM-SPEC.md) — mô hình,
    estimator, pseudocode, danh sách baseline.
