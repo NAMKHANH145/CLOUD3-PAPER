@@ -106,7 +106,8 @@ non-inferiority bound) — PASS on its weaker criteria.
 window 512, 15 paired blocks × 5 arms): eevdf 1200.8, wf2q 1188.5, greedy 1167.1,
 fair 1142.7, **yield 1121.9**. Yield vs EEVDF **−6.6%** (95% CI [−175,+17]); every CI
 includes zero — **primary FAIL**. Provenance warning: `validation/hil/data/edominant.jsonl`
-was overwritten by an aborted v2 attempt and now holds only 14 rows; the numbers above are
+was overwritten by an aborted v2 attempt (14 partial rows, removed from worktree
+in `ea0ebba` cleanup; recoverable in Git history); the numbers above are
 the ones analysed at run time from the complete 75-run dataset and cannot be recomputed
 from the current JSONL. Unregistered pilots (+13–15% vs EEVDF) reversed under the
 registered run and are recorded as noise.

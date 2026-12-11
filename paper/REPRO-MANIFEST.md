@@ -64,7 +64,7 @@ No figure is hand-edited.
 cd paper && ./reproduce.sh          # figures -> pdflatex -> bibtex -> pdflatex x2 -> page check
 ```
 
-Expects 19 pages, no overfull boxes, no undefined references, and prints the frozen evidence
+Expects 20 pages, no overfull boxes, no undefined references, and prints the frozen evidence
 commit. The LaTeX tree needs no network access.
 
 ## Post-freeze Path B records (not part of commit `4fcf644`)
@@ -79,5 +79,5 @@ commit. The LaTeX tree needs no network access.
 | R2 efficiency-heterogeneity cell (32 runs, preregistered §13 incl. R2b amendment) | `validation/hil/data/r2-efficiency.jsonl` | all-local: loadgen → gateway (1 core, 1 ms query deadlines) → Postgres backend; result FAIL (yield −4.5% vs fair, CI includes 0) |
 | R3 spool-corner cell (24 runs, preregistered §14) | `validation/hil/data/r3-spool.jsonl` | all-local spool egress, same heterogeneity; result FAIL as predicted (yield −1.5% vs EEVDF, CI includes 0) |
 | R4 regime-shift cell (32 runs, preregistered §16) | `validation/hil/data/r4-shift.jsonl` | all-local, backend paused 20 s mid-run; result FAIL as predicted (yield −2.4% vs fair, CI includes 0; recovery egress lowest) |
-| E-dominant hardware cell (75 runs) | `validation/hil/data/edominant.jsonl` — **truncated**: aborted rerun overwrote the complete record; 14 partial rows remain | Numbers analysed at run time, recorded in `docs/PATH-B/EVIDENCE.md`; table cannot be recomputed from the released JSONL |
+| E-dominant hardware cell (75 runs) | `validation/hil/data/edominant.jsonl` — **truncated & removed**: aborted rerun overwrote the complete record (14 partial rows in Git history before `ea0ebba`, removed from worktree in cleanup) | Numbers analysed at run time, recorded in `docs/PATH-B/EVIDENCE.md`; table cannot be recomputed from the released JSONL |
 | Paper-stack deployment + E9 sweep on trimmed backend | `validation/hil/data/paper-stack-sweep.jsonl`, `paper-sweep-rate*.csv` | `docs/PATH-B/EVIDENCE.md` (HomeServer `iot_paper` DB) |
