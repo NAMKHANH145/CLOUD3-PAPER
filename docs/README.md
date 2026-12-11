@@ -29,6 +29,13 @@ Bằng chứng một dòng mỗi câu hỏi:
   ACK bind trước hoặc spool cells không tách được arm; thua ở góc spool
   ACK-off (density +55,8% so với spool yield arm trước sửa — xem caveat)
   và sustained overload.
+  **Deployment HomeServer chốt 2026-12-11:** chỉ còn một backend —
+  `paper-stack/bin/cloud3-paper` build từ `backend/src/cmd/cloud3`
+  (user service `cloud3-paper`, :18081) ghi vào `iot_paper`. Service cũ
+  `cloud3-server` (:8080/:18181) đã tắt/disabled và thư mục deployment
+  cũ đã xoá. Telemetry `iot_paper` nén TimescaleDB 33GB → 2,1GB (dữ liệu
+  giữ nguyên). E2E laptop → Jetson (`yield`) → HomeServer đạt 359/359
+  message vào DB.
   **Spool caveat (2026-12-10):** các vòng spool trước sửa không bao giờ
   tăng `earned`, nên spool `yield` arms thực chất chạy prior-density
   weights (B2/E6/B6 spool cells). Lỗi đã sửa trong source; spool yield
