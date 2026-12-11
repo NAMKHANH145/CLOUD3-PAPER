@@ -54,23 +54,24 @@ B6 đã đăng ký dự đoán trước: đúng dấu 3/4 cells và đúng hạn
 
 ---
 
-# Trạng thái
+# Trạng thái (cập nhật 2026-12-12)
 
-- Đã hoàn thành mô phỏng, gateway, bàn thử ESP32 → Jetson → HomeServer, và B6 mù (đủ 160 lượt).
-- Cơ chế bảo vệ thời hạn/chống đói tài nguyên: binary gateway hiện tại đã nối dây; đo đối chứng on/off chưa cho thấy lợi ích đo được nên chưa claim.
+- Đã hoàn thành toàn bộ thực nghiệm: mô phỏng (`4fcf644` + `q1-gate` + `q1-het` + `hwlike` + ablation §15.1 + jitter §15.3), bàn thử ESP32 → Jetson → HomeServer (`iot_paper`), B6 mù (160 lượt), và các cell preregistered R1–R4.
+- Cơ chế bảo vệ thời hạn/chống đói tài nguyên: binary gateway hiện tại đã nối dây; đo đối chứng on/off (`n=6`) và starvation cell chưa cho thấy lợi ích đo được nên không claim.
 - Cả 3 board ESP32 thật đã phát qua gateway vào backend giấy và persist đủ (S3: 176, ESP32D: 96, CAM: 94 batch trong lượt kiểm chứng).
+- Backend trên HomeServer đã rút gọn còn một dịch vụ duy nhất `cloud3-paper` (:18081) ghi vào `iot_paper`; đường truyền E2E laptop → Jetson → HomeServer đã xác minh sạch.
+- Bản thảo paper `paper/CLOUD-3-CPU.pdf` đã hoàn thiện ở **12 trang** chuẩn IEEE journal (10 hình vẽ lại, 9 bảng, 42 trích dẫn, 0 overfull, 0 undefined, `reproduce.sh` chạy xanh).
 
 ---
 
-# Kế hoạch tiếp theo
+# Việc còn mở trước khi nộp
 
-- Đo đối chứng cơ chế bảo vệ thời hạn trên gateway thật, đồng thời sửa đường xác nhận qua backend và nâng firmware để đo được ngữ nghĩa trên phần cứng.
-- Chạy đối chứng DPP/WF²Q/EEVDF trên bộ workload cổng kiểm thử của bài báo — nơi các lớp tranh chấp CPU thực sự — trước khi claim thắng baseline mạnh.
+- Rà soát văn phong/bố cục bản 12 trang cùng đồng tác giả (giữ nguyên mọi điểm neo số liệu và kết quả âm).
+- Hoàn thiện submission pack: Zenodo DOI, ORCID từng tác giả, funding/COI, thứ tự tác giả.
 
 ---
 
 # Xin ý kiến thầy
 
-- Em xin chốt hướng làm một thuật toán kèm phạm vi áp dụng cho tạp chí IoT, hay nên hạ xuống bài mô tả thực nghiệm cho IEEE Access?
-- Sau B6, việc nào nên ưu tiên trước: đo lại cơ chế bảo vệ thời hạn, sửa đường xác nhận qua backend, hay nâng firmware?
-- Thầy có đồng ý giữ nguyên tiêu chí đã đăng ký trước, kể cả khi B6 cho kết quả âm?
+- Em xin chốt hướng nộp bài **một thuật toán + operating envelope đo được (gồm vùng hoà/thua và kết quả âm)** cho tạp chí **IEEE IoT-J**, với phương án dự phòng **IEEE Access** nếu cần.
+- Thầy duyệt giúp bản thảo 12 trang hiện tại (`paper/CLOUD-3-CPU.pdf`) và các điểm neo giữ nguyên kết quả preregistered (R1–R4, B6, H1, selector `ρ > 3` bị bác bỏ).

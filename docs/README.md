@@ -54,8 +54,13 @@ R1–R4 (cell hardware đăng ký trước, đều FAIL theo dự đoán — v�
 **Việc tuần tới** (cùng hoàn thiện paper): trau chuốt tiếp tex, đối chiếu
 số mỗi khi sửa câu, và chốt submission pack (Zenodo DOI, funding/COI/ORCID,
 thứ tự tác giả, quyết định venue IoT-J vs Access với advisor — xem *Còn mở*
-bên dưới). Mật khẩu/thông tin truy cập máy thật hỏi Khánh qua kênh riêng,
-**không ghi vào git/docs**.
+bên dưới). Khi sửa `paper/CLOUD-3-CPU.tex`, giữ nguyên **5 điểm neo**
+(không sửa số đóng băng `4fcf644` và R1–R4/B6/H1/Q1; không claim thắng
+EEVDF/WF²Q/fair trên hardware; giữ nguyên bác bỏ selector `ρ > 3`; giữ
+spool caveat/kết quả âm; giữ Limitations/Threats) và quy tắc văn phong
+(chỉ `\textbf` + chữ thường, không `\emph`/`\texttt`/tên file, tiếng
+Anh–Anh, đủ 42/42 bib, 12 trang; kiểm tra lại bằng `cd paper && ./reproduce.sh`).
+Mật khẩu/thông tin truy cập máy thật hỏi Khánh qua kênh riêng, **không ghi vào git/docs**.
 
 | Cần | Đọc |
 |---|---|
