@@ -4,6 +4,58 @@ Thuật toán nộp duy nhất: **realised-yield weights + weighted max-min**
 (`quota_yield`, terminal-ACK accounting). Mọi biến thể khác đã thử đều bị
 bác bỏ và chỉ còn một bản ghi: [`PATH-B/EVIDENCE.md`](PATH-B/EVIDENCE.md).
 
+## Người mới vào dự án — đọc mục này trước (5 phút)
+
+**Bối cảnh một đoạn.** Một gateway IoT CPU yếu phải chia 1 core cho ba loại việc:
+T (nhận telemetry từ node), E (nén/ký/gửi batch đi), Q (trả query tổng hợp).
+Bài nộp một scheduler **realised-yield**: trọng số của mỗi class tỉ lệ với
+utility *thực sự được ACK xác nhận* (`s_k/W_k`), đưa vào weighted max-min
+allocator. Kết quả chính: thắng rõ trong mô phỏng khi ACK nằm trong vòng lặp
+và tải E độc lập; trên hardware thật thì **hoà** với các baseline mạnh
+(EEVDF/WF²Q/fair) — vùng thắng/thua đó là *operating envelope* đã đo, và
+paper trình bày cả ba vùng, không claim vô địch. Manuscript hiện tại:
+12 trang (`paper/CLOUD-3-CPU.tex`), đã polish một đợt.
+
+**Hệ thống thật gồm 3 tầng.** Node (ESP32 thật hoặc `loadgen` trên laptop)
+—MQTT/TLS→ gateway trên **Jetson Nano** (policy `yield`, 1 core thật)
+—MQTT/TLS→ **HomeServer**: mosquitto → backend `cloud3-paper` (:18081) →
+Postgres/TimescaleDB `iot_paper` (:5433); backend gửi ACK `committed` về
+gateway (topic `gateways/<gw>/acks/#`) — vòng ACK kín này là trái tim của
+thuật toán. Laptop chỉ là nơi sửa code/viết paper; **database không bao giờ
+chạy trên laptop** (xem Luật số 4).
+
+**Đọc theo thứ tự này** (đừng đọc `EVIDENCE.md` tuần tự từ đầu — nó là
+nhật ký preregistration 559 dòng):
+
+1. [`../README.md`](../README.md) — bản đồ source + lệnh build/test + đường
+   chạy thử trên laptop (backendstub SQLite, không cần hardware).
+2. Mục *Claim hiện tại* trong file này — bài claim gì, bằng chứng một dòng.
+3. [`../paper/ALGORITHM-SPEC.md`](../paper/ALGORITHM-SPEC.md) — mô hình,
+   estimator, pseudocode, danh sách baseline.
+4. [`../paper/CLOUD-3-CPU.tex`](../paper/CLOUD-3-CPU.tex) trọn vẹn — bản
+   hiện tại là đối tượng mình cùng hoàn thiện.
+5. Khi cần tra một con số: [`../paper/REPRO-MANIFEST.md`](../paper/REPRO-MANIFEST.md)
+   (số → file dữ liệu thô), rồi mới mở [`PATH-B/EVIDENCE.md`](PATH-B/EVIDENCE.md)
+   đúng mục § tương ứng.
+6. [`CANONICAL-TESTS.md`](CANONICAL-TESTS.md) — test nào được/không được
+   chạy lại trước khi ai đó đề xuất chạy một cell mới.
+
+**Thuật ngữ hay gặp.** *Terminal ACK*: utility chỉ tính khi backend xác nhận
+committed. *Coalesce/ACK-bound*: batch gộp nhiều mẫu, phía gửi bị chặn bởi
+ACK chứ không phải CPU. *hwlike*: preset mô phỏng giống pipeline thật
+(E nội sinh, cost cố định, feedback trễ) — trong preset này mọi arm hoà.
+*Frozen `4fcf644`*: snapshot bằng chứng không sửa số, không chạy lại dưới
+tên cũ. *Preregistration*: đăng ký thiết kế test trước khi chạy (nằm trong
+EVIDENCE) — không sửa hậu nghiệm. Mã cell: B6 (blind test hậu duệ Gate),
+Q1 (đối đầu baseline trong mô phỏng), H1/E4 (hardware trên board thật),
+R1–R4 (cell hardware đăng ký trước, đều FAIL theo dự đoán — vẫn giữ nguyên).
+
+**Việc tuần tới** (cùng hoàn thiện paper): trau chuốt tiếp tex, đối chiếu
+số mỗi khi sửa câu, và chốt submission pack (Zenodo DOI, funding/COI/ORCID,
+thứ tự tác giả, quyết định venue IoT-J vs Access với advisor — xem *Còn mở*
+bên dưới). Mật khẩu/thông tin truy cập máy thật hỏi Khánh qua kênh riêng,
+**không ghi vào git/docs**.
+
 | Cần | Đọc |
 |---|---|
 | Test nào giữ/chạy lại/không chạy lại | [`CANONICAL-TESTS.md`](CANONICAL-TESTS.md) |
@@ -106,7 +158,7 @@ từng mục.
 3. Không chạy lại B6/E8/frozen `4fcf644` dưới cùng tên.
 4. **Database chỉ ở HomeServer, cấm Docker DB trên laptop** (user xoá DB
    local 2026-12-11 vì nặng): mọi DB chạy trên HomeServer
-   (`ssh namkhanh@100.72.161.110`, Postgres `:5432`/`:15432`, backend
+   (`ssh namkhanh@100.72.161.110`, Postgres `iot_paper` `:5433`, backend
    `:18081`), truy cập bằng SSH/tunnel — không bao giờ
    `docker run`/`compose up` postgres trên laptop. Các cell R2–R4
    all-local là bản ghi lịch sử đóng băng; mọi run tương lai dùng
