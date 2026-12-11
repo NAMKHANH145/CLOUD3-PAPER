@@ -66,8 +66,8 @@ Còn mở (theo thứ tự):
 
 - Đóng băng `4fcf644`: `validation/hil/CALIBRATION.md`,
   `validation/batsim/RESULT.md`, `validation/**/data/*.jsonl`.
-  `CLOUD-3-GATEWAY/measurements/` đã thu gọn còn input vẽ hình
-  (`make_figures.py`), trace corpus cho `eval -trace-dir` và
+  `CLOUD-3-GATEWAY/measurements/` đã thu gọn còn input vẽ hình cho
+  `paper/make_figures.py`, trace corpus cho `eval -trace-dir` và
   `GATE-ARTIFACT-GAPS.md`; archive Phase-A đầy đủ còn trong Git history
   tại `4fcf644` (không chạy lại, không sửa số).
 - Path B: [`PATH-B/EVIDENCE.md`](PATH-B/EVIDENCE.md) — bản gộp duy nhất
