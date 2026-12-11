@@ -35,7 +35,9 @@ Bằng chứng một dòng mỗi câu hỏi:
   `cloud3-server` (:8080/:18181) đã tắt/disabled và thư mục deployment
   cũ đã xoá. Telemetry `iot_paper` nén TimescaleDB 33GB → 2,1GB (dữ liệu
   giữ nguyên). E2E laptop → Jetson (`yield`) → HomeServer đạt 359/359
-  message vào DB.
+  message vào DB. Compression policy của `telemetry` siết còn nén sau
+  12 giờ, chạy mỗi giờ, chunk 6 giờ (trước là 7 ngày) để các đợt test
+  nặng không phình DB nữa; Postgres native cũ (DB rỗng) đã dừng.
   **Spool caveat (2026-12-10):** các vòng spool trước sửa không bao giờ
   tăng `earned`, nên spool `yield` arms thực chất chạy prior-density
   weights (B2/E6/B6 spool cells). Lỗi đã sửa trong source; spool yield
