@@ -64,7 +64,7 @@ No figure is hand-edited.
 cd paper && ./reproduce.sh          # figures -> pdflatex -> bibtex -> pdflatex x2 -> page check
 ```
 
-Expects 20 pages, no overfull boxes, no undefined references, and prints the frozen evidence
+Expects 12 pages, no overfull boxes, no undefined references, and prints the frozen evidence
 commit. The LaTeX tree needs no network access.
 
 ## Post-freeze Path B records (not part of commit `4fcf644`)
