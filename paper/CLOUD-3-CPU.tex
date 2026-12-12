@@ -12,11 +12,11 @@
 \renewcommand{\arraystretch}{0.98}
 \emergencystretch=1.5em
 
-\setlength{\floatsep}{2.5pt plus 1pt minus 1pt}
-\setlength{\textfloatsep}{3.5pt plus 1pt minus 1pt}
-\setlength{\intextsep}{2.5pt plus 1pt}
-\setlength{\abovedisplayskip}{3.5pt plus 1pt minus 1pt}
-\setlength{\belowdisplayskip}{3.5pt plus 1pt minus 1pt}
+\setlength{\floatsep}{2.2pt plus 1pt minus 1pt}
+\setlength{\textfloatsep}{3.0pt plus 1pt minus 1pt}
+\setlength{\intextsep}{2.2pt plus 1pt}
+\setlength{\abovedisplayskip}{3.2pt plus 1pt minus 1pt}
+\setlength{\belowdisplayskip}{3.2pt plus 1pt minus 1pt}
 \begin{document}
 
 \title{Effective-Return CPU Scheduling and Its Measured Operating Envelope for IoT Gateways}
@@ -28,11 +28,13 @@ Hanoi University of Science and Technology, Hanoi, Vietnam}
 
 \begin{abstract}
 Edge gateways in industrial IoT deployments must concurrently ingest continuous sensor
-telemetry, guarantee durable cloud delivery, and serve local queries on a single low-power
-processor. Under traffic bursts, uplink outages, or backlog drainage, the true bottleneck
+telemetry, guarantee durable cloud delivery, and serve local queries with modest compute
+resources. Under traffic bursts, uplink outages, or backlog drainage, the true bottleneck
 shifts dynamically among CPU, local storage, and wide-area network links. Conventional
-queue-length and backlog-driven schedulers mistake external stalls for compute deficits,
-wasting scarce CPU cycles on stages that cannot make end-to-end progress. We introduce
+queue-length and backlog-driven schedulers infer urgency solely from pending queues,
+assuming more CPU always clears the deficit. When an uplink stall or storage bottleneck
+blocks completion, however, they mistake external stalls for compute shortages and waste
+scarce CPU cycles on stages that cannot make end-to-end progress. We introduce
 effective-return CPU scheduling, a lightweight per-epoch policy that credits utility only
 upon terminal backend acknowledgement, weights each class by earned utility per
 core-second normalised by offered demand, and allocates shares via weighted max-min water
@@ -52,8 +54,7 @@ though it does not separate statistically from EEVDF, WF$^2$Q, or fair splitting
 hardware. Outside this regime---when acknowledgements bind first or egress is spooled
 locally---it is neutral or trailed by density order, and a threshold-based regime switch
 was tested and rejected. A pre-registered blind evaluation confirms the envelope's
-direction (sign $3/4$, rank $4/4$), and all negative results and artefacts are released
-for clean-clone reproduction.
+direction (sign $3/4$, rank $4/4$), and all negative results are released.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -69,12 +70,13 @@ ingestion, durable egress, and query answering compete for the same CPU. Increas
 size reduces fixed per-batch cost but cannot remove per-sample cost, and the writer,
 storage, or uplink may bind first~\cite{survey2024,dag2024}; reserving a core for commands
 protects deadlines without deciding how the remaining CPU is
-split~\cite{rl2024a,energy2024}. When recovering from an outage while new telemetry
-arrives and an operator issues a range query, an equal CPU split can stall ingress and
-fill node buffers, whereas shifting all CPU to egress starves queries and drops fresh
-samples. Once the backlog drains, the optimal split shifts again, so the scheduler needs a
-signal that reflects what CPU is currently achieving rather than merely how much work is
-queued.
+split~\cite{rl2024a,energy2024}. During outage recovery with arriving telemetry and range queries, equal splitting can
+stall ingress while egress-only scheduling starves queries. Conventional queue-length,
+fair-queueing, and backpressure schedulers infer urgency from pending backlog or virtual
+lag~\cite{fairqueue2024,neely2010,back2024}, assuming more CPU clears the deficit. When
+an uplink stall, storage limit, or upstream node drop~\cite{welsh2001,xing2025,queuerl2025}
+binds instead, they mistake external stalls for compute shortages and waste CPU on
+stalled stages, so the scheduler needs a signal reflecting what CPU actually achieves.
 
 We propose one per-epoch scheduler---weights taken from realised utility earned per
 core-second, weighted max-min allocation, and a closure condition (the simulator model
@@ -101,26 +103,22 @@ across three configurations, and is reported solely as negative evidence.
 \label{sec:related}
 \subsection{Edge resource scheduling and overload control}
 Edge resource management surveys cover placement, CPU, bandwidth, and energy across
-hierarchies~\cite{luo2021,zdebroy2023,survey2024}. Recent cluster orchestrators address
-inversion-aware scheduling~\cite{invar2024}, energy-proportional fairness and
-dependency-aware orchestration~\cite{edgefair2024,edgecore2024}, Kubernetes mixed
-services~\cite{tango2024}, deep reinforcement learning~\cite{rl2024a,fedrl2024,marl2024},
-energy-aware offloading~\cite{energy2024,dag2024}, and digital-twin cloud-edge
-collaboration~\cite{tns2024}. These systems assume multi-tenant or multi-node control
-planes, whereas our setting is a single gateway making sub-second CPU splits across
-coupled stages where storage or uplink may bind first.
+hierarchies~\cite{luo2021,zdebroy2023,survey2024}, while cluster orchestrators address
+inversion-aware scheduling~\cite{invar2024}, energy-proportional and dependency-aware
+orchestration~\cite{edgefair2024,edgecore2024,tango2024}, deep reinforcement
+learning~\cite{rl2024a,fedrl2024,marl2024}, energy/DAG offloading~\cite{energy2024,dag2024},
+and digital-twin collaboration~\cite{tns2024}. Those systems assume multi-node control
+planes, whereas we split one gateway CPU across coupled stages.
 
 Weighted fair queueing, max-min sharing~\cite{fairqueue2024,neely2010}, deadline
 dispatch~\cite{deadline2024,xu2024bouncer}, staged pipelines~\cite{welsh2001},
 microservice overload control~\cite{park2024,xing2025,zhou2018,draco2024}, and IoT
 queue/congestion
 control~\cite{queuerl2025,congestion2024,gateway2025,rlqueue2025,back2024,auction2024}
-react to demand, queue length, or backpressure. Unlike pure queue signals, our
-earned-per-work counter distinguishes waiting work from work already unrecoverable due to
-external drops or non-CPU caps. For scale context, Rajomon~\cite{xing2025} reports 78\,\%
-lower tail latency and 45\,\% higher goodput on microservice graphs up to 140 cores via
-distributed admission shedding, whereas our gains measure single-gateway CPU splits on one
-core.
+react to demand or queue length, whereas our earned-per-work counter separates waiting
+work from unrecoverable external drops (for scale, Rajomon~\cite{xing2025} cuts tail
+latency 78\,\% and raises goodput 45\,\% on 140 cores via admission shedding, unlike our
+single-gateway CPU split).
 
 \subsection{Batching, freshness, and positioning}
 Adaptive batching~\cite{wang2024batchit}, Nagle's algorithm~\cite{nagle1984}, and MQTT
