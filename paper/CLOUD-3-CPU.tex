@@ -54,7 +54,8 @@ though it does not separate statistically from EEVDF, WF$^2$Q, or fair splitting
 hardware. Outside this regime---when acknowledgements bind first or egress is spooled
 locally---it is neutral or trailed by density order, and a threshold-based regime switch
 was tested and rejected. A pre-registered blind evaluation confirms the envelope's
-direction (sign $3/4$, rank $4/4$), and all negative results are released.
+direction (sign $3/4$, rank $4/4$), and all negative results and artefacts are released
+for clean-clone reproduction.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -103,22 +104,26 @@ across three configurations, and is reported solely as negative evidence.
 \label{sec:related}
 \subsection{Edge resource scheduling and overload control}
 Edge resource management surveys cover placement, CPU, bandwidth, and energy across
-hierarchies~\cite{luo2021,zdebroy2023,survey2024}, while cluster orchestrators address
-inversion-aware scheduling~\cite{invar2024}, energy-proportional and dependency-aware
-orchestration~\cite{edgefair2024,edgecore2024,tango2024}, deep reinforcement
-learning~\cite{rl2024a,fedrl2024,marl2024}, energy/DAG offloading~\cite{energy2024,dag2024},
-and digital-twin collaboration~\cite{tns2024}. Those systems assume multi-node control
-planes, whereas we split one gateway CPU across coupled stages.
+hierarchies~\cite{luo2021,zdebroy2023,survey2024}. Recent cluster orchestrators address
+inversion-aware scheduling~\cite{invar2024}, energy-proportional fairness and
+dependency-aware orchestration~\cite{edgefair2024,edgecore2024}, Kubernetes mixed
+services~\cite{tango2024}, deep reinforcement learning~\cite{rl2024a,fedrl2024,marl2024},
+energy-aware offloading~\cite{energy2024,dag2024}, and digital-twin cloud-edge
+collaboration~\cite{tns2024}. These systems assume multi-tenant or multi-node control
+planes, whereas our setting is a single gateway making sub-second CPU splits across
+coupled stages where storage or uplink may bind first.
 
 Weighted fair queueing, max-min sharing~\cite{fairqueue2024,neely2010}, deadline
 dispatch~\cite{deadline2024,xu2024bouncer}, staged pipelines~\cite{welsh2001},
 microservice overload control~\cite{park2024,xing2025,zhou2018,draco2024}, and IoT
 queue/congestion
 control~\cite{queuerl2025,congestion2024,gateway2025,rlqueue2025,back2024,auction2024}
-react to demand or queue length, whereas our earned-per-work counter separates waiting
-work from unrecoverable external drops (for scale, Rajomon~\cite{xing2025} cuts tail
-latency 78\,\% and raises goodput 45\,\% on 140 cores via admission shedding, unlike our
-single-gateway CPU split).
+react to demand, queue length, or backpressure. Unlike pure queue signals, our
+earned-per-work counter distinguishes waiting work from work already unrecoverable due to
+external drops or non-CPU caps. For scale context, Rajomon~\cite{xing2025} reports 78\,\%
+lower tail latency and 45\,\% higher goodput on microservice graphs up to 140 cores via
+distributed admission shedding, whereas our gains measure single-gateway CPU splits on one
+core.
 
 \subsection{Batching, freshness, and positioning}
 Adaptive batching~\cite{wang2024batchit}, Nagle's algorithm~\cite{nagle1984}, and MQTT
