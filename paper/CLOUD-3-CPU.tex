@@ -12,17 +12,18 @@
 \renewcommand{\arraystretch}{0.98}
 \emergencystretch=1.5em
 
-\setlength{\floatsep}{3pt plus 1pt minus 1pt}
-\setlength{\textfloatsep}{4pt plus 1pt minus 1pt}
-\setlength{\intextsep}{3pt plus 1pt}
-\setlength{\abovedisplayskip}{4pt plus 1pt minus 1pt}
-\setlength{\belowdisplayskip}{4pt plus 1pt minus 1pt}
+\setlength{\floatsep}{2.5pt plus 1pt minus 1pt}
+\setlength{\textfloatsep}{3.5pt plus 1pt minus 1pt}
+\setlength{\intextsep}{2.5pt plus 1pt}
+\setlength{\abovedisplayskip}{3.5pt plus 1pt minus 1pt}
+\setlength{\belowdisplayskip}{3.5pt plus 1pt minus 1pt}
 \begin{document}
 
 \title{Effective-Return CPU Scheduling and Its Measured Operating Envelope for IoT Gateways}
 
-\author{\IEEEauthorblockN{Nam-Khanh Dang, Trung Tran-Vinh, Vinh Tran-Quang}
-\IEEEauthorblockA{\\Hanoi University of Science and Technology, Hanoi, Vietnam}}
+\author{Nam-Khanh~Dang, Trung~Tran-Vinh, and~Vinh~Tran-Quang$^{*}$\\
+Hanoi University of Science and Technology, Hanoi, Vietnam%
+\thanks{N.-K. Dang is the first author. V. Tran-Quang is the supervising and corresponding author.}}
 
 \maketitle
 
@@ -724,18 +725,18 @@ An ablation explains why simulator win rates ($92\,\%$ of coalesce-like cells vs
 Two device checks bound the envelope. The target board never enters the acknowledgement-free CPU-bound corner (at 200\,kB batches all seven arms commit 132/132 batches, a negative control). An earlier eleven-vector blind session produced no vector inside the $7\,\%$ band because run spread exceeded the band; the subsequent 160-run B6 blind session passed sign ($3/4$) and rank ($4/4$) with null spool effects and ACK CIs including zero, supporting direction on this testbed rather than the fluid legs.
 
 \subsection{External, construct, and proxy validity}
-Only two device classes and three physical boards are available; 1000--3200-node results are calibrated logical simulations, and firmware emits history streams only, so coalescing is not validated on hardware. Deployment controls bound the regime statement: proportional cgroup shares (six runs/arm) give $+10.4\,\%$ at $90/10$ ($t=3.12$), $+6.6\,\%$ at $75/25$ ($t=1.89$), and nothing at $50/50$ ($19,187$ vs.\ $18,993$, $t=0.32$); differential backpressure ($33,567$ samples vs.\ max-weight $32,427$, $t=0.85$) matches the regime-aware arm ($34,467$) while cost-weighted differential backlog loses $62.5\,\%$. On x86 with real gzip-9 over 900\,kB batches ($n=6$, mean $\pm$ SD), greedy delivers $3,445\pm27$, effective return $3,404\pm484$ ($+21.7\,\%$, $t=3.1$), regime-aware $3,362\pm573$ ($+20.2\,\%$, $t=2.4$), backlog-weighted $3,286\pm301$ ($+17.5\,\%$, $t=3.9$), EDF $3,006\pm127$ ($+7.5\,\%$, $t=3.8$), equal weights $2,797\pm48$, and fixed priority $934\pm64$ ($-66.6\,\%$); plain gzip keeps $\rho\in[0.62,1.20]$ below $\rho_0=3$ (with an exploratory $n=4$ ingest-bound cell at 131,072 samples giving yield $+18.0\,\%$, $t=1.64$). Across these seven arms, $\tilde X$ tracks per-class delivery share ($r=0.9997$), though an SLO-only check ($100\,\%$ on-time queries) misses equal-weights' $17$--$23\,\%$ throughput loss, whereas nominal-load yield exposes a $23.3\,\%$ late-query trade-off.
+Only two device classes and three boards are available; 1000--3200-node results are calibrated simulations, and firmware emits history streams only, so coalescing is not validated on hardware. Deployment controls bound the regime statement: cgroup shares ($n=6$) give $+10.4\,\%$ at $90/10$ ($t=3.12$), $+6.6\,\%$ at $75/25$ ($t=1.89$), and nothing at $50/50$ ($19,187$ vs.\ $18,993$, $t=0.32$); differential backpressure ($33,567$ samples vs.\ max-weight $32,427$, $t=0.85$) matches the selector ($34,467$) while cost-weighted differential backlog loses $62.5\,\%$. On x86 with gzip-9 over 900\,kB batches ($n=6$, mean $\pm$ SD), greedy delivers $3,445\pm27$, effective return $3,404\pm484$ ($+21.7\,\%$, $t=3.1$), regime-aware $3,362\pm573$ ($+20.2\,\%$, $t=2.4$), backlog-weighted $3,286\pm301$ ($+17.5\,\%$, $t=3.9$), EDF $3,006\pm127$ ($+7.5\,\%$, $t=3.8$), equal weights $2,797\pm48$, and fixed priority $934\pm64$ ($-66.6\,\%$); plain gzip keeps $\rho\in[0.62,1.20]$ below $\rho_0=3$ (exploratory $n=4$ ingest-bound cell at 131,072 samples: $+18.0\,\%$, $t=1.64$). Across these arms, $\tilde X$ tracks delivery share ($r=0.9997$), though a query SLO ($100\,\%$ on time) misses equal-weights' $17$--$23\,\%$ throughput loss, whereas nominal-load effective return exposes a $23.3\,\%$ late-query trade-off.
 
 Theorem~1 and Proposition~\ref{thm:pipeline} are fluid-limit statements without finite-sample bounds; the 24-instance baseline grid (Section~\ref{sec:eval}) compares epoch-granularity adaptations rather than exact Whittle indices, and on two trace grids (102 cells) adaptive-gap beats yield by $0.008$--$0.012$ while losing by $0.051$ on the 36-cell synthetic grid. Finally, because effective return averages over history, it lags immediately after a regime transition (e.g.\ uplink recovery, as in R4), so the envelope is a steady-state operating region.
 
 \section{Conclusion and Future Work}
 \label{sec:conclusion}
-We proposed one scheduler---effective-return weights and weighted max-min allocation with a closure condition---and measured both sides of its operating envelope. Inside the envelope (acknowledgements in the loop, CPU scarce, egress expensive), the rule delivers $+21.7\,\%$ over equal weights with a real gzip transform on x86 ($t=3.1$) and $+0.1027$ normalised service on physical boards, while in pre-registered hardware cells against EEVDF, WF$^2$Q, and fair baselines it does not separate statistically. Outside the envelope it is neutral or harmful: $7.7\,\%$ spread when acknowledgements bind, $23.3\,\%$ late queries at nominal load, and $-1.5\,\%$ in the spool corner where density order wins by $+55.8\,\%$. Semantic coalescing loses $81.5\,\%$ on history streams and stays a simulator-only ablation.
+We proposed one scheduler---effective-return weights and weighted max-min allocation with a closure condition---and measured its operating envelope. Inside the envelope (acknowledgements in the loop, CPU scarce, egress expensive), the rule delivers $+21.7\,\%$ over equal weights on x86 ($t=3.1$) and $+0.1027$ normalised service on physical boards, while in pre-registered hardware cells against EEVDF, WF$^2$Q, and fair baselines it does not separate statistically. Outside it is neutral or harmful: $7.7\,\%$ spread when acknowledgements bind, $23.3\,\%$ late queries at nominal load, and $-1.5\,\%$ in the spool corner where density order wins by $+55.8\,\%$; semantic coalescing loses $81.5\,\%$ on history streams and stays a simulator-only ablation.
 
-The two-stage fluid relaxation $X=\min(D,f_T/c_T,f_E/c_E)$ serves only as a retrospective diagnostic: on the real allocation, balance is anti-correlated with telemetry service and headroom is always negative, leaving acknowledgement position ($5/6$ sign agreements) as the surviving empirical condition. A switching variant above $\rho_0=3$ was tested and rejected ($-22\,\%$ in spool, $-15\,\%$ in a credit-window pilot). Future work includes a pre-registered counter-based detector with measured false-positive rate, a versioned latest stream in firmware, evaluating wired deadline floors in a true starvation regime (the ACK-cell A/B at $n=6$ is inconclusive), and multi-board deployments beyond three nodes.
+The two-stage fluid relaxation $X=\min(D,f_T/c_T,f_E/c_E)$ serves only as a retrospective diagnostic: balance is anti-correlated with telemetry service and headroom is always negative, leaving acknowledgement position ($5/6$ sign agreements) as the surviving condition. The $\rho_0=3$ switching variant was tested and rejected ($-22\,\%$ in spool, $-15\,\%$ in a credit-window pilot). Future work includes a pre-registered counter-based detector, a versioned latest stream in firmware, evaluating wired deadline floors in a starvation regime (the ACK-cell A/B at $n=6$ is inconclusive), and larger multi-board deployments.
 
 \section{Data Availability}
-All simulator sources, measurement records, and LaTeX sources are released in the repository (ESP32 firmware parameters are listed in the firmware directory). All tables can be recomputed from the released records with one exception: the E-dominant hardware table was analysed from the complete 75-run dataset at run time, but its JSONL file was later overwritten by an aborted rerun (14 partial rows remain in the Git history, removed from the worktree during cleanup) and cannot be recomputed from the released JSONL; provenance is recorded in the accompanying Path B evidence record alongside all pre-registrations, addenda, and voided sweeps.
+All simulator sources, measurement records, and LaTeX sources are released in the repository (ESP32 parameters are listed in the firmware directory). All tables can be recomputed from released records except the E-dominant hardware table, which was analysed from the complete 75-run dataset at run time before an aborted rerun overwrote its JSONL file (14 partial rows remain in Git history, removed from the worktree during cleanup); provenance is recorded in the Path B evidence record alongside all pre-registrations, addenda, and voided sweeps.
 
 \bibliographystyle{IEEEtran}
 \bibliography{ccloud3}
