@@ -6,6 +6,7 @@
 \usepackage{booktabs}
 \usepackage{graphicx}
 \usepackage{array}
+\usepackage{float}
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
 \newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
 \setlength{\tabcolsep}{3.2pt}
@@ -158,21 +159,22 @@ transport and AoI studies do not characterise the empirical operating envelope s
 regimes where CPU weighting yields gains from regimes where equal sharing suffices.
 Table~\ref{tab:related} summarises these gaps and positions our work.
 
-\begin{table}[b]
+\begin{table}[H]
 \centering
-\footnotesize
-\caption{Comparison of prior scheduling and overload-control families with this work.}
+\scriptsize
+\setlength{\tabcolsep}{2.8pt}
+\caption{Comparison of surveyed scheduling and control families with this work.}
 \label{tab:related}
-\begin{tabular}{L{2.1cm}L{1.8cm}L{1.8cm}L{1.8cm}}
+\begin{tabular}{llll}
 \toprule
-Family & Control signal & Stall handling & Envelope mapped \\
+Surveyed family & Control signal & On external stall & Envelope \\
 \midrule
-WF$^2$Q~\cite{bennett1996wf2q}, EEVDF~\cite{kernelEEVDF} & Virtual lag / tags & None & No \\
-DPP~\cite{neely2010}, Backpressure~\cite{back2024} & Queue backlog & None & Asymptotic only \\
-SEDA~\cite{welsh2001}, Rajomon~\cite{xing2025}, TopFull~\cite{park2024} & Stage queue / tokens & Load shedding & No (multi-core) \\
-Bouncer~\cite{xu2024bouncer}, BatchIT~\cite{wang2024batchit} & SLO / batch timer & Admission / batching & No \\
-AoI~\cite{yates2021,aoiIoT2024,aoidt2025} & Update age & None & No \\
-This work & Terminal-ACK return & Non-shedding CPU shift & Yes (HW + sim) \\
+Cluster \& RL~\cite{invar2024,rl2024a} & Placement / RL & Offloads nodes & Multi-node \\
+Fair queueing~\cite{bennett1996wf2q,kernelEEVDF} & Virtual lag & Keeps feeding CPU & Unmapped \\
+Overload ctrl~\cite{welsh2001,xing2025,back2024} & Queue / tokens & Sheds / gates load & Cluster only \\
+Batch / MQTT~\cite{wang2024batchit,mqttrtt2024} & Timer / RTT & Buffers / batches & Link only \\
+AoI schemes~\cite{yates2021,aoiIoT2024} & Update age & Drops stale data & Age only \\
+\textbf{This work} & \textbf{Terminal-ACK} & \textbf{Shifts CPU away} & \textbf{HW + sim} \\
 \bottomrule
 \end{tabular}
 \end{table}
