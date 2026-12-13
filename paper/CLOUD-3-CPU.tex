@@ -163,19 +163,19 @@ Table~\ref{tab:related} summarises these gaps and positions our work.
 \begin{table}[H]
 \centering
 \scriptsize
-\setlength{\tabcolsep}{2.1pt}
+\setlength{\tabcolsep}{1.4pt}
 \caption{Research gaps in surveyed families versus strengths of this work.}
 \label{tab:related}
-\begin{tabular}{lllll}
+\begin{tabular}{lllllll}
 \toprule
-Surveyed family & 1-node & Signal & On stall & Envelope \\
+Family & 1-node & No-tune & Signal & On stall & Envelope & Scope \\
 \midrule
-Cluster \& RL~\cite{invar2024,rl2024a} & No & Placement & Needs nodes & No \\
-Fair queueing~\cite{bennett1996wf2q,kernelEEVDF} & Yes & Virtual lag & Wastes CPU & No \\
-Overload ctrl~\cite{welsh2001,xing2025,back2024} & No & Queue/token & Sheds data & No \\
-Batch / MQTT~\cite{wang2024batchit,mqttrtt2024} & Yes & Timer/RTT & No CPU split & No \\
-AoI schemes~\cite{yates2021,aoiIoT2024} & Yes & Packet age & Drops data & No \\
-\textbf{This work} & \textbf{Yes} & \textbf{Terminal ACK} & \textbf{Shifts CPU} & \textbf{Yes} \\
+Cluster/RL~\cite{invar2024} & No & No & Placement & Needs nodes & No & Sim \\
+Fair queue~\cite{bennett1996wf2q} & Yes & Yes & Virtual lag & Wastes CPU & No & Kernel \\
+Overload~\cite{xing2025} & No & No & Queue/token & Sheds data & No & Cluster \\
+Batch/MQTT~\cite{wang2024batchit} & Yes & No & Timer/RTT & No CPU split & No & Link \\
+AoI~\cite{yates2021} & Yes & No & Packet age & Drops data & No & Theory \\
+\textbf{This work} & \textbf{Yes} & \textbf{Yes} & \textbf{Term. ACK} & \textbf{Shifts CPU} & \textbf{Yes} & \textbf{HW+sim} \\
 \bottomrule
 \end{tabular}
 \end{table}
