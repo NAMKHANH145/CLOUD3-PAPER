@@ -90,9 +90,9 @@ enabling it improves performance and when equal sharing works just as well.
 In summary, this paper makes three contributions:
 \begin{itemize}
 \item \textbf{Effective-return CPU scheduling:} We design a lightweight per-epoch scheduler
-that links CPU weights to backend-acknowledged completions normalised by offered demand,
-automatically shifting compute away from externally stalled stages without hand-tuned
-backlog thresholds.
+that sets CPU weights from backend-acknowledged completions relative to offered demand,
+automatically moving CPU capacity away from externally stalled stages without manual
+queue thresholds.
 \item \textbf{Measured operating envelope:} Combining analytical modelling with empirical
 testing, we identify acknowledgement-in-the-loop operation under CPU scarcity as the
 regime where the scheduler delivers clear throughput and service gains, while providing
