@@ -7,6 +7,8 @@
 \usepackage{graphicx}
 \usepackage{array}
 \usepackage{float}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
 \newtheorem{lemma}{Lemma}
 \newtheorem{proposition}{Proposition}
 \newtheorem{corollary}{Corollary}
@@ -522,102 +524,165 @@ legacy writer log; fitted rows come from regression; registered and design rows 
 fixed.
 \end{table}
 
-\section{Implementation}
+\section{Algorithm and Implementation}
 \label{sec:impl}
-\subsection{Allocator architecture and shared decision rule}
-The allocator is a pure function returning a per-class quota. Its inputs are the
-offered utility, earned utility, cumulative work, density prior, starvation floor,
-and current demand. The simulator fills these inputs from its state; the gateway
-fills them from counters incremented at ingress, acknowledgement, egress, and
-query completion. Both call the same pure decision function for the weights, so a
-comparison measures the measurement source and workload rather than two slightly
-different implementations of the weight rule; this invariant is locked by a dedicated
-test in the released suite. Two inputs exist only in the simulator model: the urgent
-demand and starvation streaks that feed the deadline-floor and starvation-insurance
-steps. The gateway binary used for the hardware rounds in this paper leaves both at
-zero, so those steps never fire in those rounds. A current-source binary wires them
-(urgent telemetry aged at least one epoch; per-class zero-service streaks), and its
-A/B run in the acknowledgement cell is inconclusive on throughput at $n=6$, so no
-benefit is claimed for them. The query
-class is a registered synthetic load generated inside the gateway at a configured
-rate with a registered deadline, never
-node-issued query traffic.
 
-\noindent\textbf{Out-of-sample check.} The test was written from the Jetson rounds and is
-evaluated here against the x86 runs of Section~\ref{sec:hil}, which were collected
-afterwards and
-not used to choose the threshold. With the x86 measured costs ($c_T=4.2$\,ms,
-$c_E=3.1$\,ms,
-$\rho=0.7$) every arm satisfies the test except fixed priority, whose ratio $w_E/w_T=0.24$
-falls
-far below the required $\rho d_T/d_E$. That is what happens: fixed priority loses
-$66.6\,\%$
-while the six feasible arms lie within $23\,\%$ of each other. The test therefore excludes
-the
-catastrophic vector out of sample but does not rank the feasible ones - equal weights pass
-by a
-$1\,\%$ margin and still finish last among the working arms - so we present it as a
-necessary
-condition, not a predictor of the ordering.
+\subsection{Shared decision engine and core algorithms}
+To ensure that simulation and hardware experiments test the measurement source rather than
+diverging code paths, both environments invoke the exact same pure scheduling functions.
+At each epoch, the gateway or simulator passes three scalar arrays - offered utility
+$V^{\rm off}$, earned utility $E$, and cumulative work $W^{\rm tot}$ - together with the
+marginal priors, starvation floor $w_{\min}$, and current demands $d_k$. A dedicated
+unit test in the released suite locks this invariance across both paths. Two optional
+simulator inputs, urgent demand and starvation streaks for deadline floors and starvation
+insurance, are held at zero on the hardware gateway binary and never fire in hardware
+rounds.
 
-The implementation proceeds in four constant-time steps: (1) drop classes with no offered
-utility or a closed gap; (2) compute $r_k=E_k/W_k^{\rm tot}$ (or the marginal cost density
-prior if unearned); (3) divide by $V_k^{\rm off}$ and clip below by the $0.02$ starvation
-floor; and (4) normalise and apply weighted max-min water filling. Terminal-ACK accounting tracks offered
-vs.\ earned utility per class: telemetry counts arrived samples (offered)
-vs.\ backend-acknowledged samples (earned); egress counts durable pending bytes
-vs.\ backend-acknowledged bytes; and queries count generated requests vs.\ on-time
-answers.
+Algorithm~\ref{alg:weights} details how effective-return weights are computed in constant
+time. First, classes with no offered utility or a closed gap receive zero weight so
+completed classes stop consuming CPU. Next, each active class computes its confirmed
+return $r_k = E_k / W_k^{\rm tot}$, falling back to its marginal cost prior $u_k/c_{k,m}$
+at cold start. Finally, each raw weight is divided by $V_k^{\rm off}$, floored below by
+$w_{\min}$, and normalised to sum to one.
 
-The two paths differ only in how these counters are obtained. The simulator
-derives them from job records and served work at each epoch and additionally fills
-the urgent-demand and starvation inputs; the gateway derives them from ingress
-callbacks, acknowledgement handlers, egress bookkeeping, and the registered query
-generator. Both then call the same pure weight function. A dedicated test in the
-released suite checks that the same input yields the same output on both paths, that
-a closed gap receives zero weight, and that the starvation floor is respected. This
-design prevents a subtle class of errors in which a simulated policy and its deployed
-counterpart differ because of duplicated logic; the one known divergence is the
-inactive floor inputs above, which are stated wherever a hardware claim is made.
+\begin{algorithm}[t]
+\caption{Effective-Return Weight Computation}
+\label{alg:weights}
+\scriptsize
+\begin{algorithmic}[1]
+\Require Offered $V_k^{\rm off}$, earned $E_k$, work $W_k^{\rm tot}$, prior $p_k=u_k/c_{k,m}$, floor $w_{\min}$
+\Ensure Normalised weights $w_k$ for $k\in\{T,E,Q\}$
+\For{$k \in \{T, E, Q\}$}
+  \If{$V_k^{\rm off} \le 0$ \textbf{or} $E_k / V_k^{\rm off} \ge 1$}
+    \State $\tilde w_k \gets 0$ \Comment{Gap closed; no further gain possible}
+  \Else
+    \If{$E_k > 0$ \textbf{and} $W_k^{\rm tot} > 0$}
+      \State $r_k \gets E_k / W_k^{\rm tot}$
+    \Else
+      \State $r_k \gets p_k$ \Comment{Cold-start marginal density prior}
+    \EndIf
+    \State $\tilde w_k \gets \max\!\left(w_{\min},\, r_k / V_k^{\rm off}\right)$
+  \EndIf
+\EndFor
+\State $S \gets \tilde w_T + \tilde w_E + \tilde w_Q$
+\If{$S \le 0$}
+  \State \Return $(1/3,\, 1/3,\, 1/3)$ \Comment{Fallback to equal split}
+\EndIf
+\For{$k \in \{T, E, Q\}$}
+  \State $w_k \gets \tilde w_k / S$
+\EndFor
+\State \Return $(w_T, w_E, w_Q)$
+\end{algorithmic}
+\end{algorithm}
 
-\subsection{Epoch timing, coalescing, and rejected mechanisms}
-On hardware, a 500\,ms timer snapshots counters under one lock, evaluates the pure rule,
-and egresses pending rows within the granted share. Every recorded row satisfies two
-invariants: gateway objective equals the mean of the three service ratios, and offered
-queries equal answered plus late queries. Three implementation guards (recorded as
-pre-registration addenda) ensure clean measurement: waiting for trailing acknowledgements
-after gateway exit, counting only deletions of live ledger rows so duplicate ACKs do not
-inflate earned utility, and ignoring echoed self-publications. The simulator follows the
-same epoch sequence deterministically (variation comes from parameter perturbation and
-jittered ensembles).
+Given the weights from Algorithm~\ref{alg:weights}, Algorithm~\ref{alg:alloc} distributes
+the core budget $P$ via weighted max-min water-filling. If total demand fits within $P$,
+every class receives its full request immediately. Otherwise, the allocator iteratively
+splits the remaining budget $P_{\rm rem}$ in proportion to $w_k$, locks any class whose
+share reaches its demand $d_k$, and redistributes the leftover capacity among the
+remaining open classes.
 
-Semantic-aware coalescing is a simulator ablation only, never claimed on hardware. For
-declared latest-value streams (half of simulator streams), superseded unsent updates are
-removed from the ledger before egress and deducted from offered utility; history streams
-preserve every byte. Because coalescing shrinks offered egress demand before the next
-epoch's allocation, the combined and allocation mechanisms overlap and exhibit negative
-interaction. Earlier mechanisms were rejected on the same basis: source leasing postpones
-batches past the drain horizon, deadline floors divert CPU from non-CPU-capped classes,
-and nominal gap weights waste CPU on unrecoverable node drops. Likewise, an earlier
-command-reclaim variant lent idle command capacity $b_C$ to $T,E,Q$ ($P+b_C$) and
-reclaimed it at the next epoch boundary, but reclaimed CPU cannot undo spent work and
-reclaim latency showed a long tail under load - about $434$\,ms in a contention run
-versus $0.037$\,ms in a small run - so the command loan stays at zero. Effective return
-replaces those heuristics by observing whether spent CPU actually converts into committed
-utility.
+\begin{algorithm}[t]
+\caption{Weighted Max-Min Water-Filling Allocator}
+\label{alg:alloc}
+\scriptsize
+\begin{algorithmic}[1]
+\Require Demands $d_k = W_k/T_{\rm epoch}$, weights $w_k$, shared budget $P$
+\Ensure Granted CPU shares $f_k$ for $k\in\{T,E,Q\}$
+\If{$\sum_{k} d_k \le P$}
+  \State \Return $(d_T, d_E, d_Q)$ \Comment{Under-loaded; satisfy all demand}
+\EndIf
+\State $\mathcal{A} \gets \{T, E, Q\}$, $P_{\rm rem} \gets P$, $f_k \gets 0$ for all $k$
+\For{$\text{iter} = 1$ \textbf{to} $3$}
+  \State $W_{\mathcal{A}} \gets \sum_{j \in \mathcal{A}} w_j$
+  \If{$P_{\rm rem} \le 0$ \textbf{or} $W_{\mathcal{A}} \le 0$}
+    \State \textbf{break}
+  \EndIf
+  \State $\text{saturated} \gets \text{false}$
+  \For{$k \in \mathcal{A}$}
+    \State $f_k \gets P_{\rm rem} \cdot (w_k / W_{\mathcal{A}})$
+    \If{$f_k \ge d_k$}
+      \State $f_k \gets d_k$, $\mathcal{A} \gets \mathcal{A} \setminus \{k\}$, $P_{\rm rem} \gets P_{\rm rem} - d_k$, $\text{saturated} \gets \text{true}$
+    \EndIf
+  \EndFor
+  \If{\textbf{not} $\text{saturated}$}
+    \State \textbf{break}
+  \EndIf
+\EndFor
+\State \Return $(f_T, f_E, f_Q)$
+\end{algorithmic}
+\end{algorithm}
 
-\subsection{Prototype data path and trace replay}
-Figure~\ref{fig:arch} shows the hardware testbed: three physical boards (ESP32-S3, ESP32D,
-ESP32-CAM) publishing over TLS MQTT through a Jetson forwarder to a Go gateway with a
-durable SQLite ledger, feeding a cloud ingest service backed by a time-series database
-that emits terminal ACKs only after durable commit, with two synthetic deadline-bounded
-queries per second. Integration fixes before measurement ensured microsecond-bounded
-timestamps, complete schema migrations, payload-derived topic suffixes, and
-sequence-rewritten batch identifiers so per-boot firmware IDs did not trigger false
-deduplication. Two earlier voided sweeps (a CLI flag parsing defect and an unsynchronised
-query-counter snapshot) were excluded via pre-registration addenda and contribute to no
-reported number. For simulator external checks, eleven recorded MQTT traces drive
-trace-replay workloads using captured inter-arrival times and payload sizes.
+\subsection{Per-epoch runtime loop and accounting}
+Algorithm~\ref{alg:epoch} shows how the scheduler executes every $T_{\rm epoch}$ in the
+gateway runtime. At each timer tick, one mutex snapshot reads $V^{\rm off}$, $E$, and
+$W^{\rm tot}$ consistently alongside the query counters so numerator and denominator
+always reflect the same instant. Algorithms~\ref{alg:weights} and~\ref{alg:alloc} then
+compute the epoch quotas $f_k$, and each class executes up to its granted budget while
+recording consumed CPU time into $W_k^{\rm tot}$. Asynchronous completion events -
+durable ledger commits, terminal backend acknowledgements, and on-time query responses -
+increment $E_k$. Table~\ref{tab:counters} summarises the exact counter definitions across
+the three classes, matching the terminal outcome rules of Table~\ref{tab:outcomes}.
+
+\begin{algorithm}[t]
+\caption{Per-Epoch Gateway Scheduling Loop}
+\label{alg:epoch}
+\scriptsize
+\begin{algorithmic}[1]
+\Require Epoch period $T_{\rm epoch}$, budget $P$, floor $w_{\min}$, priors $p_k$
+\State Initialise $V_k^{\rm off} \gets 0$, $E_k \gets 0$, $W_k^{\rm tot} \gets 0$ for $k\in\{T,E,Q\}$
+\While{gateway running}
+  \State Wait for next $T_{\rm epoch}$ tick
+  \State Acquire lock; snapshot $(V^{\rm off}, E, W^{\rm tot}, d)$; release lock
+  \State $w \gets \textsc{Algorithm~\ref{alg:weights}}(V^{\rm off}, E, W^{\rm tot}, p, w_{\min})$
+  \State $f \gets \textsc{Algorithm~\ref{alg:alloc}}(d, w, P)$
+  \State Serve telemetry ingest, cloud egress, and local queries within quotas $(f_T, f_E, f_Q)$
+  \State Accumulate measured CPU time per class into $W_k^{\rm tot}$
+  \State On durable ledger commit or backend ACK: increment $E_T, E_E$
+  \State On query completion before deadline: increment $E_Q$
+\EndWhile
+\end{algorithmic}
+\end{algorithm}
+
+\begin{table}[H]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.2pt}
+\caption{Counter definitions across workload classes.}
+\label{tab:counters}
+\begin{tabular}{lll}
+\toprule
+Class & Offered $V_k^{\rm off}$ & Earned $E_k$ \\
+\midrule
+\textbf{Telemetry $T$} & Arrived samples & Committed to ledger or ACKed \\
+\textbf{Egress $E$} & Durable pending bytes & Bytes cleared by terminal ACK \\
+\textbf{Query $Q$} & Generated queries & Answered before deadline \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Complexity, measurement guards, and coalescing}
+All three runtime algorithms execute in strictly constant time and space. For $K=3$
+workload classes, Algorithm~\ref{alg:weights} performs $O(K)$ arithmetic operations and
+Algorithm~\ref{alg:alloc} converges in at most $K$ water-filling passes, giving $O(K^2)$
+or $O(1)$ worst-case time per epoch. State storage is limited to $O(K)$ scalar counters,
+requiring no packet-history buffers and no offline model training. Every recorded epoch
+enforces two accounting invariants: the gateway objective equals the mean of the three
+service ratios, and offered queries equal answered plus late queries.
+
+Three runtime guards protect measurement integrity: waiting for trailing
+acknowledgements after gateway exit so in-flight completions are not misclassified,
+crediting $E_E$ only upon deletion of live ledger rows so duplicate acknowledgements
+cannot inflate utility, and ignoring echoed self-publications. In simulation ablations
+only, semantic-aware coalescing removes superseded unsent updates from latest-value
+streams before egress and deducts them from $V_E^{\rm off}$, whereas history streams
+preserve every byte. Earlier heuristics such as source leasing, deadline floors, nominal
+gap weights, and idle command reclaiming were superseded because they either postponed
+batches past the drain horizon or wasted CPU on stalled stages; effective return replaces
+them by reacting directly to backend-confirmed completions.
+
+\section{Evaluation}
+\label{sec:eval}
 
 \begin{figure*}[t]
 \centering
@@ -626,9 +691,19 @@ trace-replay workloads using captured inter-arrival times and payload sizes.
 \label{fig:arch}
 \end{figure*}
 
-\section{Evaluation}
-\label{sec:eval}
-\subsection{Registered gates, workloads, and statistics}
+\subsection{Testbed, registered gates, and statistics}
+Figure~\ref{fig:arch} shows the physical testbed: three sensor boards, ESP32-S3, ESP32D,
+and ESP32-CAM, publishing over TLS MQTT through a Jetson forwarder to a Go gateway with
+a durable SQLite ledger, feeding a cloud ingest service backed by a time-series database
+that emits terminal ACKs only after durable commit, alongside two synthetic
+deadline-bounded queries per second. Integration fixes before measurement ensured
+microsecond-bounded timestamps, complete schema migrations, payload-derived topic
+suffixes, and sequence-rewritten batch identifiers so per-boot firmware IDs did not trigger
+false deduplication. Two earlier voided sweeps, caused by a CLI flag parsing defect and an
+unsynchronised query-counter snapshot, were excluded via pre-registration addenda and
+contribute to no reported number. For trace-replay checks, eleven recorded MQTT traces
+drive workloads using captured inter-arrival times and payload sizes.
+
 Every gate has a pre-registration statement written before measurement, with no policy,
 seed, threshold, or workload parameter changed after seeing a holdout. The primary
 baseline is fair queueing with fixed utility-density weights; the four primary arms are
@@ -848,7 +923,11 @@ the epoch. Shrinking the epoch from $500$ to $100$ and $50$\,ms does not raise t
 adds at most $3.1\,\%$ ($t=1.28$), and offloading TLS publish into a sender goroutine
 loses $7.0$-$7.6\,\%$ due to core and lock contention. The missing fifth is the
 serialised epoch body itself (ledger transaction, lock, TLS publish, ACK round trip) and
-is reported as a system-design bound rather than attributed to a weight rule.
+is reported as a system-design bound rather than attributed to a weight rule. Likewise, in
+auxiliary hardware checks, an idle command-reclaim variant showed a long reclaim-latency
+tail under load ($434$\,ms in a contention run versus $0.037$\,ms in a small run), and an
+A/B run wiring simulator deadline-floor and starvation-streak inputs in the
+acknowledgement cell was inconclusive on throughput at $n=6$, so neither is claimed.
 
 \begin{figure}[t]
 \centering
@@ -1015,7 +1094,12 @@ path co-limits. With a smaller transform ($35$\,batch/s ACK cap, $3.5\,\%$ of on
 arms span only $7.7\,\%$, widening over 10 minutes to $19.5\,\%$ ($1,156,320$
 vs.\ $967,760$ samples; $1.33$ vs.\ $1.62$\,mJ/sample at $2.18$-$2.25$\,W; an earlier
 un-reproduced $3\,\%$/$38\,\%$ DB-counter round is withdrawn). Figures~\ref{fig:weights},
-\ref{fig:share}, and~\ref{fig:hil} show the dynamics and sweep totals.
+\ref{fig:share}, and~\ref{fig:hil} show the dynamics and sweep totals. An out-of-sample
+check written from the Jetson rounds against these x86 runs ($c_T=4.2$\,ms,
+$c_E=3.1$\,ms, $\rho=0.7$) shows every arm satisfies \eqref{eq:feasible} except fixed
+priority, whose ratio $w_E/w_T=0.24$ falls far below $\rho\,d_T/d_E$; fixed priority
+loses $66.6\,\%$ while the six feasible arms lie within $23\,\%$ of each other, and equal
+weights pass by a $1\,\%$ margin yet finish last among working arms.
 
 \begin{figure}[t]
 \centering
