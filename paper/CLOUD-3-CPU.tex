@@ -29,11 +29,11 @@ Hanoi University of Science and Technology, Hanoi, Vietnam}
 
 \begin{abstract}
 Edge gateways in industrial IoT deployments must concurrently ingest continuous sensor
-telemetry from industrial nodes, guarantee durable deliveries from cloud server and serve 
+telemetry from industrial nodes, guarantee durable delivery to the cloud server and serve 
 local queries with modest compute resources. Under traffic bursts, uplink outages, or 
 backlog drainage, the bottleneck shifts dynamically among CPU, local storage and network links. 
 Conventional queue-length and backlog-driven schedulers infer urgency solely from pending queues,
-which assume that more CPU always clears the deficit. When an uplink stall or storage bottleneck
+assuming more CPU always clears the deficit. When an uplink stall or storage bottleneck
 blocks completion, they mistake external stalls for compute shortages and waste
 scarce CPU cycles on stages that cannot complete acknowledged work. We introduce effective-return 
 CPU scheduling, a lightweight per-epoch policy that measures how much confirmed work each workload class 
@@ -43,13 +43,13 @@ and redistributes leftover capacity via weighted max-min sharing. To make this m
 to deploy across shifting bottlenecks, we pair the scheduler with an empirically measured operating 
 envelope that specifies, in gateway-observable terms, when it delivers substantial gains and when to 
 fall back to equal splitting. We evaluate a single shared implementation in hardware-calibrated discrete-epoch 
-simulation and on a physical testbed which contains ESP32 boards as sensor nodes, Jetson Nano gateway and cloud 
+simulation and on a physical testbed comprising ESP32 sensor nodes, a Jetson Nano gateway, and a cloud 
 database, benchmarking against equal splitting, fair queueing, WF$^2$Q, EEVDF, drift-plus-penalty, Whittle, greedy 
 density, and max-weight baselines. Empirical evaluation establishes acknowledgement-in-the-loop operation under 
-CPU scarcity as the regime where effective-return scheduling excels: it raises throughput by up to 21.7\% 
-over equal splitting, raises overall service by 10.3 percentage points and committed database rows by 51.7\% on physical 
-boards, and outperforms fair-queueing baselines in egress-heavy simulation workloads. Outside this envelope-when network 
-acknowledgements already cap throughput or completions are decoupled from cloud ACKs, CPU weights have little leverage,
+CPU scarcity as the regime where effective-return scheduling excels: it raises throughput by up to 21.7\,\% 
+over equal splitting, raises overall service by 10.3 percentage points and committed database rows by 51.7\,\% on physical 
+boards, and outperforms fair-queueing baselines in egress-heavy simulation workloads. Outside this envelope - when network 
+acknowledgements already cap throughput or completions are decoupled from cloud ACKs - CPU weights have little leverage,
  and the envelope signals that equal sharing suffices. A pre-registered blind evaluation across four unseen regimes 
  confirms the envelope's predictive direction and policy ranking.
 \end{abstract}
@@ -65,7 +65,7 @@ Edge gateways in industrial IoT deployments share modest compute resources acros
 continuous sensor telemetry ingestion, durable cloud egress, and local query answering.
 During traffic bursts, expensive queries, or outage recovery, the true bottleneck shifts
 dynamically among CPU, storage, and network links~\cite{survey2024,dag2024}; reserving a
-core for commands protects deadlines without deciding how the remaining CPU is split
+dedicated CPU share for control commands protects deadlines without deciding how the remaining CPU is split
 among competing workload classes~\cite{rl2024a,energy2024}. Conventional queue-length,
 fair-queueing, and backpressure schedulers infer urgency from pending backlog or virtual
 lag~\cite{fairqueue2024,neely2010,back2024}, assuming more CPU clears the deficit. When
@@ -74,7 +74,7 @@ binds instead, they mistake external stalls for compute shortages and waste CPU 
 stages that cannot complete acknowledged work.
 
 We introduce effective-return CPU scheduling, a per-epoch policy designed to maximise the
-mean service ratio across competing workload classes without backlog threshold tuned. At each
+mean service ratio across competing workload classes without manual queue thresholds. At each
 epoch, the scheduler measures each class's confirmed return - utility credited only upon
 terminal backend acknowledgement or on-time query completion - per cumulative unit of CPU
 time spent, using an initial cost-based estimate until the first acknowledgements arrive. Dividing 
@@ -106,47 +106,103 @@ baselines, including a pre-registered blind test across unseen regimes.
 
 \section{Related Work}
 \label{sec:related}
-\subsection{Edge resource scheduling and overload control}
-Edge resource management surveys cover placement, CPU, bandwidth, and energy across
-hierarchies~\cite{luo2021,zdebroy2023,survey2024}. Recent cluster orchestrators address
-inversion-aware scheduling~\cite{invar2024}, energy-proportional fairness and
-dependency-aware orchestration~\cite{edgefair2024,edgecore2024}, Kubernetes mixed
-services~\cite{tango2024}, deep reinforcement learning~\cite{rl2024a,fedrl2024,marl2024},
-energy-aware offloading~\cite{energy2024,dag2024}, and digital-twin cloud-edge
-collaboration~\cite{tns2024}. These systems assume multi-tenant or multi-node control
-planes, whereas our setting is a single gateway making sub-second CPU splits across
-coupled stages where storage or uplink may bind first.
+\subsection{Edge resource scheduling and cluster orchestration}
+Several surveys map the design space of edge resource management across device, gateway,
+and cloud hierarchies. Luo et al.~\cite{luo2021} taxonomy edge computation offloading and
+resource scheduling, Zhang and Debroy~\cite{zdebroy2023} review dynamic resource allocation
+in mobile edge computing, and Baidya and Moh~\cite{survey2024} survey compute-network
+orchestration under latency-sensitive workloads. Beyond surveys, recent cluster systems
+optimise multi-node placement and dependency graphs: INVAR~\cite{invar2024} mitigates
+resource inversion in edge provisioning, Vu et al.~\cite{edgefair2024} study
+energy-proportional fairness across cooperative edge nodes, EdgeCore~\cite{edgecore2024}
+coordinates dependency-aware multi-tenant edge clouds, and Tango~\cite{tango2024}
+harmonises mixed Kubernetes services. In industrial and DAG settings, Chen et
+al.~\cite{dag2024} combine priority-based DAG offloading with secondary allocation, while Li
+et al.~\cite{tns2024} use digital-twin coalitions for cloud-edge-end offloading.
 
-Weighted fair queueing, max-min sharing~\cite{fairqueue2024,neely2010}, deadline
-dispatch~\cite{deadline2024,xu2024bouncer}, staged pipelines~\cite{welsh2001},
-microservice overload control~\cite{park2024,xing2025,zhou2018,draco2024}, and IoT
-queue/congestion
-control~\cite{queuerl2025,congestion2024,gateway2025,rlqueue2025,back2024,auction2024}
-react to demand, queue length, or backpressure. Unlike pure queue signals, our
-earned-per-work counter distinguishes waiting work from work already unrecoverable due to
-external drops or non-CPU caps. For scale context, Rajomon~\cite{xing2025} reports 78\,\%
-lower tail latency and 45\,\% higher goodput on microservice graphs up to 140 cores via
-distributed admission shedding, whereas our gains measure single-gateway CPU splits on one
-core.
+Learning-based edge schedulers have also gained traction: Vijayasekaran and
+Duraipandian~\cite{rl2024a} apply deep Q-learning to edge task scheduling, Verninas and
+Linguaglossa~\cite{energy2024} use multi-agent PPO for energy-aware scheduling in
+low-resource clusters, Huang and Xie~\cite{fedrl2024} apply federated reinforcement
+learning to distributed edge allocation, and Yang and Yang~\cite{marl2024} address
+vehicular offloading via multi-agent RL. These orchestrators assume multi-node control
+planes or offline training loops, whereas a single gateway must split one constrained CPU
+every sub-second across tightly coupled stages where storage or uplink can bind first.
 
-\subsection{Batching, freshness, and positioning}
-Adaptive batching~\cite{wang2024batchit}, Nagle's algorithm~\cite{nagle1984}, and MQTT
-latency measurements~\cite{mqtt5,mqttedge2025,mqttrtt2024,mqtt2024} show how protocol
-timing interacts with gateway CPU budgets, motivating end-to-end data-path evaluation.
-Age-of-Information (AoI) and freshness-aware
-scheduling~\cite{yates2021,aoimec2024,aoiIoT2024,freshness2024,fresh2024,aoidt2025}
-optimise recency, whereas our latest-value mechanism removes superseded unsent updates
-before transmission and deducts their offered utility. We do not claim coalescing is
-universally safe: on history streams it causes data loss, and our physical-board firmware
-emits only history streams, so latest-value semantics enters solely as a simulator
-ablation.
+\subsection{Fair queueing, overload control, and IoT queue management}
+Classical proportional sharing underpins CPU and link scheduling. WF$^2$Q~\cite{bennett1996wf2q}
+bounds worst-case packet-level lag via eligible start/finish tags, and the Linux EEVDF
+scheduler~\cite{kernelEEVDF} extends virtual-deadline eligibility to CPU tasks; Neely's
+Lyapunov drift-plus-penalty framework~\cite{neely2010} formalises queue-stabilising
+utility maximisation. Recent hardware and serverless extensions include adaptive approximate
+fair queueing on programmable switches~\cite{fairqueue2024} and joint task-bandwidth
+dispatch under hard deadlines~\cite{deadline2024}. However, these mechanisms weight classes
+by nominal demand, queue backlog, or virtual lag rather than end-to-end confirmed
+completions.
 
-Positioned against prior work - packet-level Nagle~\cite{nagle1984}, per-stage
-SEDA~\cite{welsh2001}, admission-based TopFull and Rajomon~\cite{xing2025}, single-layer
-BatchIT~\cite{wang2024batchit}, query-only Bouncer~\cite{xu2024bouncer}, and
-inversion-aware INVAR~\cite{invar2024} - this work schedules T/E/Q jobs with a
-effective-return CPU quota and a measured operating envelope, keeping latest-value
-coalescing strictly as a simulator ablation.
+In staged systems and microservices, overload controllers protect downstream bottlenecks.
+SEDA~\cite{welsh2001} exposes per-stage queues in event-driven servers; Zhou et
+al.~\cite{zhou2018} scale WeChat microservices via adaptive overload shedding;
+DRACO~\cite{draco2024} enforces distributed resource-aware admission control;
+Bouncer~\cite{xu2024bouncer} gates database queries against response-time objectives;
+TopFull~\cite{park2024} coordinates top-down SLO admission; and Rajomon~\cite{xing2025}
+cuts tail latency by 78\,\% and raises goodput by 45\,\% across up to 140 cores via
+decentralised token-market shedding. At the IoT transport layer, backpressure
+feedback~\cite{back2024}, auction-based congestion control~\cite{auction2024}, one-way
+delay adaptation~\cite{congestion2024}, cluster-gateway load
+stabilisation~\cite{gateway2025}, queue-constrained DRL~\cite{queuerl2025}, and
+delay-shifting RL~\cite{rlqueue2025} regulate offered load. Unlike admission-shedding or
+pure queue-signal controllers, our effective-return counter retains all declared work and
+distinguishes waiting backlog from unrecoverable external stalls via terminal ACKs.
+
+\subsection{Batching, MQTT transport, and information freshness}
+Protocol and batching behaviour directly shapes gateway CPU demand. Nagle's
+algorithm~\cite{nagle1984} amortises per-packet headers, and BatchIT~\cite{wang2024batchit}
+adapts IoT edge batching intervals to workload dynamics. Under MQTT 5.0~\cite{mqtt5},
+empirical studies measure cloud-edge response times over 5G and Wi-Fi 6~\cite{mqttrtt2024},
+reduce broker memory footprints~\cite{mqttedge2025}, and deploy low-latency edge
+microservices~\cite{mqtt2024}. These findings motivate keeping the full MQTT-to-database
+acknowledgement path inside our evaluation rather than simulating CPU allocation in
+isolation.
+
+A parallel body of work optimises Age of Information (AoI) and data freshness~\cite{yates2021}.
+Zhu and Gong~\cite{aoimec2024} analyse peak AoI under computing preemption, Zhu et
+al.~\cite{aoiIoT2024} jointly schedule transmission and computing for AoI, Fahim et
+al.~\cite{freshness2024} propose a hybrid freshness discipline in multi-class MEC, Cai et
+al.~\cite{fresh2024} study freshness-aware satellite edge offloading, and
+Bozkaya-Aras~\cite{aoidt2025} integrates AoI into digital-twin IIoT scheduling. Whereas
+AoI systems keep transmitting newest updates to minimise staleness, our simulator-only
+latest-value coalescing removes superseded unsent updates before egress and deducts their
+offered utility. Because our physical-board firmware emits history streams only, coalescing
+is evaluated strictly as a simulator ablation rather than a hardware claim.
+
+\subsection{Research gap and positioning}
+Existing literature leaves three gaps for single-CPU IIoT gateways: (1) fair-queueing and
+backpressure schedulers infer urgency from local queues or lag, misallocating CPU when
+external uplink or storage stalls block completions; (2) overload controllers rely on
+request shedding across multi-node clusters rather than intra-gateway CPU reallocation
+driven by terminal backend ACKs; and (3) prior schedulers rarely map the empirical boundary
+where a weight rule helps versus where equal sharing suffices. Table~\ref{tab:related}
+summarises this gap and positions our contribution.
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Research gap and positioning against prior scheduling families.}
+\label{tab:related}
+\begin{tabular}{L{2.1cm}L{1.8cm}L{1.8cm}L{1.8cm}}
+\toprule
+Work / Family & Progress signal & External stall guard & Operating envelope \\
+\midrule
+WF$^2$Q~\cite{bennett1996wf2q}, EEVDF~\cite{kernelEEVDF} & virtual lag / tags & none & not mapped \\
+DPP~\cite{neely2010}, Backpressure~\cite{back2024} & queue backlog & none & asymptotic only \\
+SEDA~\cite{welsh2001}, Rajomon~\cite{xing2025}, TopFull~\cite{park2024} & stage queue / tokens & admission shedding & multi-core clusters \\
+Bouncer~\cite{xu2024bouncer}, BatchIT~\cite{wang2024batchit} & query SLO / batch & single layer & no T/E/Q split \\
+AoI~\cite{yates2021,aoiIoT2024,aoidt2025} & update age & none & freshness only \\
+This work & terminal-ACK return & shifts CPU away & measured (hardware + sim) \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \section{Mathematical Foundation}
 \label{sec:model}
