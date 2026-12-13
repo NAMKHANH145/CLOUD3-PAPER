@@ -79,9 +79,9 @@ terminal backend acknowledgement or on-time query completion---per cumulative un
 time spent, using an initial cost-based estimate until the first acknowledgements arrive. Dividing this return by each class's total offered demand converts raw throughput into
 percentage progress toward the global objective, automatically scaling across workload
 sizes and dropping a class's weight to zero once its demand is met. A weighted max-min allocator distributes the
-available CPU budget according to these weights, so any class stalled by an external
-bottleneck sees its return drop while CPU accumulates and automatically yields cycles to
-productive classes. To guide practical deployment, we pair this rule with its empirically
+available CPU budget according to these weights, so when an external bottleneck stalls
+completions, that class's effective return drops and the allocator shifts CPU to classes
+that remain productive. To guide practical deployment, we pair this rule with its empirically
 measured operating envelope---specifying in gateway-observable quantities when CPU
 allocation drives service gains and when equal sharing suffices.
 
