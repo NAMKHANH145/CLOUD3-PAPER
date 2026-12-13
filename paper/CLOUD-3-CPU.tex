@@ -76,10 +76,9 @@ We introduce effective-return CPU scheduling, a per-epoch policy designed to max
 mean service ratio across competing workload classes without backlog threshold tuned. At each
 epoch, the scheduler measures each class's confirmed return - utility credited only upon
 terminal backend acknowledgement or on-time query completion---per cumulative unit of CPU
-time spent, using an initial cost-based estimate until the first acknowledgements arrive. It then normalises
-this return by each class's total offered demand so weights reflect marginal progress
-toward the global objective, adapt automatically across node scales, and zero out once a
-class's offered demand is satisfied. A weighted max-min allocator distributes the
+time spent, using an initial cost-based estimate until the first acknowledgements arrive. Dividing this return by each class's total offered demand converts raw throughput into
+percentage progress toward the global objective, automatically scaling across workload
+sizes and dropping a class's weight to zero once its demand is met. A weighted max-min allocator distributes the
 available CPU budget according to these weights, so any class stalled by an external
 bottleneck sees its return drop while CPU accumulates and automatically yields cycles to
 productive classes. To guide practical deployment, we pair this rule with its empirically
