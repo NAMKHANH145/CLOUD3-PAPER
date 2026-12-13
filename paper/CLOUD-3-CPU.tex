@@ -7,6 +7,7 @@
 \usepackage{graphicx}
 \usepackage{array}
 \usepackage{float}
+\usepackage{placeins}
 \usepackage{algorithm}
 \usepackage{algpseudocode}
 \newtheorem{lemma}{Lemma}
@@ -518,12 +519,9 @@ Utility ratios, $T:E:Q$ & $1:0.02:400$ & design \\
 Floor $w_{\min}$, horizon $H$ & $0.02$, $40$ epochs & design \\
 \bottomrule
 \end{tabular}
-
-\noindent\footnotesize Measured rows come from recorded device runs, including the
-legacy writer log; fitted rows come from regression; registered and design rows are
-fixed.
 \end{table}
 
+\FloatBarrier
 \section{Algorithm and Implementation}
 \label{sec:impl}
 
@@ -543,7 +541,7 @@ gap closure, and degenerate all-zero weight sums. Algorithm~\ref{alg:weights} im
 these safeguards with $\epsilon_{\rm gap}=10^{-9}$ and $\epsilon_{\rm work}=10^{-12}$,
 returning an equal split whenever no active class has positive weight.
 
-\begin{algorithm}[H]
+\begin{algorithm}[htb]
 \caption{Effective-Return Weight Computation}
 \label{alg:weights}
 \scriptsize
@@ -579,7 +577,7 @@ root-finding: an under-load fast path immediately grants $d_k$ when total demand
 within $P + \epsilon_{\rm work}$, and under saturation at most $K=3$ passes lock classes
 whose provisional shares exceed demand and redistribute the surplus across open classes.
 
-\begin{algorithm}[H]
+\begin{algorithm}[htb]
 \caption{Weighted Max-Min Water-Filling Allocator}
 \label{alg:alloc}
 \scriptsize
@@ -610,7 +608,7 @@ whose provisional shares exceed demand and redistribute the surplus across open 
 \end{algorithmic}
 \end{algorithm}
 
-\subsection{Per-epoch runtime loop, EWMA calibration, and quota enforcement}
+\subsection{Per-epoch loop and quota enforcement}
 Deploying the mathematical model on a real gateway introduces three runtime concerns that
 do not appear in fluid equations: online cost drift, cross-thread counter skew, and
 enforcing continuous core shares $f_k$ over discrete work. First, egress cost per batch
@@ -632,7 +630,7 @@ process CPU time reaches $B_E$, accumulating only actual CPU seconds - not I/O w
 into $W_k^{\rm tot}$. Table~\ref{tab:counters} maps each class's counters to the terminal
 outcome rules of Table~\ref{tab:outcomes}.
 
-\begin{algorithm}[H]
+\begin{algorithm}[t]
 \caption{Per-Epoch Gateway Loop and Quota Enforcement}
 \label{alg:epoch}
 \scriptsize
@@ -686,8 +684,8 @@ removed. On graceful shutdown, the runtime stops accepting new ingress and drain
 trailing in-flight acknowledgements before closing the ledger so committed cloud writes
 are not misclassified as lost.
 
-\begin{algorithm}[H]
-\caption{Idempotent Terminal-ACK Handler and Drain}
+\begin{algorithm}[htb]
+\caption{Idempotent Terminal-ACK Handler}
 \label{alg:ack}
 \scriptsize
 \begin{algorithmic}[1]
@@ -699,11 +697,31 @@ are not misclassified as lost.
 \If{$n_{\rm del} = 1$}
   \State Acquire mutex; $E_E \gets E_E + \text{bytes} \cdot u_E$; release mutex
 \EndIf \Comment{Duplicate QoS-1 ACKs yield $n_{\rm del}=0$ and are ignored}
-\State \textbf{On shutdown:} halt ingress; wait up to drain timeout for trailing ACKs
 \end{algorithmic}
 \end{algorithm}
 
-All four runtime algorithms execute in strictly constant time and space. For $K=3$
+\begin{table}[htb]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.2pt}
+\caption{Runtime configuration parameters specific to gateway deployment.}
+\label{tab:rtconfig}
+\begin{tabular}{lll}
+\toprule
+Parameter & Value & Role \\
+\midrule
+Epoch timer $T_{\rm epoch}$ & $500$\,ms & Periodic snapshot and dispatch \\
+EWMA factor $\alpha$ & $0.15$ & Tracks online egress cost $\hat c_E$ \\
+Guards $\epsilon_{\rm gap}, \epsilon_{\rm work}$ & $10^{-9}, 10^{-12}$ & Gap closure and zero-division safety \\
+Ledger commit mode & SQLite WAL & Atomic PK delete for QoS-1 ACKs \\
+Simulator-only hooks & Disabled at $0$ & Floor and streak inputs inactive on HW \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+All four runtime algorithms execute in strictly constant time and space;
+Table~\ref{tab:rtconfig} summarises the deployment-specific runtime parameters absent
+from the fluid model. For $K=3$
 workload classes, Algorithm~\ref{alg:weights} performs $O(K)$ arithmetic operations,
 Algorithm~\ref{alg:alloc} converges in at most $K$ passes giving $O(K^2)$ or $O(1)$
 worst-case time per epoch, and Algorithm~\ref{alg:ack} performs one indexed primary-key
