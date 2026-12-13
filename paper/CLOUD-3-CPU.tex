@@ -7,6 +7,9 @@
 \usepackage{graphicx}
 \usepackage{array}
 \usepackage{float}
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
 \newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
 \setlength{\tabcolsep}{3.2pt}
@@ -181,379 +184,311 @@ AoI~\cite{yates2021} & Yes & No & Packet age & Drops data & No & Theory \\
 \end{tabular}
 \end{table}
 
-\section{Mathematical Foundation}
+\section{System Model and Effective-Return Scheduling}
 \label{sec:model}
-\subsection{Epoch model and notation}
-An epoch of length $T_{\rm epoch}$ has a CPU budget
-$P_{\rm opt}=C_{\rm cpu}-R_C-c_{\rm ctl}$, where $R_C$ is the protected command
-budget and $c_{\rm ctl}$ is coordination overhead. The baseline configuration
-keeps the command loan at zero; borrowing the idle command share is a separate,
-previously rejected variant. Demand $W_k$ in core-seconds is converted to
-$d_k=W_k/T_{\rm epoch}$. Table~\ref{tab:symbols} defines the principal symbols.
+
+\subsection{Gateway model and CPU budget}
+\label{sec:budget}
+This section formalises how a single resource-constrained gateway shares one CPU across
+competing workload classes and why effective-return weighting aligns with the system
+objective. An epoch of length $T_{\rm epoch}$ has a total capacity $C_{\rm cpu}$ cores.
+After reserving a protected share $R_C$ for control commands and subtracting
+coordination overhead $c_{\rm ctl}$, the remaining core budget for telemetry ($T$), egress
+($E$), and local queries ($Q$) is
+\begin{equation}
+P = C_{\rm cpu} - R_C - c_{\rm ctl}.
+\end{equation}
+The command lane is never shed by the allocator. An earlier variant that lent idle
+command capacity to $T,E,Q$ and reclaimed it at the next epoch boundary did not improve
+the objective and introduced long reclaim tails under load, so the final design keeps the
+command loan at zero (details in Section~\ref{sec:impl}). Demand $W_k$ in core-seconds
+over an epoch converts to requested cores $d_k = W_k / T_{\rm epoch}$. These
+definitions lead directly to the notation used throughout the model.
+
+\subsection{Notation}
+Table~\ref{tab:symbols} lists all symbols, their meanings, and their units, grouped by
+role so every equation in this section can be read without cross-referencing later
+sections.
 
 \begin{table}[H]
 \centering
-\footnotesize
-\caption{Principal symbols.}
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\caption{Notation used in the system model and analysis.}
 \label{tab:symbols}
-\begin{tabular}{L{1.8cm}L{5.0cm}}
+\begin{tabular}{lll}
 \toprule
-Symbol & Meaning \\
+Symbol & Meaning & Unit \\
 \midrule
-$P_{\rm opt}$ & CPU budget for T/E/Q after C and coordination \\
-$d_k$, $f_k$ & demand and granted cores for class $k$ \\
-$V_k^{off}$, $E_k$ & offered and earned utility of class $k$ \\
-$W_k^{tot}$ & cumulative core-seconds spent on class $k$ \\
-$y_k$, $w_k$ & effective return and normalised class weight \\
-$\beta$, $c_f$, $c_m$ & batch size, fixed and marginal ingest cost \\
-$H$, $s_k$, $\tilde{X}$ & cohort horizon, service ratio, objective \\
+\multicolumn{3}{l}{\textbf{System and budget}} \\
+$T_{\rm epoch}$ & Scheduling epoch duration & s \\
+$C_{\rm cpu}$, $R_C$, $c_{\rm ctl}$ & Total CPU, command reserve, overhead & cores \\
+$P$ & CPU budget shared by $k\in\{T,E,Q\}$ & cores \\
+$H$ & Evaluation cohort horizon & s \\
+\midrule
+\multicolumn{3}{l}{\textbf{Demand, cost, and capacity}} \\
+$\lambda_k$ & Offered arrival rate of class $k$ & samples/epoch \\
+$d_k$ & Offered CPU demand ($W_k/T_{\rm epoch}$) & cores \\
+$c_k$, $\hat c_k$ & Nominal and EWMA cost per sample/batch & core-s \\
+$\beta$, $c_f$, $c_m$ & Batch size, fixed and marginal ingest cost & samples, core-s \\
+$R_{\rm up}$, $b$, $X_{\rm writer}$ & Uplink rate, sample size, writer ceiling & B/s, B, samples/s \\
+\midrule
+\multicolumn{3}{l}{\textbf{Utility and objective}} \\
+$u_k$ & Utility per completed unit of class $k$ & utility \\
+$V_k^{\rm off}$, $E_k$ & Offered and earned utility of class $k$ & utility \\
+$s_k$, $\tilde X$ & Class service ratio and mean objective & ratio \\
+\midrule
+\multicolumn{3}{l}{\textbf{Scheduler}} \\
+$W_k^{\rm tot}$ & Cumulative CPU spent on class $k$ & core-s \\
+$r_k$ & Effective return per core-second & utility/core-s \\
+$w_k$, $w_{\min}$ & Normalised class weight and floor & fraction \\
+$\theta$, $f_k$ & Water-filling level and granted CPU & cores \\
+\midrule
+\multicolumn{3}{l}{\textbf{Fluid and pipeline analysis}} \\
+$x_k$, $\bar x_k$ & Earned sample rate and per-class cap & samples/epoch \\
+$\delta_k$ & Fluid objective density $1/(c_k\lambda_k)$ & 1/core-s \\
+$\Lambda$, $\rho$, $\rho_0$ & Pipeline job rate, $c_E/c_T$, switch threshold & jobs/s, ratio \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-The normalised utility is computed on the cohort of jobs arriving in the window
-$[t_0,t_0+H)$:
+\subsection{Objective and accounting rules}
+We evaluate performance over the cohort of jobs arriving in $[t_0,t_0+H)$ via the mean
+normalised service ratio across the three classes:
 \begin{equation}
-\tilde{X}=\frac{s_T+s_E+s_Q}{3},\qquad s_k=\frac{V_k}{V_k^{off}}.
+\tilde{X}=\frac{s_T+s_E+s_Q}{3},\qquad s_k=\frac{E_k}{V_k^{\rm off}}.
+\label{eq:xtilde}
 \end{equation}
-Jobs arriving during drain may complete but do not enter the denominator. A
-superseded latest update is not a distinct offered value, so both its offered
-utility and its work disappear from the accounting. Egress completes only at the backend
-acknowledgement; telemetry earns when durably stored in the gateway ledger; queries
-complete
-on an on-time answer under their allocated budget.
+Jobs arriving during drain may finish but do not enter $V_k^{\rm off}$. When $V_k^{\rm off}$
+is declared accurately, each $s_k$ is bounded by one. Under latest-value coalescing, a
+superseded unsent update disappears from both $V_k^{\rm off}$ and offered work, so
+coalescing cannot artificially inflate $s_E$. Conversely, node-side drops shrink the
+utility that telemetry can ever earn; if the denominator were left unadjusted, an
+unrecoverable loss would keep attracting CPU.
 
-\subsection{Job states and failure taxonomy}
-A telemetry sample can be pending at the node, stored in the gateway ledger, enqueued on
-the uplink, in flight awaiting acknowledgement, or terminal. Terminal outcomes are kept
-separate in accounting: committed (utility earned for telemetry or egress), answered
-(earned for query if before deadline), expired/rejected/shed (utility not earned, CPU work
-still charged), lost (node-side drop, not a gateway outcome), and coalesced (superseded
-update removed from offered utility, not counted as loss). Keeping these distinct is
-essential to effective return: a class accumulating expired or lost outcomes while
-spending CPU has a low earned-to-work ratio, whereas a class ending in acknowledgement has
-a high ratio.
+To avoid mistaking lost or stalled work for progress, the accounting separates five
+terminal outcomes: \textbf{committed} (utility earned when telemetry reaches the durable
+gateway ledger or egress receives a backend acknowledgement), \textbf{answered} (earned
+for queries completed on time), \textbf{expired/rejected/shed} (no utility earned, CPU still
+charged to $W_k^{\rm tot}$), \textbf{lost} (dropped at the node, neither utility nor gateway
+CPU), and \textbf{coalesced} (superseded before egress, removed from $V_k^{\rm off}$).
+Because expired or stalled work increments $W_k^{\rm tot}$ without raising $E_k$, its
+return drops automatically.
 
-\subsection{Cost model and batching limits}
-For batch size $\beta$, the CPU-limited ingest rate under quota $f_T$ is
+\subsection{Capacity limits: batching, writer, and uplink}
+Gateway throughput is bounded not only by CPU but also by local storage and network
+uplink. For telemetry batch size $\beta$, the CPU-limited ingest rate under quota $f_T$ is
 \begin{equation}
 X_{\rm cpu}(\beta)=\frac{f_T}{c_f/\beta+c_m},
 \end{equation}
-which approaches $f_T/c_m$ as the batch grows. The writer and uplink impose
-independent ceilings,
+which approaches $f_T/c_m$ as $\beta$ grows. Together with the SQLite writer ceiling
+$X_{\rm writer}$ and the uplink sample ceiling $R_{\rm up}/b$, sustained throughput cannot
+exceed
 \begin{equation}
-X_{\rm cap}=\min \{X_{\rm cpu},\,X_{\rm writer},\,R_{\rm up}/b_{\rm sample}\}.
+X_{\rm cap}=\min \{X_{\rm cpu},\,X_{\rm writer},\,R_{\rm up}/b\}.
 \end{equation}
-Increasing the batch beyond the point where the writer saturates does not raise
-end-to-end throughput. A scheduler that ignores the writer would mistake a storage
-limit for a CPU deficit, which is why the evaluation records the state of each
-resource alongside the allocation decision.
+Increasing $\beta$ beyond the point where $X_{\rm writer}$ or $R_{\rm up}/b$ binds yields
+no additional end-to-end commits, motivating a scheduler that reacts to confirmed progress
+rather than local queue growth.
 
-\subsection{Weighted max-min allocation}
-When total demand exceeds the budget, the allocator solves
+\subsection{Effective-return scheduler}\label{sec:yield}
+The scheduler answers one question every epoch: which class turns a core-second into the
+most confirmed progress toward $\tilde X$? It operates in three steps. First, it
+estimates each class's effective return $r_k$, defined as backend-confirmed utility per
+cumulative core-second spent so far, falling back to the marginal cost density prior at
+cold start:
 \begin{equation}
-f_k=\min(d_k,w_k\theta),\qquad \sum_k f_k=P,
-\end{equation}
-by successively saturating classes that reach their demand. This is an allocation
-rule, not a claim of global optimality. The command lane is handled outside this
-split: it receives a protected budget and is never shed by the allocator.
-
-\subsection{Effective-return derivation}\label{sec:yield}
-For class $k$, let offered utility be $V_k^{off}$, earned utility be $E_k$, and
-cumulative CPU be $W_k^{tot}$. The effective return per core-second is
-\begin{equation}
-y_k=
+r_k=
 \begin{cases}
-E_k/W_k^{tot}, & E_k>0 \text{ and } W_k^{tot}>0,\\
-U_k/c_k, & \text{otherwise}.
+E_k/W_k^{\rm tot}, & E_k>0 \text{ and } W_k^{\rm tot}>0,\\
+u_k/c_{k,m}, & \text{otherwise},
 \end{cases}
 \end{equation}
-The second branch is the density prior used for cold start. The class weight is
-$w_k=y_k/V_k^{off}$, normalised so that the weights sum to one and clipped below
-by the starvation floor. A class whose offered utility has been fully earned,
-$E_k/V_k^{off}\ge 1$, receives no further CPU because additional work cannot raise
-the objective through that class.
-
-Dividing by offered utility converts raw return into a contribution to the objective and
-makes the rule scale-adaptive (e.g.\ at eight nodes one core-second is a large share of
-offered telemetry utility, whereas at 1500 nodes it is small and egress dominates). Three
-properties follow directly: cold-start safety (unearned classes use the density prior),
-closed-gap saturation (finished classes are removed), and scale adaptation. For instance,
-if telemetry offers 100 units and earns 20 in 0.5 core-seconds ($y_T=40$), egress offers
-50 and earns 10 in 0.2 core-seconds ($y_E=50$), and queries are complete, the unnormalised
-weights 0.40 and 1.00 normalise to 0.29 and 0.71. If egress stalls on the uplink, its
-yield drops and CPU shifts to telemetry; if telemetry drops at the node, CPU shifts to
-egress.
-
-\subsection{A rejected switching variant}
-\label{sec:selector}
-This subsection records a variant that was tested and rejected; it is not part of the
-proposed
-scheduler. Only the weight vector was chosen; the estimator and allocator were unchanged
-(the
-deadline-floor inputs are inactive in the deployed gateway binary,
-Section~\ref{sec:impl}). The effective-return vector of Section~\ref{sec:yield} is
+where $c_{k,m}$ is the marginal per-unit CPU cost ($c_m$ for $T$, $c_{E,m}$ for $E$, and
+$c_Q$ for $Q$). Second, it converts $r_k$ into a normalised weight. Any class with no
+offered demand ($V_k^{\rm off}\le 0$) or a closed gap ($E_k/V_k^{\rm off}\ge 1$) receives
+zero weight because extra CPU cannot raise $\tilde X$ through that class. Remaining
+classes are divided by $V_k^{\rm off}$, floored by $w_{\min}$, and normalised:
 \begin{equation}
-w_k \;\propto\; \frac{y_k}{V_k^{\mathrm{off}}}, \qquad k\in\{T,E,Q\},
+\tilde w_k = \max\!\left(w_{\min},\,\frac{r_k}{V_k^{\rm off}}\right),\qquad
+w_k = \frac{\tilde w_k}{\sum_{j\in\{T,E,Q\}}\tilde w_j}.
+\label{eq:weights}
 \end{equation}
-and the backlog vector shares CPU in proportion to measured pending demand,
+Third, when total demand exceeds $P$, the allocator distributes cores via weighted
+max-min water-filling:
 \begin{equation}
-w_k = \frac{\lambda_k c_k}{\sum_{j\in\{T,E,Q\}}\lambda_j c_j},\quad k\in\{T,E,Q\},
+f_k=\min(d_k,w_k\theta),\qquad \sum_{k\in\{T,E,Q\}} f_k=P,
+\label{eq:waterfill}
 \end{equation}
-over the classes with open gaps. The selector uses the stage-cost ratio that the
-gateway already measures for the cost model,
-\begin{equation}
-\rho \;=\; \frac{\hat c_E}{\hat c_T},
-\end{equation}
-with $\hat c_E$, $\hat c_T$ exponentially weighted averages of the measured per-batch
-times,
-and switches as
-\begin{equation}
-w \;=\;
-\begin{cases}
-\text{backlog vector}, & \rho>\rho_0,\\[2pt]
-\text{effective-return vector}, & \rho\le\rho_0,
-\end{cases}
-\qquad \rho_0 = 3 .
-\label{eq:switch}
-\end{equation}
-The threshold $\rho_0=3$ is a fixed constant declared before the hardware rounds, not a
-fitted parameter; it separates a coupled pipeline (egress an order of magnitude dearer
-than
-ingest, so the stages are one job) from independent classes of comparable cost. Real gzip
-workloads on two device classes stay at $\rho$ between $0.6$ and $1.2$
-(Section~\ref{sec:hil}), so the upper branch was first reached only in a spool cell with
-gzip+HMAC/AES egress ($\rho$ 3.8-9.5). There the switch fails its pre-registered
-criterion: the
-selector commits $25\,670$ batches against $32\,828$ for effective return ($-22\,\%$) and
-drops
-$3\,980$ batches where yield drops none, and it loses by $17\,\%$ and $15\,\%$ in two
-credit-window configurations. The deficit is stable across three independent
-configurations, so
-the variant is rejected and $\rho_0$ is not retuned. No value of the threshold rescues it
-on
-this testbed: protecting egress by starving ingest destroys data and buys no commits when
-the
-egress quota is already the binding constraint.
+where $\theta>0$ is the common water level found by successively saturating classes that
+reach $d_k$. This is a proportional allocation rule, not a claim of global optimality.
 
-\subsection{Command reservation and reclaim}
-The command lane is protected by a reservation $R_C$ and is never shed by the
-allocator. An earlier variant lent the unused portion to the optimised classes,
-with $P=P_{\rm opt}+b_C$ and $b_C$ reclaimed at the next epoch boundary when a
-command arrives. That variant did not improve the objective. The reclaimed CPU
-cannot undo work already spent, and the reclaim latency has a long tail under
-load, about 434 milliseconds in a contention run versus 0.037 milliseconds in a
-small run. We therefore keep the loan at zero in the final configuration and
-report the variant only as part of the negative evidence. This also keeps the
-hardware comparison focused on the interaction among telemetry, egress, and
-queries rather than on a real-time guarantee the platform cannot provide.
+Dividing by $V_k^{\rm off}$ converts raw utility per core-second into fractional progress
+toward $\tilde X$ and adapts automatically across node scales (at eight nodes one
+core-second is a large share of $V_T^{\rm off}$, whereas at 1500 nodes egress dominates).
+For example, if telemetry offers 100 units and earns 20 in 0.5 core-seconds ($r_T=40$),
+egress offers 50 and earns 10 in 0.2 core-seconds ($r_E=50$), and queries are complete,
+the unnormalised ratios $0.40$ and $1.00$ normalise to $0.29$ and $0.71$. If egress
+stalls on the uplink, $r_E$ drops and CPU shifts to telemetry; if telemetry drops at the
+node, CPU shifts to egress.
 
-\subsection{Sensitivity of the objective}
-The objective can be written as the mean of per-class service ratios. For class
-$k$, the ratio $s_k=V_k/V_k^{off}$ is bounded by one when the offered utility is
-declared correctly. A superseded latest update has its offered utility removed,
-so coalescing cannot artificially raise $s_E$. Conversely, a node-side drop
-reduces the offered utility that can ever be earned through telemetry; if the
-offered denominator were not adjusted, a class with unrecoverable loss would keep
-attracting CPU. The effective-return rule uses $E_k/W_k^{tot}$ to capture this
-effect without explicitly modelling drops. Gate thirteen varies the horizon and
-the utility ratios; the sign of each gain is stable across the swept range, but
-the magnitudes change, which is why the claim is stated as an envelope rather than
-a fixed percentage.
-
-\subsection{Fluid-limit foundation}
+\subsection{Why effective return works: fluid-limit analysis}
 \label{sec:fluid}
-Let $\lambda_k$ be the offered sample rate of class $k$ in samples per epoch, let
-$a_k$ be its CPU cost in core-seconds per completed sample, and let $y_k$ be the
-earned sample rate. The primary objective is
+To understand why \eqref{eq:weights} targets the right classes, consider a deterministic
+fluid limit over one epoch. Let $\lambda_k$ be the offered arrival rate (samples/epoch),
+$c_k$ the CPU cost (core-seconds/sample), and $x_k$ the earned completion rate
+(samples/epoch). The fluid counterpart of $\tilde X$ in \eqref{eq:xtilde} is
 \begin{equation}
-\tilde X=\frac{1}{3}\sum_{k\in\{T,E,Q\}}\frac{y_k}{\lambda_k}.
+\tilde X=\frac{1}{3}\sum_{k\in\{T,E,Q\}}\frac{x_k}{\lambda_k},
 \label{eq:xtilde-lp}
 \end{equation}
-The feasible fluid allocations are
+subject to the per-class, uplink, and epoch core-second constraints
 \begin{equation}
-0\le y_k\le\lambda_k,\qquad y_T\le B/b,\qquad
-\sum_k a_k y_k\le P_{\rm opt}.
+0\le x_k\le\lambda_k,\qquad x_T\le R_{\rm up}/b,\qquad
+\sum_{k\in\{T,E,Q\}} c_k x_k\le P\,T_{\rm epoch}.
 \label{eq:lp}
 \end{equation}
-Write $\delta_k=1/(a_k\lambda_k)$ for the objective earned per core-second and
-$\bar y_T=\min(\lambda_T,B/b)$, $\bar y_E=\lambda_E$, $\bar y_Q=\lambda_Q$ for the
-per-class caps. This density is that of the normalised objective, not the
-utility ratio $u_k/a_k$ used by a total-utility objective; the two coincide only
-when the offered rates are equal. The distinction matters below.
+Let $\delta_k=1/(c_k\lambda_k)$ be the $\tilde X$-density (objective gained per
+core-second) and let $\bar x_T=\min(\lambda_T,R_{\rm up}/b)$, $\bar x_E=\lambda_E$,
+$\bar x_Q=\lambda_Q$ be the per-class caps. Note that $\delta_k$ differs from the
+unnormalised utility ratio $u_k/c_k$ whenever offered rates differ.
 
-\noindent\textbf{Lemma 1 (greedy is optimal).} An allocation that serves classes in
-decreasing order of $\delta_k$, each up to $\bar y_k$, solves \eqref{eq:lp}.
-\textbf{Proof.} If a feasible allocation spends CPU on class $j$ while class $i$
-has $\delta_i>\delta_j$ and $y_i<\bar y_i$, moving one core-second from $j$ to
-$i$ changes the objective by $\delta_i-\delta_j>0$ and preserves feasibility.
-Repeating the exchange terminates at a greedy allocation; hence some greedy
-allocation is optimal.\hfill$\square$
+\begin{lemma}[Greedy by $\delta_k$ is optimal]
+By a standard fractional-knapsack argument, serving classes in decreasing order of
+$\delta_k$, each up to $\bar x_k$, solves \eqref{eq:lp}.
+\end{lemma}
+\noindent\textbf{Proof.} If a feasible allocation spends CPU on class $j$ while class $i$
+has $\delta_i>\delta_j$ and $x_i<\bar x_i$, moving one core-second from $j$ to $i$ changes
+$\tilde X$ by $\delta_i-\delta_j>0$ while preserving feasibility. Repeating this exchange
+terminates at a greedy allocation.\hfill$\square$
 
-\noindent\textbf{Lemma 2 (fair is feasible).} The equal-split allocation
-$f_k=P_{\rm opt}/3$, truncated at the class caps, is feasible for \eqref{eq:lp}.
-\textbf{Proof.} Each $y_k\le\lambda_k$ by construction, the egress cap holds for
-$T$, and $\sum a_k y_k\le\sum f_k=P_{\rm opt}$.\hfill$\square$
-
-\noindent\textbf{Theorem 1 (fluid envelope).} Let $\tilde X^\star$ be the value of
-\eqref{eq:lp} and $\tilde X_{\rm fair}$ the value of the truncated equal split.
-Then $\tilde X^\star\ge\tilde X_{\rm fair}$, with equality if and only if the
-equal split is itself an optimal solution.
-\textbf{Proof.} Lemma~2 makes the equal split feasible, so the optimum is at least
-its value. Equality holds exactly when the equal split attains the optimum.
-$\square$
-
-The theorem is conditional: a density-ordered allocation is never worse in the fluid
-limit, and a strict gain requires fair sharing to misallocate CPU relative to
-$\delta_k$.
-
-\noindent\textbf{Corollary 1 (when T-priority helps).} If
-$\delta_T>\max(\delta_E,\delta_Q)$ and the equal split leaves $T$ below
-$\bar y_T$, then moving CPU to $T$ strictly increases $\tilde X$. This is the
-formal content of the T-priority condition; the measured egress-cap and deadline
-effects are its finite-sample counterparts, not additional axioms.
-
-\subsection{The pipeline boundary}
-\label{sec:pipeline}
-
-The model treats telemetry ($T$) and egress ($E$) as independent classes, each with its
-own utility term, so moving CPU between them changes $\tilde X$. A gateway can violate
-that assumption: an egress record exists only because a telemetry batch was ingested, so
-$T$ and $E$ are two stages of the same job. The correct model for that deployment is a
-single fused job of cost $a=a_T+a_E$ and utility $u=u_T+u_E$, and a core then completes
-$1/a$ jobs per second.
-
-\noindent\textbf{Proposition 2 (two-stage relaxation).}\label{thm:pipeline}
-Consider the fluid relaxation of a coupled deployment with four assumptions: (A1) $T$ and
-$E$
-are two stages of one job, so a job completes only when both stages finish; (A2) the
-weight
-vector splits a fixed core budget $F$ between the two stages, $f_T+f_E=F$, with no other
-consumer inside the relaxation; (A3) each stage is capped by the offered demand,
-$f_T/c_T\le D$
-and $f_E/c_E\le D$, because CPU cannot create work; and (A4) both stages are
-work-conserving
-and their queues are stable. Then the sustained completion rate is
+\noindent\textbf{Remark (effective return estimates $\delta_k$).} Under normal operation
+without wasted work, each completed unit earns $u_k$ utility at cost $c_k$, so
+$E_k/W_k^{\rm tot}\approx u_k/c_k$, while $V_k^{\rm off}=u_k\lambda_k H$ over horizon $H$
+(in epochs). Substituting into \eqref{eq:weights} gives
 \begin{equation}
-X \;=\; \min\!\left(D,\ \frac{f_T}{c_T},\ \frac{f_E}{c_E}\right),
+w_k \;\propto\; \frac{E_k/W_k^{\rm tot}}{V_k^{\rm off}} \;\approx\;
+\frac{u_k/c_k}{u_k\lambda_k H} \;=\; \frac{1}{H}\cdot\frac{1}{c_k\lambda_k}
+\;=\; \frac{\delta_k}{H}.
+\label{eq:bridge}
 \end{equation}
-and the objective is independent of $w$ exactly when the allocation satisfies both
+Thus the effective-return weight $w_k$ is an online estimate of the fluid-optimal density
+$\delta_k$. When an external bottleneck stalls class $k$, CPU still accumulates in
+$W_k^{\rm tot}$ without terminal acknowledgements in $E_k$, pulling $w_k$ below
+$\delta_k/H$ and shifting shares via \eqref{eq:waterfill} as a smooth proportional
+approximation to Lemma~1.
+
+\begin{lemma}[Equal split is feasible]
+The truncated equal-split allocation $f_k=P/3$ is feasible for \eqref{eq:lp}.
+\end{lemma}
+\noindent\textbf{Proof.} Each $x_k\le\lambda_k$ by truncation, the uplink cap holds for
+$T$, and $\sum_k c_k x_k\le\sum_k f_k T_{\rm epoch}=P\,T_{\rm epoch}$.\hfill$\square$
+
+\begin{proposition}[Fluid envelope]
+\label{prop:fluid}
+Let $\tilde X^\star$ be the optimum of \eqref{eq:lp} and $\tilde X_{\rm fair}$ the value
+of the truncated equal split. Then $\tilde X^\star\ge\tilde X_{\rm fair}$, with equality
+if and only if the equal split itself solves \eqref{eq:lp}.
+\end{proposition}
+\noindent\textbf{Proof.} Lemma~2 makes the equal split feasible for \eqref{eq:lp}, so the
+optimum is at least $\tilde X_{\rm fair}$; equality holds exactly when the equal split
+attains $\tilde X^\star$.\hfill$\square$
+
+\begin{corollary}[When T-priority helps]
+If $\delta_T>\max(\delta_E,\delta_Q)$ and equal splitting leaves $T$ below $\bar x_T$,
+then shifting CPU to $T$ strictly increases $\tilde X$. This is the fluid counterpart of
+the measured T-priority condition; egress-cap and deadline effects are its finite-sample
+counterparts.
+\end{corollary}
+
+\subsection{Model boundary: coupled pipeline diagnostic}
+\label{sec:pipeline}
+The fluid model treats telemetry ($T$) and egress ($E$) as independent classes. In a
+coupled deployment, an egress record exists only after a telemetry batch is ingested, so
+$T$ and $E$ form two sequential stages of one job with total cost $c_T+c_E$ and a core
+completes $1/(c_T+c_E)$ jobs per second.
+
+\begin{proposition}[Two-stage relaxation]
+\label{thm:pipeline}
+Consider a fluid relaxation of a coupled two-stage deployment under four assumptions:
+(A1) $T$ and $E$ are two stages of one job, earning utility only when both complete;
+(A2) the allocator splits a fixed core budget $P$ between them, $f_T+f_E=P$, with no
+other consumer; (A3) each stage is capped by the offered job rate $\Lambda$, so
+$f_T/c_T\le\Lambda$ and $f_E/c_E\le\Lambda$; and (A4) both stages are work-conserving
+with stable queues. Then the sustained completion rate is
+\begin{equation}
+X \;=\; \min\!\left(\Lambda,\ \frac{f_T}{c_T},\ \frac{f_E}{c_E}\right),
+\end{equation}
+and $X$ is independent of the weight vector $w$ whenever both conditions hold:
 \begin{equation}
 \frac{f_E}{f_T}\ge\rho=\frac{c_E}{c_T}\ \text{(balance)},
 \qquad
-f_T\ge c_TD\ \text{(headroom)},
+f_T\ge c_T\Lambda\ \text{(headroom)},
 \label{eq:region}
 \end{equation}
-in which case $X=D$ and every feasible $w$ is equivalent. If stage balance fails, the
-egress
-queue grows without bound and $X=f_E/c_E$ falls linearly in $f_E$; if headroom fails, the
-allocation cannot serve the offered demand even though the ratio is satisfied.
-\textbf{Proof.} A job yields its utility only when both stages finish, so the completion
-rate is
-bounded by each stage's service rate and by the demand; with (A3) and (A4) the bound is
-attained. Stage balance is necessary because $f_T/c_T<f_E/c_E$ is exactly the condition
-under
-which the second stage idles and the first backlogs; headroom is necessary because
-$\min(f_T/c_T,f_E/c_E)<D$ otherwise. When both hold, all three terms equal their upper
-bounds
-and the achievable rate is $D$ for any $w$ that satisfies them. $\square$
+in which case $X=\Lambda$. If balance fails, the egress queue grows without bound and
+$X=f_E/c_E$; if headroom fails, capacity cannot serve $\Lambda$ even when balance holds.
+\end{proposition}
+\noindent\textbf{Proof.} Because a job completes only after both stages finish, $X$ is
+bounded by $\Lambda$, $f_T/c_T$, and $f_E/c_E$, attaining the minimum by (A3)-(A4).
+Balance prevents $E$ from lagging $T$ ($f_E/c_E < f_T/c_T$); headroom prevents
+$f_T/c_T<\Lambda$. When both hold, all three bounds equal $\Lambda$.\hfill$\square$
 
-\noindent\textbf{Scope.} Proposition~\ref{thm:pipeline} describes a two-stage fluid
-relaxation (continuous time, infinite queues, no credit limit or epoch overhead, exact
-demand) and makes no claim about the deployed allocator. Every measured configuration
-violates at least one hypothesis: spool breaks $T$/$E$ coupling (A1), ledger/publish paths
-leave $\sim21\,\%$ of the core outside the allocation (A2), demand is one epoch late (A3),
-and a credit window caps outstanding work (A5). Auditing the real allocation shows balance
-satisfied by arms that under-serve telemetry and violated by those serving it best, while
-headroom is always negative; earlier invariance claims without headroom were wrong. Thus
-\eqref{eq:region} is retained only as a model diagnostic: acknowledgement-limited runs sit
-closest ($7.7\,\%$ spread), whereas $\rho\approx400$ equal weights lose $27.3\,\%$ to
-backlog weighting and degrade by $13$-$14\,\%$ over ten minutes. The deployed envelope is
-stated empirically in Section~\ref{sec:envelope}.
-
-\noindent\textbf{Finite samples and the unit of analysis.} The statistical unit is the
-run, not the batch (batches share queue state, cost estimates, and cache).
-Table~\ref{tab:hwcpu} reports $n$-run means with Student-$t$ intervals ($t=2.571$ at
-$n=6$), while exploratory 2-4-run sweeps carry no claims.
-
-\subsection{Which weight vectors can reach the ceiling}
-\label{sec:feasible}
-Proposition~\ref{thm:pipeline} turns the design question into a two-part check on the
-weight
-vector. Substituting $f_k=w_kF$ and $d_k=\lambda_kc_k$ in \eqref{eq:region} gives
+Substituting $f_k=w_k P$ into \eqref{eq:region} gives the weight feasibility check
 \begin{equation}
 \underbrace{\frac{w_E}{w_T}\;\ge\;\rho\,\frac{d_T}{d_E}}_{\text{stage balance}},
 \qquad
-\underbrace{w_T F\;\ge\;c_T D}_{\text{headroom}},
+\underbrace{w_T P\;\ge\;c_T \Lambda}_{\text{headroom}}.
 \label{eq:feasible}
 \end{equation}
-where $d_k$ is the offered work of class $k$, $D=\sum_k d_k/F$ the offered load, and $F$
-the
-core budget. A vector that violates balance starves egress; one that lacks headroom gives
-the
-cheap stage more capacity than its demand can absorb, so the excess does not become
-utility.
-Neither inequality is sufficient on its own, and both are necessary only within the
-assumptions of Proposition~\ref{thm:pipeline}.
+A vector violating balance starves egress, while one lacking headroom starves telemetry.
 
-Retrospectively classifying all eleven saturated-point vectors against \eqref{eq:feasible}
-(six runs/arm; sessions differ by up to $10\,\%$) shows six pass - max-weight
-($32.3$-$34.7$k samples), selector ($31.2$-$34.7$k), backpressure ($32.8$-$33.6$k),
-work-weighted ($33.6$k), demand-weighted ($32.6$k), and greedy density ($31.2$k; four
-within a $7\,\%$ band) - while five fail: fixed priority ($30.2$k), EDF ($28.4$k),
-effective return ($27.4$k), equal weights ($25.4$k, $-27\,\%$), and cost-differential
-($12.2$k, $-62\,\%$). Because sessions vary by up to $10\,\%$, passed arms are not ranked,
-and on the actual allocation balance is anti-correlated with $T$ service while headroom is
-negative everywhere, \eqref{eq:feasible} serves only to exclude gross failures rather than
-as a runtime criterion.
-
-What the family does not do is close the last gap. The gateway is busy for about
-$79\,\%$ of the epoch in every feasible arm. Shrinking the epoch from $500$ to $100$ and
-then $50$\,ms does not raise throughput ($34.0$,
-$32.1$ and $32.0$ thousand samples), a work-conserving dispatch that hands egress the
-share of
-the cheap classes their own queues do not need adds at most $3.1\,\%$ ($t=1.28$), and
-moving the
-TLS publish into a sender goroutine, which removes the $15\,\%$ of the epoch blocked on
-the token,
-loses $7.0$-$7.6\,\%$ instead because the sender competes for the same core and lock. The
-missing fifth is therefore the serialised epoch body itself - the ledger transaction, the
-lock, the TLS publish and the acknowledgement round trip - and closing it is a
-system-design
-question (concurrent workers, asynchronous publish) rather than a weight question. We
-report it
-as a bound instead of attributing it to a rule.
+\noindent\textbf{Diagnostic scope.} Proposition~\ref{thm:pipeline} is an idealised
+fluid relaxation and makes no claim about the deployed gateway. Every measured run
+violates at least one hypothesis: local spooling breaks $T$/$E$ coupling (A1),
+ledger/publish paths leave $\sim21\,\%$ of the core outside $P$ (A2), demand is one
+epoch late (A3), and an explicit credit window caps outstanding work. Auditing the
+real allocation shows balance is satisfied by arms that under-serve telemetry and violated
+by those serving it best, while headroom is always negative; earlier invariance claims
+without headroom were wrong. Consequently, \eqref{eq:region} and \eqref{eq:feasible} are
+retained solely as diagnostics to exclude gross failures rather than as a runtime
+criterion: acknowledgement-limited runs sit closest ($7.7\,\%$ spread), whereas
+$\rho\approx400$ equal weights lose $27.3\,\%$ to backlog weighting and degrade by
+$13$-$14\,\%$ over ten minutes. The empirical operating envelope is stated in
+Section~\ref{sec:envelope}, and the eleven-arm hardware check appears in
+Section~\ref{sec:eval}.
 
 \subsection{Calibrated constants}
-Table~\ref{tab:costs} lists the constants measured on the physical devices. Egress is not
-a constant: over 50
-runs and ten cells, $c_E=121\,\mu\mathrm{s}+0.2\,\mu\mathrm{s}\cdot\text{samples}
-+3.6\,\mathrm{ms}/\text{rate}$ ($R^2=0.65$, residual $43\,\mu$s), i.e.\
-$184\pm40\,\mu$s across the operating box against $2.73$\,ms when idle, so a single value
-holds only to about $\pm50\,\%$; the frozen $500\,\mu$s is $2.7\times$ the measured cost,
-which is conservative.
-\begin{table}[t]
+Table~\ref{tab:costs} lists the physical constants measured on the devices and used by the
+simulator. Egress cost varies with load: over 50 runs and ten cells,
+$c_E=121\,\mu\mathrm{s}+0.2\,\mu\mathrm{s}\cdot\text{samples}
++3.6\,\mathrm{ms}/\text{rate}$ ($R^2=0.65$, residual $43\,\mu$s), giving
+$184\pm40\,\mu$s in the operating box versus $2.73$\,ms when idle; the frozen
+$500\,\mu$s constant is conservative ($2.7\times$ the operating-box mean).
+
+\begin{table}[H]
 \centering
 \footnotesize
+\setlength{\tabcolsep}{2.2pt}
 \caption{Calibrated constants used by simulator and gateway.}
 \label{tab:costs}
 \begin{tabular}{lcc}
 \toprule
 Quantity & Value & Source \\
 \midrule
-$c_f$, $c_m$ & $158.25\,\mu$s, $10.81\,\mu$s & measured \\
-Writer throughput & about $72{,}300$ samples/s & legacy log \\
-Egress per batch & $121\,\mu$s $+\,3.6\,$ms/s$^{-1}$ & fitted, $R^2=0.65$ \\
-Egress per sample & $0.2\,\mu$s/sample & fitted \\
-Egress, operating box & $184\pm40\,\mu$s (idle $2.73$\,ms) & measured \\
-Query cost & $791.25\,\mu$s & registered \\
-Utility ratios & $1:0.02:400$ & design \\
-Starvation floor, horizon & $0.02$, $40$ epochs & design \\
+Ingest cost $c_f$, $c_m$ & $158.25\,\mu\mathrm{s}$, $10.81\,\mu\mathrm{s}$ & measured \\
+Writer ceiling $X_{\rm writer}$ & about $72{,}300$ samples/s & measured \\
+Egress fixed, rate & $121\,\mu\mathrm{s} + 3.6\,\mathrm{ms}\cdot(\text{rate}^{-1})$ & fitted, $R^2=0.65$ \\
+Egress per sample & $0.2\,\mu\mathrm{s}$/sample & fitted \\
+Egress, operating box & $184\pm40\,\mu\mathrm{s}$ (idle $2.73$\,ms) & measured \\
+Query cost $c_Q$ & $791.25\,\mu\mathrm{s}$ & registered \\
+Utility ratios ($T:E:Q$) & $1:0.02:400$ & design \\
+Floor $w_{\min}$, horizon $H$ & $0.02$, $40$ epochs & design \\
 \bottomrule
 \end{tabular}
 
-\noindent\footnotesize Measured rows carry a recorded run; assumed rows are
-sensitivity-swept, not measured on the boards; design rows are fixed.
+\noindent\footnotesize Measured rows come from recorded device runs (including legacy
+writer log); fitted rows come from regression; registered and design rows are fixed.
 \end{table}
 
 \section{Implementation}
@@ -595,9 +530,9 @@ necessary
 condition, not a predictor of the ordering.
 
 The implementation proceeds in four constant-time steps: (1) drop classes with no offered
-utility or a closed gap; (2) compute $y_k=E_k/W_k^{\rm tot}$ (or density prior if
-unearned); (3) divide by $V_k^{\rm off}$ and clip by the $0.02$ starvation floor; and (4)
-normalise and apply weighted max-min water filling. Terminal-ACK accounting tracks offered
+utility or a closed gap; (2) compute $r_k=E_k/W_k^{\rm tot}$ (or the marginal cost density
+prior if unearned); (3) divide by $V_k^{\rm off}$ and clip below by the $0.02$ starvation
+floor; and (4) normalise and apply weighted max-min water filling. Terminal-ACK accounting tracks offered
 vs.\ earned utility per class: telemetry counts arrived samples (offered)
 vs.\ backend-acknowledged samples (earned); egress counts durable pending bytes
 vs.\ backend-acknowledged bytes; and queries count generated requests vs.\ on-time
@@ -632,8 +567,13 @@ preserve every byte. Because coalescing shrinks offered egress demand before the
 epoch's allocation, the combined and allocation mechanisms overlap and exhibit negative
 interaction. Earlier mechanisms were rejected on the same basis: source leasing postpones
 batches past the drain horizon, deadline floors divert CPU from non-CPU-capped classes,
-and nominal gap weights waste CPU on unrecoverable node drops. Effective return replaces
-those heuristics by observing whether spent CPU actually converts into committed utility.
+and nominal gap weights waste CPU on unrecoverable node drops. Likewise, an earlier
+command-reclaim variant lent idle command capacity $b_C$ to $T,E,Q$ ($P+b_C$) and
+reclaimed it at the next epoch boundary, but reclaimed CPU cannot undo spent work and
+reclaim latency showed a long tail under load - about $434$\,ms in a contention run
+versus $0.037$\,ms in a small run - so the command loan stays at zero. Effective return
+replaces those heuristics by observing whether spent CPU actually converts into committed
+utility.
 
 \subsection{Prototype data path and trace replay}
 Figure~\ref{fig:arch} shows the hardware testbed: three physical boards (ESP32-S3, ESP32D,
@@ -672,7 +612,10 @@ sustained overload) are swept across three rate and three egress levels (36 inst
 supplemented by a $\pm20\,\%$ uniform jitter ensemble and eleven physical-board MQTT
 traces (five in an initial corpus, three each in two later corpora). Paired comparisons
 report mean deltas with $t$-based 95\,\% intervals, 10,000-draw cluster bootstraps over
-the nine independent grid cells, and sign tests for strict-win claims. On hardware, the
+the nine independent grid cells, and sign tests for strict-win claims. The statistical
+unit is the run, not the batch (batches share queue state, cost estimates, and cache);
+Table~\ref{tab:hwcpu} reports $n$-run means with Student-$t$ intervals ($t=2.571$ at
+$n=6$), while exploratory 2-4-run sweeps carry no claims. On hardware, the
 independent check is committed database rows after terminal acknowledgement.
 
 \begin{table}[t]
@@ -832,6 +775,49 @@ blocks) gives fair $6,917$, WF$^2$Q $6,903$, EEVDF $6,888$, yield $6,753$ ($-2.4
 vs.\ fair, CI includes zero) and recovery egress $998$ vs.\ $1,024$-$1,025$ for
 EEVDF/fair. Three principled variants (in-flight credit, marginal-window yield,
 lag-amplified yield) likewise fail to separate from EEVDF on hardware.
+
+\noindent\textbf{Rejected switching variant ($\rho_0=3$).}\label{sec:selector} A
+threshold-based variant was also tested and rejected; it is not part of the proposed
+scheduler. Using the same estimator and allocator, it sets the effective-return vector
+$w_k \propto r_k/V_k^{\rm off}$ ($k\in\{T,E,Q\}$) against the backlog vector
+$w_k = \lambda_k c_k / \sum_{j\in\{T,E,Q\}}\lambda_j c_j$ over classes with open gaps, and
+switches on the EWMA stage-cost ratio $\rho=\hat c_E/\hat c_T$:
+\begin{equation}
+w \;=\;
+\begin{cases}
+\text{backlog vector}, & \rho>\rho_0,\\[2pt]
+\text{effective-return vector}, & \rho\le\rho_0,
+\end{cases}
+\qquad \rho_0 = 3 .
+\label{eq:switch}
+\end{equation}
+The threshold $\rho_0=3$ was fixed before the hardware rounds, not fitted. Real gzip
+workloads on two device classes stay at $\rho\in[0.6,1.2]$ (Section~\ref{sec:hil}), so the
+upper branch was reached first in a spool cell with gzip+HMAC/AES egress ($\rho$ 3.8-9.5).
+There the selector fails its pre-registered criterion, committing $25\,670$ batches
+against $32\,828$ for effective return ($-22\,\%$) and dropping $3\,980$ batches where
+yield drops none, and it loses by $17\,\%$ and $15\,\%$ in two credit-window
+configurations. Because the deficit is stable across three independent configurations, the
+variant is rejected and $\rho_0$ is not retuned; protecting egress by starving ingest
+destroys data and buys no commits when egress quota already binds.
+
+\noindent\textbf{Eleven-arm feasibility check and epoch-body bound.}\label{sec:feasible}
+Retrospectively classifying all eleven saturated-point vectors against
+\eqref{eq:feasible} (six runs/arm; sessions differ by up to $10\,\%$) shows six pass -
+max-weight ($32.3$-$34.7$k samples), selector ($31.2$-$34.7$k), backpressure
+($32.8$-$33.6$k), work-weighted ($33.6$k), demand-weighted ($32.6$k), and greedy density
+($31.2$k; four within a $7\,\%$ band) - while five fail: fixed priority ($30.2$k), EDF
+($28.4$k), effective return ($27.4$k), equal weights ($25.4$k, $-27\,\%$), and
+cost-differential ($12.2$k, $-62\,\%$). Because sessions vary by up to $10\,\%$ and on
+the actual allocation balance is anti-correlated with $T$ service while headroom is
+negative everywhere, \eqref{eq:feasible} only excludes gross failures rather than
+ranking passed arms. Across every feasible arm, the gateway is busy for about $79\,\%$ of
+the epoch. Shrinking the epoch from $500$ to $100$ and $50$\,ms does not raise throughput
+($34.0$, $32.1$, and $32.0$ thousand samples), handing idle cheap-class shares to egress
+adds at most $3.1\,\%$ ($t=1.28$), and offloading TLS publish into a sender goroutine
+loses $7.0$-$7.6\,\%$ due to core and lock contention. The missing fifth is the
+serialised epoch body itself (ledger transaction, lock, TLS publish, ACK round trip) and
+is reported as a system-design bound rather than attributed to a weight rule.
 
 \begin{figure}[t]
 \centering
@@ -1167,7 +1153,7 @@ share ($r=0.9997$), though a query SLO ($100\,\%$ on time) misses equal-weights'
 $17$-$23\,\%$ throughput loss, whereas nominal-load effective return exposes a $23.3\,\%$
 late-query trade-off.
 
-Theorem~1 and Proposition~\ref{thm:pipeline} are fluid-limit statements without
+Proposition~\ref{prop:fluid} and Proposition~\ref{thm:pipeline} are fluid-limit statements without
 finite-sample bounds; the 24-instance baseline grid (Section~\ref{sec:eval}) compares
 epoch-granularity adaptations rather than exact Whittle indices, and on two trace grids
 (102 cells) adaptive-gap beats yield by $0.008$-$0.012$ while losing by $0.051$ on the
