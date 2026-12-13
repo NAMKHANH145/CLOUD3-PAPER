@@ -76,7 +76,8 @@ We introduce effective-return CPU scheduling, a per-epoch policy designed to max
 mean service ratio across competing workload classes without backlog threshold tuned. At each
 epoch, the scheduler measures each class's confirmed return - utility credited only upon
 terminal backend acknowledgement or on-time query completion---per cumulative unit of CPU
-time spent, using an initial cost-based estimate until the first acknowledgements arrive. Dividing this return by each class's total offered demand converts raw throughput into
+time spent, using an initial cost-based estimate until the first acknowledgements arrive. Dividing 
+this return by each class's total offered demand converts raw throughput into
 percentage progress toward the global objective, automatically scaling across workload
 sizes and dropping a class's weight to zero once its demand is met. A weighted max-min allocator distributes the
 available CPU budget according to these weights, so when an external bottleneck stalls
@@ -85,16 +86,22 @@ that remain productive. To make deployment practical, we pair this scheduler wit
 measured operating envelope that uses metrics the gateway already observes to show when
 enabling it improves performance and when equal sharing works just as well.
 
-Our main contributions are the effective-return design and its measured operating envelope
-benchmarked against equal splitting, fair queueing, WF$^2$Q and EEVDF adaptations, greedy
-density, and max-weight, including regimes where it ties or loses. Section~\ref{sec:pipeline}
-derives a two-stage fluid relaxation and Section~\ref{sec:feasible} tests eleven
-saturated-point vectors against it; the audit in Section~\ref{sec:threats} shows balance
-is anti-correlated with telemetry service and headroom is always negative, leaving
-acknowledgement-in-the-loop operation (five of six measured cells) as the surviving
-empirical condition. A threshold-based switching variant ($\rho_0=3$) was tested across
-three configurations and rejected after losing $22\,\%$ in spool and $15\,\%$ in a
-credit-window pilot, and is reported solely as negative evidence.
+In summary, this paper makes three contributions:
+\begin{itemize}
+\item \textbf{Effective-return CPU scheduling:} We design a lightweight per-epoch scheduler
+that links CPU weights to backend-acknowledged completions normalised by offered demand,
+automatically shifting compute away from externally stalled stages without hand-tuned
+backlog thresholds.
+\item \textbf{Measured operating envelope:} Combining analytical modelling with empirical
+testing, we identify acknowledgement-in-the-loop operation under CPU scarcity as the
+regime where the scheduler delivers clear throughput and service gains, while providing
+observable runtime conditions for safe fallback to equal sharing.
+\item \textbf{Cross-platform evaluation and reproducible artefacts:} We evaluate a single
+shared implementation across calibrated simulation, an independent Batsim/SimGrid
+cross-check, and a physical testbed (ESP32 boards, Jetson gateway, and cloud database)
+against equal splitting, fair queueing, WF$^2$Q, EEVDF, greedy density, and max-weight
+baselines, including a pre-registered blind test across unseen regimes.
+\end{itemize}
 
 \section{Related Work}
 \label{sec:related}
