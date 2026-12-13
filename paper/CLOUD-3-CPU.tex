@@ -184,7 +184,7 @@ AoI~\cite{yates2021} & Yes & No & Packet age & Drops data & No & Theory \\
 \end{tabular}
 \end{table}
 
-\section{System Model and Effective-Return Scheduling}
+\section{System Model and Scheduler}
 \label{sec:model}
 
 \subsection{Gateway model and CPU budget}
@@ -209,7 +209,7 @@ These budget definitions lead directly to the full system notation.
 Table~\ref{tab:symbols} lists every symbol used in the system model and analysis, grouped
 by role with its unit so all equations in this section are self-contained.
 
-\begin{table}[H]
+\begin{table}[t]
 \centering
 \scriptsize
 \setlength{\tabcolsep}{2.2pt}
@@ -229,7 +229,7 @@ $t_0$, $H$ & Cohort start time and horizon & s, epochs \\
 $\lambda_k$ & Offered arrival rate of class $k$ & samples/epoch \\
 $W_k$, $d_k$ & Epoch CPU demand in core-s and cores & core-s, cores \\
 $c_k$, $\hat c_k$ & Nominal and EWMA cost per unit & core-s \\
-$c_{k,m}$, $c_{E,m}$, $c_Q$ & Marginal ingest, egress, and query cost & core-s \\
+$c_{k,m}$, $c_{E,m}$, $c_Q$ & Marginal class, egress, and query cost & core-s \\
 $\beta$, $c_f$, $c_m$ & Batch size, fixed and marginal ingest cost & samples, core-s \\
 $R_{\rm up}$, $b$ & Uplink bandwidth and sample size & B/s, B \\
 $X_{\rm cpu}$, $X_{\rm writer}$, $X_{\rm cap}$ & CPU, writer, and overall throughput caps & samples/s \\
@@ -386,7 +386,7 @@ $\delta_k$, each up to $\bar x_k$, solves \eqref{eq:lp}.
 \end{lemma}
 \noindent\textbf{Proof.} If a feasible allocation spends CPU on class $j$ while class $i$
 has $\delta_i>\delta_j$ and $x_i<\bar x_i$, moving one core-second from $j$ to $i$ changes
-$\tilde X$ by $\delta_i-\delta_j>0$ while preserving feasibility. Repeating this exchange
+$\tilde X$ by $(\delta_i-\delta_j)/3>0$ while preserving feasibility. Repeating this exchange
 terminates at a greedy allocation.\hfill$\square$
 
 \noindent\textbf{Remark on how effective return estimates $\delta_k$.} Under normal
