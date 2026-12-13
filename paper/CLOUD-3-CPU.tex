@@ -74,18 +74,17 @@ stages that cannot complete acknowledged work.
 
 We introduce effective-return CPU scheduling, a per-epoch policy designed to maximise the
 mean service ratio across competing classes without a tuned backlog threshold. At each
-epoch, the scheduler computes each class's effective return $y_k = E_k / W_k^{\rm tot}$
-from earned utility $E_k$---credited only upon terminal backend acknowledgement or on-time
-query completion---per cumulative core-second $W_k^{\rm tot}$ (falling back to a density
-prior at cold start). Dividing by offered utility $V_k^{\rm off}$ yields normalised
-weights $w_k \propto y_k / V_k^{\rm off}$ that map directly to marginal gains in the
-global service objective, remove finished classes once $E_k \ge V_k^{\rm off}$, and adapt
-automatically across node scales. A weighted max-min allocator then distributes the
-available CPU budget $P_{\rm opt}$ according to $w_k$, so any class stalled by an external
-bottleneck sees its return drop and yields cycles to productive classes. To guide
-practical deployment, we pair this rule with its empirically measured operating
-envelope---characterising in gateway-observable quantities the regime where CPU
-allocation drives end-to-end service gains and where simpler equal sharing suffices.
+epoch, the scheduler measures each class's confirmed return---utility credited only upon
+terminal backend acknowledgement or on-time query completion---per cumulative unit of CPU
+time spent, falling back to an initial cost prior at cold start. It then normalises
+this return by each class's total offered demand so weights reflect marginal progress
+toward the global objective, adapt automatically across node scales, and zero out once a
+class's offered demand is satisfied. A weighted max-min allocator distributes the
+available CPU budget according to these weights, so any class stalled by an external
+bottleneck sees its return drop while CPU accumulates and automatically yields cycles to
+productive classes. To guide practical deployment, we pair this rule with its empirically
+measured operating envelope---specifying in gateway-observable quantities when CPU
+allocation drives service gains and when equal sharing suffices.
 
 Our main contributions are the effective-return design and its measured operating envelope
 benchmarked against equal splitting, fair queueing, WF$^2$Q and EEVDF adaptations, greedy
