@@ -49,7 +49,7 @@ effective-return scheduling improves throughput by up to 21.7\,\% in simulation 
 raises overall service by 10.3 percentage points alongside 51.7\,\% more committed database
 rows on physical boards.
 Outside this regime - when network acknowledgements cap throughput or completions decouple
-from cloud ACKs - the envelope directs operators to retain equal sharing, and a
+from cloud acknowledgements - the envelope directs operators to retain equal sharing, and a
 pre-registered blind test confirms its predictive direction and policy ranking.
 \end{abstract}
 
@@ -60,7 +60,7 @@ resource allocation, fair queueing, performance evaluation.
 
 \section{Introduction}
 \label{sec:intro}
-Edge gateways in industrial IoT deployments share modest compute resources across
+Edge gateways in industrial IoT, or IIoT, deployments share modest compute resources across
 continuous sensor telemetry ingestion, durable cloud egress, and local query answering.
 During traffic bursts, expensive queries, or outage recovery, the true bottleneck shifts
 dynamically among CPU, storage, and network links~\cite{survey2024,dag2024}. Reserving a
@@ -142,7 +142,7 @@ Transport and batching studies focus on amortising protocol overhead and trimmin
 cost: Nagle's algorithm~\cite{nagle1984} coalesces packets, BatchIT~\cite{wang2024batchit}
 adapts edge batching intervals, and MQTT 5.0~\cite{mqtt5} studies measure cloud-edge
 RTT~\cite{mqttrtt2024}, shrink broker memory~\cite{mqttedge2025}, and run low-latency edge
-microservices~\cite{mqtt2024}. Parallel data-freshness research on Age of Information, or AoI,~\cite{yates2021}
+microservices~\cite{mqtt2024}. Parallel data-freshness research on Age of Information, or AoI~\cite{yates2021},
 minimises staleness through preemptive MEC scheduling~\cite{aoimec2024}, joint
 transmit-compute control~\cite{aoiIoT2024}, hybrid multi-class freshness~\cite{freshness2024},
 satellite offloading~\cite{fresh2024}, and digital-twin IIoT scheduling~\cite{aoidt2025}.
@@ -172,7 +172,7 @@ summarises these gaps and positions our work.
 Family & 1-node & No-tune & Signal & On stall & Envelope & Scope \\
 \midrule
 Cluster/RL~\cite{invar2024} & No & No & Placement & Needs nodes & No & Sim \\
-Fair queue~\cite{bennett1996wf2q} & Yes & Yes & Virtual lag & Wastes CPU & No & Kernel \\
+Fair queue~\cite{kernelEEVDF} & Yes & Yes & Virtual lag & Wastes CPU & No & Kernel \\
 Overload~\cite{xing2025} & No & No & Queue/token & Sheds data & No & Cluster \\
 Batch/MQTT~\cite{wang2024batchit} & Yes & No & Timer/RTT & No CPU split & No & Link \\
 AoI~\cite{yates2021} & Yes & No & Packet age & Drops data & No & Theory \\
