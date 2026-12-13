@@ -527,25 +527,23 @@ fixed.
 \section{Algorithm and Implementation}
 \label{sec:impl}
 
-\subsection{Shared decision engine and core algorithms}
-To ensure that simulation and hardware experiments test the measurement source rather than
-diverging code paths, both environments invoke the exact same pure scheduling functions.
-At each epoch, the gateway or simulator passes three scalar arrays - offered utility
-$V^{\rm off}$, earned utility $E$, and cumulative work $W^{\rm tot}$ - together with the
-marginal priors, starvation floor $w_{\min}$, and current demands $d_k$. A dedicated
-unit test in the released suite locks this invariance across both paths. Two optional
-simulator inputs, urgent demand and starvation streaks for deadline floors and starvation
-insurance, are held at zero on the hardware gateway binary and never fire in hardware
-rounds.
+\subsection{Shared decision engine and numerical hardening}
+To guarantee that simulation and hardware runs differ only in their measurement source
+rather than in scheduling logic, both environments call the exact same pure decision
+package. At each epoch, the caller supplies three scalar counter arrays - offered utility
+$V^{\rm off}$, earned utility $E$, and cumulative CPU work $W^{\rm tot}$ - alongside the
+marginal priors, starvation floor $w_{\min}$, and demands $d_k$. A dedicated unit test
+locks bit-for-bit parity across both paths. Two optional simulator hooks, urgent demand
+and starvation streaks for deadline floors and starvation insurance, are wired to zero in
+the deployed gateway binary and remain inactive in all hardware rounds.
 
-Algorithm~\ref{alg:weights} details how effective-return weights are computed in constant
-time. First, classes with no offered utility or a closed gap receive zero weight so
-completed classes stop consuming CPU. Next, each active class computes its confirmed
-return $r_k = E_k / W_k^{\rm tot}$, falling back to its marginal cost prior $u_k/c_{k,m}$
-at cold start. Finally, each raw weight is divided by $V_k^{\rm off}$, floored below by
-$w_{\min}$, and normalised to sum to one.
+While Section~\ref{sec:yield} states the ideal weight equations, production execution
+requires explicit numerical guards against division by zero, floating-point drift at
+gap closure, and degenerate all-zero weight sums. Algorithm~\ref{alg:weights} implements
+these safeguards with $\epsilon_{\rm gap}=10^{-9}$ and $\epsilon_{\rm work}=10^{-12}$,
+returning an equal split whenever no active class has positive weight.
 
-\begin{algorithm}[t]
+\begin{algorithm}[H]
 \caption{Effective-Return Weight Computation}
 \label{alg:weights}
 \scriptsize
@@ -553,10 +551,10 @@ $w_{\min}$, and normalised to sum to one.
 \Require Offered $V_k^{\rm off}$, earned $E_k$, work $W_k^{\rm tot}$, prior $p_k=u_k/c_{k,m}$, floor $w_{\min}$
 \Ensure Normalised weights $w_k$ for $k\in\{T,E,Q\}$
 \For{$k \in \{T, E, Q\}$}
-  \If{$V_k^{\rm off} \le 0$ \textbf{or} $E_k / V_k^{\rm off} \ge 1$}
-    \State $\tilde w_k \gets 0$ \Comment{Gap closed; no further gain possible}
+  \If{$V_k^{\rm off} \le 0$ \textbf{or} $E_k / V_k^{\rm off} \ge 1 - \epsilon_{\rm gap}$}
+    \State $\tilde w_k \gets 0$ \Comment{Gap closed; stop allocating CPU}
   \Else
-    \If{$E_k > 0$ \textbf{and} $W_k^{\rm tot} > 0$}
+    \If{$E_k > 0$ \textbf{and} $W_k^{\rm tot} > \epsilon_{\rm work}$}
       \State $r_k \gets E_k / W_k^{\rm tot}$
     \Else
       \State $r_k \gets p_k$ \Comment{Cold-start marginal density prior}
@@ -566,7 +564,7 @@ $w_{\min}$, and normalised to sum to one.
 \EndFor
 \State $S \gets \tilde w_T + \tilde w_E + \tilde w_Q$
 \If{$S \le 0$}
-  \State \Return $(1/3,\, 1/3,\, 1/3)$ \Comment{Fallback to equal split}
+  \State \Return $(1/3,\, 1/3,\, 1/3)$ \Comment{Safe equal-split fallback}
 \EndIf
 \For{$k \in \{T, E, Q\}$}
   \State $w_k \gets \tilde w_k / S$
@@ -575,27 +573,26 @@ $w_{\min}$, and normalised to sum to one.
 \end{algorithmic}
 \end{algorithm}
 
-Given the weights from Algorithm~\ref{alg:weights}, Algorithm~\ref{alg:alloc} distributes
-the core budget $P$ via weighted max-min water-filling. If total demand fits within $P$,
-every class receives its full request immediately. Otherwise, the allocator iteratively
-splits the remaining budget $P_{\rm rem}$ in proportion to $w_k$, locks any class whose
-share reaches its demand $d_k$, and redistributes the leftover capacity among the
-remaining open classes.
+Equation~\eqref{eq:waterfill} defines weighted max-min allocation implicitly through a
+water level $\theta$. Algorithm~\ref{alg:alloc} realises this rule without iterative
+root-finding: an under-load fast path immediately grants $d_k$ when total demand fits
+within $P + \epsilon_{\rm work}$, and under saturation at most $K=3$ passes lock classes
+whose provisional shares exceed demand and redistribute the surplus across open classes.
 
-\begin{algorithm}[t]
+\begin{algorithm}[H]
 \caption{Weighted Max-Min Water-Filling Allocator}
 \label{alg:alloc}
 \scriptsize
 \begin{algorithmic}[1]
 \Require Demands $d_k = W_k/T_{\rm epoch}$, weights $w_k$, shared budget $P$
 \Ensure Granted CPU shares $f_k$ for $k\in\{T,E,Q\}$
-\If{$\sum_{k} d_k \le P$}
-  \State \Return $(d_T, d_E, d_Q)$ \Comment{Under-loaded; satisfy all demand}
+\If{$\sum_{k} d_k \le P + \epsilon_{\rm work}$}
+  \State \Return $(d_T, d_E, d_Q)$ \Comment{Under-loaded fast path}
 \EndIf
 \State $\mathcal{A} \gets \{T, E, Q\}$, $P_{\rm rem} \gets P$, $f_k \gets 0$ for all $k$
 \For{$\text{iter} = 1$ \textbf{to} $3$}
   \State $W_{\mathcal{A}} \gets \sum_{j \in \mathcal{A}} w_j$
-  \If{$P_{\rm rem} \le 0$ \textbf{or} $W_{\mathcal{A}} \le 0$}
+  \If{$P_{\rm rem} \le \epsilon_{\rm work}$ \textbf{or} $W_{\mathcal{A}} \le 0$}
     \State \textbf{break}
   \EndIf
   \State $\text{saturated} \gets \text{false}$
@@ -613,33 +610,51 @@ remaining open classes.
 \end{algorithmic}
 \end{algorithm}
 
-\subsection{Per-epoch runtime loop and accounting}
-Algorithm~\ref{alg:epoch} shows how the scheduler executes every $T_{\rm epoch}$ in the
-gateway runtime. At each timer tick, one mutex snapshot reads $V^{\rm off}$, $E$, and
-$W^{\rm tot}$ consistently alongside the query counters so numerator and denominator
-always reflect the same instant. Algorithms~\ref{alg:weights} and~\ref{alg:alloc} then
-compute the epoch quotas $f_k$, and each class executes up to its granted budget while
-recording consumed CPU time into $W_k^{\rm tot}$. Asynchronous completion events -
-durable ledger commits, terminal backend acknowledgements, and on-time query responses -
-increment $E_k$. Table~\ref{tab:counters} summarises the exact counter definitions across
-the three classes, matching the terminal outcome rules of Table~\ref{tab:outcomes}.
+\subsection{Per-epoch runtime loop, EWMA calibration, and quota enforcement}
+Deploying the mathematical model on a real gateway introduces three runtime concerns that
+do not appear in fluid equations: online cost drift, cross-thread counter skew, and
+enforcing continuous core shares $f_k$ over discrete work. First, egress cost per batch
+is not constant - enabling compression or cryptographic signing raises actual CPU cost by
+an order of magnitude. If the runtime estimated egress demand $W_E$ from a static
+constant, the allocator would understate $d_E$ and take the under-loaded fast path,
+bypassing weighted sharing altogether. The gateway therefore tracks an exponentially
+weighted moving average $\hat c_E \gets (1-\alpha)\hat c_E + \alpha(\Delta W_E / n_E)$
+with $\alpha=0.15$ from process CPU-time measurements around each egress batch loop.
 
-\begin{algorithm}[t]
-\caption{Per-Epoch Gateway Scheduling Loop}
+Second, because ingress callbacks, ACK handlers, and the synthetic query loop run
+concurrently, reading counters at separate instants would mix two epochs and break the
+service-ratio invariants. Algorithm~\ref{alg:epoch} therefore acquires one mutex to
+snapshot $(V^{\rm off}, E, W^{\rm tot})$ together with the query counters at a single
+instant before invoking Algorithms~\ref{alg:weights} and~\ref{alg:alloc}. Third, the
+gateway enforces the continuous quota $f_E$ by converting it into a per-epoch CPU-time
+budget $B_E = f_E T_{\rm epoch}$ and dispatching pending ledger batches until measured
+process CPU time reaches $B_E$, accumulating only actual CPU seconds - not I/O wait -
+into $W_k^{\rm tot}$. Table~\ref{tab:counters} maps each class's counters to the terminal
+outcome rules of Table~\ref{tab:outcomes}.
+
+\begin{algorithm}[H]
+\caption{Per-Epoch Gateway Loop and Quota Enforcement}
 \label{alg:epoch}
 \scriptsize
 \begin{algorithmic}[1]
-\Require Epoch period $T_{\rm epoch}$, budget $P$, floor $w_{\min}$, priors $p_k$
-\State Initialise $V_k^{\rm off} \gets 0$, $E_k \gets 0$, $W_k^{\rm tot} \gets 0$ for $k\in\{T,E,Q\}$
+\Require Epoch $T_{\rm epoch}=500$\,ms, budget $P$, floor $w_{\min}$, EWMA $\alpha=0.15$
+\State Initialise $V^{\rm off}, E, W^{\rm tot} \gets 0$; $\hat c_E \gets c_{E,0}$
 \While{gateway running}
-  \State Wait for next $T_{\rm epoch}$ tick
-  \State Acquire lock; snapshot $(V^{\rm off}, E, W^{\rm tot}, d)$; release lock
+  \State Wait for next $T_{\rm epoch}$ timer tick
+  \State Estimate pending demands $W_T, W_Q$ and $W_E \gets |\text{pending rows}| \cdot \hat c_E$
+  \State Acquire mutex; snapshot $(V^{\rm off}, E, W^{\rm tot}, q_{\rm ans}, q_{\rm late})$; release mutex
   \State $w \gets \textsc{Algorithm~\ref{alg:weights}}(V^{\rm off}, E, W^{\rm tot}, p, w_{\min})$
-  \State $f \gets \textsc{Algorithm~\ref{alg:alloc}}(d, w, P)$
-  \State Serve telemetry ingest, cloud egress, and local queries within quotas $(f_T, f_E, f_Q)$
-  \State Accumulate measured CPU time per class into $W_k^{\rm tot}$
-  \State On durable ledger commit or backend ACK: increment $E_T, E_E$
-  \State On query completion before deadline: increment $E_Q$
+  \State $f \gets \textsc{Algorithm~\ref{alg:alloc}}(W/T_{\rm epoch}, w, P)$
+  \State $B_E \gets f_E \cdot T_{\rm epoch}$; $t_{\rm cpu} \gets \textsc{ProcessCPU}()$; $n_E \gets 0$
+  \While{pending ledger rows exist \textbf{and} $\textsc{ProcessCPU}() - t_{\rm cpu} < B_E$}
+    \State Publish next batch over MQTT within credit window; $n_E \gets n_E + 1$
+  \EndWhile
+  \State $\Delta W_E \gets \textsc{ProcessCPU}() - t_{\rm cpu}$
+  \State Acquire mutex; $W_E^{\rm tot} \gets W_E^{\rm tot} + \Delta W_E$
+  \If{$n_E > 0$}
+    \State $\hat c_E \gets (1-\alpha)\hat c_E + \alpha(\Delta W_E / n_E)$ \Comment{Online EWMA update}
+  \EndIf
+  \State Release mutex; record epoch telemetry and query CPU into $W_T^{\rm tot}, W_Q^{\rm tot}$
 \EndWhile
 \end{algorithmic}
 \end{algorithm}
@@ -661,25 +676,48 @@ Class & Offered $V_k^{\rm off}$ & Earned $E_k$ \\
 \end{tabular}
 \end{table}
 
-\subsection{Complexity, measurement guards, and coalescing}
-All three runtime algorithms execute in strictly constant time and space. For $K=3$
-workload classes, Algorithm~\ref{alg:weights} performs $O(K)$ arithmetic operations and
-Algorithm~\ref{alg:alloc} converges in at most $K$ water-filling passes, giving $O(K^2)$
-or $O(1)$ worst-case time per epoch. State storage is limited to $O(K)$ scalar counters,
-requiring no packet-history buffers and no offline model training. Every recorded epoch
-enforces two accounting invariants: the gateway objective equals the mean of the three
-service ratios, and offered queries equal answered plus late queries.
+\subsection{Idempotent ACK handling, runtime guards, and complexity}
+On an unreliable MQTT QoS-1 link, duplicate acknowledgements or echoed self-publications
+can arrive out of order and inflate $E_E$ if counted naively. Algorithm~\ref{alg:ack}
+makes terminal-ACK accounting idempotent by coupling credit to durable ledger state: an
+incoming acknowledgement filters echoed topics first, deletes the matching row from the
+SQLite WAL ledger by primary key, and increments $E_E$ only when exactly one live row is
+removed. On graceful shutdown, the runtime stops accepting new ingress and drains
+trailing in-flight acknowledgements before closing the ledger so committed cloud writes
+are not misclassified as lost.
 
-Three runtime guards protect measurement integrity: waiting for trailing
-acknowledgements after gateway exit so in-flight completions are not misclassified,
-crediting $E_E$ only upon deletion of live ledger rows so duplicate acknowledgements
-cannot inflate utility, and ignoring echoed self-publications. In simulation ablations
-only, semantic-aware coalescing removes superseded unsent updates from latest-value
-streams before egress and deducts them from $V_E^{\rm off}$, whereas history streams
-preserve every byte. Earlier heuristics such as source leasing, deadline floors, nominal
-gap weights, and idle command reclaiming were superseded because they either postponed
-batches past the drain horizon or wasted CPU on stalled stages; effective return replaces
-them by reacting directly to backend-confirmed completions.
+\begin{algorithm}[H]
+\caption{Idempotent Terminal-ACK Handler and Drain}
+\label{alg:ack}
+\scriptsize
+\begin{algorithmic}[1]
+\Require Incoming ACK $(\text{topic}, \text{id}, \text{bytes})$, self-topic prefix $\tau_{\rm self}$
+\If{$\text{topic}$ matches $\tau_{\rm self}$}
+  \State \Return \Comment{Ignore echoed self-publication}
+\EndIf
+\State $n_{\rm del} \gets \textsc{SQLiteDelete}(\text{ledger}, \text{id})$ \Comment{Atomic primary-key delete}
+\If{$n_{\rm del} = 1$}
+  \State Acquire mutex; $E_E \gets E_E + \text{bytes} \cdot u_E$; release mutex
+\EndIf \Comment{Duplicate QoS-1 ACKs yield $n_{\rm del}=0$ and are ignored}
+\State \textbf{On shutdown:} halt ingress; wait up to drain timeout for trailing ACKs
+\end{algorithmic}
+\end{algorithm}
+
+All four runtime algorithms execute in strictly constant time and space. For $K=3$
+workload classes, Algorithm~\ref{alg:weights} performs $O(K)$ arithmetic operations,
+Algorithm~\ref{alg:alloc} converges in at most $K$ passes giving $O(K^2)$ or $O(1)$
+worst-case time per epoch, and Algorithm~\ref{alg:ack} performs one indexed primary-key
+delete per acknowledgement. Scheduler state is limited to $O(K)$ scalar counters plus one
+EWMA estimate $\hat c_E$, requiring no packet-history buffers and no offline training.
+Every recorded epoch enforces two accounting invariants: the gateway objective equals the
+mean of the three service ratios, and offered queries equal answered plus late queries.
+
+In simulation ablations only, semantic-aware coalescing removes superseded unsent updates
+from latest-value streams before egress and deducts them from $V_E^{\rm off}$, whereas
+history streams preserve every byte. Earlier heuristics such as source leasing, deadline
+floors, nominal gap weights, and idle command reclaiming were superseded because they
+either postponed batches past the drain horizon or wasted CPU on stalled stages;
+effective return replaces them by reacting directly to backend-confirmed completions.
 
 \section{Evaluation}
 \label{sec:eval}
