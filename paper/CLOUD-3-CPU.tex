@@ -840,7 +840,7 @@ On E-dominant coalesce workloads, effective return beats fair queueing, WF$^2$Q,
 Whittle, and max-weight adaptations in 12 of 12 cells and never loses to EEVDF over 24
 cells, achieving six wins, eighteen ties, and zero losses, while tying fair, WF$^2$Q,
 and EEVDF on 12 heterogeneous simulator cells. On the frozen 24-instance history-only
-egress-scaling grid across three corpora and three load factors at $D=8$, paired
+egress-scaling grid across three corpora and three load factors at deadline $8$ epochs, paired
 $\Delta\tilde X$ versus fair coalescing is $+0.0000$ for effective return, $-0.0010$ for
 fair queueing, and $-0.0598$ to $-0.1456$ for literature baselines including max-weight
 at $-0.1196$, EDF at $-0.1224$, FIFO at $-0.1404$, and fixed priority and greedy density
@@ -1114,8 +1114,10 @@ window cell and sits within $+0.7\,\%$ of equal split in the acknowledgement-bou
 making separation over fair-queueing baselines simulation-coalesce only. In a
 15-block E-dominant hardware cell, yield trails EEVDF by $-6.6\,\%$ with its interval
 including zero, and at nominal load in Table~\ref{tab:hil} yield commits $19,787$ rows
-but fails the $10\,\%$ query-latency criterion at $23.33\,\%$ late, while four
-pre-registered Jetson cells also tie: R1, acknowledgement-bound 45\,s with credit window
+but fails the $10\,\%$ query-latency criterion at $23.33\,\%$ late.
+
+Four further pre-registered Jetson cells likewise show no statistical separation, with
+every paired interval including zero: R1, acknowledgement-bound 45\,s with credit window
 64 and 100 queries/s over 6 blocks, gives yield $4,684$ vs.\ EEVDF $4,731$ at $-1.0\,\%$
 with $3\text{W}/3\text{L}$, WF$^2$Q $4,671$, and fair $4,380$ at $+7.0\,\%$ and
 SD $\approx 25\,\%$; R2b, heterogeneous efficiency with 1\,ms query deadlines over 8
@@ -1124,10 +1126,9 @@ $7,131$ at $-4.5\,\%$ vs.\ fair $>$ WF$^2$Q $6,987$; R3, an ACK-free spool corne
 blocks, yields $8,861$ to $9,002$ batches with EEVDF $9,002$, fair $8,933$, yield
 $8,869$, and WF$^2$Q $8,861$ at $-1.5\,\%$ vs.\ EEVDF; and R4, a mid-run 20\,s backend
 pause over 8 blocks, gives fair $6,917$, WF$^2$Q $6,903$, EEVDF $6,888$, and yield
-$6,753$ at $-2.4\,\%$ vs.\ fair with recovery egress $998$ vs.\ $1,024$ to $1,025$,
-every interval including zero. Three principled variants - in-flight credit,
-marginal-window yield, and lag-amplified yield - likewise fail to separate from EEVDF on
-hardware.
+$6,753$ at $-2.4\,\%$ vs.\ fair with recovery egress $998$ vs.\ $1,024$ to $1,025$. Three
+principled variants - in-flight credit, marginal-window yield, and lag-amplified yield -
+likewise fail to separate from EEVDF on hardware.
 
 \noindent\textbf{Large-scale holdout and rejected variants.}\label{sec:selector} On the
 16-instance large-scale holdout at 1200 to 3200 nodes, effective return beats fair
@@ -1250,7 +1251,7 @@ spread when acknowledgements bind, $23.3\,\%$ late queries at nominal load, and 
 in the spool corner where density order wins by $+55.8\,\%$; semantic coalescing loses
 $81.5\,\%$ on history streams and stays a simulator-only ablation.
 
-The two-stage fluid relaxation $X=\min(D,f_T/c_T,f_E/c_E)$ serves only as a retrospective
+The two-stage fluid relaxation $X=\min(\Lambda,f_T/c_T,f_E/c_E)$ serves only as a retrospective
 diagnostic: balance is anti-correlated with telemetry service and headroom is always
 negative, leaving acknowledgement position ($5/6$ sign agreements) as the surviving
 condition. The $\rho_0=3$ switching variant was tested and rejected ($-22\,\%$ in spool,
