@@ -73,10 +73,10 @@ binds instead, they mistake external stalls for compute shortages and waste CPU 
 stages that cannot complete acknowledged work.
 
 We introduce effective-return CPU scheduling, a per-epoch policy designed to maximise the
-mean service ratio across competing classes without a tuned backlog threshold. At each
-epoch, the scheduler measures each class's confirmed return---utility credited only upon
+mean service ratio across competing workload classes without backlog threshold tuned. At each
+epoch, the scheduler measures each class's confirmed return - utility credited only upon
 terminal backend acknowledgement or on-time query completion---per cumulative unit of CPU
-time spent, falling back to an initial cost prior at cold start. It then normalises
+time spent, using an initial cost-based estimate until the first acknowledgements arrive. It then normalises
 this return by each class's total offered demand so weights reflect marginal progress
 toward the global objective, adapt automatically across node scales, and zero out once a
 class's offered demand is satisfied. A weighted max-min allocator distributes the
