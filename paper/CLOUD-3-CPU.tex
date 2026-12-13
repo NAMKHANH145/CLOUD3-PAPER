@@ -117,10 +117,10 @@ offloading, and Li et al.~\cite{tns2024} form digital-twin coalitions. Learning-
 schedulers further apply DQN~\cite{rl2024a}, multi-agent PPO~\cite{energy2024}, federated
 RL~\cite{fedrl2024}, and vehicular MARL~\cite{marl2024} to placement decisions. However,
 these orchestrators target multi-node clusters or offline training loops and lack a
-lightweight mechanism to reallocate a single constrained gateway CPU every sub-second when
+lightweight mechanism to reallocate a resource constrained gateway when
 storage or uplink stalls block downstream completion.
 
-\subsection{Fair queueing, overload control, and IoT queue management}
+\subsection{Fair queueing and overload control}
 Classical fair-queueing and Lyapunov controllers share CPU and bandwidth via start/finish
 tags (WF$^2$Q~\cite{bennett1996wf2q}), virtual deadlines (EEVDF~\cite{kernelEEVDF}),
 queue-stabilising drift-plus-penalty~\cite{neely2010}, programmable-switch
@@ -137,7 +137,7 @@ regulate offered traffic from local queue states. What is missing across these f
 a non-shedding intra-gateway CPU rule that distinguishes stalled external stages from true
 compute shortages using terminal backend acknowledgements.
 
-\subsection{Batching, MQTT transport, and information freshness}
+\subsection{Batching, MQTT, and data freshness}
 Transport and batching studies focus on amortising protocol overhead and trimming broker
 cost: Nagle's algorithm~\cite{nagle1984} coalesces packets, BatchIT~\cite{wang2024batchit}
 adapts edge batching intervals, and MQTT 5.0~\cite{mqtt5} studies measure cloud-edge
@@ -150,7 +150,7 @@ Yet these works optimise packet timing, broker footprint, or update age in isola
 without coupling end-to-end MQTT-to-database acknowledgements to CPU weighting or mapping
 the operating regime where CPU reallocation actually improves service.
 
-\subsection{Research gap and positioning}
+\subsection{Research gap}
 Taken together, prior literature leaves three gaps for resource-constrained IIoT gateways:
 (1) fair-queueing and queue-driven controllers infer urgency from local backlog or virtual
 lag rather than terminal backend acknowledgements, wasting CPU on externally stalled
