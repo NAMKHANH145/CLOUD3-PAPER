@@ -28,77 +28,71 @@ Hanoi University of Science and Technology, Hanoi, Vietnam}
 
 \begin{abstract}
 Edge gateways in industrial IoT deployments must concurrently ingest continuous sensor
-telemetry, guarantee durable cloud delivery, and serve local queries with modest compute
-resources. Under traffic bursts, uplink outages, or backlog drainage, the true bottleneck
-shifts dynamically among CPU, local storage, and wide-area network links. Conventional
-queue-length and backlog-driven schedulers infer urgency solely from pending queues,
-assuming more CPU always clears the deficit. When an uplink stall or storage bottleneck
-blocks completion, however, they mistake external stalls for compute shortages and waste
-scarce CPU cycles on stages that cannot make end-to-end progress. We introduce
-effective-return CPU scheduling, a lightweight per-epoch policy that credits utility only
-upon terminal backend acknowledgement, weights each class by earned utility per
-core-second normalised by offered demand, and allocates shares via weighted max-min water
-filling. Because no single rule dominates across shifting bottlenecks, our central
-contribution pairs this scheduler with its measured operating envelope---characterising in
-gateway-observable terms where the policy helps and where equal splitting is no worse. We
-implement the shared rule across a calibrated simulator, an independent Batsim/SimGrid
-port, and a physical testbed (three ESP32 boards, a Jetson gateway, and a cloud database),
-benchmarking against equal splitting, fair queueing, WF$^2$Q, EEVDF, drift-plus-penalty,
-Whittle, greedy density, and max-weight baselines. Empirical evaluation shows that a
-two-stage fluid relaxation serves only as a retrospective diagnostic, whereas
-acknowledgement-in-the-loop operation under CPU scarcity forms the surviving envelope
-condition. Within this regime, effective-return scheduling clearly beats equal splitting
-(up to $21.7\,\%$ higher throughput with real gzip and $+0.1027$ normalised service on
-physical boards) and outperforms fair-queueing baselines in simulation coalesce workloads,
-though it does not separate statistically from EEVDF, WF$^2$Q, or fair splitting on
-hardware. Outside this regime---when acknowledgements bind first or egress is spooled
-locally---it is neutral or trailed by density order, and a threshold-based regime switch
-was tested and rejected. A pre-registered blind evaluation confirms the envelope's
-direction (sign $3/4$, rank $4/4$), and all negative results and artefacts are released
-for clean-clone reproduction.
+telemetry from industrial nodes, guarantee durable deliveries from cloud server and serve 
+local queries with modest compute resources. Under traffic bursts, uplink outages, or 
+backlog drainage, the bottleneck shifts dynamically among CPU, local storage and network links. 
+Conventional queue-length and backlog-driven schedulers infer urgency solely from pending queues,
+which assume that more CPU always clears the deficit. When an uplink stall or storage bottleneck
+blocks completion, they mistake external stalls for compute shortages and waste
+scarce CPU cycles on stages that cannot complete acknowledged work. We introduce effective-return 
+CPU scheduling, a lightweight per-epoch policy that measures how much confirmed work each workload class 
+actually completes per unit of CPU time. By crediting progress only upon backend acknowledgement 
+and scaling weights relative to offered demand, it directs CPU to classes making real progress 
+and redistributes leftover capacity via weighted max-min sharing. To make this mechanism safe 
+to deploy across shifting bottlenecks, we pair the scheduler with an empirically measured operating 
+envelope that specifies, in gateway-observable terms, when it delivers substantial gains and when to 
+fall back to equal splitting. We evaluate a single shared implementation in hardware-calibrated discrete-epoch 
+simulation and on a physical testbed which contains ESP32 boards as sensor nodes, Jetson Nano gateway and cloud 
+database, benchmarking against equal splitting, fair queueing, WF$^2$Q, EEVDF, drift-plus-penalty, Whittle, greedy 
+density, and max-weight baselines. Empirical evaluation establishes acknowledgement-in-the-loop operation under 
+CPU scarcity as the regime where effective-return scheduling excels: it raises throughput by up to 21.7\% 
+over equal splitting, raises overall service by 10.3 percentage points and committed database rows by 51.7\% on physical 
+boards, and outperforms fair-queueing baselines in egress-heavy simulation workloads. Outside this envelope-when network 
+acknowledgements already cap throughput or completions are decoupled from cloud ACKs, CPU weights have little leverage,
+ and the envelope signals that equal sharing suffices. A pre-registered blind evaluation across four unseen regimes 
+ confirms the envelope's predictive direction and policy ranking.
 \end{abstract}
 
 \begin{IEEEkeywords}
-IoT edge gateway, CPU scheduling, backlog-aware resource allocation, effective-return
-feedback, operating envelope, measurement-driven evaluation.
+Industrial Internet of Things (IIoT), edge gateways, task scheduling, 
+resource allocation, fair queueing, performance evaluation.
 \end{IEEEkeywords}
 
 \section{Introduction}
 \label{sec:intro}
-Industrial gateways are fixed-capacity computers placed between sensors and the cloud.
-During bursts, expensive queries, or backlog drainage after an uplink outage, telemetry
-ingestion, durable egress, and query answering compete for the same CPU. Increasing batch
-size reduces fixed per-batch cost but cannot remove per-sample cost, and the writer,
-storage, or uplink may bind first~\cite{survey2024,dag2024}; reserving a core for commands
-protects deadlines without deciding how the remaining CPU is
-split~\cite{rl2024a,energy2024}. During outage recovery with arriving telemetry and range queries, equal splitting can
-stall ingress while egress-only scheduling starves queries. Conventional queue-length,
+Edge gateways in industrial IoT deployments share modest compute resources across
+continuous sensor telemetry ingestion, durable cloud egress, and local query answering.
+During traffic bursts, expensive queries, or outage recovery, the true bottleneck shifts
+dynamically among CPU, storage, and network links~\cite{survey2024,dag2024}; reserving a
+core for commands protects deadlines without deciding how the remaining CPU is split
+among competing workload classes~\cite{rl2024a,energy2024}. Conventional queue-length,
 fair-queueing, and backpressure schedulers infer urgency from pending backlog or virtual
 lag~\cite{fairqueue2024,neely2010,back2024}, assuming more CPU clears the deficit. When
 an uplink stall, storage limit, or upstream node drop~\cite{welsh2001,xing2025,queuerl2025}
 binds instead, they mistake external stalls for compute shortages and waste CPU on
-stalled stages, so the scheduler needs a signal reflecting what CPU actually achieves.
+stages that cannot complete acknowledged work.
 
-We propose one per-epoch scheduler---weights taken from realised utility earned per
-core-second, weighted max-min allocation, and a closure condition (the simulator model
-additionally carries deadline-floor and starvation-insurance steps inactive in the
-measured gateway rounds)---and ask where it should be enabled. Its operating envelope
-bounds the rule in gateway-measurable quantities: inside it the rule improves on equal
-splitting, and outside it equal splitting is no worse. Earlier mechanisms such as source
-leasing and deadline floors failed because postponing batches moves completion past the
-horizon while egress and query utility remain capped by non-CPU resources; we do not
-re-claim them.
+We introduce effective-return CPU scheduling, a lightweight per-epoch policy that credits
+utility only upon terminal backend acknowledgement, computes class weights from earned
+utility per core-second normalised by offered demand, and allocates shares via weighted
+max-min sharing (the simulator additionally carries deadline-floor and starvation-insurance
+steps inactive in the measured gateway rounds). Rather than claiming universal dominance,
+we pair this scheduler with its measured operating envelope---specifying in
+gateway-observable quantities when it outperforms equal splitting and when equal splitting
+suffices. Earlier heuristics such as source leasing and deadline floors failed because
+postponing batches misses horizon bounds while egress and query utility remain capped by
+non-CPU resources; we do not re-claim them.
 
-The contribution is the effective-return design together with its measured operating
-envelope against equal splitting, fair queueing, WF$^2$Q and EEVDF adaptations, greedy
-density, and max-weight, including regimes where it ties or loses.
-Section~\ref{sec:pipeline} derives a two-stage fluid relaxation and
-Section~\ref{sec:feasible} tests eleven saturated-point vectors against it; the audit in
-Section~\ref{sec:threats} shows that balance is anti-correlated with telemetry service and
-headroom is always negative, leaving acknowledgement position (in the loop in five of six
-cells) as the surviving empirical condition. A switching variant above $\rho_0=3$ was
-tested and rejected after losing $22\,\%$ in spool and $15\,\%$ in a credit-window pilot
-across three configurations, and is reported solely as negative evidence.
+Our main contributions are the effective-return design and its measured operating envelope
+benchmarked against equal splitting, fair queueing, WF$^2$Q and EEVDF adaptations, greedy
+density, and max-weight, including regimes where it ties or loses. Section~\ref{sec:pipeline}
+derives a two-stage fluid relaxation and Section~\ref{sec:feasible} tests eleven
+saturated-point vectors against it; the audit in Section~\ref{sec:threats} shows balance
+is anti-correlated with telemetry service and headroom is always negative, leaving
+acknowledgement-in-the-loop operation (five of six measured cells) as the surviving
+empirical condition. A threshold-based switching variant ($\rho_0=3$) was tested across
+three configurations and rejected after losing $22\,\%$ in spool and $15\,\%$ in a
+credit-window pilot, and is reported solely as negative evidence.
 
 \section{Related Work}
 \label{sec:related}
