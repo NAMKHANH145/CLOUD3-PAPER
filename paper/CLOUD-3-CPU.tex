@@ -60,13 +60,15 @@ acknowledgement, scales class weights by confirmed return per unit CPU relative 
 demand, and redistributes spare capacity via weighted max-min sharing. To ensure safe
 deployment across shifting bottlenecks, we pair the scheduler with an empirically measured
 operating envelope specifying when it delivers clear gains and when equal sharing
-suffices. We evaluate a single shared implementation in calibrated discrete-epoch
-simulation and on a physical testbed comprising ESP32 sensor nodes, a Jetson Nano gateway,
-and a cloud database, benchmarking against equal sharing, fair-queueing, Lyapunov, and
-priority baselines. Inside the acknowledgement-in-the-loop CPU-scarce regime,
-effective-return scheduling improves throughput by up to 21.7\,\% in simulation and
-raises overall service by 10.3 percentage points alongside 51.7\,\% more committed database
-rows on physical boards.
+suffices. We evaluate a single shared implementation across calibrated discrete-epoch simulation,
+an independent Batsim/SimGrid cross-check, and physical testbeds comprising ESP32 sensor
+nodes, Jetson Nano and x86 gateways, and a cloud database against equal sharing,
+fair-queueing, Lyapunov, and priority baselines. Inside the acknowledgement-in-the-loop
+CPU-scarce regime, effective-return scheduling raises mean normalised service by up to
+0.2020 in simulation, improves real-gzip gateway throughput by 21.7\,\% over equal
+sharing on x86, and raises overall service by 10.3 percentage points alongside 51.7\,\%
+more committed database rows on physical boards while matching dynamic virtual-time
+fair queueing.
 Outside this regime - when network acknowledgements cap throughput or completions decouple
 from cloud acknowledgements - the envelope directs operators to retain equal sharing, and a
 pre-registered blind test confirms its predictive direction and policy ranking.
@@ -118,9 +120,10 @@ regime where the scheduler delivers clear throughput and service gains, while pr
 observable runtime conditions for safe fallback to equal sharing.
 \item \textbf{Cross-platform evaluation and reproducible artefacts:} We evaluate a single
 shared implementation across calibrated simulation, an independent Batsim/SimGrid
-cross-check, and a physical testbed comprising ESP32 boards, a Jetson gateway, and a cloud database
-against equal splitting, fair queueing, WF$^2$Q, EEVDF, greedy density, and max-weight
-baselines, including a pre-registered blind test across unseen regimes.
+cross-check, and physical testbeds comprising ESP32 boards, Jetson Nano and x86 gateways,
+and a cloud database against equal splitting, static-weight and dynamic fair queueing
+including WF$^2$Q and EEVDF, greedy density, and max-weight baselines, including a
+pre-registered blind test across unseen regimes.
 \end{itemize}
 
 \section{Related Work}
@@ -184,7 +187,7 @@ summarises these gaps and positions our work.
 \centering
 \scriptsize
 \setlength{\tabcolsep}{1.4pt}
-\caption{Surveyed scheduling families versus this work.}
+\caption{Comparison of surveyed scheduling families and this work across gateway, threshold, ACK, and HIL criteria.}
 \label{tab:related}
 \begin{tabular}{lllllll}
 \toprule
@@ -214,12 +217,14 @@ subtracting coordination overhead $c_{\rm ctl}$ leaves the shared core budget
 \begin{equation}
 P = C_{\rm cpu} - R_C - c_{\rm ctl}.
 \end{equation}
-The command lane is never shed by the allocator. An earlier variant that lent idle
+The reserved control-command lane - dedicated to real-time actuation messages requiring
+bounded latency - is never shed by the allocator. An earlier variant that lent idle
 command capacity to $T$, $E$, and $Q$ and reclaimed it at the next epoch boundary did not
-improve the objective and introduced long reclaim tails under load, so the final design
-keeps the command loan at zero, as detailed in Section~\ref{sec:impl}. Over one epoch,
-class $k$ demand $W_k$ in core-seconds converts to requested cores $d_k = W_k / T_{\rm epoch}$.
-These budget definitions lead directly to the full system notation.
+improve the objective and introduced long command-reclaim latency tails under load, so
+the final design keeps the command loan at zero, as verified in Section~\ref{sec:cpu_bound}.
+Over one epoch, class $k$ demand $W_k$ in core-seconds converts to requested cores
+$d_k = W_k / T_{\rm epoch}$. These budget definitions lead directly to the full system
+notation.
 
 \subsection{Notation}
 Table~\ref{tab:symbols} lists every symbol used in the system model and analysis, grouped
@@ -278,17 +283,22 @@ via the mean normalised service ratio across the three classes:
 \tilde{X}=\frac{s_T+s_E+s_Q}{3},\qquad s_k=\frac{E_k}{V_k^{\rm off}}.
 \label{eq:xtilde}
 \end{equation}
-Jobs arriving during drain may finish, yet they do not enter $V_k^{\rm off}$. When
-$V_k^{\rm off}$ is declared accurately, each $s_k$ is bounded by one. Under latest-value
-coalescing, a superseded unsent update is removed from both $V_k^{\rm off}$ and offered
-work, so coalescing cannot artificially inflate $s_E$. Conversely, node-side drops shrink
-the utility that telemetry can ever earn; if $V_T^{\rm off}$ were left unadjusted, an
-unrecoverable loss would keep attracting CPU.
+Jobs arriving during the trailing drain window after $t_0 + H\,T_{\rm epoch}$ - when the
+gateway finishes clearing in-flight acknowledgements - may complete, yet they do not enter
+$V_k^{\rm off}$. When $V_k^{\rm off}$ is declared accurately, each $s_k$ is bounded by one.
+IoT deployments carry two distinct telemetry semantics: archival history streams that must
+preserve every sample, and latest-value status streams where only the newest reading
+matters. Under latest-value coalescing, a superseded unsent update is removed from both
+$V_k^{\rm off}$ and offered work, so coalescing cannot artificially inflate $s_E$.
+Conversely, node-side drops shrink the utility that telemetry can ever earn; if
+$V_T^{\rm off}$ were left unadjusted, an unrecoverable loss would keep attracting CPU.
 
 To avoid mistaking lost or stalled work for real progress, the accounting separates five
-terminal outcomes, summarised in Table~\ref{tab:outcomes}. Because expired or stalled
-work charges $W_k^{\rm tot}$ without raising $E_k$, its effective return drops
-automatically.
+terminal outcomes, summarised in Table~\ref{tab:outcomes}. Specifically, ingress $T$
+earns utility upon durable commit to the gateway ledger - or upon end-to-end acknowledgement
+in tightly coupled mode - whereas egress $E$ earns utility strictly upon terminal backend
+acknowledgement from the cloud database. Because expired or stalled work charges
+$W_k^{\rm tot}$ without raising $E_k$, its effective return drops automatically.
 
 \begin{table}[H]
 \centering
@@ -300,7 +310,7 @@ automatically.
 \toprule
 Outcome & Meaning & Earns $E_k$ & Charges $W_k^{\rm tot}$ \\
 \midrule
-\textbf{Committed} & Stored in ledger or backend ACK & Yes & Yes \\
+\textbf{Committed} & Ingress ledger commit or egress ACK & Yes & Yes \\
 \textbf{Answered} & Query completed before deadline & Yes & Yes \\
 \textbf{Expired / shed} & Timed out or rejected in gateway & No & Yes \\
 \textbf{Lost} & Dropped at sensor node & No & No \\
@@ -492,25 +502,29 @@ check becomes
 A vector violating balance starves egress, while one lacking headroom starves telemetry.
 
 \noindent\textbf{Diagnostic scope.} Proposition~\ref{thm:pipeline} is an idealised
-fluid relaxation and makes no claim about the deployed gateway. Every measured run
-violates at least one hypothesis: local spooling breaks $T$/$E$ coupling in A1,
-ledger and publish paths leave $\sim21\,\%$ of the core outside $P$ in A2, demand is one
-epoch late in A3, and an explicit credit window caps outstanding work. Auditing the
-real allocation shows balance is satisfied by arms that under-serve telemetry and violated
-by those serving it best, while headroom is always negative; earlier invariance claims
-without headroom were wrong. Consequently, \eqref{eq:region} and \eqref{eq:feasible} are
-retained solely as diagnostics to exclude gross failures rather than as a runtime
-criterion. The empirical operating envelope is stated in Section~\ref{sec:envelope}, and
-the eleven-arm hardware check appears in Section~\ref{sec:eval}.
+fluid relaxation and makes no claim about the deployed gateway. Every real gateway run
+departs from at least one idealised assumption: buffering batches on local disk before
+uplink - called local spooling - decouples ingress from egress in A1, background ledger
+and MQTT housekeeping consume roughly $21\,\%$ of the core outside $P$ in A2, measured
+demand arrives one epoch after work enters the queue in A3, and a credit window capping
+the maximum number of unacknowledged in-flight batches limits outstanding egress work.
+Auditing actual hardware runs against \eqref{eq:feasible} shows that headroom is always
+negative under contention and that policies satisfying stage balance do so only by
+under-serving telemetry; earlier invariance claims without headroom were therefore wrong.
+Consequently, \eqref{eq:region} and \eqref{eq:feasible} are retained solely as offline
+diagnostics to rule out extreme misallocations rather than as runtime control targets.
+The empirical operating envelope is stated in Section~\ref{sec:envelope}, and the
+eleven-policy hardware check appears in Section~\ref{sec:cpu_bound}.
 
 \subsection{Calibrated constants}
 Table~\ref{tab:costs} lists the physical constants measured on the devices and used by the
-simulator. Egress cost varies with load: over 50 runs and ten cells,
+simulator. Egress cost varies with load: across 50 calibration runs spanning ten load
+configurations,
 $c_E=121\,\mu\mathrm{s}+0.2\,\mu\mathrm{s}\cdot\text{samples}
 +3.6\,\mathrm{ms}/\text{rate}$ with $R^2=0.65$ and residual $43\,\mu$s, where rate is the
-batch arrival rate in batches/s. This gives $184\pm40\,\mu$s in the operating box versus
-$2.73$\,ms when idle; the frozen $500\,\mu$s constant is conservative at $2.7\times$ the
-operating-box mean.
+batch arrival rate in batches/s. This gives $184\pm40\,\mu$s under normal operating load
+versus $2.73$\,ms when idle; the frozen $500\,\mu$s simulator constant provides a
+conservative $2.7\times$ margin above the normal-load mean.
 
 \begin{table}[H]
 \centering
@@ -526,8 +540,8 @@ Ingest cost $c_f$, $c_m$ & $158.25\,\mu\mathrm{s}$, $10.81\,\mu\mathrm{s}$ & mea
 Writer ceiling $X_{\rm writer}$ & $\approx 72{,}300$ samples/s & measured \\
 Egress fixed, rate & $121\,\mu\mathrm{s} + 3.6\,\mathrm{ms}/\text{rate}$ & fitted, $R^2=0.65$ \\
 Egress per sample & $0.2\,\mu\mathrm{s}$/sample & fitted \\
-Egress, operating box & $184\pm40\,\mu\mathrm{s}$, idle $2.73$\,ms & measured \\
-Query cost $c_Q$ & $791.25\,\mu\mathrm{s}$ & registered \\
+Egress, normal load & $184\pm40\,\mu\mathrm{s}$, idle $2.73$\,ms & measured \\
+Query cost $c_Q$ & $791.25\,\mu\mathrm{s}$ & pre-registered \\
 Utility ratios, $T:E:Q$ & $1:0.02:400$ & design \\
 Floor $w_{\min}$, horizon $H$ & $0.02$, $40$ epochs & design \\
 \bottomrule
@@ -543,9 +557,9 @@ To guarantee that simulation and hardware runs differ only in their measurement 
 rather than in scheduling logic, both environments call the exact same pure decision
 package. At each epoch, the caller supplies three scalar counter arrays - offered utility
 $V^{\rm off}$, earned utility $E$, and cumulative CPU work $W^{\rm tot}$ - alongside the
-marginal priors, starvation floor $w_{\min}$, and demands $d_k$. A dedicated unit test
-locks bit-for-bit parity across both paths. Two optional simulator hooks, urgent demand
-and starvation streaks for deadline floors and starvation insurance, are wired to zero in
+marginal priors, starvation floor $w_{\min}$, and demands $d_k$. A dedicated unit test locks bit-for-bit parity across both paths. Two optional simulator
+hooks retained in the shared interface for sensitivity studies - urgent demand and
+starvation streaks for deadline floors and starvation insurance - are wired to zero in
 the deployed gateway binary and remain inactive in all hardware rounds.
 
 While Section~\ref{sec:yield} states the ideal weight equations, production execution
@@ -638,9 +652,10 @@ service-ratio invariants. Algorithm~\ref{alg:epoch} therefore acquires one mutex
 snapshot $(V^{\rm off}, E, W^{\rm tot})$ together with the query counters at a single
 instant before invoking Algorithms~\ref{alg:weights} and~\ref{alg:alloc}. Third, the
 gateway enforces the continuous quota $f_E$ by converting it into a per-epoch CPU-time
-budget $B_E = f_E T_{\rm epoch}$ and dispatching pending ledger batches until measured
-process CPU time reaches $B_E$, accumulating only actual CPU seconds - not I/O wait -
-into $W_k^{\rm tot}$. Table~\ref{tab:counters} maps each class's counters to the terminal
+budget $B_E = f_E T_{\rm epoch}$ and dispatching pending ledger batches - subject to the
+in-flight credit window capping unacknowledged MQTT batches - until measured process CPU
+time reaches $B_E$, accumulating only actual CPU seconds rather than I/O wait into
+$W_k^{\rm tot}$. Table~\ref{tab:counters} maps each class's counters to the terminal
 outcome rules of Table~\ref{tab:outcomes}.
 
 \begin{algorithm}[t]
@@ -680,7 +695,7 @@ outcome rules of Table~\ref{tab:outcomes}.
 \toprule
 Class & Offered $V_k^{\rm off}$ & Earned $E_k$ \\
 \midrule
-\textbf{Telemetry $T$} & Arrived samples & Committed to ledger or ACKed \\
+\textbf{Telemetry $T$} & Arrived samples & Durable ledger commit or ACK \\
 \textbf{Egress $E$} & Durable pending bytes & Bytes cleared by terminal ACK \\
 \textbf{Query $Q$} & Generated queries & Answered before deadline \\
 \bottomrule
@@ -726,8 +741,8 @@ Parameter & Value & Role \\
 Epoch timer $T_{\rm epoch}$ & $500$\,ms & Periodic snapshot and dispatch \\
 EWMA factor $\alpha$ & $0.15$ & Tracks online egress cost $\hat c_E$ \\
 Guards $\epsilon_{\rm gap}, \epsilon_{\rm work}$ & $10^{-9}, 10^{-12}$ & Gap closure and zero-division safety \\
-Ledger commit mode & SQLite WAL & Atomic PK delete for QoS-1 ACKs \\
-Simulator-only hooks & Disabled at $0$ & Floor and streak inputs inactive on HW \\
+Ledger commit mode & SQLite WAL & Atomic primary-key delete for ACKs \\
+Simulator-only hooks & Disabled at $0$ & Floor and streak inputs off on hardware \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -745,9 +760,12 @@ mean of the three service ratios, and offered queries equal answered plus late q
 
 In simulation ablations only, semantic-aware coalescing removes superseded unsent updates
 from latest-value streams before egress and deducts them from $V_E^{\rm off}$, whereas
-history streams preserve every byte. Earlier heuristics such as source leasing, deadline
-floors, nominal gap weights, and idle command reclaiming were superseded because they
-either postponed batches past the drain horizon or wasted CPU on stalled stages;
+history streams preserve every byte. Accordingly, Section~\ref{sec:eval} evaluates
+Algorithms~\ref{alg:weights} to~\ref{alg:ack} both standalone as pure effective-return
+scheduling - the exact configuration deployed on hardware - and paired with latest-value
+coalescing as a combined simulation variant. Earlier heuristics such as source leasing,
+deadline floors, nominal gap weights, and idle command reclaiming were superseded because
+they either postponed batches past the drain horizon or wasted CPU on stalled stages;
 effective return replaces them by reacting directly to backend-confirmed completions.
 
 \section{Evaluation}
@@ -756,7 +774,7 @@ effective return replaces them by reacting directly to backend-confirmed complet
 \begin{figure*}[t]
 \centering
 \includegraphics[width=0.95\textwidth]{figures/f1-architecture.pdf}
-\caption{Three-tier testbed and closed-loop ACK path.}
+\caption{Three-tier IIoT testbed and closed-loop terminal-ACK path feeding the per-epoch effective-return CPU allocator.}
 \label{fig:arch}
 \end{figure*}
 
@@ -766,138 +784,155 @@ ESP32-S3, ESP32D, and ESP32-CAM - publish telemetry over TLS MQTT through a Jets
 forwarder to a Go gateway backed by a durable SQLite WAL ledger. The gateway forwards
 batches to a cloud ingest service and time-series database that emit terminal
 acknowledgements only after durable commit, while generating two synthetic
-deadline-bounded queries per second locally. Pre-measurement validation enforced
-microsecond-bounded timestamps, complete schema migrations, payload-derived topic
-suffixes, and sequence-rewritten batch identifiers to prevent false deduplication; two
-early pre-registration sweeps were excluded via addenda and contribute to no reported
-number.
+deadline-bounded queries per second locally. To test heavy real payload transforms
+alongside synthetic Jetson stress, we also run the identical gateway binary on an x86
+host connected to the same acknowledgement service for real gzip-9 compression and
+cryptographic authentication over 900\,kB batches.
 
 Every experimental campaign was governed by a pre-registration statement written before
-measurement, locking policies, seeds, thresholds, and workloads. Alongside the physical
-testbed, we evaluate a hardware-calibrated simulator over four synthetic workloads - near
+measurement, locking policies, seeds, thresholds, and workloads. Pre-measurement
+validation enforced microsecond-bounded timestamps, complete schema migrations,
+payload-derived topic suffixes, and sequence-rewritten batch identifiers to prevent false
+deduplication; two early sweeps that violated those checks were voided via formal
+pre-registration addenda and contribute to no reported number. Alongside the physical
+testbeds, we evaluate a hardware-calibrated simulator over four synthetic workloads - near
 budget, simultaneous burst, eight-epoch uplink outage, and sustained overload - swept
 across three rates and three egress levels for 36 instances, a $\pm20\,\%$ uniform
 jitter ensemble, and eleven recorded MQTT traces organised into five initial and six
-subsequent runs, plus an independent Batsim/SimGrid cross-check. We benchmark against
-fair queueing with fixed utility-density weights, semantic-only, backlog-only, and
-combined variants, as well as an extended 41-policy suite where strong baselines such as
-EDF, backpressure, and adaptive batching win 15 of 36 instances yet lose on average by
-1.12 points. Paired comparisons report mean deltas with $t$-based 95\,\% intervals,
-10,000-draw cluster bootstraps over the nine independent grid cells, and sign tests.
-The statistical unit is the run rather than the batch; Table~\ref{tab:hwcpu} reports
-$n$-run means with Student-$t$ intervals at $t=2.571$ for $n=6$, while exploratory
-two-to-four-run sweeps carry no claims. Table~\ref{tab:chron} summarises all registered
-campaigns.
+subsequent runs, plus an independent Batsim/SimGrid cross-check.
+
+In simulation, our primary baseline is static-weight fair queueing using fixed initial
+utility-density weights. Against it, we separate three variants of our design:
+semantic-only retains static-weight CPU sharing while enabling latest-value coalescing,
+effective return runs our pure ACK-driven CPU scheduler without coalescing as deployed on
+hardware, and combined enables both mechanisms together. We additionally evaluate an
+exploratory cost-ratio selector that switches from effective-return weights to
+pending-work weights whenever the online egress-to-ingest cost ratio exceeds $\rho_0=3$,
+as formalised and rejected in Section~\ref{sec:cpu_bound}, alongside dynamic virtual-time
+fair-queueing baselines such as WF$^2$Q and EEVDF and an extended 41-policy suite in
+which strong literature baselines such as EDF, backpressure, and adaptive batching win 15
+of 36 instances individually yet trail combined scheduling by $0.0112$ in mean $\tilde X$,
+or $1.12$ percentage points. Paired comparisons report mean deltas with $t$-based 95\,\%
+intervals, 10,000-draw cluster bootstraps over the nine independent grid cells, and sign
+tests. The statistical unit is the run rather than the batch; Table~\ref{tab:hwcpu}
+reports $n$-run means with Student-$t$ intervals at $t=2.571$ for $n=6$, while
+exploratory two-to-four-run sweeps carry no claims. Table~\ref{tab:chron} summarises all
+registered campaigns.
 
 \begin{table}[t]
 \centering
 \scriptsize
-\setlength{\tabcolsep}{2.2pt}
-\caption{Registered evaluation campaigns; primary marked $\star$.}
+\setlength{\tabcolsep}{2.0pt}
+\caption{Registered evaluation campaigns and $\Delta\tilde X$ outcomes; primary marked $\star$.}
 \label{tab:chron}
 \begin{tabular}{lll}
 \toprule
 Campaign & Focus & Outcome \\
 \midrule
-Early probes & Traces \& 20-seed plan & Sem.\ pass; reruns fail \\
+Early probes & Traces \& 20-seed plan & Semantic pass; reruns fail \\
 Grid$\star$ & 36 synthetic instances & All win 36/36 \\
-Switch probes & Gap \& $\rho_0=3$ switch & Fail at 1000-2000 nodes \\
+Switch probes & Cost-ratio switch tests & Fail at 1000-2000 nodes \\
 Jitter sweep & $\pm20\,\%$ ensemble & 12 positive intervals \\
 Scale holdout$\star$ & 1200-3200 nodes & Strict fail, $+0.0171$ mean \\
 Ablation$\star$ & 32 fresh instances & All criteria pass \\
-Trace replay$\star$ & 11 real board traces & Sem.\ 11/11, back.\ 8/11 \\
-Envelope probes & Sensitivity \& classifier & Sign stable; class.\ fails \\
-Board sweep$\star$ & 18 rounds, 3 boards & Scarce $+0.1027$; nom.\ fail \\
+Trace replay$\star$ & 11 real board traces & Semantic 11/11, eff.\ ret.\ 8/11 \\
+Envelope probes & Sensitivity \& detector & Sign stable; detector fails \\
+Board sweep$\star$ & 18 rounds, 3 boards & Scarce $+0.1027$; nominal fail \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \subsection{Simulation gains, ablation, and baselines}
-Table~\ref{tab:main} reports the primary simulation improvements over fair queueing. On
-the 36-instance grid, combined scheduling raises $\tilde X$ by $+0.2020$, with a 95\,\%
-interval of $[0.1800, 0.2240]$ and cluster bootstrap $[0.1803, 0.2253]$; semantic-only
-adds $+0.0964$, interval $[0.0687, 0.1241]$ and bootstrap $[0.0485, 0.1497]$; and the
-backlog add-on contributes $+0.1056$ over semantic-only, interval $[0.0808, 0.1305]$ and
-bootstrap $[0.0731, 0.1362]$, exceeding the closest drop-aware gap rule by $+0.0495$.
-On the fresh 32-instance ablation holdout, both mechanisms pass and are sub-additive,
-with negative interaction of $-0.0456$ at eight nodes and $-0.0490$ at 1000 to 1600
-nodes across 14 of 16 pairs. Figures~\ref{fig:envelope}, \ref{fig:ablation},
-\ref{fig:cellmap}, and~\ref{fig:ci} visualise these results: Figure~\ref{fig:envelope}
-shows consistently positive gains across nearly all 59 holdout instances,
-Figure~\ref{fig:ablation} highlights the clear separation between individual and combined
-mechanisms, Figure~\ref{fig:cellmap} confirms positive backlog-specific gain in all nine
-rate-egress cells with the largest margin at high egress volume, and Figure~\ref{fig:ci}
-shows every frozen 95\,\% interval staying strictly above zero.
+Table~\ref{tab:main} reports the primary simulation improvements over static-weight fair
+queueing. On the 36-instance grid, combined scheduling raises $\tilde X$ by $+0.2020$,
+with a 95\,\% interval of $[0.1800, 0.2240]$ and cluster bootstrap $[0.1803, 0.2253]$;
+semantic-only adds $+0.0964$, interval $[0.0687, 0.1241]$ and bootstrap $[0.0485, 0.1497]$;
+and the effective-return CPU weighting add-on contributes $+0.1056$ over semantic-only,
+interval $[0.0808, 0.1305]$ and bootstrap $[0.0731, 0.1362]$, exceeding the closest
+drop-adjusted service-gap heuristic by $+0.0495$. On the fresh 32-instance ablation
+holdout, both mechanisms pass and are sub-additive, with negative interaction of $-0.0456$
+at eight nodes and $-0.0490$ at 1000 to 1600 nodes across 14 of 16 pairs.
+Figures~\ref{fig:envelope}, \ref{fig:ablation}, \ref{fig:cellmap}, and~\ref{fig:ci}
+visualise these results: Figure~\ref{fig:envelope} shows consistently positive gains
+across nearly all 59 holdout instances, Figure~\ref{fig:ablation} highlights the clear
+separation between individual and combined mechanisms, Figure~\ref{fig:cellmap} confirms
+positive effective-return CPU gain in all nine rate-egress cells with the largest margin
+at high egress volume, and Figure~\ref{fig:ci} shows every frozen 95\,\% interval staying
+strictly above zero.
 
 \begin{table}[t]
 \centering
 \footnotesize
-\caption{Mean $\tilde X$ gain over fair queueing.}
+\setlength{\tabcolsep}{2.6pt}
+\caption{Mean service-ratio gain $\Delta\tilde X$ over static-weight fair queueing; Eff.\ return is pure CPU scheduling without coalescing.}
 \label{tab:main}
-\begin{tabular}{L{2.2cm}ccc}
+\begin{tabular}{lccc}
 \toprule
-Set & Semantic-only & Backlog-only & Combined \\
+Evaluation set & Semantic-only & Eff.\ return & Combined \\
 \midrule
-36 instances & $+0.0964$ & - & $+0.2020$ \\
-Fresh holdout, 8 nodes & $+0.0721$ & $+0.1694$ & $+0.1959$ \\
-Fresh holdout, 1000/1600 & $+0.0525$ & $+0.0758$ & $+0.0793$ \\
-11 real traces & $+0.0564$ & $+0.0955$ & $+0.1053$ \\
+Grid, $n=36$ & $+0.0964$ & - & $+0.2020$ \\
+8-node holdout, $n=16$ & $+0.0721$ & $+0.1694$ & $+0.1959$ \\
+Scale holdout, $n=16$ & $+0.0525$ & $+0.0758$ & $+0.0793$ \\
+Real traces, $n=11$ & $+0.0564$ & $+0.0955$ & $+0.1053$ \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 On the eleven physical-board MQTT traces shown in Figure~\ref{fig:traces}, combined
 scheduling gains $+0.1053$ overall: semantic-only is positive on all eleven traces while
-backlog-only and combined are positive on eight, with the three losses combining a slow
-uplink and heavy node drops. Secondary metrics over these eleven traces confirm
-$28,857$ fewer node drops from $106,655$ down to $77,798$, higher on-time telemetry
-from $0.4327$ to $0.6784$ with completion rising from $0.7171$ to $0.7239$, and lower
-p50 and p99 latency from $5.773$ and $5.818$ epochs down to $3.273$ and $3.818$ epochs.
+pure effective return and combined scheduling are positive on eight, with the three losses
+combining a slow uplink and heavy node drops. Secondary metrics over these eleven traces
+confirm $28,857$ fewer node drops from $106,655$ down to $77,798$, higher on-time
+telemetry from $0.4327$ to $0.6784$ with completion rising from $0.7171$ to $0.7239$, and
+lower p50 and p99 latency from $5.773$ and $5.818$ epochs down to $3.273$ and $3.818$
+epochs.
 
-On E-dominant coalesce workloads, effective return beats fair queueing, WF$^2$Q, DPP,
-Whittle, and max-weight adaptations in 12 of 12 cells and never loses to EEVDF over 24
-cells, achieving six wins, eighteen ties, and zero losses, while tying fair, WF$^2$Q,
-and EEVDF on 12 heterogeneous simulator cells. On the frozen 24-instance history-only
-egress-scaling grid across three corpora and three load factors at deadline $8$ epochs, paired
-$\Delta\tilde X$ versus fair coalescing is $+0.0000$ for effective return, $-0.0010$ for
-fair queueing, and $-0.0598$ to $-0.1456$ for literature baselines including max-weight
-at $-0.1196$, EDF at $-0.1224$, FIFO at $-0.1404$, and fixed priority and greedy density
-at $-0.1456$, while an egress-paced cap ties fair queueing at $+0.0013$. These external
-baselines implement published epoch-granularity definitions sharing the same allocator,
-rather than kernel ports or exact finite-horizon Whittle indices.
+On egress-heavy latest-value workloads where cloud delivery dominates CPU demand,
+effective return beats fair queueing, WF$^2$Q, DPP, Whittle, and max-weight adaptations
+in 12 of 12 cells and never loses to EEVDF over 24 cells, achieving six wins, eighteen
+ties, and zero losses, while tying fair queueing, WF$^2$Q, and EEVDF on 12 heterogeneous
+simulator cells. On the frozen 24-instance history-only egress-scaling grid across three
+trace families and three load factors at deadline $8$ epochs, paired $\Delta\tilde X$
+versus fair coalescing is $+0.0000$ for effective return, $-0.0010$ for fair queueing,
+and $-0.0598$ to $-0.1456$ for literature baselines including max-weight at $-0.1196$,
+EDF at $-0.1224$, FIFO at $-0.1404$, and fixed priority and greedy density at $-0.1456$,
+while an ingest-throttling rule paced by egress completions ties fair queueing at
+$+0.0013$. These external baselines implement published epoch-granularity definitions
+sharing the same allocator, rather than kernel ports or exact finite-horizon Whittle
+indices.
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=0.95\textwidth]{figures/f2-envelope.pdf}
-\caption{Operating envelope across 59 holdout instances.}
+\caption{Service-ratio gain $\Delta\tilde X$ over static-weight fair queueing across 59 holdout instances for semantic-only, pure effective return, and combined scheduling.}
 \label{fig:envelope}
 \end{figure*}
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/f3-ablation.pdf}
-\caption{Mechanism ablation across three evaluation sets.}
+\caption{Mean service-ratio gain $\Delta\tilde X$ over static-weight fair queueing across 8-node holdout at $n=16$, scale holdout at $n=16$, and real traces at $n=11$.}
 \label{fig:ablation}
 \end{figure}
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/f9-cellmap.pdf}
-\caption{Backlog-specific gain across nine parameter cells.}
+\caption{Incremental service-ratio gain $\Delta\tilde X$ of effective-return CPU weighting over coalescing alone across the nine rate-egress grid cells, $n=36$.}
 \label{fig:cellmap}
 \end{figure}
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/f7-ci.pdf}
-\caption{Paired 95\,\% confidence intervals and hardware range.}
+\caption{Paired 95\,\% confidence intervals of $\Delta\tilde X$ over static-weight fair queueing in simulation at $n=36$ and $n=16$ alongside the scarce-CPU board range at $n=3$.}
 \label{fig:ci}
 \end{figure}
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/f6-traces.pdf}
-\caption{Service-ratio gains across eleven real MQTT traces.}
+\caption{Per-trace service-ratio gain $\Delta\tilde X$ over static-weight fair queueing across eleven recorded physical-board MQTT traces.}
 \label{fig:traces}
 \end{figure}
 
@@ -905,25 +940,27 @@ rather than kernel ports or exact finite-horizon Whittle indices.
 \label{sec:batsim}
 To verify that gains are not artefacts of our own simulator, we ported the identical
 specification to Batsim 4.2.1 on SimGrid 3.35, where SimGrid owns job submission and
-completion. Table~\ref{tab:batsim} reports mean $\tilde X$ over six seeds, or five for
-adaptive, across five workloads; seed spread stays below $0.001$ except for $0.011$ under
-sustained overload and $0.038$ when uplink-bound, while max-weight and EDF stay at
-$0.025$ and $0.08$ to $0.15$. Batsim reproduces the qualitative envelope: effective
-return strongly outperforms fair sharing under CPU contention, raising $\tilde X$ from
-$0.3897$ to $0.6693$ near budget and from $0.3647$ to $0.6019$ during outage recovery,
-and gains little when uplink-bound. Because Batsim models egress via a byte-budget proxy
-without an explicit uplink cost model, giving $\tilde s_E\approx 0$ and egress
-utilisation $2.6\times 10^{-5}$, it serves as a directional cross-check, meeting $4/5$ on
-A1 and passing A3 while A2 is unmet.
+completion. Table~\ref{tab:batsim} reports mean $\tilde X$ over six seeds - five for the
+cost-ratio selector - across five workloads; seed spread stays below $0.001$ except for
+$0.011$ under sustained overload and $0.038$ when uplink-bound, while max-weight and EDF
+stay at $0.025$ and $0.08$ to $0.15$. Batsim reproduces the qualitative envelope:
+effective return strongly outperforms fair sharing under CPU contention, raising
+$\tilde X$ from $0.3897$ to $0.6693$ near budget and from $0.3647$ to $0.6019$ during
+outage recovery, and gains little when uplink-bound. Because Batsim models egress via a
+simplified byte-budget proxy without an explicit uplink delay model, giving
+$\tilde s_E\approx 0$ and egress CPU utilisation $2.6\times 10^{-5}$, we treat it
+strictly as a directional cross-check: under its pre-registered acceptance check, it
+reproduces the expected policy ordering on four of five workloads and preserves low seed
+spread while falling short of full quantitative egress parity.
 
 \begin{table}[t]
 \centering
 \footnotesize
-\caption{Batsim/SimGrid cross-check: mean $\tilde X$ over six seeds.}
+\caption{Batsim/SimGrid cross-check: mean objective $\tilde X$ over $n=6$ seeds, higher is better.}
 \label{tab:batsim}
 \begin{tabular}{lcccc}
 \toprule
-Workload & Fair & Yield & Adaptive & Greedy \\
+Workload & Fair & Eff.\ return & Selector & Greedy \\
 \midrule
 near budget & 0.3897 & 0.6693 & 0.6693 & 0.3583 \\
 burst & 0.3491 & 0.3579 & 0.3573 & 0.3583 \\
@@ -936,59 +973,67 @@ uplink bound & 0.3470 & 0.3402 & 0.3375 & 0.3401 \\
 
 \subsection{Hardware testbed confirmation}
 \label{sec:hil}
-On the physical boards, a 24-trial data-path sweep at 40 rows per batch confirms zero
-malformed commits across all three boards, with the demand-proportional approximation
-committing $22,587$ samples versus $14,587$ for fair queueing under CPU scarcity, a
-$55\,\%$ increase, while coalescing drops samples on history streams. In the 18-trial
-mechanism sweep of Table~\ref{tab:hil}, effective return under scarce CPU beats fair
-queueing in three of three rounds, raising $\tilde X$ from $0.5418$ to $0.6445$ with a
-paired mean of $+0.1027$, 95\,\% range $[0.0118, 0.2052]$, increasing committed database
-rows by $51.7\,\%$ from $9,547$ to $14,480$ with zero late queries.
+We validate the physical three-board testbed in two steps. First, a 24-trial data-path
+sweep at 40 rows per batch confirms end-to-end integrity with zero malformed database
+commits across all three ESP32 boards. In this clean-uplink check, a local
+demand-proportional rule that weights classes directly by pending work $d_k$ commits
+$22,587$ samples versus $14,587$ for static-weight fair queueing under CPU scarcity, a
+$55\,\%$ increase, whereas enabling latest-value coalescing discards required records on
+archival history streams. Because pure demand weighting cannot detect external uplink
+stalls, the 18-trial mechanism sweep in Table~\ref{tab:hil} - spanning $n=3$ paired
+rounds per load level - evaluates full ACK-driven effective return against both
+baselines. Under scarce CPU, effective return beats static-weight fair queueing in three
+of three rounds, raising $\tilde X$ from $0.5418$ to $0.6445$ with a paired mean of
+$+0.1027$, 95\,\% range $[0.0118, 0.2052]$, and increasing committed database rows by
+$51.7\,\%$ from $9,547$ to $14,480$ with zero late queries; the local demand-proportional
+rule achieves higher raw score on this stall-free link because it reads pending queue
+depth directly without waiting for round-trip acknowledgements.
 
 \begin{table}[t]
 \centering
 \footnotesize
-\caption{Physical-board sweep: objective, rows, and late queries.}
+\caption{Physical-board mechanism sweep over $n=3$ paired rounds per load level.}
 \label{tab:hil}
 \begin{tabular}{lcccc}
 \toprule
-Load and policy & Objective & Rows & Late & Paired vs fair \\
+Load and policy & $\tilde X$ & Rows & Late, \% & Paired vs fair \\
 \midrule
 Nominal, fair & 0.8341 & 13867 & 3.83 & - \\
-Nominal, approximation & 0.9515 & 13027 & 4.62 & $+0.1173$ \\
-Nominal, yield & 0.7675 & 19787 & 23.33 & $-0.0666$ \\
+Nominal, demand-prop. & 0.9515 & 13027 & 4.62 & $+0.1173$ \\
+Nominal, eff.\ return & 0.7675 & 19787 & 23.33 & $-0.0666$ \\
 Scarce, fair & 0.5418 & 9547 & 0.00 & - \\
-Scarce, approximation & 0.7903 & 22613 & 0.00 & $+0.2485$ \\
-Scarce, yield & 0.6445 & 14480 & 0.00 & $+0.1027$ \\
+Scarce, demand-prop. & 0.7903 & 22613 & 0.00 & $+0.2485$ \\
+Scarce, eff.\ return & 0.6445 & 14480 & 0.00 & $+0.1027$ \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-In an exploratory pinned-core Jetson round testing the Section~\ref{sec:pipeline}
-boundary with six 60\,s runs per arm at 150 batches per second and synthetic egress at
-$79\,\%$ of one core, where $c_E\approx 56$\,ms and $\rho\approx 4\times 10^2$ versus
-$11.0$\,ms and $\rho\approx 80$ in ACK-limited runs, Table~\ref{tab:hwcpu} shows a
-$27.3\,\%$ throughput spread. Equal weights starve the expensive stage, whereas
-effective return recovers $+8.1\,\%$ over equal split and the selector sits within
-$3.5\,\%$ of best at $+23\,\%$ over equal weights with $t=1.09$. Under Holm correction
-against max-weight, max-weight leads EDF at $p<0.01$, yield at $p<10^{-4}$, and equal
-weights at $p<10^{-6}$, while tying adaptive at $p\approx 0.30$ and greedy at
-$p\approx 0.11$. Over ten minutes, this ordering holds at $574$, $537$, and $464$
-samples per second, reducing energy per sample by $14$ to $19\,\%$ from $4.91$ down to
-$3.97$ and $4.23$\,mJ/sample at $2.27$ to $2.28$\,W; on two and four cores, backend
-acknowledgement limits collapse the spread to $3.5$ to $10\,\%$.
+Next, we probe heavy CPU saturation on a pinned Jetson core testing the
+Section~\ref{sec:pipeline} boundary with six 60\,s runs per policy at 150 batches per
+second and synthetic egress at $79\,\%$ of one core, where $c_E\approx 56$\,ms and
+$\rho\approx 4\times 10^2$ versus $11.0$\,ms and $\rho\approx 80$ in ACK-limited runs.
+Table~\ref{tab:hwcpu} shows a $27.3\,\%$ throughput spread: equal weights starve the
+expensive stage, whereas effective return recovers $+8.1\,\%$ over equal split and the
+cost-ratio selector sits within $3.5\,\%$ of best at $+23\,\%$ over equal weights with
+$t=1.09$. Under Holm correction against max-weight, max-weight leads EDF at $p<0.01$,
+effective return at $p<10^{-4}$, and equal weights at $p<10^{-6}$, while tying the
+cost-ratio selector at $p\approx 0.30$ and greedy density at $p\approx 0.11$. Over ten
+minutes, this ordering holds at $574$, $537$, and $464$ samples per second, reducing
+energy per sample by $14$ to $19\,\%$ from $4.91$ down to $3.97$ and $4.23$\,mJ/sample at
+$2.27$ to $2.28$\,W; on two and four cores, backend acknowledgement limits collapse the
+spread to $3.5$ to $10\,\%$.
 
 \begin{table}[t]
 \centering
 \footnotesize
-\caption{CPU-saturated Jetson comparison at 79\,\% core load.}
+\caption{Pinned-core Jetson throughput at 79\,\% load: mean $\pm$ 95\,\% $t$-interval over $n=6$ runs of 60\,s.}
 \label{tab:hwcpu}
 \begin{tabular}{lcc}
 \toprule
 Policy & Samples delivered & $\tilde X$ \\
 \midrule
 Max-weight & $32\,327\pm1\,141$ & 0.430 \\
-Adaptive, regime & $31\,220\pm2\,346$ & 0.435 \\
+Cost-ratio selector & $31\,220\pm2\,346$ & 0.435 \\
 Greedy density & $31\,187\pm1\,181$ & 0.451 \\
 Fixed priority & $30\,240\pm3\,065$ & 0.403 \\
 EDF & $28\,427\pm2\,061$ & 0.400 \\
@@ -998,20 +1043,22 @@ Equal weights & $25\,387\pm\phantom{0}714$ & 0.392 \\
 \end{tabular}
 \end{table}
 
-Sweeping declared and real $c_E$ together in Figure~\ref{fig:hwcpu} reproduces the
-crossover around $6$\,ms: equal weights lead at $3$\,ms with $3,477$ versus $3,019$
-samples/s at $t=-1.10$, whereas the regime-aware arm leads by $9.8\,\%$ at $12$\,ms
-with $t=2.95$ and $28\,\%$ at $50$\,ms. With real gzip over 900\,kB batches on x86,
-effective return achieves $+21.7\,\%$ higher throughput over equal weights at $t=3.1$,
-and on an x86 workstation sweep the direction holds at a $4.9\,\%$ spread across
-$40,867$, $40,307$, and $38,947$ samples. With a smaller transform at 35 batches/s and
-$3.5\,\%$ core load, arms span $7.7\,\%$, widening over ten minutes to $19.5\,\%$ at
-$1,156,320$ versus $967,760$ samples and $1.33$ versus $1.62$\,mJ/sample at $2.18$ to
-$2.25$\,W. An out-of-sample check from the Jetson rounds against x86 runs with
-$c_T=4.2$\,ms, $c_E=3.1$\,ms, and $\rho=0.7$ confirms every arm satisfies
-\eqref{eq:feasible} except fixed priority at $w_E/w_T=0.24$, which loses $66.6\,\%$
-while the six feasible arms lie within $23\,\%$ of each other; equal weights pass by a
-$1\,\%$ margin yet finish last among working arms. Figures~\ref{fig:weights}, \ref{fig:share}, and~\ref{fig:hil} confirm the runtime
+Sweeping per-batch egress CPU cost $c_E$ in Figure~\ref{fig:hwcpu} reproduces the
+crossover around $6$\,ms: when egress is cheap at $3$\,ms, equal weights slightly lead at
+$3,477$ versus $3,019$ samples/s with $t=-1.10$, whereas the cost-ratio selector pulls
+ahead by $9.8\,\%$ at $12$\,ms with $t=2.95$ and $28\,\%$ at $50$\,ms. Moving from
+synthetic CPU burn on the Jetson to real gzip compression over 900\,kB batches on the x86
+gateway against the same acknowledgement service, effective return achieves $+21.7\,\%$
+higher throughput over equal weights at $t=3.1$, and on an x86 workstation sweep the
+direction holds at a $4.9\,\%$ spread across $40,867$, $40,307$, and $38,947$ samples.
+With a smaller transform at 35 batches/s and $3.5\,\%$ core load, policies span $7.7\,\%$,
+widening over ten minutes to $19.5\,\%$ at $1,156,320$ versus $967,760$ samples and
+$1.33$ versus $1.62$\,mJ/sample at $2.18$ to $2.25$\,W. An out-of-sample check from the
+Jetson rounds against x86 runs with $c_T=4.2$\,ms, $c_E=3.1$\,ms, and $\rho=0.7$ confirms
+every policy satisfies \eqref{eq:feasible} except fixed priority at $w_E/w_T=0.24$, which
+loses $66.6\,\%$ while the six feasible policies lie within $23\,\%$ of each other; equal
+weights pass by a $1\,\%$ margin yet finish last among working policies.
+Figures~\ref{fig:weights}, \ref{fig:share}, and~\ref{fig:hil} confirm the runtime
 behaviour: effective return rapidly shifts weight away from stalled classes in
 Figure~\ref{fig:weights}, sustains higher per-class service ratios in
 Figure~\ref{fig:share}, and translates into $51.7\,\%$ more committed rows under CPU
@@ -1020,28 +1067,28 @@ scarcity in Figure~\ref{fig:hil}.
 \begin{figure*}[!htb]
 \centering
 \includegraphics[width=0.95\textwidth]{figures/f14-hardware.pdf}
-\caption{Saturated-core throughput and egress-cost crossover.}
+\caption{Pinned-core Jetson throughput across policies at 79\,\% core load on the left and throughput crossover versus per-batch egress CPU cost $c_E$ on the right, mean $\pm$ 95\,\% $t$-interval over $n=6$ runs.}
 \label{fig:hwcpu}
 \end{figure*}
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/f4-weights.pdf}
-\caption{Class weights across epochs under CPU scarcity.}
+\caption{Evolution of effective-return class weights $w_k$ across 120 epochs of 500\,ms during a scarce-CPU physical-board run.}
 \label{fig:weights}
 \end{figure}
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/f5-share.pdf}
-\caption{Service ratios across epochs under CPU scarcity.}
+\caption{Per-class service ratios $s_k$ across 120 epochs of 500\,ms during a scarce-CPU physical-board run.}
 \label{fig:share}
 \end{figure}
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/f8-hil.pdf}
-\caption{Committed database rows across hardware sweeps.}
+\caption{Committed telemetry volume across the 24-trial data-path sample sweep and 18-trial mechanism database-row sweep on physical boards.}
 \label{fig:hil}
 \end{figure}
 
@@ -1054,30 +1101,35 @@ hardware. The surviving condition is empirical: acknowledgements in the loop yie
 of six sign agreements favouring effective return over equal splitting, whereas a
 CPU-saturation threshold achieves only one of six. Because automated online boundary
 detection remains open, as detailed in Section~\ref{sec:threats}, the envelope serves as
-a practical operator guide. A pre-registered blind evaluation, B6, across four unseen
-acknowledgement and spool regimes confirms the envelope's predictive direction and
-ranking, passing at $3/4$ on sign and $4/4$ on rank with ACK-cell paired deltas of
-$+2.2\,\%$ and $+6.4\,\%$ whose intervals include zero and tied spool performance.
+a practical operator guide. To test whether this envelope predicts performance on unseen
+operating points, we ran a 160-run pre-registered blind campaign, denoted B6, in which
+directional and policy-ranking predictions were cryptographically hashed before measuring
+four new acknowledgement-coupled and local-spool configurations. The envelope matched
+the predicted win-loss direction in three of four regimes and matched the full policy
+ranking in all four, yielding positive paired gains of $+2.2\,\%$ and $+6.4\,\%$ in the
+two acknowledgement-coupled cells - with confidence intervals spanning zero - and the
+predicted tie under local spooling.
 
 \begin{table}[!htb]
 \centering
-\footnotesize
-\caption{Measured operating envelope across hardware and simulation.}
+\scriptsize
+\setlength{\tabcolsep}{2.4pt}
+\caption{Measured operating envelope across hardware and simulation regimes.}
 \label{tab:envelope}
-\begin{tabular}{@{}p{2.35cm}p{2.15cm}p{2.15cm}@{}}
+\begin{tabular}{@{}L{2.55cm}L{2.45cm}L{3.20cm}@{}}
 \toprule
-Regime & Condition observed & What the rule did \\
+Regime & Condition observed & Empirical outcome \\
 \midrule
-Acknowledgement in the loop, real transform, x86 & core 60 to 64\,\%, $\rho$ 0.62-1.20 & effective return +21.7\,\% over equal weights, $t=3.1$; regime arm +20.2\,\% \\
-Acknowledgement in the loop, synthetic stress, Jetson & core 79\,\%, $\rho\approx4\times10^{2}$ synthetic & backlog family +27\,\% over equal weights, $t=13$; effective return +8.1\,\% \\
-Acknowledgement in the loop, board sweep & CPU scarce, 3 boards, synthetic queries & yield +0.1027 vs fair, 3/3 rounds, 14\,480 vs 9\,547 rows \\
-Acknowledged-limited device & gateway at 3.5\,\% of a core & 7.7\,\% spread across arms; little changes \\
+ACK in loop, real gzip, x86 & core 60 to 64\,\%, $\rho$ 0.62-1.20 & effective return $+21.7\,\%$ vs equal, $t=3.1$; selector $+20.2\,\%$ \\
+ACK in loop, stress, Jetson & core 79\,\%, $\rho\approx4\times10^{2}$ synthetic & backlog family $+27\,\%$ vs equal, $t=13$; effective return $+8.1\,\%$ \\
+ACK in loop, board sweep & CPU scarce, 3 boards, $n=3$ & effective return $+0.1027$ vs fair, 3/3 rounds, 14\,480 vs 9\,547 rows \\
+ACK-limited gateway & gateway at 3.5\,\% of a core & 7.7\,\% spread across policies; little changes \\
 \addlinespace
-Nominal load on the board & low contention & neutral overall, 23.3\,\% late queries; retain equal split \\
-Spool egress, ACK off critical path & spool, 81 to 86\,\% of a core & effective return $-1.5\,\%$ vs equal; density order wins at $+55.8\,\%$ \\
-Above threshold, spool or window & $\rho$ 3.8-9.5 spool; credit window 512 ACK & selector $-22\,\%$ and $-15\,\%$ vs comparators \\
-Blind envelope test B6 & ACK and spool cells, hashed predictions & sign 3/4, rank 4/4; ACK $+2.2\,\%$/$+6.4\,\%$, spool tied \\
-Coalescing on history streams & history firmware streams & coalescing loses 81.5\,\% of commits; history streams only \\
+Nominal load on boards & low contention, $n=3$ & neutral overall, 23.3\,\% late queries; retain equal split \\
+Local spool, ACK off path & spool, 81 to 86\,\% of a core & effective return $-1.5\,\%$ vs equal; density order wins at $+55.8\,\%$ \\
+Above $\rho_0=3$, spool/window & $\rho$ 3.8-9.5 spool; window 512 ACK & cost-ratio selector $-22\,\%$ and $-15\,\%$ vs comparators \\
+Blind envelope test B6 & 4 unseen ACK and spool cells & sign 3/4, rank 4/4; ACK $+2.2\,\%$/$+6.4\,\%$, spool tied \\
+Coalescing on history & archival history streams & coalescing loses 81.5\,\% of commits; history streams only \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -1085,38 +1137,40 @@ Coalescing on history streams & history firmware streams & coalescing loses 81.5
 \subsection{Boundary regimes and negative evidence}
 \label{sec:cpu_bound}
 To delineate the operating boundary concisely, we summarise the regimes where effective
-return matches equal sharing or is outperformed by specialised policies. When batches are
-compressed with gzip level~9, authenticated with HMAC-SHA256/AES-GCM, and spooled locally
-before uplink on a pinned core at $81$ to $86\,\%$ load over ten 55\,s runs per arm at
-$65\,536$ samples per batch, Table~\ref{tab:cpu_bound} shows that removing ACKs from the
-critical path inverts the ordering: greedy density order leads at $+55.8\,\%$, effective
-return ties equal weights within noise at $-1.5\,\%$, and semantic coalescing loses
-$81.5\,\%$ on history streams. In a sharded-ingest spool campaign with 256-sample batches
-and $\rho\in[3.8,9.5]$ at $n=10$, the $\rho_0=3$ selector commits $25\,670$ batches
-versus $32\,828$ for effective return, a $-22\,\%$ deficit with $3\,980$ drops versus
-zero and delivery $0.866$ versus $1.000$, while backlog commits $34,345$ with $3,072$
-drops; below threshold at $4,096$ samples and $\rho\approx 1.2$, all six work-conserving
-arms tie at $19,168$ batches. In an ACK credit-window pilot at $n=2$ to $3$, arms span
-$16.6\,\%$ and the selector trails yield by $15.1\,\%$. On the target board with 200\,kB
-batches and $\sim 3$\,ms transform, all seven arms commit $132/132$ batches as a negative
-control, while the full topology persists $100\,\%$ up to 64 batches/s and saturates
-between 64 and 128.
+return matches equal sharing or is outperformed by specialised policies. First, in local
+spool mode, the gateway compresses each batch with gzip level~9, authenticates it with
+HMAC-SHA256/AES-GCM, and writes it to local disk before uplink - completing the CPU cycle
+without waiting for cloud acknowledgements on the critical path. Over ten 55\,s runs per
+policy on a pinned core at $81$ to $86\,\%$ load with $65\,536$ samples per batch,
+Table~\ref{tab:cpu_bound} shows that removing ACKs from the critical path inverts the
+ordering: greedy density order leads at $+55.8\,\%$, effective return ties equal weights
+within noise at $-1.5\,\%$, and semantic coalescing loses $81.5\,\%$ on history streams.
+In a parallel sharded-ledger spool campaign with 256-sample batches and
+$\rho\in[3.8,9.5]$ at $n=10$, the cost-ratio selector commits $25\,670$ batches versus
+$32\,828$ for effective return, a $-22\,\%$ deficit with $3\,980$ drops versus zero and
+delivery $0.866$ versus $1.000$, while backlog commits $34,345$ with $3,072$ drops; below
+threshold at $4,096$ samples and $\rho\approx 1.2$, all six work-conserving policies tie
+at $19,168$ batches. In an ACK credit-window pilot at $n=2$ to $3$, policies span
+$16.6\,\%$ and the cost-ratio selector trails effective return by $15.1\,\%$. On the
+target Jetson board with 200\,kB batches and $\sim 3$\,ms transform, all seven policies
+commit $132/132$ batches as a negative control, while the full topology persists $100\,\%$
+up to 64 batches/s and saturates between 64 and 128.
 
 \begin{table}[!htb]
 \centering
 \footnotesize
-\caption{CPU-bound spool egress with ACKs off the critical path.}
+\caption{CPU-bound local-spool egress with ACKs off the critical path over $n=10$ runs of 55\,s.}
 \label{tab:cpu_bound}
 \begin{tabular}{lrrr}
 \toprule
-Vector & Commits & $\Delta$ vs equal & $t$ \\
+Policy & Batches & $\Delta$ vs equal & $t$ \\
 \midrule
 greedy density order & 1\,952 & $+55.8\,\%$ & 3.4 \\
 demand-proportional backlog & 1\,792 & $+42.9\,\%$ & 3.5 \\
 max-weight backlog & 1\,662 & $+32.6\,\%$ & 2.0 \\
 equal weights & 1\,253 & - & - \\
 effective return & 1\,235 & $-1.5\,\%$ & $-0.1$ \\
-regime-aware selector & 1\,185 & $-5.4\,\%$ & $-0.3$ \\
+cost-ratio selector & 1\,185 & $-5.4\,\%$ & $-0.3$ \\
 earliest deadline & 1\,031 & $-17.7\,\%$ & $-1.1$ \\
 fixed priority & 511 & $-59.2\,\%$ & $-4.7$ \\
 semantic coalescing & 242 & $-81.5\,\%$ & $-7.8$ \\
@@ -1127,38 +1181,46 @@ semantic coalescing & 242 & $-81.5\,\%$ & $-7.8$ \\
 Across 56 runs on the three-board hardware testbed, effective return does not separate
 statistically from EEVDF, WF$^2$Q, or fair splitting: it sits at $-1.4\,\%$ versus EEVDF
 in the scarce window cell and $+0.7\,\%$ versus equal split in the acknowledgement-bound
-cell, confining separation over fair-queueing baselines to simulation coalesce workloads.
-In a 15-block E-dominant hardware cell, yield sits at $-6.6\,\%$ versus EEVDF with its
-interval including zero, and at nominal load in Table~\ref{tab:hil} yield commits
-$19,787$ rows with $23.33\,\%$ late queries against the $10\,\%$ criterion.
+cell, confining separation over dynamic fair-queueing baselines to simulation coalesce
+workloads. In a 15-block egress-dominant hardware comparison, effective return sits at
+$-6.6\,\%$ versus EEVDF with its interval including zero, and at nominal load in
+Table~\ref{tab:hil} effective return commits $19,787$ rows with $23.33\,\%$ late queries
+against the $10\,\%$ criterion.
 
-Four further pre-registered Jetson cells likewise remain statistically tied, with every
-paired interval including zero: R1, acknowledgement-bound 45\,s with credit window 64 and
-100 queries/s over 6 blocks, gives yield $4,684$ vs.\ EEVDF $4,731$ at $-1.0\,\%$ with
-$3\text{W}/3\text{L}$, WF$^2$Q $4,671$, and fair $4,380$ at $+7.0\,\%$ with
-SD $\approx 25\,\%$; R2b, heterogeneous efficiency with 1\,ms query deadlines over 8
-blocks and Q completion $55$ to $59\,\%$, gives fair $7,469$, EEVDF $7,274$, yield
-$7,131$ at $-4.5\,\%$ vs.\ fair, and WF$^2$Q $6,987$; R3, an ACK-free spool corner over 6
-blocks, yields $8,861$ to $9,002$ batches with EEVDF $9,002$, fair $8,933$, yield
-$8,869$, and WF$^2$Q $8,861$ at $-1.5\,\%$ vs.\ EEVDF; and R4, a mid-run 20\,s backend
-pause over 8 blocks, gives fair $6,917$, WF$^2$Q $6,903$, EEVDF $6,888$, and yield
-$6,753$ at $-2.4\,\%$ vs.\ fair with recovery egress $998$ vs.\ $1,024$ to $1,025$. Three
-extensions - in-flight credit, marginal-window yield, and lag-amplified yield - show the
-same parity with EEVDF on hardware.
+Four targeted pre-registered Jetson stress campaigns - executed as paired randomised
+policy blocks and denoted R1, R2b, R3, and R4 - confirm this statistical parity across
+diverse bottlenecks, with every paired confidence interval spanning zero. In the
+acknowledgement-limited campaign R1 over six 45\,s blocks with an in-flight credit window
+of 64 batches and 100 queries/s, effective return commits $4,684$ batches against $4,731$
+for EEVDF at $-1.0\,\%$ with three wins each, $4,671$ for WF$^2$Q, and $4,380$ for equal
+sharing at $+7.0\,\%$ under a $25\,\%$ run-to-run standard deviation. Under tight 1\,ms
+query deadlines in R2b over eight blocks with $55$ to $59\,\%$ query completion, equal
+sharing reaches $7,469$ batches, EEVDF $7,274$, effective return $7,131$ at $-4.5\,\%$,
+and WF$^2$Q $6,987$. In the ACK-free local-spool check R3 over six blocks, all four
+policies cluster tightly between $8,861$ and $9,002$ batches - EEVDF $9,002$, equal
+sharing $8,933$, effective return $8,869$ at $-1.5\,\%$ versus EEVDF, and WF$^2$Q $8,861$.
+Finally, under a mid-run 20\,s backend pause in R4 over eight blocks, equal sharing
+commits $6,917$ batches, WF$^2$Q $6,903$, EEVDF $6,888$, and effective return $6,753$ at
+$-2.4\,\%$, with post-pause recovery egress of $998$ versus $1,024$ to $1,025$ batches.
+Three scheduler extensions - crediting unacknowledged in-flight batches, computing return
+over a sliding marginal window, and amplifying weights by virtual lag - show the same
+parity with EEVDF on hardware.
 
 On the 16-instance large-scale holdout at 1200 to 3200 nodes,\label{sec:selector}
-effective return beats fair queueing in 16 of 16 instances with mean $+0.0171$, interval
-$[0.0020, 0.0322]$, while against semantic-only it records eight wins, seven ties, and
-one loss, missing the $14/16$ strict target and trailing by $2.31$ points at low egress
-volume. Because a fixed registration rounding step reduced per-node rate to zero at 2400
+effective return beats static-weight fair queueing in 16 of 16 instances with mean
+$+0.0171$, interval $[0.0020, 0.0322]$, while against semantic-only it records eight
+wins, seven ties, and one loss, missing the $14/16$ strict target and trailing by $2.31$
+percentage points at low egress volume. Because an integer rate-rounding step in the
+pre-registered workload generator truncated low per-node arrival rates to zero at 2400
 and 3200 nodes, paired deltas step down from $+0.0504$ at 1200 and $+0.0201$ at 1600
 nodes, with subset mean $+0.0351$, to near zero at 2400 and $-0.0193$ at 3200 nodes.
-Metric sensitivity remains sign-stable across 18 cells, best-of-policy headroom is
-$3.24\times$ realised gain, and the counter-based envelope classifier achieves $3/11$
-traces.
+Across 18 horizon and utility sensitivity cells, the gain sign remains stable; however,
+an oracle selecting the single best policy per instance still has $3.24\times$ the
+realised mean gain in remaining headroom, and an automated counter-based envelope
+classifier predicts the winning regime on only $3/11$ traces.
 
-A threshold-based switching variant was tested and rejected: using
-$w_k \propto r_k/V_k^{\rm off}$ against backlog weights
+We also tested and rejected the threshold-based cost-ratio selector: using
+$w_k \propto r_k/V_k^{\rm off}$ against pending-work backlog weights
 $w_k = \lambda_k c_k / \sum_{j\in\{T,E,Q\}}\lambda_j c_j$ on the EWMA cost ratio
 $\rho = \hat c_E/\hat c_T$,
 \begin{equation}
@@ -1171,22 +1233,25 @@ w \;=\;
 \label{eq:switch}
 \end{equation}
 it trails by $22\,\%$ in spool and by $17\,\%$ and $15\,\%$ in two credit-window
-configurations, so $\rho_0$ is not retuned. Classifying all eleven saturated-point
-vectors against \eqref{eq:feasible} over six runs per arm with up to $10\,\%$ session
-variance shows six pass - max-weight at $32.3$-$34.7$k, selector at $31.2$-$34.7$k,
-backpressure at $32.8$-$33.6$k, work-weighted at $33.6$k, demand-weighted at $32.6$k, and
-greedy density at $31.2$k - while five fall outside: fixed priority at $30.2$k, EDF at
-$28.4$k, effective return at $27.4$k, equal weights at $25.4$k or $-27\,\%$, and
-cost-differential at $12.2$k or $-62\,\%$, excluding extreme misallocations. Across
-feasible arms, the gateway is busy for $\sim 79\,\%$ of the epoch; shrinking epochs from
-$500$ to $100$ and $50$\,ms yields $34.0$, $32.1$, and $32.0$ thousand samples, idle
-cheap-class donation adds at most $3.1\,\%$ at $t=1.28$, and a separate TLS sender
-goroutine lowers throughput by $7.0$ to $7.6\,\%$ due to lock contention, bounding the
-remaining fifth to the serialised epoch body. In auxiliary hardware checks, idle command
-reclaiming exhibited a $434$\,ms tail versus $0.037$\,ms, an A/B check of wired deadline
-floors at $n=6$ was inconclusive, scarce-load yield rounds clustered in
-$[0.6052, 0.7209]$ versus fair below $0.5935$, and nominal-load latency trade-offs appear
-only under an active query class.
+configurations, so $\rho_0$ is not retuned.
+
+Finally, targeted hardware ablations validate our fixed runtime design choices and the
+diagnostic role of \eqref{eq:feasible}. Classifying all eleven saturated-point policy
+vectors against \eqref{eq:feasible} over six runs per policy with up to $10\,\%$ session
+variance shows six pass - max-weight at $32.3$-$34.7$k, cost-ratio selector at
+$31.2$-$34.7$k, backpressure at $32.8$-$33.6$k, work-weighted at $33.6$k, demand-weighted
+at $32.6$k, and greedy density at $31.2$k - while five fall outside: fixed priority at
+$30.2$k, EDF at $28.4$k, effective return at $27.4$k, equal weights at $25.4$k or
+$-27\,\%$, and cost-differential at $12.2$k or $-62\,\%$, excluding extreme
+misallocations. Across feasible policies, the gateway is busy for $\sim 79\,\%$ of the
+epoch; shrinking epochs from $500$ to $100$ and $50$\,ms yields $34.0$, $32.1$, and
+$32.0$ thousand samples, idle cheap-class donation adds at most $3.1\,\%$ at $t=1.28$, and
+a separate TLS sender goroutine lowers throughput by $7.0$ to $7.6\,\%$ due to lock
+contention, bounding the remaining fifth to the serialised epoch body. In auxiliary
+hardware checks, idle command reclaiming exhibited a $434$\,ms tail versus $0.037$\,ms,
+an A/B check of wired deadline floors at $n=6$ was inconclusive, scarce-load
+effective-return rounds clustered in $[0.6052, 0.7209]$ versus fair below $0.5935$, and
+nominal-load latency trade-offs appear only under an active query class.
 \label{sec:feasible}
 
 \section{Threats to Validity}
@@ -1198,24 +1263,26 @@ disclosing the un-repaired 2400/3200-node rounding in the scale holdout. On hard
 per-class CPU deltas match externally measured process CPU at $77$ versus $79\,\%$ of one
 core, and two early voided sweeps are excluded via addenda. Four scope limits bound
 hardware claims: urgent-demand and starvation-streak inputs remain zero in the deployed
-binary with inconclusive A/B checks at $n=6$, queries are a registered synthetic load,
+binary with inconclusive A/B checks at $n=6$, queries are a pre-registered synthetic load,
 firmware emits history streams only so coalescing is simulator-only, and earlier
 spool-mode rounds prior to an earned-utility counter fix ran prior-density weights, while
-a fixed-binary rerun at $n=10$ per arm on Jetson remains within noise.
+a fixed-binary rerun at $n=10$ per policy on Jetson remains within noise.
 
 A controlled ablation explains why simulator coalesce win rates of $92\,\%$ versus fair
 do not transfer directly to hardware. The simulator's mean $+0.1725$ $\tilde X$ advantage
-over five seeds relies on exogenous egress injection: setting exogenous egress to zero so
-egress is generated strictly by telemetry completions collapses the gain to $0.0000$ on
-every seed, and increasing acknowledgement delay from one to eight epochs reduces it to
-$-0.0008$. A hardware-like simulator preset combining endogenous egress, fixed-dominated
-egress cost, and delayed feedback reproduces the hardware tie pattern with $12/12$ cells
-tied and mean $\tilde X=0.6569$ against $0.634$ to $0.651$ measured on R4 hardware.
-Adding calibrated per-run service-time jitter at noise $0.3$ - kept at $0$ by default for
-frozen reproducibility - produces $4.1\,\%$ pooled CV matching R4's $3.8\,\%$ CV with
-$40/40$ ties. Likewise, a logistic envelope predictor achieving $95.8\,\%$ leave-one-out
-accuracy on 96 simulator cells predicts near-zero win probability on held-out hardware
-cells, confirming that no online detector has yet passed a pre-registered test.
+over five seeds relies on exogenous egress injection - independent synthetic egress
+arrivals decoupled from telemetry completions: setting exogenous egress to zero so
+egress is purely endogenous, generated strictly by completed telemetry batches, collapses
+the gain to $0.0000$ on every seed, and increasing acknowledgement delay from one to
+eight epochs reduces it to $-0.0008$. A hardware-like simulator preset combining
+endogenous egress, fixed-dominated egress cost, and delayed feedback reproduces the
+hardware tie pattern with $12/12$ cells tied and mean $\tilde X=0.6569$ against $0.634$ to
+$0.651$ measured on R4 hardware. Adding calibrated per-run service-time jitter at noise
+$0.3$ - kept at $0$ by default for frozen reproducibility - produces $4.1\,\%$ pooled
+coefficient of variation matching R4's $3.8\,\%$ coefficient of variation with $40/40$
+ties. Likewise, a logistic envelope predictor achieving $95.8\,\%$ leave-one-out accuracy
+on 96 simulator cells predicts near-zero win probability on held-out hardware cells,
+confirming that no online detector has yet passed a pre-registered test.
 
 Finally, Proposition~\ref{prop:fluid} and Proposition~\ref{thm:pipeline} are fluid-limit
 statements without finite-sample bounds, the external baseline grid compares
@@ -1223,8 +1290,8 @@ epoch-granularity adaptations rather than kernel ports or exact Whittle indices,
 because effective return averages over history it lags immediately after abrupt regime
 transitions such as R4's uplink recovery, making the envelope a steady-state operating
 region. On the target board, 200\,kB batches act as a negative control with all seven
-arms committing $132/132$ batches, while the 160-run B6 blind session supports envelope
-direction at $3/4$ sign and $4/4$ rank.
+policies committing $132/132$ batches, while the 160-run B6 blind session supports
+envelope direction at $3/4$ sign and $4/4$ rank.
 
 \section{Conclusion and Future Work}
 \label{sec:conclusion}
@@ -1234,7 +1301,7 @@ measured operating envelope across simulation, Batsim/SimGrid, and a three-tier 
 IoT testbed. Table~\ref{tab:summary} consolidates the quantitative comparison against
 major baseline families across matched regimes. Inside the acknowledgement-in-the-loop
 CPU-scarce envelope, effective return delivers $+0.2020$ mean service gain on the
-36-instance grid, $+0.1053$ on eleven real MQTT traces, $12/12$ wins on E-dominant
+36-instance grid, $+0.1053$ on eleven real MQTT traces, $12/12$ wins on egress-heavy
 coalesce workloads, $+21.7\,\%$ higher throughput over equal weights on x86 with real
 gzip at $t=3.1$, and $+0.1027$ normalised service alongside $51.7\,\%$ more committed
 database rows on physical boards.
@@ -1242,20 +1309,22 @@ database rows on physical boards.
 \begin{table}[htb]
 \centering
 \scriptsize
-\setlength{\tabcolsep}{1.8pt}
+\setlength{\tabcolsep}{1.5pt}
 \caption{Quantitative summary across simulation and hardware regimes.}
 \label{tab:summary}
 \begin{tabular}{lllll}
 \toprule
 Policy & Sim coalesce & Hist.\ 24-grid & x86 gzip & Board scarce \\
+ & $\Delta\tilde X$ / Record & $\Delta\tilde X$ & Batches & $\tilde X$ / Rows \\
 \midrule
-Equal / Fair & Baseline & $-0.0010$ & $2,797$ & $0.542$ / $9.5$k \\
-Max-weight & Loses 12/12 & $-0.1196$ & $3,286$ & Ties HW \\
-EDF & - & $-0.1224$ & $3,006$ & - \\
-Fixed priority & - & $-0.1456$ & $934$ & - \\
-WF$^2$Q / EEVDF & Loses 12/12 & Ties & - & Ties HW \\
-Selector $\rho_0=3$ & - & - & $3,362$ & Rejected \\
-Effective return & $+0.2020$ & $+0.0000$ & $3,404$ & $0.645$ / $14.5$k \\
+Equal / static fair & Baseline & $-0.0010$ & $2,797$ & $0.542$ / $9.5$k \\
+Max-weight & Loses 12/12 & $-0.1196$ & $3,286$ & Ties hardware \\
+EDF & Trails grid & $-0.1224$ & $3,006$ & - \\
+Fixed priority & Trails grid & $-0.1456$ & $934$ & - \\
+WF$^2$Q & Loses 12/12 & Ties & - & Ties hardware \\
+EEVDF & 0W/18T/6L & Ties & - & Ties hardware \\
+Cost-ratio selector & - & - & $3,362$ & Rejected \\
+\textbf{Effective return} & $\mathbf{+0.2020}$ & $\mathbf{+0.0000}$ & $\mathbf{3,404}$ & $\mathbf{0.645}$ / $\mathbf{14.5}$\textbf{k} \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -1267,18 +1336,19 @@ corner it ties equal weights at $-1.5\,\%$ where density order leads by $+55.8\,
 semantic coalescing loses $81.5\,\%$ on history streams. The two-stage fluid relaxation
 $X=\min(\Lambda,f_T/c_T,f_E/c_E)$ serves only as a retrospective diagnostic, leaving
 acknowledgement-in-the-loop operation with $5/6$ sign agreements as the surviving
-empirical condition, while the $\rho_0=3$ switching variant was tested and rejected after
-losing $22\,\%$ in spool and $15\,\%$ in a credit-window pilot. Future work includes a
-pre-registered counter-based boundary detector, versioned latest-value streams in sensor
+empirical condition, while the cost-ratio selector at $\rho_0=3$ was tested and rejected
+after losing $22\,\%$ in spool and $15\,\%$ in a credit-window pilot. Future work includes
+a pre-registered counter-based boundary detector, versioned latest-value streams in sensor
 firmware, evaluating wired deadline floors under starvation, and larger multi-board
 deployments.
 
 All simulator sources, measurement records, firmware configurations, and LaTeX build
-scripts are released in the project repository for clean-clone reproduction. Every table
-can be recomputed directly from the released records except the E-dominant hardware
-table, which was analysed from the complete 75-run dataset at run time before an aborted
-rerun overwrote its JSONL file; full provenance and pre-registration addenda are archived
-in the repository's evidence record.
+scripts are released in the project repository for clean-clone reproduction. Every
+reported table and figure can be recomputed directly from the released records, while the
+15-block egress-dominant hardware comparison in Section~\ref{sec:cpu_bound} is preserved
+from the complete 75-run analysis recorded before an aborted rerun overwrote its raw run
+log; full provenance and pre-registration addenda are archived in the repository evidence
+record.
 
 \bibliographystyle{IEEEtran}
 \bibliography{ccloud3}

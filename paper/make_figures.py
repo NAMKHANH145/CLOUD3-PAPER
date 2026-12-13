@@ -161,7 +161,7 @@ panels = [
 ]
 series = [
     ("delta_semantic", "Semantic-only", "#0072B2", "o"),
-    ("delta_backlog", "Backlog-only", "#E69F00", "s"),
+    ("delta_backlog", "Effective return", "#E69F00", "s"),
     ("delta_both", "Combined", "#009E73", "^"),
 ]
 
@@ -195,7 +195,7 @@ fig, ax = plt.subplots(figsize=(3.55, 2.1))
 labels_x = ["8-node\nholdout", "1000-1600\nnodes", "11 real\ntraces"]
 vals = {
     "Semantic-only": ([0.0721, 0.0525, 0.0564], "#0072B2"),
-    "Backlog-only": ([0.1694, 0.0758, 0.0955], "#E69F00"),
+    "Effective return": ([0.1694, 0.0758, 0.0955], "#E69F00"),
     "Combined": ([0.1959, 0.0793, 0.1053], "#009E73"),
 }
 x = np.arange(3)
@@ -302,7 +302,7 @@ ax.axvspan(-0.065, 0.0, color="#D55E00", alpha=0.07, zorder=0)
 
 for p, lbl, c, mk in [
     ("fair_coalesce", "Semantic-only", "#0072B2", "o"),
-    ("quota_yield", "Backlog-only", "#E69F00", "s"),
+    ("quota_yield", "Effective return", "#E69F00", "s"),
     ("quota_yield_coalesce", "Combined", "#009E73", "^"),
 ]:
     xs = [by[k][p] - by[k]["fair_queue"] for k in w_sorted]
@@ -323,7 +323,7 @@ fig, ax = plt.subplots(figsize=(3.55, 2.1))
 items = [
     ("Grid: semantic", 0.0964, 0.0687, 0.1241, True),
     ("Grid: combined", 0.2020, 0.1800, 0.2240, True),
-    ("Grid: backlog", 0.1056, 0.0808, 0.1305, True),
+    ("Grid: eff. ret. add-on", 0.1056, 0.0808, 0.1305, True),
     ("Scale holdout", 0.0171, 0.0020, 0.0322, True),
     ("Board (scarce)", 0.1027, 0.0118, 0.2052, False),
 ]
@@ -360,7 +360,7 @@ x = np.arange(len(sets)) * 1.15
 w = 0.28
 pols = [
     ("fair", "Equal split", "#0072B2"),
-    ("backlog", "Approximation", "#E69F00"),
+    ("backlog", "Demand-prop.", "#E69F00"),
     ("yield", "Effective return", "#009E73"),
 ]
 for i, (p, lbl, c) in enumerate(pols):
@@ -374,7 +374,7 @@ for i, (p, lbl, c) in enumerate(pols):
 ax.set_xticks(x)
 ax.set_xticklabels([s[0] for s in sets], fontsize=6.6)
 ax.set_ylim(0, 35.5)
-oxy_axes(ax, ylabel=r"Rows ($\times 10^3$)", y_pad=1.03)
+oxy_axes(ax, ylabel=r"Volume ($\times 10^3$)", y_pad=1.03)
 ax.legend(loc="upper right", frameon=False, fontsize=6.2, handletextpad=0.3)
 save(fig, "f8-hil.pdf")
 
@@ -486,7 +486,7 @@ seq = [
     ("edf", "EDF", OKABE[5]),
     ("strict_priority", "Fixed priority", OKABE[2]),
     ("greedy", "Greedy density", OKABE[0]),
-    ("adaptive", "Adaptive selector", OKABE[3]),
+    ("adaptive", "Cost-ratio selector", OKABE[3]),
     ("max_weight", "Max-weight", OKABE[4]),
 ]
 means = [st.mean(by_a4[k]) / 1000.0 for k, _, _ in seq]
@@ -508,7 +508,7 @@ for r in rho:
     cells_rho[r["ce"] * 1000.0][r["arm"]].append(r["samples_per_s"])
 xs_rho = sorted(cells_rho)
 for arm, lbl, c, mk in [
-    ("adaptive", "Adaptive selector", OKABE[3], "o"),
+    ("adaptive", "Cost-ratio selector", OKABE[3], "o"),
     ("max_weight", "Max-weight", OKABE[4], "s"),
     ("fair", "Equal weights", "#666666", "^"),
 ]:
