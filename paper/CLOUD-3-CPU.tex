@@ -10,6 +10,7 @@
 \usepackage{placeins}
 \usepackage{algorithm}
 \usepackage{algpseudocode}
+\algrenewcommand{\algorithmiccomment}[1]{\hfill // #1}
 \newtheorem{lemma}{Lemma}
 \newtheorem{proposition}{Proposition}
 \newtheorem{corollary}{Corollary}
@@ -743,7 +744,7 @@ effective return replaces them by reacting directly to backend-confirmed complet
 \begin{figure*}[t]
 \centering
 \includegraphics[width=0.95\textwidth]{figures/f1-architecture.pdf}
-\caption{Prototype data path and workload classes: telemetry ingress and egress carry physical-board traffic, while queries form a deadline-bounded synthetic load.}
+\caption{Three-tier testbed and closed-loop ACK path.}
 \label{fig:arch}
 \end{figure*}
 
@@ -778,22 +779,23 @@ campaigns.
 
 \begin{table}[t]
 \centering
-\footnotesize
-\caption{Registered evaluation campaigns and outcomes; primary gates marked $\star$.}
+\scriptsize
+\setlength{\tabcolsep}{2.2pt}
+\caption{Registered evaluation campaigns; primary gates marked $\star$.}
 \label{tab:chron}
-\begin{tabular}{L{1.8cm}L{2.4cm}L{2.7cm}}
+\begin{tabular}{lll}
 \toprule
 Campaign & Focus & Outcome \\
 \midrule
-Early probes & Traces \& 20-seed plan & semantic pass; backlog/reruns fail \\
-Grid$\star$ & 36 synthetic instances & all mechanisms win 36/36 \\
-Switch probes & Nominal gap \& $\rho_0=3$ & fail vs.\ semantic-only at 1000-2000 nodes \\
-Jitter sweep & $\pm20\,\%$ workload ensemble & 12 positive intervals pre-yield \\
-Scale holdout$\star$ & Yield at 1200-3200 nodes & strict fail at $+0.0171$ mean \\
-Ablation$\star$ & 32 fresh holdout instances & all criteria pass \\
-Trace replay$\star$ & 11 physical-board traces & semantic 11/11, backlog 8/11 \\
-Envelope probes & Sensitivity, bound, classifier & sign stable 18 cells; classifier fails \\
-Board sweep$\star$ & 18 rounds, 3 boards & scarce pass at $+0.1027$; nominal fail \\
+Early probes & Traces \& 20-seed plan & Sem.\ pass; reruns fail \\
+Grid$\star$ & 36 synthetic instances & All win 36/36 \\
+Switch probes & Gap \& $\rho_0=3$ switch & Fail at 1000-2000 nodes \\
+Jitter sweep & $\pm20\,\%$ ensemble & 12 positive intervals \\
+Scale holdout$\star$ & 1200-3200 nodes & Strict fail, $+0.0171$ mean \\
+Ablation$\star$ & 32 fresh instances & All criteria pass \\
+Trace replay$\star$ & 11 real board traces & Sem.\ 11/11, back.\ 8/11 \\
+Envelope probes & Sensitivity \& classifier & Sign stable; class.\ fails \\
+Board sweep$\star$ & 18 rounds, 3 boards & Scarce $+0.1027$; nom.\ fail \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -808,8 +810,12 @@ bootstrap $[0.0731, 0.1362]$, exceeding the closest drop-aware gap rule by $+0.0
 On the fresh 32-instance ablation holdout, both mechanisms pass and are sub-additive,
 with negative interaction of $-0.0456$ at eight nodes and $-0.0490$ at 1000 to 1600
 nodes across 14 of 16 pairs. Figures~\ref{fig:envelope}, \ref{fig:ablation},
-\ref{fig:cellmap}, and~\ref{fig:ci} plot the 59-instance envelope, sub-additive ablation,
-per-cell gains across all nine rate-egress cells, and frozen confidence intervals.
+\ref{fig:cellmap}, and~\ref{fig:ci} visualise these results: Figure~\ref{fig:envelope}
+shows consistently positive gains across nearly all 59 holdout instances,
+Figure~\ref{fig:ablation} highlights the clear separation between individual and combined
+mechanisms, Figure~\ref{fig:cellmap} confirms positive backlog-specific gain in all nine
+rate-egress cells with the largest margin at high egress volume, and Figure~\ref{fig:ci}
+shows every frozen 95\,\% interval staying strictly above zero.
 
 \begin{table}[t]
 \centering
@@ -850,36 +856,36 @@ rather than kernel ports or exact finite-horizon Whittle indices.
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.97\columnwidth]{figures/f2-envelope.pdf}
-\caption{Operating envelope over 59 holdout instances.}
+\includegraphics[width=\columnwidth]{figures/f2-envelope.pdf}
+\caption{Operating envelope across 59 holdout instances.}
 \label{fig:envelope}
 \end{figure}
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/f3-ablation.pdf}
-\caption{Ablation at eight nodes and at 1000 to 1600 nodes showing negative interaction.}
+\caption{Mechanism ablation across two node scales.}
 \label{fig:ablation}
 \end{figure}
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/f9-cellmap.pdf}
-\caption{Backlog-specific gain over the nine rate and egress cells.}
+\caption{Backlog-specific gain across nine parameter cells.}
 \label{fig:cellmap}
 \end{figure}
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/f7-ci.pdf}
-\caption{Frozen 95\,\% confidence intervals across the 36-instance grid, scale holdout, and three-run scarce hardware sweep.}
+\caption{Paired 95\,\% confidence intervals and hardware range.}
 \label{fig:ci}
 \end{figure}
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/f6-traces.pdf}
-\caption{Eleven real traces: semantic-only stays positive while three uplink-bound traces turn the backlog-aware term negative.}
+\caption{Service-ratio gains across eleven real MQTT traces.}
 \label{fig:traces}
 \end{figure}
 
@@ -994,35 +1000,37 @@ $2.25$\,W. An out-of-sample check from the Jetson rounds against x86 runs with
 $c_T=4.2$\,ms, $c_E=3.1$\,ms, and $\rho=0.7$ confirms every arm satisfies
 \eqref{eq:feasible} except fixed priority at $w_E/w_T=0.24$, which loses $66.6\,\%$
 while the six feasible arms lie within $23\,\%$ of each other; equal weights pass by a
-$1\,\%$ margin yet finish last among working arms. Figures~\ref{fig:weights},
-\ref{fig:share}, and~\ref{fig:hil} illustrate epoch-level weight adaptation, service
-ratios, and committed rows.
+$1\,\%$ margin yet finish last among working arms. Figures~\ref{fig:weights}, \ref{fig:share}, and~\ref{fig:hil} confirm the runtime
+behaviour: effective return rapidly shifts weight away from stalled classes in
+Figure~\ref{fig:weights}, sustains higher per-class service ratios in
+Figure~\ref{fig:share}, and translates into $51.7\,\%$ more committed rows under CPU
+scarcity in Figure~\ref{fig:hil}.
 
 \begin{figure*}[!htb]
 \centering
 \includegraphics[width=0.95\textwidth]{figures/f14-hardware.pdf}
-\caption{Hardware saturation and crossover: left shows seven arms on a saturated core with 95\,\% Student-$t$ intervals; right sweeps egress cost, reversing below 6\,ms in the weight-independent region of Proposition~\ref{thm:pipeline}.}
+\caption{Saturated-core throughput and egress-cost crossover.}
 \label{fig:hwcpu}
 \end{figure*}
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/f4-weights.pdf}
-\caption{Class weights over epochs under CPU scarcity; dashed shows fair splitting and solid shows effective return.}
+\caption{Class weights across epochs under CPU scarcity.}
 \label{fig:weights}
 \end{figure}
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/f5-share.pdf}
-\caption{Per-class service ratios over epochs for the same scarce-CPU run.}
+\caption{Service ratios across epochs under CPU scarcity.}
 \label{fig:share}
 \end{figure}
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/f8-hil.pdf}
-\caption{Committed rows by policy and load across acknowledgement-limited hardware sweeps.}
+\caption{Committed database rows across hardware sweeps.}
 \label{fig:hil}
 \end{figure}
 

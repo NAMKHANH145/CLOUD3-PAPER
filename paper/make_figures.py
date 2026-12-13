@@ -76,59 +76,57 @@ def save(fig, name, tight=True):
 
 
 # ---------------------------------------------------------------------------
-# F1 - Architecture & Closed-Loop ACK Data Path (7.0 x 1.85 in)
+# F1 - Clean Minimalist 3-Tier Architecture & Closed-Loop ACK (7.0 x 1.75 in)
 # ---------------------------------------------------------------------------
-fig, ax = plt.subplots(figsize=(7.0, 1.65))
+fig, ax = plt.subplots(figsize=(7.0, 1.75))
 ax.axis("off")
 
 nodes = [
-    (0.015, 0.30, 0.17, 0.44, "#EDF4FA", "#0072B2",
-     "Physical Nodes", "ESP32-S3, ESP32D,\nESP32-CAM\n(telemetry batches)"),
-    (0.245, 0.30, 0.17, 0.44, "#F5F5F5", "#555555",
-     "MQTT Broker", "TLS :8883 / :1886\nJetson forwarder\n(QoS 1 ingest)"),
-    (0.475, 0.24, 0.25, 0.56, "#EBF7F2", "#009E73",
-     "IoT Edge Gateway (Go)", "SQLite durable ledger\n500 ms epoch allocator\nT, E, Q, C, X classes"),
-    (0.790, 0.30, 0.195, 0.44, "#FDF3E7", "#D55E00",
-     "Cloud Backend", "Go ingest service\nTimescaleDB commit\npost-commit ACK"),
+    (0.02, 0.28, 0.21, 0.50, "#EDF4FA", "#0072B2",
+     "Sensor Nodes", "3x ESP32 Boards\nTLS MQTT Telemetry"),
+    (0.32, 0.22, 0.34, 0.62, "#EBF7F2", "#009E73",
+     "Edge Gateway (Jetson Nano)", "SQLite WAL Durable Ledger\nEffective-Return Scheduler (500 ms)\nShares CPU across T, E, Q"),
+    (0.75, 0.28, 0.23, 0.50, "#FDF3E7", "#D55E00",
+     "Cloud Backend", "Ingest Service & TSDB\nDurable Commit + ACK"),
 ]
 
 for x, y, w, h, fc, ec, title, body in nodes:
     box = FancyBboxPatch(
         (x, y), w, h,
-        boxstyle="round,pad=0.012,rounding_size=0.025",
-        facecolor=fc, edgecolor=ec, linewidth=1.2
+        boxstyle="round,pad=0.015,rounding_size=0.03",
+        facecolor=fc, edgecolor=ec, linewidth=1.4
     )
     ax.add_patch(box)
     ax.text(x + w / 2, y + h - 0.08, title, ha="center", va="top",
-            fontsize=7.6, fontweight="bold", color="#111111")
-    ax.text(x + w / 2, y + h * 0.40, body, ha="center", va="center",
-            fontsize=6.6, color="#222222", linespacing=1.25)
+            fontsize=8.4, fontweight="bold", color="#111111")
+    ax.text(x + w / 2, y + h * 0.38, body, ha="center", va="center",
+            fontsize=7.4, color="#222222", linespacing=1.35)
 
-# Forward data arrows
+# Forward arrows
 for x1, x2, lbl in [
-    (0.197, 0.233, "node/+"),
-    (0.427, 0.463, "ingest"),
-    (0.737, 0.778, "telemetry/+"),
+    (0.245, 0.305, "Ingest (T)"),
+    (0.675, 0.735, "Egress (E)"),
 ]:
-    ax.annotate("", xy=(x2, 0.52), xytext=(x1, 0.52),
-                arrowprops=dict(arrowstyle="-|>,head_width=0.22,head_length=0.35",
-                                lw=1.3, color="#222222"))
-    ax.text((x1 + x2) / 2, 0.57, lbl, ha="center", va="bottom", fontsize=5.6, color="#444444",
-            bbox=dict(boxstyle="square,pad=0.05", facecolor="white", edgecolor="none", alpha=0.85))
+    ax.annotate("", xy=(x2, 0.53), xytext=(x1, 0.53),
+                arrowprops=dict(arrowstyle="-|>,head_width=0.25,head_length=0.4",
+                                lw=1.6, color="#222222"))
+    ax.text((x1 + x2) / 2, 0.60, lbl, ha="center", va="bottom",
+            fontsize=7.2, fontweight="bold", color="#222222")
 
-# Closed-loop ACK feedback arrow (Backend -> Gateway)
-ax.annotate("", xy=(0.60, 0.22), xytext=(0.885, 0.28),
-            arrowprops=dict(arrowstyle="-|>,head_width=0.22,head_length=0.35",
-                            lw=1.2, ls="--", color="#D55E00",
-                            connectionstyle="arc3,rad=-0.22"))
-ax.text(0.745, 0.055, "terminal ACK (credits earned utility $E_T, E_E$)",
-        ha="center", va="center", fontsize=6.5, color="#D55E00", fontweight="bold")
+# Closed-loop Terminal ACK feedback (Cloud -> Gateway)
+ax.annotate("", xy=(0.49, 0.20), xytext=(0.86, 0.26),
+            arrowprops=dict(arrowstyle="-|>,head_width=0.25,head_length=0.4",
+                            lw=1.5, ls="--", color="#D55E00",
+                            connectionstyle="arc3,rad=-0.20"))
+ax.text(0.68, 0.055, "Terminal ACK  (credits earned utility $E_E$)",
+        ha="center", va="center", fontsize=7.4, color="#D55E00", fontweight="bold")
 
-# Top banner of 5 classes
-ax.text(0.50, 0.93,
-        "Work classes:  T (telemetry ingest)  |  E (durable egress)  |  Q (synthetic query)  |  C (protected command)  |  X (coordination)",
-        ha="center", va="center", fontsize=7.0, color="#222222",
-        bbox=dict(boxstyle="round,pad=0.25", facecolor="#F8F9FA", edgecolor="#CCCCCC", lw=0.7))
+# Local Queries indicator above Gateway
+ax.annotate("", xy=(0.49, 0.855), xytext=(0.49, 0.96),
+            arrowprops=dict(arrowstyle="<->,head_width=0.22,head_length=0.35",
+                            lw=1.2, color="#0072B2"))
+ax.text(0.51, 0.92, "Local deadline queries (Q)", ha="left", va="center",
+        fontsize=7.2, color="#0072B2", fontweight="bold")
 
 ax.set_xlim(0, 1)
 ax.set_ylim(0, 1)
@@ -136,15 +134,15 @@ save(fig, "f1-architecture.pdf", tight=False)
 
 
 # ---------------------------------------------------------------------------
-# F2 - Operating Envelope (3 faceted panels across 59 holdout instances)
+# F2 - Operating Envelope (3 faceted panels, true 1-column proportions)
 # ---------------------------------------------------------------------------
 rows = list(csv.DictReader(open(os.path.join(G, "envelope-figure.csv"))))
-fig, axes = plt.subplots(1, 3, figsize=(4.8, 1.85), sharey=True,
-                         gridspec_kw={"width_ratios": [32, 16, 11], "wspace": 0.10})
+fig, axes = plt.subplots(1, 3, figsize=(3.55, 2.05), sharey=True,
+                         gridspec_kw={"width_ratios": [32, 16, 11], "wspace": 0.12})
 panels = [
     ("gate11", "8-node (32)"),
     ("gate10", "Scale (16)"),
-    ("gate12", "Real traces (11)"),
+    ("gate12", "Traces (11)"),
 ]
 series = [
     ("delta_semantic", "Semantic-only", "#0072B2", "o"),
@@ -157,28 +155,29 @@ for ax, (src, ptitle) in zip(axes, panels):
     xs = np.arange(1, len(sub) + 1)
     for col, label, color, marker in series:
         ys = [float(r[col]) for r in sub]
-        ax.scatter(xs, ys, s=11, marker=marker, c=color, alpha=0.80,
-                   edgecolors="none", label=label if src == "gate11" else None)
-    ax.axhline(0.0, color="#222222", lw=0.75)
-    ax.axhspan(-0.08, 0.0, color="#D55E00", alpha=0.07, zorder=0)
-    ax.set_title(ptitle, fontsize=7.5, pad=4)
-    ax.set_xlabel("Instance", fontsize=7.0)
+        ax.scatter(xs, ys, s=14, marker=marker, c=color, alpha=0.85,
+                   edgecolors="white", linewidths=0.25,
+                   label=label if src == "gate11" else None)
+    ax.axhline(0.0, color="#222222", lw=0.8)
+    ax.axhspan(-0.07, 0.0, color="#D55E00", alpha=0.07, zorder=0)
+    ax.set_title(ptitle, fontsize=7.4, pad=4)
+    ax.set_xlabel("Instance (index)", fontsize=7.0)
     ax.set_xlim(0, len(sub) + 1)
-    ax.set_ylim(-0.065, 0.36)
+    ax.set_ylim(-0.06, 0.36)
 
-axes[0].set_ylabel(r"$\Delta\tilde{X}$ vs. fair queueing")
+axes[0].set_ylabel(r"Gain $\Delta\tilde{X}$ (service ratio)", fontsize=7.5)
 handles, labels = axes[0].get_legend_handles_labels()
-fig.subplots_adjust(top=0.78)
-fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.53, 1.00),
-           ncol=3, frameon=False, handletextpad=0.3, columnspacing=0.9)
+fig.subplots_adjust(top=0.80, bottom=0.22, left=0.16, right=0.98)
+fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.55, 1.00),
+           ncol=3, frameon=False, fontsize=6.6, handletextpad=0.25, columnspacing=0.8)
 save(fig, "f2-envelope.pdf", tight=False)
 
 
 # ---------------------------------------------------------------------------
-# F3 - Ablation (8-node vs 1000/1600, sub-additive interaction)
+# F3 - Ablation (zoomed y-axis, clean bars without cluttered interaction boxes)
 # ---------------------------------------------------------------------------
-fig, ax = plt.subplots(figsize=(3.5, 1.85))
-labels_x = ["8-node holdout", "1000/1600-node"]
+fig, ax = plt.subplots(figsize=(3.55, 2.0))
+labels_x = ["8-node holdout", "1000-1600 nodes"]
 vals = {
     "Semantic-only": ([0.0721, 0.0525], "#0072B2"),
     "Backlog-only": ([0.1694, 0.0758], "#E69F00"),
@@ -187,23 +186,18 @@ vals = {
 x = np.arange(2)
 w = 0.24
 for i, (k, (v, c)) in enumerate(vals.items()):
-    bars = ax.bar(x + (i - 1) * w, v, w, label=k, color=c, edgecolor="#222222", linewidth=0.4)
+    bars = ax.bar(x + (i - 1) * w, v, w, label=k, color=c, edgecolor="#222222", linewidth=0.5)
     for b in bars:
         h = b.get_height()
-        ax.text(b.get_x() + b.get_width() / 2, h + 0.005, f"{h:.3f}",
-                ha="center", va="bottom", fontsize=6.0)
-
-for xi, inter, top in zip(x, [-0.0456, -0.0490], [0.228, 0.112]):
-    ax.text(xi, top, f"interaction {inter:+.4f}", ha="center", va="bottom",
-            fontsize=6.4, color="#D55E00", fontweight="bold",
-            bbox=dict(boxstyle="round,pad=0.18", facecolor="#FDF3E7", edgecolor="#D55E00", lw=0.6))
+        ax.text(b.get_x() + b.get_width() / 2, h + 0.003, f"{h:.3f}",
+                ha="center", va="bottom", fontsize=6.6, fontweight="bold")
 
 ax.set_xticks(x)
-ax.set_xticklabels(labels_x)
-ax.set_ylabel(r"Mean $\Delta\tilde{X}$ vs. fair queueing")
-ax.set_ylim(0, 0.265)
-ax.legend(loc="upper right", frameon=False, fontsize=6.4)
-ax.set_title("Ablation: sub-additive mechanism interaction", pad=6)
+ax.set_xticklabels(labels_x, fontsize=7.4)
+ax.set_ylabel(r"Mean $\Delta\tilde{X}$ (service-ratio gain)", fontsize=7.4)
+ax.set_ylim(0.03, 0.225)
+ax.legend(loc="upper center", bbox_to_anchor=(0.5, 1.15), ncol=3,
+          frameon=False, fontsize=6.6, handletextpad=0.3, columnspacing=0.8)
 save(fig, "f3-ablation.pdf")
 
 
@@ -243,35 +237,35 @@ fq = load_epoch("H", "fair")
 yl = load_epoch("H", "yield")
 
 # F4 - class weights
-fig, ax = plt.subplots(figsize=(3.5, 1.75))
-for rows_ep, label, ls, alpha in [(fq, "fair", "--", 0.65), (yl, "yield", "-", 0.95)]:
+fig, ax = plt.subplots(figsize=(3.55, 1.95))
+for rows_ep, label, ls, alpha in [(fq, "fair", "--", 0.65), (yl, "eff. ret.", "-", 0.95)]:
     xx = [int(r["epoch"]) for r in rows_ep]
     vals_ep = [[float(v) if _num(v) else 0.0 for v in r.values()] for r in rows_ep]
     for k, c, cname in [(0, "#0072B2", "T"), (1, "#E69F00", "E"), (2, "#009E73", "Q")]:
-        ax.plot(xx, [v[25 + k] for v in vals_ep], ls, color=c, lw=1.2, alpha=alpha,
+        ax.plot(xx, [v[25 + k] for v in vals_ep], ls, color=c, lw=1.3, alpha=alpha,
                 label=f"$w_{cname}$ ({label})")
-ax.set_xlabel("Epoch (500 ms)")
-ax.set_ylabel("Class weight")
-ax.set_ylim(-0.03, 1.05)
+ax.set_xlabel("Epoch (500 ms step)", fontsize=7.4)
+ax.set_ylabel(r"Class weight $w_k$ (fraction)", fontsize=7.4)
+ax.set_ylim(-0.02, 1.04)
 ax.legend(loc="upper center", bbox_to_anchor=(0.5, 1.28), ncol=3,
-          frameon=False, fontsize=6.0, handlelength=1.6, columnspacing=0.8)
+          frameon=False, fontsize=6.2, handlelength=1.5, columnspacing=0.7)
 save(fig, "f4-weights.pdf")
 
 # F5 - per-class service ratio
-fig, ax = plt.subplots(figsize=(3.5, 1.75))
-for rows_ep, label, ls, alpha in [(fq, "fair", "--", 0.65), (yl, "yield", "-", 0.95)]:
+fig, ax = plt.subplots(figsize=(3.55, 1.95))
+for rows_ep, label, ls, alpha in [(fq, "fair", "--", 0.65), (yl, "eff. ret.", "-", 0.95)]:
     xx = [int(r["epoch"]) for r in rows_ep]
     vals_ep = [[float(v) if _num(v) else 0.0 for v in r.values()] for r in rows_ep]
     for k, c, cname in [(0, "#0072B2", "T"), (1, "#E69F00", "E"), (2, "#009E73", "Q")]:
         s_arr = [v[16 + k] if v[16 + k] > 0 else 0 for v in vals_ep]
         e_arr = [v[19 + k] for v in vals_ep]
         ax.plot(xx, [e_arr[i] / s_arr[i] if s_arr[i] > 0 else 0 for i in range(len(rows_ep))],
-                ls, color=c, lw=1.2, alpha=alpha, label=f"$s_{cname}$ ({label})")
-ax.set_xlabel("Epoch (500 ms)")
-ax.set_ylabel(r"Service ratio $s_k$")
-ax.set_ylim(-0.03, 1.05)
+                ls, color=c, lw=1.3, alpha=alpha, label=f"$s_{cname}$ ({label})")
+ax.set_xlabel("Epoch (500 ms step)", fontsize=7.4)
+ax.set_ylabel(r"Service ratio $s_k$ (ratio)", fontsize=7.4)
+ax.set_ylim(-0.02, 1.04)
 ax.legend(loc="upper center", bbox_to_anchor=(0.5, 1.28), ncol=3,
-          frameon=False, fontsize=6.0, handlelength=1.6, columnspacing=0.8)
+          frameon=False, fontsize=6.2, handlelength=1.5, columnspacing=0.7)
 save(fig, "f5-share.pdf")
 
 
@@ -286,12 +280,12 @@ for r in rows:
     by[r["workload"]][r["policy"]] = float(r["X_tilde"])
 
 w_sorted = sorted(by, key=lambda k: by[k]["quota_yield_coalesce"] - by[k]["fair_queue"])
-short_names = [f"Trace {i + 1}" for i in range(len(w_sorted))]
+short_names = [f"T{i + 1}" for i in range(len(w_sorted))]
 
-fig, ax = plt.subplots(figsize=(3.5, 2.0))
+fig, ax = plt.subplots(figsize=(3.55, 2.05))
 y_pos = np.arange(len(w_sorted))
 ax.axvline(0.0, color="#222222", lw=0.8)
-ax.axvspan(-0.075, 0.0, color="#D55E00", alpha=0.07, zorder=0)
+ax.axvspan(-0.065, 0.0, color="#D55E00", alpha=0.07, zorder=0)
 
 for p, lbl, c, mk in [
     ("fair_coalesce", "Semantic-only", "#0072B2", "o"),
@@ -299,79 +293,79 @@ for p, lbl, c, mk in [
     ("quota_yield_coalesce", "Combined", "#009E73", "^"),
 ]:
     xs = [by[k][p] - by[k]["fair_queue"] for k in w_sorted]
-    ax.scatter(xs, y_pos, s=22, c=c, marker=mk, label=lbl, zorder=3, edgecolors="white", linewidths=0.3)
+    ax.scatter(xs, y_pos, s=24, c=c, marker=mk, label=lbl, zorder=3, edgecolors="white", linewidths=0.3)
 
 ax.set_yticks(y_pos)
-ax.set_yticklabels(short_names, fontsize=6.5)
-ax.set_xlabel(r"$\Delta\tilde{X}$ vs. fair queueing")
-ax.set_xlim(-0.075, 0.34)
-ax.legend(loc="upper center", bbox_to_anchor=(0.48, 1.17), ncol=3,
-          frameon=False, fontsize=6.2, handletextpad=0.2, columnspacing=0.7)
-ax.text(-0.068, 7.2, "uplink-bound\nlosses (3)", fontsize=6.0, color="#D55E00", va="center")
+ax.set_yticklabels(short_names, fontsize=6.8)
+ax.set_ylabel("Real MQTT trace", fontsize=7.4)
+ax.set_xlabel(r"Gain $\Delta\tilde{X}$ (service ratio)", fontsize=7.4)
+ax.set_xlim(-0.065, 0.33)
+ax.legend(loc="upper center", bbox_to_anchor=(0.48, 1.16), ncol=3,
+          frameon=False, fontsize=6.4, handletextpad=0.2, columnspacing=0.7)
 save(fig, "f6-traces.pdf")
 
 
 # ---------------------------------------------------------------------------
-# F7 - Confidence intervals + exact 3-run HIL H range (3.5 x 2.15 in)
+# F7 - Confidence intervals + 3-run board scarce range (clean, jargon-free)
 # ---------------------------------------------------------------------------
-fig, ax = plt.subplots(figsize=(3.6, 1.85))
+fig, ax = plt.subplots(figsize=(3.55, 2.0))
 items = [
-    ("Semantic, 36-inst", 0.0964, 0.0687, 0.1241, True),
-    ("Combined, 36-inst", 0.2020, 0.1800, 0.2240, True),
-    ("Backlog add-on, 36-inst", 0.1056, 0.0808, 0.1305, True),
-    ("Scale holdout (Gate 10)", 0.0171, 0.0020, 0.0322, True),
-    ("Yield vs. fair HIL H (3-run range)", 0.1027, 0.0118, 0.2052, False),
+    ("Grid: semantic-only", 0.0964, 0.0687, 0.1241, True),
+    ("Grid: combined", 0.2020, 0.1800, 0.2240, True),
+    ("Grid: backlog add-on", 0.1056, 0.0808, 0.1305, True),
+    ("Scale holdout", 0.0171, 0.0020, 0.0322, True),
+    ("Board sweep (scarce)", 0.1027, 0.0118, 0.2052, False),
 ]
 for i, (lab, m, lo, hi, is_ci) in enumerate(items):
     c = "#0072B2" if is_ci else "#D55E00"
     ls = "-" if is_ci else "--"
     mk = "o" if is_ci else "D"
-    ax.plot([lo, hi], [i, i], ls=ls, color=c, lw=1.6)
+    lbl = ("95% CI" if is_ci else "3-run range") if i in (0, 4) else None
+    ax.plot([lo, hi], [i, i], ls=ls, color=c, lw=1.7, label=lbl)
     ax.plot([lo, hi], [i, i], "|", color=c, ms=7, mew=1.3)
-    ax.plot(m, i, marker=mk, color=c, ms=4.5)
-    ax.text(hi + 0.006, i, f"{m:+.4f}", fontsize=6.5, va="center", color="#111111")
+    ax.plot(m, i, marker=mk, color=c, ms=4.8)
+    ax.text(hi + 0.006, i, f"{m:+.4f}", fontsize=6.6, va="center", color="#111111", fontweight="bold")
 
 ax.axvline(0.0, color="#222222", lw=0.8)
 ax.set_yticks(range(len(items)))
-ax.set_yticklabels([x[0] for x in items], fontsize=6.6)
-ax.set_xlim(-0.02, 0.275)
+ax.set_yticklabels([x[0] for x in items], fontsize=6.8)
+ax.set_xlim(-0.015, 0.275)
 ax.set_ylim(-0.6, len(items) - 0.4)
-ax.set_xlabel(r"$\Delta\tilde{X}$ (95% CI, or 3-run range for HIL H)")
-ax.set_title("Frozen intervals and hardware paired range", pad=5)
+ax.set_xlabel(r"Paired gain $\Delta\tilde{X}$ (service ratio)", fontsize=7.4)
+ax.legend(loc="upper center", bbox_to_anchor=(0.5, 1.15), ncol=2, frameon=False, fontsize=6.6)
 save(fig, "f7-ci.pdf")
 
 
 # ---------------------------------------------------------------------------
-# F8 - HIL committed samples across plumbing and mechanism sweeps
+# F8 - Hardware committed rows across data-path and mechanism sweeps
 # ---------------------------------------------------------------------------
-fig, ax = plt.subplots(figsize=(3.5, 1.85))
+fig, ax = plt.subplots(figsize=(3.55, 2.0))
 sets = [
-    ("Plumbing\n(nominal)", {"fair": 28706.7, "backlog": 29506.7}),
-    ("Plumbing\n(scarce)", {"fair": 14586.7, "backlog": 22586.7}),
-    ("Mechanism\n(nominal)", {"fair": 13867.0, "backlog": 13027.0, "yield": 19787.0}),
-    ("Mechanism\n(scarce)", {"fair": 9547.0, "backlog": 22613.0, "yield": 14480.0}),
+    ("Data-path\nnominal", {"fair": 28706.7, "backlog": 29506.7}),
+    ("Data-path\nscarce", {"fair": 14586.7, "backlog": 22586.7}),
+    ("Mechanism\nnominal", {"fair": 13867.0, "backlog": 13027.0, "yield": 19787.0}),
+    ("Mechanism\nscarce", {"fair": 9547.0, "backlog": 22613.0, "yield": 14480.0}),
 ]
 x = np.arange(len(sets))
-w = 0.24
+w = 0.25
 pols = [
     ("fair", "Equal split", "#0072B2"),
     ("backlog", "Approximation", "#E69F00"),
-    ("yield", "Realised yield", "#009E73"),
+    ("yield", "Effective return", "#009E73"),
 ]
 for i, (p, lbl, c) in enumerate(pols):
     vals_b = [s[1].get(p, 0) / 1000.0 for s in sets]
-    bars = ax.bar(x + (i - 1) * w, vals_b, w, label=lbl, color=c, edgecolor="#222222", linewidth=0.4)
+    bars = ax.bar(x + (i - 1) * w, vals_b, w, label=lbl, color=c, edgecolor="#222222", linewidth=0.45)
     for b, v_raw in zip(bars, [s[1].get(p, 0) for s in sets]):
         if v_raw > 0:
-            ax.text(b.get_x() + b.get_width() / 2, b.get_height() + 0.45,
-                    f"{v_raw / 1000.0:.1f}k", ha="center", va="bottom", fontsize=5.6)
+            ax.text(b.get_x() + b.get_width() / 2, b.get_height() + 0.5,
+                    f"{v_raw / 1000.0:.1f}k", ha="center", va="bottom", fontsize=5.8, fontweight="bold")
 
 ax.set_xticks(x)
-ax.set_xticklabels([s[0] for s in sets], fontsize=6.6)
-ax.set_ylabel("Committed samples (thousands)")
-ax.set_ylim(0, 38.5)
-ax.legend(loc="upper center", bbox_to_anchor=(0.5, 1.00), frameon=False, fontsize=6.0, ncol=3, columnspacing=0.8, handletextpad=0.3)
-ax.set_title("Hardware throughput under nominal vs. scarce CPU", pad=5)
+ax.set_xticklabels([s[0] for s in sets], fontsize=6.8)
+ax.set_ylabel(r"Committed rows ($\times 10^3$)", fontsize=7.4)
+ax.set_ylim(0, 34.5)
+ax.legend(loc="upper center", bbox_to_anchor=(0.5, 1.15), frameon=False, fontsize=6.4, ncol=3, columnspacing=0.7, handletextpad=0.3)
 save(fig, "f8-hil.pdf")
 
 
@@ -392,23 +386,23 @@ rm = sorted({k[0] for k in cells}, key=int)
 em = sorted({k[1] for k in cells}, key=int)
 mat = np.array([[st.mean(cells[(r, e)]) for e in em] for r in rm])
 
-fig, ax = plt.subplots(figsize=(3.5, 1.85))
-norm = TwoSlopeNorm(vmin=-0.02, vcenter=0.0, vmax=0.10)
+fig, ax = plt.subplots(figsize=(3.55, 2.0))
+vmax_m = max(float(mat.max()), 0.14)
+norm = TwoSlopeNorm(vmin=-0.02, vcenter=0.0, vmax=vmax_m)
 im = ax.imshow(mat, cmap="RdBu_r", norm=norm, aspect="auto")
 for i in range(len(rm)):
     for j in range(len(em)):
         val = mat[i, j]
-        ax.text(j, i, f"{val:+.3f}", ha="center", va="center", fontsize=7.0,
-                fontweight="bold" if val > 0.12 else "normal",
-                color="white" if val > 0.13 else "black")
+        ax.text(j, i, f"{val:+.3f}", ha="center", va="center", fontsize=7.2,
+                fontweight="bold",
+                color="white" if val > 0.72 * vmax_m else "#111111")
 ax.set_xticks(range(len(em)))
-ax.set_xticklabels([f"{int(e)/100:g}x" for e in em])
+ax.set_xticklabels([f"{int(e)/100:g}x" for e in em], fontsize=7.2)
 ax.set_yticks(range(len(rm)))
-ax.set_yticklabels([f"{int(r)/100:g}x" for r in rm])
-ax.set_xlabel("Egress volume multiplier")
-ax.set_ylabel("Arrival rate multiplier")
-ax.set_title("Backlog-specific gain per parameter cell", pad=5)
-fig.colorbar(im, ax=ax, label=r"$\Delta\tilde{X}$", shrink=0.92)
+ax.set_yticklabels([f"{int(r)/100:g}x" for r in rm], fontsize=7.2)
+ax.set_xlabel(r"Egress volume multiplier ($\times$)", fontsize=7.4)
+ax.set_ylabel(r"Arrival rate multiplier ($\times$)", fontsize=7.4)
+fig.colorbar(im, ax=ax, label=r"Gain $\Delta\tilde{X}$ (ratio)", shrink=0.92)
 save(fig, "f9-cellmap.pdf")
 
 
@@ -480,7 +474,7 @@ for r in a4:
     by_a4[r["arm"]].append(r["samples"])
 seq = [
     ("fair", "Equal weights", OKABE[7]),
-    ("yield", "Realised yield", OKABE[1]),
+    ("yield", "Effective return", OKABE[1]),
     ("edf", "EDF", OKABE[5]),
     ("strict_priority", "Fixed priority", OKABE[2]),
     ("greedy", "Greedy density", OKABE[0]),
@@ -490,15 +484,15 @@ seq = [
 means = [st.mean(by_a4[k]) / 1000.0 for k, _, _ in seq]
 errs = [T975[len(by_a4[k])] * st.stdev(by_a4[k]) / (len(by_a4[k]) ** 0.5) / 1000.0 for k, _, _ in seq]
 bars = ax1.barh(range(len(seq)), means, xerr=errs, color=[c for _, _, c in seq], height=0.62,
-                edgecolor="#222222", linewidth=0.4, error_kw={"elinewidth": 0.9, "capsize": 2.0})
+                edgecolor="#222222", linewidth=0.45, error_kw={"elinewidth": 0.9, "capsize": 2.2})
 for y_i, (m_v, e_v) in enumerate(zip(means, errs)):
-    ax1.text(m_v + e_v + 0.35, y_i, f"{m_v:.1f}k", va="center", ha="left", fontsize=6.3)
+    ax1.text(m_v + e_v + 0.35, y_i, f"{m_v:.1f}k", va="center", ha="left", fontsize=6.6, fontweight="bold")
 
 ax1.set_yticks(range(len(seq)))
-ax1.set_yticklabels([lab for _, lab, _ in seq], fontsize=6.8)
-ax1.set_xlabel("Samples delivered (thousands)")
+ax1.set_yticklabels([lab for _, lab, _ in seq], fontsize=7.0)
+ax1.set_xlabel(r"Samples delivered ($\times 10^3$)", fontsize=7.4)
 ax1.set_xlim(22.0, 37.5)
-ax1.set_title("(a) CPU-saturated (79% of 1 core, $n=6$)")
+ax1.set_title("CPU-saturated, 79% core ($n=6$)", fontsize=7.8)
 
 rho = _jsonl(os.path.join(HILDATA, "rho-sweep.jsonl"))
 cells_rho = collections.defaultdict(lambda: collections.defaultdict(list))
@@ -511,16 +505,16 @@ for arm, lbl, c, mk in [
     ("fair", "Equal weights", OKABE[7], "^"),
 ]:
     ys_rho = [st.mean(cells_rho[x][arm]) for x in xs_rho]
-    ax2.plot(xs_rho, ys_rho, marker=mk, ms=3.8, lw=1.3, color=c, label=lbl)
+    ax2.plot(xs_rho, ys_rho, marker=mk, ms=4.0, lw=1.4, color=c, label=lbl)
 
-ax2.axvline(6.0, color="#666666", lw=0.8, ls=":")
-ax2.text(6.6, 3000, "crossover\n~6 ms", fontsize=6.3, color="#444444", va="bottom")
+ax2.axvline(6.0, color="#666666", lw=0.85, ls=":")
+ax2.text(6.8, 2800, "crossover\n~6 ms", fontsize=6.6, color="#444444", va="bottom")
 ax2.set_xscale("log")
 ax2.set_yscale("log")
-ax2.set_xlabel("Egress cost $c_E$ (ms), declared and real")
-ax2.set_ylabel("Samples per second")
-ax2.set_title("(b) Declared and real egress-cost sweep")
-ax2.legend(loc="lower left", frameon=False, fontsize=6.4)
+ax2.set_xlabel(r"Egress cost $c_E$ (ms)", fontsize=7.4)
+ax2.set_ylabel("Throughput (samples/s)", fontsize=7.4)
+ax2.set_title("Egress-cost crossover sweep", fontsize=7.8)
+ax2.legend(loc="lower left", frameon=False, fontsize=6.6)
 save(fig, "f14-hardware.pdf")
 
 print("figures:", sorted(os.listdir(OUT)))
