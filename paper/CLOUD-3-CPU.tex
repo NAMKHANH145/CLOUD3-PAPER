@@ -107,85 +107,60 @@ baselines, including a pre-registered blind test across unseen regimes.
 \section{Related Work}
 \label{sec:related}
 \subsection{Edge resource scheduling and cluster orchestration}
-Several surveys map the design space of edge resource management across device, gateway,
-and cloud hierarchies. Luo et al.~\cite{luo2021} taxonomy edge computation offloading and
-resource scheduling, Zhang and Debroy~\cite{zdebroy2023} review dynamic resource allocation
-in mobile edge computing, and Baidya and Moh~\cite{survey2024} survey compute-network
-orchestration under latency-sensitive workloads. Beyond surveys, recent cluster systems
-optimise multi-node placement and dependency graphs: INVAR~\cite{invar2024} mitigates
-resource inversion in edge provisioning, Vu et al.~\cite{edgefair2024} study
-energy-proportional fairness across cooperative edge nodes, EdgeCore~\cite{edgecore2024}
-coordinates dependency-aware multi-tenant edge clouds, and Tango~\cite{tango2024}
-harmonises mixed Kubernetes services. In industrial and DAG settings, Chen et
-al.~\cite{dag2024} combine priority-based DAG offloading with secondary allocation, while Li
-et al.~\cite{tns2024} use digital-twin coalitions for cloud-edge-end offloading.
-
-Learning-based edge schedulers have also gained traction: Vijayasekaran and
-Duraipandian~\cite{rl2024a} apply deep Q-learning to edge task scheduling, Verninas and
-Linguaglossa~\cite{energy2024} use multi-agent PPO for energy-aware scheduling in
-low-resource clusters, Huang and Xie~\cite{fedrl2024} apply federated reinforcement
-learning to distributed edge allocation, and Yang and Yang~\cite{marl2024} address
-vehicular offloading via multi-agent RL. These orchestrators assume multi-node control
-planes or offline training loops, whereas a single gateway must split one constrained CPU
-every sub-second across tightly coupled stages where storage or uplink can bind first.
+Surveys map edge offloading, dynamic MEC allocation, and latency-sensitive compute-network
+orchestration~\cite{luo2021,zdebroy2023,survey2024}. Cluster and DAG orchestrators focus on
+multi-node provisioning and dependency-aware placement: INVAR~\cite{invar2024} mitigates
+resource inversion, Vu et al.~\cite{edgefair2024} balance energy-proportional fairness,
+EdgeCore~\cite{edgecore2024} schedules multi-tenant dependencies, Tango~\cite{tango2024}
+harmonises Kubernetes services, Chen et al.~\cite{dag2024} coordinate priority DAG
+offloading, and Li et al.~\cite{tns2024} form digital-twin coalitions. Learning-based
+schedulers further apply DQN~\cite{rl2024a}, multi-agent PPO~\cite{energy2024}, federated
+RL~\cite{fedrl2024}, and vehicular MARL~\cite{marl2024} to placement decisions. However,
+these orchestrators target multi-node clusters or offline training loops and lack a
+lightweight mechanism to reallocate a single constrained gateway CPU every sub-second when
+storage or uplink stalls block downstream completion.
 
 \subsection{Fair queueing, overload control, and IoT queue management}
-Classical proportional sharing underpins CPU and link scheduling. WF$^2$Q~\cite{bennett1996wf2q}
-bounds worst-case packet-level lag via eligible start/finish tags, and the Linux EEVDF
-scheduler~\cite{kernelEEVDF} extends virtual-deadline eligibility to CPU tasks; Neely's
-Lyapunov drift-plus-penalty framework~\cite{neely2010} formalises queue-stabilising
-utility maximisation. Recent hardware and serverless extensions include adaptive approximate
-fair queueing on programmable switches~\cite{fairqueue2024} and joint task-bandwidth
-dispatch under hard deadlines~\cite{deadline2024}. However, these mechanisms weight classes
-by nominal demand, queue backlog, or virtual lag rather than end-to-end confirmed
-completions.
-
-In staged systems and microservices, overload controllers protect downstream bottlenecks.
-SEDA~\cite{welsh2001} exposes per-stage queues in event-driven servers; Zhou et
-al.~\cite{zhou2018} scale WeChat microservices via adaptive overload shedding;
-DRACO~\cite{draco2024} enforces distributed resource-aware admission control;
-Bouncer~\cite{xu2024bouncer} gates database queries against response-time objectives;
-TopFull~\cite{park2024} coordinates top-down SLO admission; and Rajomon~\cite{xing2025}
-cuts tail latency by 78\,\% and raises goodput by 45\,\% across up to 140 cores via
-decentralised token-market shedding. At the IoT transport layer, backpressure
-feedback~\cite{back2024}, auction-based congestion control~\cite{auction2024}, one-way
-delay adaptation~\cite{congestion2024}, cluster-gateway load
-stabilisation~\cite{gateway2025}, queue-constrained DRL~\cite{queuerl2025}, and
-delay-shifting RL~\cite{rlqueue2025} regulate offered load. Unlike admission-shedding or
-pure queue-signal controllers, our effective-return counter retains all declared work and
-distinguishes waiting backlog from unrecoverable external stalls via terminal ACKs.
+Classical fair-queueing and Lyapunov controllers share CPU and bandwidth via start/finish
+tags (WF$^2$Q~\cite{bennett1996wf2q}), virtual deadlines (EEVDF~\cite{kernelEEVDF}),
+queue-stabilising drift-plus-penalty~\cite{neely2010}, programmable-switch
+approximation~\cite{fairqueue2024}, and joint task-bandwidth dispatch~\cite{deadline2024}.
+In staged systems, overload controllers protect downstream bottlenecks by shedding or gating
+load: SEDA~\cite{welsh2001} exposes stage queues, Zhou et al.~\cite{zhou2018} shed
+microservice overload, DRACO~\cite{draco2024} and TopFull~\cite{park2024} enforce SLO
+admission, Bouncer~\cite{xu2024bouncer} gates database queries, and Rajomon~\cite{xing2025}
+uses token-market shedding across multi-core servers. At the IoT transport layer,
+backpressure~\cite{back2024}, auction congestion control~\cite{auction2024}, delay
+adaptation~\cite{congestion2024}, cluster-gateway stabilisation~\cite{gateway2025},
+queue-constrained DRL~\cite{queuerl2025}, and delay-shifting RL~\cite{rlqueue2025}
+regulate offered traffic from local queue states. What is missing across these families is
+a non-shedding intra-gateway CPU rule that distinguishes stalled external stages from true
+compute shortages using terminal backend acknowledgements.
 
 \subsection{Batching, MQTT transport, and information freshness}
-Protocol and batching behaviour directly shapes gateway CPU demand. Nagle's
-algorithm~\cite{nagle1984} amortises per-packet headers, and BatchIT~\cite{wang2024batchit}
-adapts IoT edge batching intervals to workload dynamics. Under MQTT 5.0~\cite{mqtt5},
-empirical studies measure cloud-edge response times over 5G and Wi-Fi 6~\cite{mqttrtt2024},
-reduce broker memory footprints~\cite{mqttedge2025}, and deploy low-latency edge
-microservices~\cite{mqtt2024}. These findings motivate keeping the full MQTT-to-database
-acknowledgement path inside our evaluation rather than simulating CPU allocation in
-isolation.
-
-A parallel body of work optimises Age of Information (AoI) and data freshness~\cite{yates2021}.
-Zhu and Gong~\cite{aoimec2024} analyse peak AoI under computing preemption, Zhu et
-al.~\cite{aoiIoT2024} jointly schedule transmission and computing for AoI, Fahim et
-al.~\cite{freshness2024} propose a hybrid freshness discipline in multi-class MEC, Cai et
-al.~\cite{fresh2024} study freshness-aware satellite edge offloading, and
-Bozkaya-Aras~\cite{aoidt2025} integrates AoI into digital-twin IIoT scheduling. Whereas
-AoI systems keep transmitting newest updates to minimise staleness, our simulator-only
-latest-value coalescing removes superseded unsent updates before egress and deducts their
-offered utility. Because our physical-board firmware emits history streams only, coalescing
-is evaluated strictly as a simulator ablation rather than a hardware claim.
+Transport and batching studies focus on amortising protocol overhead and trimming broker
+cost: Nagle's algorithm~\cite{nagle1984} coalesces packets, BatchIT~\cite{wang2024batchit}
+adapts edge batching intervals, and MQTT 5.0~\cite{mqtt5} studies measure cloud-edge
+RTT~\cite{mqttrtt2024}, shrink broker memory~\cite{mqttedge2025}, and run low-latency edge
+microservices~\cite{mqtt2024}. Parallel Age of Information (AoI) research~\cite{yates2021}
+minimises staleness through preemptive MEC scheduling~\cite{aoimec2024}, joint
+transmit-compute control~\cite{aoiIoT2024}, hybrid multi-class freshness~\cite{freshness2024},
+satellite offloading~\cite{fresh2024}, and digital-twin IIoT scheduling~\cite{aoidt2025}.
+Yet these works optimise packet timing, broker footprint, or update age in isolation,
+without coupling end-to-end MQTT-to-database acknowledgements to CPU weighting or mapping
+the operating regime where CPU reallocation actually improves service.
 
 \subsection{Research gap and positioning}
-Existing literature leaves three gaps for single-CPU IIoT gateways: (1) fair-queueing and
-backpressure schedulers infer urgency from local queues or lag, misallocating CPU when
-external uplink or storage stalls block completions; (2) overload controllers rely on
-request shedding across multi-node clusters rather than intra-gateway CPU reallocation
-driven by terminal backend ACKs; and (3) prior schedulers rarely map the empirical boundary
-where a weight rule helps versus where equal sharing suffices. Table~\ref{tab:related}
-summarises this gap and positions our contribution.
+Taken together, prior literature leaves three gaps for resource-constrained IIoT gateways:
+(1) fair-queueing and queue-driven controllers infer urgency from local backlog or virtual
+lag rather than terminal backend acknowledgements, wasting CPU on externally stalled
+stages; (2) overload and cluster orchestrators rely on multi-node placement or request
+shedding instead of non-shedding, sub-second CPU reallocation on a single gateway; and (3)
+transport and AoI studies do not characterise the empirical operating envelope separating
+regimes where CPU weighting yields gains from regimes where equal sharing suffices.
+Table~\ref{tab:related} summarises these gaps and positions our work.
 
-\begin{table}[t]
+\begin{table}[b]
 \centering
 \footnotesize
 \caption{Research gap and positioning against prior scheduling families.}
