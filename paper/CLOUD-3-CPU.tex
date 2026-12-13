@@ -652,7 +652,7 @@ outcome rules of Table~\ref{tab:outcomes}.
   \If{$n_E > 0$}
     \State $\hat c_E \gets (1-\alpha)\hat c_E + \alpha(\Delta W_E / n_E)$ \Comment{Online EWMA update}
   \EndIf
-  \State Release mutex; record epoch telemetry and query CPU into $W_T^{\rm tot}, W_Q^{\rm tot}$
+  \State Record epoch telemetry and query CPU into $W_T^{\rm tot}, W_Q^{\rm tot}$; release mutex
 \EndWhile
 \end{algorithmic}
 \end{algorithm}
