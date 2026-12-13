@@ -42,18 +42,19 @@ demand, and redistributes spare capacity via weighted max-min sharing. To ensure
 deployment across shifting bottlenecks, we pair the scheduler with an empirically measured
 operating envelope specifying when it delivers clear gains and when equal sharing
 suffices. We evaluate a single shared implementation in calibrated discrete-epoch
-simulation and on a physical testbed (ESP32 sensor nodes, a Jetson Nano gateway, and a
-cloud database) against equal sharing, fair-queueing, Lyapunov, and priority baselines.
-Inside the acknowledgement-in-the-loop CPU-scarce regime, effective-return scheduling
-improves throughput by up to 21.7\,\% in simulation and raises overall service by
-10.3 percentage points (with 51.7\,\% more committed database rows) on physical boards.
+simulation and on a physical testbed comprising ESP32 sensor nodes, a Jetson Nano gateway,
+and a cloud database, benchmarking against equal sharing, fair-queueing, Lyapunov, and
+priority baselines. Inside the acknowledgement-in-the-loop CPU-scarce regime,
+effective-return scheduling improves throughput by up to 21.7\,\% in simulation and
+raises overall service by 10.3 percentage points alongside 51.7\,\% more committed database
+rows on physical boards.
 Outside this regime - when network acknowledgements cap throughput or completions decouple
 from cloud ACKs - the envelope directs operators to retain equal sharing, and a
 pre-registered blind test confirms its predictive direction and policy ranking.
 \end{abstract}
 
 \begin{IEEEkeywords}
-Industrial Internet of Things (IIoT), edge gateways, task scheduling, 
+Industrial Internet of Things, edge gateways, task scheduling, 
 resource allocation, fair queueing, performance evaluation.
 \end{IEEEkeywords}
 
@@ -98,7 +99,7 @@ regime where the scheduler delivers clear throughput and service gains, while pr
 observable runtime conditions for safe fallback to equal sharing.
 \item \textbf{Cross-platform evaluation and reproducible artefacts:} We evaluate a single
 shared implementation across calibrated simulation, an independent Batsim/SimGrid
-cross-check, and a physical testbed (ESP32 boards, Jetson gateway, and cloud database)
+cross-check, and a physical testbed comprising ESP32 boards, a Jetson gateway, and a cloud database
 against equal splitting, fair queueing, WF$^2$Q, EEVDF, greedy density, and max-weight
 baselines, including a pre-registered blind test across unseen regimes.
 \end{itemize}
@@ -121,7 +122,7 @@ storage or uplink stalls block downstream completion.
 
 \subsection{Fair queueing and overload control}
 Classical fair-queueing and Lyapunov controllers share CPU and bandwidth via start/finish
-tags (WF$^2$Q~\cite{bennett1996wf2q}), virtual deadlines (EEVDF~\cite{kernelEEVDF}),
+tags as in WF$^2$Q~\cite{bennett1996wf2q}, virtual deadlines as in EEVDF~\cite{kernelEEVDF},
 queue-stabilising drift-plus-penalty~\cite{neely2010}, programmable-switch
 approximation~\cite{fairqueue2024}, and joint task-bandwidth dispatch~\cite{deadline2024}.
 In staged systems, overload controllers protect downstream bottlenecks by shedding or gating
@@ -141,7 +142,7 @@ Transport and batching studies focus on amortising protocol overhead and trimmin
 cost: Nagle's algorithm~\cite{nagle1984} coalesces packets, BatchIT~\cite{wang2024batchit}
 adapts edge batching intervals, and MQTT 5.0~\cite{mqtt5} studies measure cloud-edge
 RTT~\cite{mqttrtt2024}, shrink broker memory~\cite{mqttedge2025}, and run low-latency edge
-microservices~\cite{mqtt2024}. Parallel Age of Information (AoI) research~\cite{yates2021}
+microservices~\cite{mqtt2024}. Parallel data-freshness research on Age of Information, or AoI,~\cite{yates2021}
 minimises staleness through preemptive MEC scheduling~\cite{aoimec2024}, joint
 transmit-compute control~\cite{aoiIoT2024}, hybrid multi-class freshness~\cite{freshness2024},
 satellite offloading~\cite{fresh2024}, and digital-twin IIoT scheduling~\cite{aoidt2025}.
@@ -151,10 +152,10 @@ the operating regime where CPU reallocation actually improves service.
 
 \subsection{Research gap}
 Taken together, prior literature leaves three gaps for resource-constrained IIoT gateways:
-(1) fair-queueing and queue-driven controllers infer urgency from local backlog or virtual
+first, fair-queueing and queue-driven controllers infer urgency from local backlog or virtual
 lag rather than terminal backend acknowledgements, wasting CPU on externally stalled
-stages; (2) overload and cluster orchestrators rely on multi-node placement or request
-shedding instead of non-shedding, sub-second CPU reallocation on a single gateway; and (3)
+stages; second, overload and cluster orchestrators rely on multi-node placement or request
+shedding instead of non-shedding, sub-second CPU reallocation on a single gateway; and third,
 transport and AoI studies do not characterise the empirical operating envelope separating
 regimes where CPU weighting yields gains from regimes where equal sharing suffices.
 Table~\ref{tab:related} summarises these gaps and positions our work.
@@ -189,7 +190,7 @@ keeps the command loan at zero; borrowing the idle command share is a separate,
 previously rejected variant. Demand $W_k$ in core-seconds is converted to
 $d_k=W_k/T_{\rm epoch}$. Table~\ref{tab:symbols} defines the principal symbols.
 
-\begin{table}[t]
+\begin{table}[H]
 \centering
 \footnotesize
 \caption{Principal symbols.}
