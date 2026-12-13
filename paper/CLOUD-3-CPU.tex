@@ -157,8 +157,9 @@ lag rather than terminal backend acknowledgements, wasting CPU on externally sta
 stages; second, overload and cluster orchestrators rely on multi-node placement or request
 shedding instead of non-shedding, sub-second CPU reallocation on a single gateway; and third,
 transport and AoI studies do not characterise the empirical operating envelope separating
-regimes where CPU weighting yields gains from regimes where equal sharing suffices.
-Table~\ref{tab:related} summarises these gaps and positions our work.
+regimes where CPU weighting yields gains from regimes where equal sharing suffices across
+hardware-in-the-loop, or HIL, testbeds and calibrated simulation. Table~\ref{tab:related}
+summarises these gaps and positions our work.
 
 \begin{table}[H]
 \centering
@@ -175,7 +176,7 @@ Fair queue~\cite{bennett1996wf2q} & Yes & Yes & Virtual lag & Wastes CPU & No & 
 Overload~\cite{xing2025} & No & No & Queue/token & Sheds data & No & Cluster \\
 Batch/MQTT~\cite{wang2024batchit} & Yes & No & Timer/RTT & No CPU split & No & Link \\
 AoI~\cite{yates2021} & Yes & No & Packet age & Drops data & No & Theory \\
-\textbf{This work} & \textbf{Yes} & \textbf{Yes} & \textbf{Term. ACK} & \textbf{Shifts CPU} & \textbf{Yes} & \textbf{HW+sim} \\
+\textbf{This work} & \textbf{Yes} & \textbf{Yes} & \textbf{Term. ACK} & \textbf{Shifts CPU} & \textbf{Yes} & \textbf{HIL} \\
 \bottomrule
 \end{tabular}
 \end{table}
