@@ -81,9 +81,9 @@ percentage progress toward the global objective, automatically scaling across wo
 sizes and dropping a class's weight to zero once its demand is met. A weighted max-min allocator distributes the
 available CPU budget according to these weights, so when an external bottleneck stalls
 completions, that class's effective return drops and the allocator shifts CPU to classes
-that remain productive. To guide practical deployment, we pair this rule with its empirically
-measured operating envelope---specifying in gateway-observable quantities when CPU
-allocation drives service gains and when equal sharing suffices.
+that remain productive. To make deployment practical, we pair this scheduler with a
+measured operating envelope that uses metrics the gateway already observes to show when
+enabling it improves performance and when equal sharing works just as well.
 
 Our main contributions are the effective-return design and its measured operating envelope
 benchmarked against equal splitting, fair queueing, WF$^2$Q and EEVDF adaptations, greedy
