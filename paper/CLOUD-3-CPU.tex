@@ -26,6 +26,17 @@
 \setlength{\abovedisplayskip}{3.2pt plus 1pt minus 1pt}
 \setlength{\belowdisplayskip}{3.2pt plus 1pt minus 1pt}
 \hyphenation{light-weight}
+\makeatletter
+\long\def\@makecaption#1#2{%
+  \ifx\@captype\@IEEEtablestring%
+    \footnotesize\bgroup\par\centering\@IEEEtabletopskipstrut{\normalfont\footnotesize #1}\\{\normalfont\footnotesize\scshape #2}\@IEEEtablecaptionsepspace\egroup%
+  \else%
+    \@IEEEfigurecaptionsepspace\setbox\@tempboxa\hbox{\normalfont\footnotesize {#1.}\nobreakspace #2}%
+    \ifdim \wd\@tempboxa >\hsize \setbox\@tempboxa\hbox{\normalfont\footnotesize {#1.}\nobreakspace}%
+      \parbox[t]{\hsize}{\normalfont\footnotesize \noindent\unhbox\@tempboxa#2}%
+    \else \hbox to\hsize{\hfil\box\@tempboxa\hfil}\fi%
+  \fi}
+\makeatother
 \begin{document}
 
 \title{Effective-Return CPU Scheduling and Its Measured Operating Envelope for IoT Gateways}
@@ -172,7 +183,7 @@ summarises these gaps and positions our work.
 \centering
 \scriptsize
 \setlength{\tabcolsep}{1.4pt}
-\caption{Research gaps in surveyed families versus strengths of this work.}
+\caption{Surveyed scheduling families versus this work.}
 \label{tab:related}
 \begin{tabular}{lllllll}
 \toprule
@@ -217,7 +228,7 @@ by role with its unit so all equations in this section are self-contained.
 \centering
 \scriptsize
 \setlength{\tabcolsep}{2.2pt}
-\caption{Notation used in the system model and analysis.}
+\caption{System model and analysis notation.}
 \label{tab:symbols}
 \begin{tabular}{lll}
 \toprule
@@ -282,7 +293,7 @@ automatically.
 \centering
 \scriptsize
 \setlength{\tabcolsep}{2.2pt}
-\caption{Accounting of terminal job outcomes.}
+\caption{Terminal job outcome accounting.}
 \label{tab:outcomes}
 \begin{tabular}{llll}
 \toprule
@@ -504,7 +515,7 @@ operating-box mean.
 \centering
 \footnotesize
 \setlength{\tabcolsep}{2.2pt}
-\caption{Calibrated constants used by simulator and gateway.}
+\caption{Calibrated system and cost constants.}
 \label{tab:costs}
 \begin{tabular}{lcc}
 \toprule
@@ -662,7 +673,7 @@ outcome rules of Table~\ref{tab:outcomes}.
 \centering
 \scriptsize
 \setlength{\tabcolsep}{2.2pt}
-\caption{Counter definitions across workload classes.}
+\caption{Per-class offered and earned counters.}
 \label{tab:counters}
 \begin{tabular}{lll}
 \toprule
@@ -705,7 +716,7 @@ are not misclassified as lost.
 \centering
 \scriptsize
 \setlength{\tabcolsep}{2.2pt}
-\caption{Runtime configuration parameters specific to gateway deployment.}
+\caption{Gateway runtime configuration parameters.}
 \label{tab:rtconfig}
 \begin{tabular}{lll}
 \toprule
@@ -781,7 +792,7 @@ campaigns.
 \centering
 \scriptsize
 \setlength{\tabcolsep}{2.2pt}
-\caption{Registered evaluation campaigns; primary gates marked $\star$.}
+\caption{Registered evaluation campaigns; primary marked $\star$.}
 \label{tab:chron}
 \begin{tabular}{lll}
 \toprule
@@ -820,7 +831,7 @@ shows every frozen 95\,\% interval staying strictly above zero.
 \begin{table}[t]
 \centering
 \footnotesize
-\caption{Mean $\tilde X$ gain over fair queueing on matched simulation sets.}
+\caption{Mean $\tilde X$ gain over fair queueing.}
 \label{tab:main}
 \begin{tabular}{L{2.2cm}ccc}
 \toprule
@@ -864,7 +875,7 @@ rather than kernel ports or exact finite-horizon Whittle indices.
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/f3-ablation.pdf}
-\caption{Mechanism ablation across two node scales.}
+\caption{Mechanism ablation across three evaluation sets.}
 \label{fig:ablation}
 \end{figure}
 
@@ -907,7 +918,7 @@ A1 and passing A3 while A2 is unmet.
 \begin{table}[t]
 \centering
 \footnotesize
-\caption{Independent Batsim 4.2.1 on SimGrid 3.35 cross-check: mean $\tilde X$ over six seeds across five workloads.}
+\caption{Batsim/SimGrid cross-check: mean $\tilde X$ over six seeds.}
 \label{tab:batsim}
 \begin{tabular}{lcccc}
 \toprule
@@ -936,7 +947,7 @@ rows by $51.7\,\%$ from $9,547$ to $14,480$ with zero late queries.
 \begin{table}[t]
 \centering
 \footnotesize
-\caption{Mean physical-board results; rows denote committed database rows and approximation denotes demand-proportional weights.}
+\caption{Physical-board sweep: objective, rows, and late queries.}
 \label{tab:hil}
 \begin{tabular}{lcccc}
 \toprule
@@ -969,7 +980,7 @@ acknowledgement limits collapse the spread to $3.5$ to $10\,\%$.
 \begin{table}[t]
 \centering
 \footnotesize
-\caption{CPU-saturated Jetson comparison over six runs per arm at 79\,\% of one pinned core with 95\,\% Student-$t$ intervals.}
+\caption{CPU-saturated Jetson comparison at 79\,\% core load.}
 \label{tab:hwcpu}
 \begin{tabular}{lcc}
 \toprule
@@ -1050,7 +1061,7 @@ $+2.2\,\%$ and $+6.4\,\%$ whose intervals include zero and tied spool performanc
 \begin{table}[!htb]
 \centering
 \footnotesize
-\caption{Measured operating envelope across regimes; rule denotes effective-return weights and equal split is the fallback.}
+\caption{Measured operating envelope across hardware and simulation.}
 \label{tab:envelope}
 \begin{tabular}{@{}p{2.35cm}p{2.15cm}p{2.15cm}@{}}
 \toprule
@@ -1093,7 +1104,7 @@ between 64 and 128.
 \begin{table}[!htb]
 \centering
 \footnotesize
-\caption{Nine policy vectors with CPU-bound egress and acknowledgements off the critical path: ten runs per arm for seven primary vectors and eight for two later additions.}
+\caption{CPU-bound spool egress with ACKs off the critical path.}
 \label{tab:cpu_bound}
 \begin{tabular}{lrrr}
 \toprule

@@ -250,32 +250,35 @@ def load_epoch(cfg, pol, rnd=1):
 fq = load_epoch("H", "fair")
 yl = load_epoch("H", "yield")
 
-# F4 - class weights (zoomed 0..0.75, Oxy axis tips)
-fig, ax = plt.subplots(figsize=(3.55, 2.05))
-for rows_ep, label, ls, alpha in [(fq, "fair", "--", 0.65), (yl, "eff. ret.", "-", 0.95)]:
-    xx = [int(r["epoch"]) for r in rows_ep]
-    vals_ep = [[float(v) if _num(v) else 0.0 for v in r.values()] for r in rows_ep]
-    for k, c, cname in [(0, "#0072B2", "T"), (1, "#E69F00", "E"), (2, "#009E73", "Q")]:
-        ax.plot(xx, [v[25 + k] for v in vals_ep], ls, color=c, lw=1.35, alpha=alpha,
-                label=f"$w_{cname}$ ({label})")
-ax.set_ylim(-0.02, 0.78)
+# F4 - class weights (4 distinct visible lines, large crisp legend, Oxy tips)
+fig, ax = plt.subplots(figsize=(3.55, 2.08))
+xx = [int(r["epoch"]) for r in yl]
+vals_yl = [[float(v) if _num(v) else 0.0 for v in r.values()] for r in yl]
+vals_fq = [[float(v) if _num(v) else 0.0 for v in r.values()] for r in fq]
+ax.plot(xx, [v[26] for v in vals_yl], "-", color="#E69F00", lw=1.5, label=r"$w_E$ (eff. ret.)")
+ax.plot(xx, [v[25] for v in vals_yl], "-", color="#0072B2", lw=1.5, label=r"$w_T$ (eff. ret.)")
+ax.plot(xx, [v[27] for v in vals_yl], "-", color="#009E73", lw=1.5, label=r"$w_Q$ (eff. ret.)")
+ax.plot(xx, [v[25] for v in vals_fq], "--", color="#666666", lw=1.35, label="Equal split (1/3)")
+ax.set_ylim(-0.02, 0.76)
 oxy_axes(ax, xlabel="Epoch (500 ms)", ylabel=r"$w_k$ (fraction)", x_pad=-0.16, y_pad=1.03)
-ax.legend(loc="upper center", bbox_to_anchor=(0.58, 1.24), ncol=3, frameon=False, fontsize=5.6, handlelength=1.3, columnspacing=0.6)
+ax.legend(loc="upper center", bbox_to_anchor=(0.56, 1.25), ncol=2, frameon=False,
+          fontsize=6.8, handlelength=1.6, columnspacing=0.9)
 save(fig, "f4-weights.pdf")
 
-# F5 - per-class service ratio (Oxy axis tips)
-fig, ax = plt.subplots(figsize=(3.55, 2.05))
-for rows_ep, label, ls, alpha in [(fq, "fair", "--", 0.65), (yl, "eff. ret.", "-", 0.95)]:
-    xx = [int(r["epoch"]) for r in rows_ep]
-    vals_ep = [[float(v) if _num(v) else 0.0 for v in r.values()] for r in rows_ep]
-    for k, c, cname in [(0, "#0072B2", "T"), (1, "#E69F00", "E"), (2, "#009E73", "Q")]:
-        s_arr = [v[16 + k] if v[16 + k] > 0 else 0 for v in vals_ep]
-        e_arr = [v[19 + k] for v in vals_ep]
-        ax.plot(xx, [e_arr[i] / s_arr[i] if s_arr[i] > 0 else 0 for i in range(len(rows_ep))],
-                ls, color=c, lw=1.35, alpha=alpha, label=f"$s_{cname}$ ({label})")
+# F5 - per-class service ratio (distinct visible curves only, large crisp legend)
+fig, ax = plt.subplots(figsize=(3.55, 2.08))
+def _s_series(rows_ep, vals_ep, k):
+    s_arr = [v[16 + k] if v[16 + k] > 0 else 0 for v in vals_ep]
+    e_arr = [v[19 + k] for v in vals_ep]
+    return [e_arr[i] / s_arr[i] if s_arr[i] > 0 else 0 for i in range(len(rows_ep))]
+
+ax.plot(xx, _s_series(yl, vals_yl, 2), "-", color="#009E73", lw=1.5, label=r"$s_Q, s_T$ (both)")
+ax.plot(xx, _s_series(yl, vals_yl, 1), "-", color="#E69F00", lw=1.6, label=r"$s_E$ (eff. ret.)")
+ax.plot(xx, _s_series(fq, vals_fq, 1), "--", color="#666666", lw=1.45, label=r"$s_E$ (equal split)")
 ax.set_ylim(-0.02, 1.08)
 oxy_axes(ax, xlabel="Epoch (500 ms)", ylabel=r"$s_k$ (ratio)", x_pad=-0.16, y_pad=1.03)
-ax.legend(loc="upper center", bbox_to_anchor=(0.58, 1.24), ncol=3, frameon=False, fontsize=5.6, handlelength=1.3, columnspacing=0.6)
+ax.legend(loc="upper center", bbox_to_anchor=(0.56, 1.24), ncol=2, frameon=False,
+          fontsize=6.8, handlelength=1.6, columnspacing=0.9)
 save(fig, "f5-share.pdf")
 
 
@@ -334,13 +337,12 @@ for i, (lab, m, lo, hi, is_ci) in enumerate(items):
     ax.plot(m, i, marker=mk, color=c, ms=4.8)
     ax.text(hi + 0.006, i, f"{m:+.4f}", fontsize=6.4, va="center", color="#111111", fontweight="bold")
 
-ax.axvline(0.0, color="#222222", lw=0.8)
 ax.set_yticks(range(len(items)))
 ax.set_yticklabels([x[0] for x in items], fontsize=6.8)
-ax.set_xlim(-0.015, 0.28)
+ax.set_xlim(0.0, 0.275)
 ax.set_ylim(-0.6, len(items) - 0.4)
 oxy_axes(ax, xlabel=r"$\Delta\tilde{X}$ (ratio)", ylabel="Campaign", x_pad=-0.16, y_pad=1.03)
-ax.legend(loc="upper center", bbox_to_anchor=(0.68, 1.15), ncol=2, frameon=False, fontsize=6.2)
+ax.legend(loc="upper center", bbox_to_anchor=(0.68, 1.15), ncol=2, frameon=False, fontsize=6.4)
 save(fig, "f7-ci.pdf")
 
 
@@ -479,7 +481,7 @@ by_a4 = collections.defaultdict(list)
 for r in a4:
     by_a4[r["arm"]].append(r["samples"])
 seq = [
-    ("fair", "Equal weights", OKABE[7]),
+    ("fair", "Equal weights", "#B0B0B0"),
     ("yield", "Effective return", OKABE[1]),
     ("edf", "EDF", OKABE[5]),
     ("strict_priority", "Fixed priority", OKABE[2]),
@@ -508,18 +510,22 @@ xs_rho = sorted(cells_rho)
 for arm, lbl, c, mk in [
     ("adaptive", "Adaptive selector", OKABE[3], "o"),
     ("max_weight", "Max-weight", OKABE[4], "s"),
-    ("fair", "Equal weights", OKABE[7], "^"),
+    ("fair", "Equal weights", "#666666", "^"),
 ]:
     ys_rho = [st.mean(cells_rho[x][arm]) for x in xs_rho]
     ax2.plot(xs_rho, ys_rho, marker=mk, ms=4.0, lw=1.4, color=c, label=lbl)
 
 ax2.axvline(6.0, color="#666666", lw=0.85, ls=":")
-ax2.text(6.9, 2200, "crossover\n~6 ms", fontsize=6.6, color="#444444", va="bottom")
 ax2.set_xscale("log")
 ax2.set_yscale("log")
+ax2.set_xticks([3, 6, 12, 25, 50])
+ax2.set_xticklabels(["3", "6", "12", "25", "50"])
+ax2.set_yticks([250, 500, 1000, 2000, 4000])
+ax2.set_yticklabels(["250", "500", "1000", "2000", "4000"])
+ax2.minorticks_off()
 oxy_axes(ax2, xlabel=r"$c_E$ (ms)", ylabel="Throughput (samples/s)", x_pad=-0.16, y_pad=1.03)
 ax2.set_title("(b) Egress-cost crossover sweep", fontsize=7.8, pad=12)
-ax2.legend(loc="lower left", frameon=False, fontsize=6.6)
+ax2.legend(loc="upper right", frameon=False, fontsize=6.6)
 save(fig, "f14-hardware.pdf")
 
 print("figures:", sorted(os.listdir(OUT)))
