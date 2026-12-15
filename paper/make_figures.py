@@ -155,7 +155,7 @@ rows = list(csv.DictReader(open(os.path.join(G, "envelope-figure.csv"))))
 fig, axes = plt.subplots(1, 3, figsize=(7.0, 2.15), sharey=True,
                          gridspec_kw={"width_ratios": [32, 16, 11], "wspace": 0.14})
 panels = [
-    ("gate11", "(a) 8-node holdout (32)"),
+    ("gate11", "(a) Ablation holdout (32)"),
     ("gate10", "(b) Scale holdout (16)"),
     ("gate12", "(c) Real traces (11)"),
 ]
@@ -169,6 +169,8 @@ for idx_p, (ax, (src, ptitle)) in enumerate(zip(axes, panels)):
     sub = [r for r in rows if r["source"] == src]
     xs = np.arange(1, len(sub) + 1)
     for col, label, color, marker in series:
+        if src == "gate10" and col == "delta_backlog":
+            continue  # Pure effective return was not run standalone on gate10
         ys = [float(r[col]) for r in sub]
         ax.scatter(xs, ys, s=18, marker=marker, c=color, alpha=0.88,
                    edgecolors="white", linewidths=0.3,
@@ -272,13 +274,13 @@ def _s_series(rows_ep, vals_ep, k):
     e_arr = [v[19 + k] for v in vals_ep]
     return [e_arr[i] / s_arr[i] if s_arr[i] > 0 else 0 for i in range(len(rows_ep))]
 
-ax.plot(xx, _s_series(yl, vals_yl, 2), "-", color="#009E73", lw=1.5, label=r"$s_Q, s_T$ (both)")
-ax.plot(xx, _s_series(yl, vals_yl, 1), "-", color="#E69F00", lw=1.6, label=r"$s_E$ (eff. ret.)")
-ax.plot(xx, _s_series(fq, vals_fq, 1), "--", color="#666666", lw=1.45, label=r"$s_E$ (equal split)")
+ax.plot(xx, _s_series(yl, vals_yl, 2), "-", color="#009E73", lw=1.5, label=r"$s_Q$ (both)")
+ax.plot(xx, _s_series(yl, vals_yl, 1), "-", color="#E69F00", lw=1.6, label=r"$s_T, s_E$ (eff. ret.)")
+ax.plot(xx, _s_series(fq, vals_fq, 1), "--", color="#666666", lw=1.45, label=r"$s_T, s_E$ (equal split)")
 ax.set_ylim(-0.02, 1.08)
 oxy_axes(ax, xlabel="Epoch (500 ms)", ylabel=r"$s_k$ (ratio)", x_pad=-0.16, y_pad=1.03)
 ax.legend(loc="upper center", bbox_to_anchor=(0.56, 1.24), ncol=2, frameon=False,
-          fontsize=6.8, handlelength=1.6, columnspacing=0.9)
+          fontsize=6.6, handlelength=1.5, columnspacing=0.8)
 save(fig, "f5-share.pdf")
 
 
@@ -324,7 +326,7 @@ items = [
     ("Grid: semantic", 0.0964, 0.0687, 0.1241, True),
     ("Grid: combined", 0.2020, 0.1800, 0.2240, True),
     ("Grid: eff. ret. add-on", 0.1056, 0.0808, 0.1305, True),
-    ("Scale holdout", 0.0171, 0.0020, 0.0322, True),
+    ("Scale: eff. ret. add-on", 0.0171, 0.0020, 0.0322, True),
     ("Board (scarce)", 0.1027, 0.0118, 0.2052, False),
 ]
 for i, (lab, m, lo, hi, is_ci) in enumerate(items):
@@ -347,36 +349,58 @@ save(fig, "f7-ci.pdf")
 
 
 # ---------------------------------------------------------------------------
-# F8 - Hardware committed rows (clean spacing, Oxy y-axis tip)
+# F8 - Hardware committed volume: two clean panels (samples vs DB rows)
 # ---------------------------------------------------------------------------
-fig, ax = plt.subplots(figsize=(3.55, 2.1))
-sets = [
-    ("Data-path\nnominal", {"fair": 28706.7, "backlog": 29506.7}),
-    ("Data-path\nscarce", {"fair": 14586.7, "backlog": 22586.7}),
-    ("Mechanism\nnominal", {"fair": 13867.0, "backlog": 13027.0, "yield": 19787.0}),
-    ("Mechanism\nscarce", {"fair": 9547.0, "backlog": 22613.0, "yield": 14480.0}),
+fig, (ax_l, ax_r) = plt.subplots(1, 2, figsize=(3.55, 2.08),
+                                 gridspec_kw={"width_ratios": [1.0, 1.25], "wspace": 0.34})
+dp_sets = [
+    ("Nominal", {"fair": 28706.7, "backlog": 29506.7}),
+    ("Scarce", {"fair": 14586.7, "backlog": 22586.7}),
 ]
-x = np.arange(len(sets)) * 1.15
-w = 0.28
-pols = [
+mech_sets = [
+    ("Nominal", {"fair": 13867.0, "backlog": 13027.0, "yield": 19787.0}),
+    ("Scarce", {"fair": 9547.0, "backlog": 22613.0, "yield": 14480.0}),
+]
+pols_l = [("fair", "Equal split", "#0072B2"), ("backlog", "Demand-prop.", "#E69F00")]
+pols_r = [
     ("fair", "Equal split", "#0072B2"),
     ("backlog", "Demand-prop.", "#E69F00"),
     ("yield", "Effective return", "#009E73"),
 ]
-for i, (p, lbl, c) in enumerate(pols):
-    vals_b = [s[1].get(p, 0) / 1000.0 for s in sets]
-    bars = ax.bar(x + (i - 1) * w, vals_b, w, label=lbl, color=c, edgecolor="#222222", linewidth=0.45)
-    for b, v_raw in zip(bars, [s[1].get(p, 0) for s in sets]):
-        if v_raw > 0:
-            ax.text(b.get_x() + b.get_width() / 2, b.get_height() + 0.55,
-                    f"{v_raw / 1000.0:.1f}", ha="center", va="bottom", fontsize=5.6, fontweight="bold")
 
-ax.set_xticks(x)
-ax.set_xticklabels([s[0] for s in sets], fontsize=6.6)
-ax.set_ylim(0, 35.5)
-oxy_axes(ax, ylabel=r"Volume ($\times 10^3$)", y_pad=1.03)
-ax.legend(loc="upper right", frameon=False, fontsize=6.2, handletextpad=0.3)
-save(fig, "f8-hil.pdf")
+xl = np.arange(len(dp_sets))
+wl = 0.34
+for i, (p, lbl, c) in enumerate(pols_l):
+    vals_b = [s[1][p] / 1000.0 for s in dp_sets]
+    bars = ax_l.bar(xl + (i - 0.5) * wl, vals_b, wl, color=c, edgecolor="#222222", linewidth=0.45)
+    for b in bars:
+        ax_l.text(b.get_x() + b.get_width() / 2, b.get_height() + 0.6,
+                  f"{b.get_height():.1f}", ha="center", va="bottom", fontsize=5.5, fontweight="bold")
+ax_l.set_xticks(xl)
+ax_l.set_xticklabels([s[0] for s in dp_sets], fontsize=6.6)
+ax_l.set_ylim(0, 36.0)
+ax_l.set_title("(a) Data-path", fontsize=7.2, pad=16)
+oxy_axes(ax_l, ylabel=r"Samples ($\times 10^3$)", y_pad=1.02)
+
+xr = np.arange(len(mech_sets))
+wr = 0.25
+for i, (p, lbl, c) in enumerate(pols_r):
+    vals_b = [s[1][p] / 1000.0 for s in mech_sets]
+    bars = ax_r.bar(xr + (i - 1) * wr, vals_b, wr, label=lbl, color=c, edgecolor="#222222", linewidth=0.45)
+    for b in bars:
+        ax_r.text(b.get_x() + b.get_width() / 2, b.get_height() + 0.5,
+                  f"{b.get_height():.1f}", ha="center", va="bottom", fontsize=5.4, fontweight="bold")
+ax_r.set_xticks(xr)
+ax_r.set_xticklabels([s[0] for s in mech_sets], fontsize=6.6)
+ax_r.set_ylim(0, 28.5)
+ax_r.set_title("(b) Mechanism", fontsize=7.2, pad=16)
+oxy_axes(ax_r, ylabel=r"DB rows ($\times 10^3$)", y_pad=1.02)
+
+handles, labels = ax_r.get_legend_handles_labels()
+fig.subplots_adjust(top=0.71, bottom=0.14, left=0.12, right=0.98)
+fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.53, 0.995),
+           ncol=3, frameon=False, fontsize=6.0, handletextpad=0.25, columnspacing=0.7)
+save(fig, "f8-hil.pdf", tight=False)
 
 
 # ---------------------------------------------------------------------------
@@ -389,7 +413,7 @@ d = {(r["workload"], r["policy"]): float(r["X_tilde"]) for r in rows}
 cells = {}
 for (w, p), v in d.items():
     m = re.search(r"_r(\d+)_e(\d+)$", w)
-    if not m or p not in ("fair_coalesce", "quota_yield_coalesce"):
+    if not m or p != "quota_yield_coalesce":
         continue
     cells.setdefault((m.group(1), m.group(2)), []).append(v - d[(w, "fair_coalesce")])
 rm = sorted({k[0] for k in cells}, key=int)
@@ -397,13 +421,13 @@ em = sorted({k[1] for k in cells}, key=int)
 mat = np.array([[st.mean(cells[(r, e)]) for e in em] for r in rm])
 
 fig, ax = plt.subplots(figsize=(3.55, 2.1))
-im = ax.imshow(mat, cmap="YlOrRd", vmin=0.0, vmax=0.095, aspect="auto")
+im = ax.imshow(mat, cmap="YlOrRd", vmin=0.0, vmax=0.19, aspect="auto")
 for i in range(len(rm)):
     for j in range(len(em)):
         val = mat[i, j]
         ax.text(j, i, f"{val:+.3f}", ha="center", va="center", fontsize=7.4,
                 fontweight="bold",
-                color="white" if val > 0.062 else "#111111")
+                color="white" if val > 0.125 else "#111111")
 ax.set_xticks(range(len(em)))
 ax.set_xticklabels([f"{int(e)/100:g}x" for e in em], fontsize=7.2)
 ax.set_yticks(range(len(rm)))
