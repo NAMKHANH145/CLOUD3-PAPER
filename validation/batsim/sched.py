@@ -36,6 +36,16 @@ class Scheduler:
         self.earned = {c: 0.0 for c in CLASSES}
         self.work = {c: 0.0 for c in CLASSES}
         self.committed = {c: 0.0 for c in CLASSES}
+        # Windowed EWMA state (gamma=0.125, matching Go YieldWindow)
+        self.ew_gamma = 0.125
+        self.ew_gamma_q = 0.025
+        self.prev_off = {c: 0.0 for c in CLASSES}
+        self.prev_ear = {c: 0.0 for c in CLASSES}
+        self.prev_wrk = {c: 0.0 for c in CLASSES}
+        self.ew_off = {c: 0.0 for c in CLASSES}
+        self.ew_ear = {c: 0.0 for c in CLASSES}
+        self.ew_wrk = {c: 0.0 for c in CLASSES}
+        self.ew_off_q_slow = 0.0
         self.late = {c: 0 for c in CLASSES}
         self.egress = []             # completed jobs waiting for bytes
         self.egress_left = 0.0
@@ -87,18 +97,48 @@ class Scheduler:
                 tot = sum(w.values())
                 if tot > 0:
                     return {c: w[c] / tot for c in CLASSES}
-            return self._yield_weights()
-        if self.policy == "yield_backlog":
-            # Same estimator, one extra factor: the pending backlog of the class.
-            # beta = 1 is the arm under test; the plain rule is beta = 0 (policy
-            # "yield"), so the original algorithm is unchanged.
-            base = self._yield_weights()
-            q = {c: len(self.pending[c]) + (1 if self.running_count[c] else 0) for c in CLASSES}
-            tot = sum(base[c] * q[c] for c in CLASSES)
-            if tot <= 0:
-                return base
-            return {c: base[c] * q[c] / tot for c in CLASSES}
+        if self.policy == "yield_windowed":
+            return self._yield_windowed_weights()
         return self._yield_weights()
+
+    def _update_ewma(self):
+        g = self.ew_gamma
+        for c in CLASSES:
+            do = max(0.0, self.offered[c] - self.prev_off[c])
+            de = max(0.0, self.earned[c] - self.prev_ear[c])
+            dw = max(0.0, self.work[c] - self.prev_wrk[c])
+            self.prev_off[c] = self.offered[c]
+            self.prev_ear[c] = self.earned[c]
+            self.prev_wrk[c] = self.work[c]
+            self.ew_off[c] = (1.0 - g) * self.ew_off[c] + g * do
+            self.ew_ear[c] = (1.0 - g) * self.ew_ear[c] + g * de
+            self.ew_wrk[c] = (1.0 - g) * self.ew_wrk[c] + g * dw
+            if c == "Q":
+                self.ew_off_q_slow = (1.0 - self.ew_gamma_q) * self.ew_off_q_slow + self.ew_gamma_q * do
+
+    def _yield_windowed_weights(self):
+        self._update_ewma()
+        prior = {"T": 1.0 / 1.081e-5, "E": 0.02 / 4e-8, "Q": 400 / 7.9125e-4}
+        w = {}
+        for c in CLASSES:
+            off_r = self.ew_off[c]
+            off_tot = self.offered[c]
+            if off_r <= 1e-12 or off_tot <= 0:
+                w[c] = 0.0
+                continue
+            gap_closed = (self.committed[c] / off_tot >= 1 - 1e-9) and (self.ew_ear[c] / off_r >= 1 - 1e-9)
+            if gap_closed and c != "Q":
+                w[c] = 0.0
+                continue
+            y = prior[c]
+            if self.ew_ear[c] > 0 and self.ew_wrk[c] > 1e-12:
+                y = self.ew_ear[c] / self.ew_wrk[c]
+            val = max(y / off_r, W_MIN)
+            if c == "Q" and self.ew_off_q_slow > 1e-12:
+                val = max(val, prior["Q"] / self.ew_off_q_slow)
+            w[c] = val
+        s = sum(w.values())
+        return {c: (w[c] / s if s > 0 else 1 / 3) for c in CLASSES}
 
     def _yield_weights(self):
         w = {}
@@ -162,9 +202,33 @@ class Scheduler:
             self.pending[c] = keep
 
         # 3. admission
-        if self.policy in ("fair", "yield", "yield_backlog", "adaptive"):
+        if self.policy in ("fair", "yield", "yield_windowed", "yield_backlog", "adaptive"):
             w = self.weights()
-            slots = {c: int(math.floor(P_OPT * w[c] / SLOT_CORE)) for c in CLASSES}
+            tot_slots = int(math.floor(P_OPT / SLOT_CORE))
+            if self.policy == "yield_windowed":
+                # Weighted max-min water-filling over pending + running demand
+                cap = {c: len(self.pending[c]) + self.running_count[c] for c in CLASSES}
+                slots = {c: 0 for c in CLASSES}
+                rem = tot_slots
+                active = [c for c in CLASSES if cap[c] > 0 and w[c] > 0]
+                while active and rem > 0:
+                    wsum = sum(w[c] for c in active)
+                    prog = False
+                    next_active = []
+                    for c in active:
+                        share = int(math.floor(rem * w[c] / wsum)) if wsum > 0 else 0
+                        give = min(cap[c] - slots[c], max(1 if rem > 0 and w[c] > 0 else 0, share))
+                        if give > 0:
+                            slots[c] += give
+                            rem -= give
+                            prog = True
+                        if slots[c] < cap[c]:
+                            next_active.append(c)
+                    active = next_active
+                    if not prog:
+                        break
+            else:
+                slots = {c: int(math.floor(P_OPT * w[c] / SLOT_CORE)) for c in CLASSES}
             for c in CLASSES:
                 slots[c] = max(0, slots[c] - self.running_count[c])
             for c in CLASSES:

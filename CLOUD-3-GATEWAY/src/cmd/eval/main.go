@@ -365,6 +365,8 @@ func policies() []schedsim.Policy {
 		schedsim.Quota{GapWeights: true, DropAwareGaps: true, GapFloor: true, FloorRatio: 0.5, CoalesceLatest: true, NoLease: true, NoFloors: true},
 		schedsim.Quota{GapWeights: true, DropAwareGaps: true, GapFloor: true, FloorRatio: 0.75, CoalesceLatest: true, NoLease: true, NoFloors: true},
 		schedsim.Quota{GapWeights: true, DropAwareGaps: true, GapFloor: true, FloorRatio: 1.0, CoalesceLatest: true, NoLease: true, NoFloors: true},
+		schedsim.Quota{WindowedYield: true, QFloor: true, NoLease: true, NoFloors: true},
+		schedsim.Quota{WindowedYield: true, QFloor: true, CoalesceLatest: true, NoLease: true, NoFloors: true},
 	}
 }
 
@@ -380,6 +382,8 @@ func q1Policies() []schedsim.Policy {
 		schedsim.Quota{EEVDFWeights: true, NoLease: true, NoFloors: true},
 		schedsim.WhittleQueue{},
 		schedsim.MaxWeight{},
+		schedsim.Quota{WindowedYield: true, QFloor: true, NoLease: true, NoFloors: true},
+		schedsim.Quota{WindowedYield: true, QFloor: true, CoalesceLatest: true, NoLease: true, NoFloors: true},
 	}
 }
 
@@ -526,6 +530,7 @@ func main() {
 	escale := flag.Float64("escale", 1, "egress bytes per epoch / measured node bytes (trace2 mode)")
 	egress := flag.Float64("egress", 1, "extra egress-capacity multiplier on top of escale")
 	rateMult := flag.Float64("rate-mult", 1, "sensitivity: multiply RatePerNode")
+	minRate := flag.Int("min-rate", 0, "minimum RatePerNode after rate-mult scaling (1 fixes integer truncation)")
 	dt := flag.Int("dt", 0, "override telemetry deadline in epochs (0 keeps config)")
 	ebMult := flag.Float64("ebytes-mult", 1, "sensitivity: multiply EbytesPerEpoch")
 	horizonMult := flag.Float64("horizon-mult", 1, "metric sensitivity (gate 13): multiply Horizon")
@@ -814,6 +819,9 @@ func main() {
 			label = "coalesce_suite"
 			for i := range wls {
 				wls[i].cfg.RatePerNode = int(float64(wls[i].cfg.RatePerNode) * *rateMult)
+				if *minRate > 0 && wls[i].cfg.RatePerNode < *minRate {
+					wls[i].cfg.RatePerNode = *minRate
+				}
 				wls[i].cfg.EbytesPerEpoch = int64(float64(wls[i].cfg.EbytesPerEpoch) * *ebMult)
 				wls[i].name = fmt.Sprintf("%s_n%d_r%d_e%d", wls[i].name, *nodes, int(*rateMult*1000), int(*ebMult*100))
 			}

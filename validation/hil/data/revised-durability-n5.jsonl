@@ -1,0 +1,15 @@
+{"cell": "durability_150s_n5", "arm": "fair", "rep": 1, "acked": 4658, "q_answered": 25447, "q_late": 101, "late_frac": 0.00395, "xtilde_gw": 0.775381, "w_final": [0.333333, 0.333333, 0.333333]}
+{"cell": "durability_150s_n5", "arm": "yield_legacy", "rep": 1, "acked": 4655, "q_answered": 25014, "q_late": 82, "late_frac": 0.00327, "xtilde_gw": 0.775704, "w_final": [0.154376, 0.256361, 0.589263]}
+{"cell": "durability_150s_n5", "arm": "yield", "rep": 1, "acked": 4411, "q_answered": 23533, "q_late": 14, "late_frac": 0.00059, "xtilde_gw": 0.75299, "w_final": [0.00049, 0.388127, 0.611384]}
+{"cell": "durability_150s_n5", "arm": "yield", "rep": 2, "acked": 4658, "q_answered": 25272, "q_late": 146, "late_frac": 0.00574, "xtilde_gw": 0.774784, "w_final": [0.000413, 0.413764, 0.585823]}
+{"cell": "durability_150s_n5", "arm": "fair", "rep": 2, "acked": 4662, "q_answered": 25148, "q_late": 83, "late_frac": 0.00329, "xtilde_gw": 0.775983, "w_final": [0.333333, 0.333333, 0.333333]}
+{"cell": "durability_150s_n5", "arm": "yield_legacy", "rep": 2, "acked": 4660, "q_answered": 24961, "q_late": 106, "late_frac": 0.00423, "xtilde_gw": 0.77548, "w_final": [0.146456, 0.265796, 0.587748]}
+{"cell": "durability_150s_n5", "arm": "yield_legacy", "rep": 3, "acked": 4660, "q_answered": 24960, "q_late": 159, "late_frac": 0.00633, "xtilde_gw": 0.774779, "w_final": [0.119516, 0.25582, 0.624664]}
+{"cell": "durability_150s_n5", "arm": "fair", "rep": 3, "acked": 4633, "q_answered": 24714, "q_late": 113, "late_frac": 0.00455, "xtilde_gw": 0.772802, "w_final": [0.333333, 0.333333, 0.333333]}
+{"cell": "durability_150s_n5", "arm": "yield", "rep": 3, "acked": 4509, "q_answered": 23857, "q_late": 34, "late_frac": 0.00142, "xtilde_gw": 0.762042, "w_final": [0.000531, 0.433803, 0.565665]}
+{"cell": "durability_150s_n5", "arm": "fair", "rep": 4, "acked": 4529, "q_answered": 24405, "q_late": 103, "late_frac": 0.0042, "xtilde_gw": 0.763019, "w_final": [0.333333, 0.333333, 0.333333]}
+{"cell": "durability_150s_n5", "arm": "yield", "rep": 4, "acked": 4656, "q_answered": 24862, "q_late": 93, "late_frac": 0.00373, "xtilde_gw": 0.775266, "w_final": [0.000395, 0.39171, 0.607896]}
+{"cell": "durability_150s_n5", "arm": "yield_legacy", "rep": 4, "acked": 4660, "q_answered": 24798, "q_late": 75, "late_frac": 0.00302, "xtilde_gw": 0.775884, "w_final": [0.149351, 0.267099, 0.583551]}
+{"cell": "durability_150s_n5", "arm": "yield", "rep": 5, "acked": 4582, "q_answered": 23883, "q_late": 76, "late_frac": 0.00317, "xtilde_gw": 0.768408, "w_final": [0.000558, 0.434519, 0.564923]}
+{"cell": "durability_150s_n5", "arm": "fair", "rep": 5, "acked": 4637, "q_answered": 24920, "q_late": 71, "late_frac": 0.00284, "xtilde_gw": 0.773753, "w_final": [0.333333, 0.333333, 0.333333]}
+{"cell": "durability_150s_n5", "arm": "yield_legacy", "rep": 5, "acked": 4649, "q_answered": 24759, "q_late": 202, "late_frac": 0.00809, "xtilde_gw": 0.773145, "w_final": [0.160486, 0.273627, 0.565888]}

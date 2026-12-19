@@ -25,11 +25,14 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"runtime"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
 	"syscall"
 	"time"
+	"unsafe"
 
 	mqtt "github.com/eclipse/paho.mqtt.golang"
 	"github.com/google/uuid"
@@ -186,6 +189,21 @@ func cpuSec() float64 {
 		float64(ru.Stime.Sec) + float64(ru.Stime.Usec)*1e-6
 }
 
+// threadCPUSec measures CPU time of the CALLING OS thread only
+// (CLOCK_THREAD_CPUTIME_ID). Callers must runtime.LockOSThread() for the
+// duration of the measured region so the goroutine cannot migrate to another
+// thread mid-measurement; otherwise getrusage(RUSAGE_SELF) would charge
+// concurrent ingest/query/GC/TLS work of other goroutines to the wrong class.
+func threadCPUSec() float64 {
+	var ts syscall.Timespec
+	_, _, errno := syscall.Syscall(syscall.SYS_CLOCK_GETTIME, 3,
+		uintptr(unsafe.Pointer(&ts)), 0)
+	if errno != 0 {
+		return cpuSec()
+	}
+	return float64(ts.Sec) + float64(ts.Nsec)*1e-9
+}
+
 type pendingRow struct {
 	ID      string
 	Sensor  string
@@ -263,7 +281,10 @@ func main() {
 	commandAt := flag.Duration("command-at", 0, "inject a command at this time to exercise C reclaim")
 	duration := flag.Duration("duration", 30*time.Second, "total run duration")
 	epochOut := flag.String("epoch-out", "", "per-epoch CSV")
-	policyName := flag.String("policy", "yield", "yield (submitted realised-yield rule, default)|fair|backlog|semantic|both|edf|greedy|max_weight|dpp|wf2q|eevdf|strict_priority|demand|wip|bp_cost|backpressure (comparison arms)")
+	policyName := flag.String("policy", "yield", "yield (submitted time-invariant windowed rule, default)|yield_legacy (frozen cumulative rule)|fair|backlog|semantic|both|edf|greedy|max_weight|dpp|wf2q|eevdf|strict_priority|demand|wip|bp_cost|backpressure (comparison arms)")
+	yieldGamma := flag.Float64("yield-gamma", 0.125, "EWMA factor of the windowed yield estimator (1/gamma epochs of effective window)")
+	yieldWindow := flag.Bool("yield-window", true, "use the time-invariant EWMA estimator for -policy yield")
+	qFloor := flag.Bool("q-floor", true, "bound query weight at its fluid density 1/(c_Q lambda_Q)")
 	fromBackendTopic := flag.Bool("backend-topic", false, "subscribe to gateways/<gw>/telemetry/+ (real ESP32 path)")
 	qRate := flag.Int("q-rate", 0, "synthetic queries/s at the gateway (0 disables Q load)")
 	asyncPub := flag.Bool("asyncpub", false, "hand publishes to a sender goroutine instead of calling Publish inside the epoch loop")
@@ -291,6 +312,7 @@ func main() {
 	coalesce := *policyName == "semantic" || *policyName == "both"
 	useDemandWeights := *policyName == "backlog" || *policyName == "both"
 	useYieldWeights := *policyName == "yield"
+	useLegacyYield := *policyName == "yield_legacy"
 
 	if *ca == "" {
 		fmt.Fprintln(os.Stderr, "-ca is required")
@@ -381,7 +403,7 @@ func main() {
 		}
 	}
 
-	fmt.Fprintln(eo, "epoch,t,ingest_cpu,bytes_pending,f_T,f_E,f_Q,X_cpu,egress_batches,egress_cpuBudget,egress_cpuMeasured,pending,inflight,committed,infeasible,b_C,offered_T,offered_E,offered_Q,earned_T,earned_E,earned_Q,work_T,work_E,work_Q,w_T,w_E,w_Q,xtilde_gw,q_answered,q_late,t_queue,t_drops,admitted,acked,t_budget_left,t_cost_ms,window_blocked,urg_T,starv_T,starv_E,starv_Q,floor_scaled")
+	fmt.Fprintln(eo, "epoch,t,ingest_cpu,bytes_pending,f_T,f_E,f_Q,X_cpu,egress_batches,egress_cpuBudget,egress_cpuMeasured,pending,inflight,committed,infeasible,b_C,offered_T,offered_E,offered_Q,earned_T,earned_E,earned_Q,work_T,work_E,work_Q,w_T,w_E,w_Q,xtilde_gw,q_answered,q_late,t_queue,t_drops,admitted,acked,t_budget_left,t_cost_ms,window_blocked,urg_T,starv_T,starv_E,starv_Q,floor_scaled,epoch_work_T,epoch_work_E,epoch_work_Q,quota_T,quota_E,quota_Q,ew_offered_T,ew_offered_E,ew_offered_Q,ew_earned_T,ew_earned_E,ew_earned_Q,ew_work_T,ew_work_E,ew_work_Q,fsm_state,u_cpu,b_frac")
 
 	prior, wMin, cQ := schedsim.YieldDefaults()
 	var signKey = []byte("cloud3-egress-integrity-key-000000") // exactly 32 bytes for AES-256
@@ -394,6 +416,23 @@ func main() {
 	// Cumulative per-class counters feeding the realised-yield rule. T/E come
 	// from the three physical boards, Q from the synthetic gateway load.
 	var offered, earned, classWork [3]float64
+	// EWMA estimator state (per-epoch deltas), mirroring schedsim.YieldWindow.
+	var ewOffered, ewEarned, ewWork [3]float64
+	var lastOffered, lastEarned, lastWork, prevWork [3]float64
+	var ewInit bool
+	var qRateSlow float64
+	var prevWindowBlocked int
+	fsmState := "EQUAL"
+	var fsmHiRun, fsmLoRun int
+	var fsmWinBlk [8]float64
+	var fsmWinIdx, fsmWinN int
+	var fsmUCPU, fsmBFrac float64
+	allowedCores := readAllowedCores()
+	_, prevProcStat := readCoreBusy(allowedCores, [2]uint64{})
+	gamma := *yieldGamma
+	if gamma <= 0 || gamma > 1 {
+		gamma = 0.125
+	}
 	var qAnswered, qLate atomic.Int64
 	// Restart recovery: reload pending ledger rows so a killed gateway
 	// re-egresses them instead of orphaning durable batches (the ledger was
@@ -431,10 +470,14 @@ func main() {
 	var ingestBatches atomic.Int64
 	var workMu sync.Mutex // serialises getrusage deltas so classes do not overlap
 	measure := func(k int, fn func()) float64 {
+		// Pin this goroutine and measure its own thread CPU time so other
+		// classes, ACK handlers, TLS I/O and GC cannot contaminate the delta.
+		runtime.LockOSThread()
+		defer runtime.UnlockOSThread()
 		workMu.Lock()
-		t0 := cpuSec()
+		t0 := threadCPUSec()
 		fn()
-		dt := cpuSec() - t0
+		dt := threadCPUSec() - t0
 		classWork[k] += dt
 		workMu.Unlock()
 		return dt
@@ -545,12 +588,14 @@ func main() {
 
 	onNodeMessage := func(_ mqtt.Client, msg mqtt.Message) {
 		ingestBatches.Add(1)
-		t0 := cpuSec()
+		runtime.LockOSThread()
+		defer runtime.UnlockOSThread()
+		t0 := threadCPUSec()
 		defer func() {
 			// Same lock as measure(): both write classWork, and the epoch
 			// snapshot reads it under mu — one lock for all three accesses.
 			workMu.Lock()
-			d := cpuSec() - t0
+			d := threadCPUSec() - t0
 			classWork[0] += d
 			workMu.Unlock()
 			mu.Lock()
@@ -694,6 +739,7 @@ func main() {
 	// registered deadline. It is NOT node hardware traffic; the runbook says so.
 	if *qRate > 0 {
 		go func() {
+			runtime.LockOSThread()
 			tq := time.NewTicker(time.Second / time.Duration(*qRate))
 			defer tq.Stop()
 			for {
@@ -834,7 +880,162 @@ func main() {
 			// inconsistent with offered_Q/earned_Q in the CSV row.
 			qaSnap, qlSnap := qAnswered.Load(), qLate.Load()
 			mu.Unlock()
-			if useYieldWeights {
+			epochWork := [3]float64{}
+			for k := 0; k < 3; k++ {
+				epochWork[k] = yi.Work[k] - prevWork[k]
+				if epochWork[k] < 0 {
+					epochWork[k] = 0
+				}
+			}
+			prevWork = yi.Work
+			if useYieldWeights && *yieldWindow {
+				if !ewInit {
+					lastOffered, lastEarned, lastWork = [3]float64{}, [3]float64{}, [3]float64{}
+					ewInit = true
+				}
+				for k := 0; k < 3; k++ {
+					dO := yi.Offered[k] - lastOffered[k]
+					dE := yi.Earned[k] - lastEarned[k]
+					dW := yi.Work[k] - lastWork[k]
+					if dO < 0 {
+						dO = 0
+					}
+					if dE < 0 {
+						dE = 0
+					}
+					if dW < 0 {
+						dW = 0
+					}
+					ewOffered[k] = (1-gamma)*ewOffered[k] + gamma*dO
+					ewEarned[k] = (1-gamma)*ewEarned[k] + gamma*dE
+					ewWork[k] = (1-gamma)*ewWork[k] + gamma*dW
+					if k == 2 && dO > 0 {
+						if qRateSlow <= 0 {
+							qRateSlow = dO
+						} else {
+							const gammaQ = 0.025
+							qRateSlow = (1-gammaQ)*qRateSlow + gammaQ*dO
+						}
+					}
+				}
+				lastOffered, lastEarned, lastWork = yi.Offered, yi.Earned, yi.Work
+				var qFloorW float64
+				if *qFloor && qRateSlow > 1e-12 {
+					// Slow EWMA offered query rate (gamma_q = 0.025); gateway offered
+					// counters are scaled by prior=u/c, hence cQ.
+					qFloorW = prior[2] / (cQ * qRateSlow)
+				}
+				weights = schedsim.WeightsFromWindowedYield(schedsim.YieldInput{
+					Offered: ewOffered, Earned: ewEarned, Work: ewWork,
+					Prior: prior, WMin: wMin, QFloor: qFloorW,
+				})
+			} else if *policyName == "fsm" {
+				// Online 3-state closed-loop hysteresis FSM: EQUAL / EFF / BACKLOG.
+				if !ewInit {
+					lastOffered, lastEarned, lastWork = [3]float64{}, [3]float64{}, [3]float64{}
+					ewInit = true
+				}
+				for k := 0; k < 3; k++ {
+					dO := yi.Offered[k] - lastOffered[k]
+					dE := yi.Earned[k] - lastEarned[k]
+					dW := yi.Work[k] - lastWork[k]
+					if dO < 0 { dO = 0 }
+					if dE < 0 { dE = 0 }
+					if dW < 0 { dW = 0 }
+					ewOffered[k] = (1-gamma)*ewOffered[k] + gamma*dO
+					ewEarned[k] = (1-gamma)*ewEarned[k] + gamma*dE
+					ewWork[k] = (1-gamma)*ewWork[k] + gamma*dW
+					if k == 2 && dO > 0 {
+						if qRateSlow <= 0 { qRateSlow = dO } else { qRateSlow = 0.975*qRateSlow + 0.025*dO }
+					}
+				}
+				lastOffered, lastEarned, lastWork = yi.Offered, yi.Earned, yi.Work
+				if prevWindowBlocked > 0 {
+					fsmWinBlk[fsmWinIdx] = 1
+				} else {
+					fsmWinBlk[fsmWinIdx] = 0
+				}
+				fsmWinIdx = (fsmWinIdx + 1) % len(fsmWinBlk)
+				if fsmWinN < len(fsmWinBlk) {
+					fsmWinN++
+				}
+				bSum := 0.0
+				for i := 0; i < fsmWinN; i++ {
+					bSum += fsmWinBlk[i]
+				}
+				bFrac := bSum / float64(fsmWinN)
+				qSum := P * (*epoch).Seconds()
+				wSum := epochWork[0] + epochWork[1] + epochWork[2]
+				uCPU := 0.0
+				if qSum > 1e-9 {
+					uCPU = wSum / qSum
+				}
+				var coreBusy float64
+				coreBusy, prevProcStat = readCoreBusy(allowedCores, prevProcStat)
+				if coreBusy > uCPU {
+					uCPU = coreBusy
+				}
+				if uCPU > 1.0 {
+					uCPU = 1.0
+				}
+				fsmUCPU = uCPU
+				fsmBFrac = bFrac
+				coupled := (*eSpool == "") && bFrac <= 0.5
+				const uHi, uLo = 0.75, 0.45
+				if uCPU > uHi {
+					fsmHiRun++
+				} else {
+					fsmHiRun = 0
+				}
+				if uCPU < uLo || (*eSpool == "" && bFrac > 0.5) {
+					fsmLoRun++
+				} else {
+					fsmLoRun = 0
+				}
+				switch fsmState {
+				case "EQUAL":
+					if fsmHiRun >= 2 {
+						if coupled {
+							fsmState = "EFF"
+						} else if *eSpool != "" {
+							fsmState = "BACKLOG"
+						}
+					}
+				case "EFF":
+					if *eSpool != "" && fsmHiRun >= 2 {
+						fsmState = "BACKLOG"
+					} else if fsmLoRun >= 4 {
+						fsmState = "EQUAL"
+					}
+				case "BACKLOG":
+					if fsmLoRun >= 4 {
+						fsmState = "EQUAL"
+					} else if *eSpool == "" {
+						fsmState = "EQUAL"
+					}
+				}
+				switch fsmState {
+				case "EFF":
+					var qFloorW float64
+					if *qFloor && qRateSlow > 1e-12 {
+						qFloorW = prior[2] / (cQ * qRateSlow)
+					}
+					weights = schedsim.WeightsFromWindowedYield(schedsim.YieldInput{
+						Offered: ewOffered, Earned: ewEarned, Work: ewWork,
+						Prior: prior, WMin: wMin, QFloor: qFloorW,
+					})
+				case "BACKLOG":
+					// Greedy density weights protected by query floor
+					mu.Lock()
+					qT, qE := float64(len(tQueue)), float64(len(pending))
+					mu.Unlock()
+					wB := [3]float64{qT*prior[0] + 1e-6, qE*prior[1] + 1e-6, float64(*qRate)*cQ*prior[2] + 1e-6}
+					sB := wB[0] + wB[1] + wB[2]
+					weights = [3]float64{wB[0] / sB, wB[1] / sB, wB[2] / sB}
+				default:
+					weights = [3]float64{1.0 / 3.0, 1.0 / 3.0, 1.0 / 3.0}
+				}
+			} else if useYieldWeights || useLegacyYield {
 				weights = schedsim.WeightsFromYield(yi)
 			} else if *policyName == "dpp" {
 				weights = dppWeightsGW(yi, [3]float64{wT, wE, float64(*qRate) * cQ})
@@ -1371,8 +1572,11 @@ func main() {
 			tc := tCost
 			mu.Unlock()
 			xCPU := cpuSec() - x0
+			epS := (*epoch).Seconds()
 			fmt.Fprintf(eo, "%d,%s,%.6f,%d,%.4f,%.4f,%.4f,%.6f,%d,%.6f,%.6f,%d,%d,%d,%v,%.3f,"+
-				"%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%d,%d,%d,%d,%d,%d,%.6f,%.3f,%d,%.6f,%d,%d,%d,%v\n",
+				"%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%d,%d,%d,%d,%d,%d,%.6f,%.3f,%d,%.6f,%d,%d,%d,%v,"+
+				"%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,"+
+				"%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%s,%.4f,%.4f\n",
 				epochN, time.Since(start).Round(time.Millisecond), wT, bytesPending,
 				alloc.F[0], alloc.F[1], alloc.F[2], xCPU, egressN, egressCPU, egMeasured,
 				len(pending), inflightN, committed.Load(), alloc.Infeasible, bC,
@@ -1381,7 +1585,14 @@ func main() {
 				yi.Work[0], yi.Work[1], yi.Work[2],
 				weights[0], weights[1], weights[2], xtGW, qaSnap, qlSnap,
 				qDepth, tDrops.Load(), admitted, acked, tBudgetLeftEpoch, tc*1000, windowBlocked,
-				urgentT, starveStreak[0], starveStreak[1], starveStreak[2], alloc.FloorScaled)
+				urgentT, starveStreak[0], starveStreak[1], starveStreak[2], alloc.FloorScaled,
+				epochWork[0], epochWork[1], epochWork[2],
+				alloc.F[0]*epS, alloc.F[1]*epS, alloc.F[2]*epS,
+				ewOffered[0], ewOffered[1], ewOffered[2],
+				ewEarned[0], ewEarned[1], ewEarned[2],
+				ewWork[0], ewWork[1], ewWork[2],
+				fsmState, fsmUCPU, fsmBFrac)
+			prevWindowBlocked = windowBlocked
 			if po != nil {
 				ms := func(a, b time.Time) float64 { return float64(b.Sub(a).Microseconds()) / 1000.0 }
 				body := time.Since(tEpoch)
@@ -1396,4 +1607,90 @@ func main() {
 			}
 		}
 	}
+}
+
+func readAllowedCores() []int {
+	b, err := os.ReadFile("/proc/self/status")
+	if err != nil {
+		return nil
+	}
+	var cores []int
+	for _, line := range strings.Split(string(b), "\n") {
+		if !strings.HasPrefix(line, "Cpus_allowed_list:") {
+			continue
+		}
+		spec := strings.TrimSpace(strings.TrimPrefix(line, "Cpus_allowed_list:"))
+		for _, part := range strings.Split(spec, ",") {
+			part = strings.TrimSpace(part)
+			if part == "" {
+				continue
+			}
+			if idx := strings.IndexByte(part, '-'); idx >= 0 {
+				lo, err1 := strconv.Atoi(part[:idx])
+				hi, err2 := strconv.Atoi(part[idx+1:])
+				if err1 == nil && err2 == nil {
+					for c := lo; c <= hi; c++ {
+						cores = append(cores, c)
+					}
+				}
+			} else if c, err1 := strconv.Atoi(part); err1 == nil {
+				cores = append(cores, c)
+			}
+		}
+		break
+	}
+	return cores
+}
+
+func readCoreBusy(cores []int, prev [2]uint64) (float64, [2]uint64) {
+	b, err := os.ReadFile("/proc/stat")
+	if err != nil {
+		return 0, prev
+	}
+	want := make(map[string]bool, len(cores))
+	if len(cores) == 0 {
+		want["cpu"] = true
+	} else {
+		for _, c := range cores {
+			want["cpu"+strconv.Itoa(c)] = true
+		}
+	}
+	var busy, total uint64
+	for _, line := range strings.Split(string(b), "\n") {
+		fields := strings.Fields(line)
+		if len(fields) < 5 || !want[fields[0]] {
+			continue
+		}
+		var vals [10]uint64
+		n := len(fields) - 1
+		if n > len(vals) {
+			n = len(vals)
+		}
+		for i := 0; i < n; i++ {
+			vals[i], _ = strconv.ParseUint(fields[i+1], 10, 64)
+			total += vals[i]
+		}
+		// active = total - idle (vals[3]) - iowait (vals[4])
+		idle := vals[3]
+		if n > 4 {
+			idle += vals[4]
+		}
+		if total >= idle {
+			busy += vals[0] + vals[1] + vals[2]
+			for i := 5; i < n; i++ {
+				busy += vals[i]
+			}
+		}
+	}
+	cur := [2]uint64{busy, total}
+	if prev[1] == 0 || cur[1] <= prev[1] || cur[0] < prev[0] {
+		return 0, cur
+	}
+	frac := float64(cur[0]-prev[0]) / float64(cur[1]-prev[1])
+	if frac < 0 {
+		frac = 0
+	} else if frac > 1 {
+		frac = 1
+	}
+	return frac, cur
 }

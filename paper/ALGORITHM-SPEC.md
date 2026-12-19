@@ -250,3 +250,27 @@ the cost model.
 Note on `schedsim`'s `RegimeSelect`: that flag implements an older backlog-fraction rule with
 three regimes. It is retained for the historical gate runs and is **not** the canonical
 selector; nothing in the paper reports it as such.
+
+
+---
+
+## 10. Revised windowed estimator and thread-isolated accounting (Q1 revision)
+
+To eliminate the $1/t$ cumulative decay and nominal-load query starvation identified in review:
+
+- **Windowed EWMA rates (`YieldWindow`, $\gamma = 0.125$, 8-epoch horizon):**
+  Per-epoch deltas $(\Delta V_k^{\rm off}, \Delta E_k, \Delta W_k)$ are smoothed via EWMA
+  $\dot{X}_k(t) = (1 - \gamma)\dot{X}_k(t-1) + \gamma \Delta X_k(t)$ (`WeightsFromWindowedYield`
+  / `windowedWeights`, simulator policy `quota_yieldwq`, gateway `-policy yield`). The
+  historical cumulative estimator remains selectable via `-policy yield_legacy` for ablation.
+- **Query density floor:** Before normalisation, the query class weight is bounded below by
+  $w_Q^{\rm fl} = p_Q / \dot{V}_Q^{\rm off}$ (using the per-query prior density $p_Q = u_Q/c_Q$)
+  when $\dot{V}_Q^{\rm off} > 0$, preventing hard-zeroing under nominal load without queue thresholds.
+- **Thread-isolated CPU accounting:** In `cmd/gatewayingest`, per-class CPU work is measured on
+  OS-locked threads (`runtime.LockOSThread()` + `CLOCK_THREAD_CPUTIME_ID`, clock ID 3) for ingest
+  (`T`), egress (`E`), and queries (`Q`), with epoch-level `epoch_work_{T,E,Q}` and
+  `quota_{T,E,Q}` logged for quota-fidelity auditing.
+- **Physical-signal hysteresis switch (`validation/hil/fsm_switch.py`):** Offline replay over
+  gateway-observable signals (`U_cpu = sum(epoch_work_k)/sum(quota_k)`, 8-epoch credit-window
+  blocked fraction, and spool flag) with `U_hi = 0.85`, `U_lo = 0.50`, enter dwell 2 epochs,
+  leave dwell 4 epochs.

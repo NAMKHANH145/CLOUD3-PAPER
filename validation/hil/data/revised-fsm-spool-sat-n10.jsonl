@@ -1,0 +1,40 @@
+{"cell": "fsm_spool_sat_n10", "arm": "backlog", "rep": 1, "committed": 1164, "admitted": 1160, "late_frac": 0.10364, "t_drops": 0, "xtilde_gw": 0.964882, "states": {"EQUAL": 26}}
+{"cell": "fsm_spool_sat_n10", "arm": "fsm", "rep": 1, "committed": 1164, "admitted": 1159, "late_frac": 0.06099, "t_drops": 0, "xtilde_gw": 0.979098, "states": {"EQUAL": 11, "BACKLOG": 16}}
+{"cell": "fsm_spool_sat_n10", "arm": "fair", "rep": 1, "committed": 1164, "admitted": 1160, "late_frac": 0.03005, "t_drops": 0, "xtilde_gw": 0.989314, "states": {"EQUAL": 26}}
+{"cell": "fsm_spool_sat_n10", "arm": "yield", "rep": 1, "committed": 1164, "admitted": 1160, "late_frac": 0.0, "t_drops": 0, "xtilde_gw": 0.998854, "states": {"EQUAL": 28}}
+{"cell": "fsm_spool_sat_n10", "arm": "fair", "rep": 2, "committed": 1164, "admitted": 1160, "late_frac": 0.0, "t_drops": 0, "xtilde_gw": 0.999427, "states": {"EQUAL": 28}}
+{"cell": "fsm_spool_sat_n10", "arm": "yield", "rep": 2, "committed": 1164, "admitted": 1160, "late_frac": 0.0, "t_drops": 0, "xtilde_gw": 0.999427, "states": {"EQUAL": 28}}
+{"cell": "fsm_spool_sat_n10", "arm": "backlog", "rep": 2, "committed": 1164, "admitted": 1160, "late_frac": 0.05627, "t_drops": 0, "xtilde_gw": 0.980671, "states": {"EQUAL": 28}}
+{"cell": "fsm_spool_sat_n10", "arm": "fsm", "rep": 2, "committed": 1164, "admitted": 1160, "late_frac": 0.03134, "t_drops": 0, "xtilde_gw": 0.988407, "states": {"EQUAL": 12, "BACKLOG": 15}}
+{"cell": "fsm_spool_sat_n10", "arm": "yield", "rep": 3, "committed": 1164, "admitted": 1160, "late_frac": 0.0, "t_drops": 0, "xtilde_gw": 0.998854, "states": {"EQUAL": 28}}
+{"cell": "fsm_spool_sat_n10", "arm": "backlog", "rep": 3, "committed": 1164, "admitted": 1160, "late_frac": 0.22937, "t_drops": 0, "xtilde_gw": 0.92297, "states": {"EQUAL": 28}}
+{"cell": "fsm_spool_sat_n10", "arm": "fair", "rep": 3, "committed": 1164, "admitted": 1160, "late_frac": 0.0, "t_drops": 0, "xtilde_gw": 0.998282, "states": {"EQUAL": 28}}
+{"cell": "fsm_spool_sat_n10", "arm": "fsm", "rep": 3, "committed": 1164, "admitted": 1155, "late_frac": 0.0, "t_drops": 0, "xtilde_gw": 1.0, "states": {"EQUAL": 14, "BACKLOG": 14}}
+{"cell": "fsm_spool_sat_n10", "arm": "fsm", "rep": 4, "committed": 1164, "admitted": 1160, "late_frac": 0.01109, "t_drops": 0, "xtilde_gw": 0.99573, "states": {"EQUAL": 12, "BACKLOG": 16}}
+{"cell": "fsm_spool_sat_n10", "arm": "fair", "rep": 4, "committed": 1164, "admitted": 1160, "late_frac": 0.0, "t_drops": 0, "xtilde_gw": 0.998854, "states": {"EQUAL": 28}}
+{"cell": "fsm_spool_sat_n10", "arm": "backlog", "rep": 4, "committed": 1163, "admitted": 1159, "late_frac": 0.23275, "t_drops": 0, "xtilde_gw": 0.92127, "states": {"EQUAL": 28}}
+{"cell": "fsm_spool_sat_n10", "arm": "yield", "rep": 4, "committed": 1164, "admitted": 1159, "late_frac": 0.0, "t_drops": 0, "xtilde_gw": 0.999427, "states": {"EQUAL": 28}}
+{"cell": "fsm_spool_sat_n10", "arm": "backlog", "rep": 5, "committed": 1164, "admitted": 1159, "late_frac": 0.09988, "t_drops": 0, "xtilde_gw": 0.966133, "states": {"EQUAL": 28}}
+{"cell": "fsm_spool_sat_n10", "arm": "fair", "rep": 5, "committed": 1164, "admitted": 1160, "late_frac": 0.0003, "t_drops": 0, "xtilde_gw": 0.998756, "states": {"EQUAL": 28}}
+{"cell": "fsm_spool_sat_n10", "arm": "fsm", "rep": 5, "committed": 1164, "admitted": 1160, "late_frac": 0.10199, "t_drops": 0, "xtilde_gw": 0.966003, "states": {"EQUAL": 14, "BACKLOG": 11}}
+{"cell": "fsm_spool_sat_n10", "arm": "yield", "rep": 5, "committed": 1162, "admitted": 1158, "late_frac": 0.03978, "t_drops": 0, "xtilde_gw": 0.986166, "states": {"EQUAL": 26}}
+{"cell": "fsm_spool_sat_n10", "arm": "fsm", "rep": 6, "committed": 1164, "admitted": 1160, "late_frac": 0.00574, "t_drops": 0, "xtilde_gw": 0.99694, "states": {"EQUAL": 12, "BACKLOG": 16}}
+{"cell": "fsm_spool_sat_n10", "arm": "fair", "rep": 6, "committed": 1164, "admitted": 1160, "late_frac": 0.0, "t_drops": 0, "xtilde_gw": 0.999427, "states": {"EQUAL": 28}}
+{"cell": "fsm_spool_sat_n10", "arm": "backlog", "rep": 6, "committed": 1164, "admitted": 1160, "late_frac": 0.10844, "t_drops": 0, "xtilde_gw": 0.963281, "states": {"EQUAL": 28}}
+{"cell": "fsm_spool_sat_n10", "arm": "yield", "rep": 6, "committed": 1163, "admitted": 1159, "late_frac": 0.0006, "t_drops": 0, "xtilde_gw": 0.997508, "states": {"EQUAL": 27}}
+{"cell": "fsm_spool_sat_n10", "arm": "backlog", "rep": 7, "committed": 1164, "admitted": 1159, "late_frac": 0.23317, "t_drops": 0, "xtilde_gw": 0.922278, "states": {"EQUAL": 26}}
+{"cell": "fsm_spool_sat_n10", "arm": "fair", "rep": 7, "committed": 1164, "admitted": 1160, "late_frac": 0.00854, "t_drops": 0, "xtilde_gw": 0.996007, "states": {"EQUAL": 27}}
+{"cell": "fsm_spool_sat_n10", "arm": "yield", "rep": 7, "committed": 1164, "admitted": 1160, "late_frac": 0.0, "t_drops": 0, "xtilde_gw": 0.998854, "states": {"EQUAL": 28}}
+{"cell": "fsm_spool_sat_n10", "arm": "fsm", "rep": 7, "committed": 1164, "admitted": 1159, "late_frac": 0.03711, "t_drops": 0, "xtilde_gw": 0.987056, "states": {"EQUAL": 13, "BACKLOG": 14}}
+{"cell": "fsm_spool_sat_n10", "arm": "backlog", "rep": 8, "committed": 1164, "admitted": 1160, "late_frac": 0.07094, "t_drops": 0, "xtilde_gw": 0.975209, "states": {"EQUAL": 28}}
+{"cell": "fsm_spool_sat_n10", "arm": "fair", "rep": 8, "committed": 1163, "admitted": 1158, "late_frac": 0.099, "t_drops": 0, "xtilde_gw": 0.966425, "states": {"EQUAL": 25}}
+{"cell": "fsm_spool_sat_n10", "arm": "yield", "rep": 8, "committed": 1164, "admitted": 1160, "late_frac": 0.00094, "t_drops": 0, "xtilde_gw": 0.998542, "states": {"EQUAL": 28}}
+{"cell": "fsm_spool_sat_n10", "arm": "fsm", "rep": 8, "committed": 1164, "admitted": 1158, "late_frac": 0.02649, "t_drops": 0, "xtilde_gw": 0.991169, "states": {"EQUAL": 10, "BACKLOG": 18}}
+{"cell": "fsm_spool_sat_n10", "arm": "fair", "rep": 9, "committed": 1164, "admitted": 1160, "late_frac": 0.0, "t_drops": 0, "xtilde_gw": 1.0, "states": {"EQUAL": 28}}
+{"cell": "fsm_spool_sat_n10", "arm": "backlog", "rep": 9, "committed": 1164, "admitted": 1159, "late_frac": 0.24069, "t_drops": 0, "xtilde_gw": 0.919196, "states": {"EQUAL": 26}}
+{"cell": "fsm_spool_sat_n10", "arm": "fsm", "rep": 9, "committed": 779, "admitted": 774, "late_frac": 0.26752, "t_drops": 0, "xtilde_gw": 0.90997, "states": {"EQUAL": 13, "BACKLOG": 8}}
+{"cell": "fsm_spool_sat_n10", "arm": "yield", "rep": 9, "committed": 1164, "admitted": 1160, "late_frac": 0.0, "t_drops": 0, "xtilde_gw": 0.998854, "states": {"EQUAL": 28}}
+{"cell": "fsm_spool_sat_n10", "arm": "fsm", "rep": 10, "committed": 1164, "admitted": 1160, "late_frac": 0.04612, "t_drops": 0, "xtilde_gw": 0.983482, "states": {"EQUAL": 13, "BACKLOG": 14}}
+{"cell": "fsm_spool_sat_n10", "arm": "fair", "rep": 10, "committed": 1163, "admitted": 1158, "late_frac": 0.0, "t_drops": 0, "xtilde_gw": 0.999427, "states": {"EQUAL": 28}}
+{"cell": "fsm_spool_sat_n10", "arm": "yield", "rep": 10, "committed": 1164, "admitted": 1160, "late_frac": 0.0, "t_drops": 0, "xtilde_gw": 0.999427, "states": {"EQUAL": 28}}
+{"cell": "fsm_spool_sat_n10", "arm": "backlog", "rep": 10, "committed": 1164, "admitted": 1160, "late_frac": 0.19661, "t_drops": 0, "xtilde_gw": 0.933891, "states": {"EQUAL": 28}}

@@ -427,6 +427,12 @@ type Quota struct {
 	// samples can no longer be served, so their T gap must not keep steered CPU.
 	AdaptiveGap   bool
 	AdaptDropFrac float64 // threshold carried in the name; copied into cfg in Decide
+	// WindowedYield is the time-invariant estimator (revision 2): EWMA per-epoch
+	// deltas of offered/earned/work normalised by the offered RATE, so the
+	// weight converges to delta_k = 1/(c_k lambda_k) instead of decaying as
+	// 1/t. QFloor protects the deadline-bound query class at its fluid density.
+	WindowedYield bool
+	QFloor        bool
 	// YieldWeights allocates in proportion to the realised X̃ yield per core·s
 	// of each class: s_k / work_k, where s_k is the share of offered utility
 	// already earned and work_k the CPU actually spent on the class. It is the
@@ -492,6 +498,18 @@ func (q Quota) Name() string {
 	}
 	if q.TCap > 0 && q.YieldWeights && q.CoalesceLatest && q.NoLease && q.NoFloors {
 		return fmt.Sprintf("quota_cap%02d_yield_coalesce", int(q.TCap*100))
+	}
+	if q.WindowedYield && q.CoalesceLatest && q.NoLease && q.NoFloors {
+		if q.QFloor {
+			return "quota_yieldwq_coalesce"
+		}
+		return "quota_yieldw_coalesce"
+	}
+	if q.WindowedYield && q.NoLease && q.NoFloors {
+		if q.QFloor {
+			return "quota_yieldwq"
+		}
+		return "quota_yieldw"
 	}
 	if q.YieldWeights && q.CoalesceLatest && q.NoLease && q.NoFloors {
 		return "quota_yield_coalesce"
@@ -588,6 +606,19 @@ func (q Quota) Decide(cfg Config, st State) Decision {
 	}
 	if q.EGapWeights {
 		weights = eGapWeights(cfg, st)
+	}
+	if q.WindowedYield {
+		weights = windowedWeights(cfg, st)
+		if !q.QFloor {
+			// recompute without the Q floor for the ablation
+			yw := st.YieldWin
+			if yw.Init && yw.Offered[0]+yw.Offered[1]+yw.Offered[2] > 1e-12 {
+				weights = WeightsFromWindowedYield(YieldInput{
+					Offered: yw.Offered, Earned: yw.Earned, Work: yw.Work,
+					Prior: priorDensity(cfg), WMin: cfg.WMin,
+				})
+			}
+		}
 	}
 	if q.YieldWeights {
 		weights = yieldWeights(cfg, st)
@@ -1151,11 +1182,14 @@ func hybridWeights(cfg Config, st State, dropAware bool) [3]float64 {
 // per-class counters. Both then call the same WeightsFromYield, so there is one
 // rule and only the measurement source differs.
 type YieldInput struct {
-	Offered [3]float64 // V_k^off, cumulative offered utility (T, E, Q)
+	Offered [3]float64 // V_k^off, offered utility (cumulative or EWMA rate)
 	Earned  [3]float64 // utility actually committed/answered so far
 	Work    [3]float64 // CPU core·s actually spent on each class
 	Prior   [3]float64 // theoretical utility density U_k/c_k, used cold-start
 	WMin    float64    // registered starvation floor
+	// QFloor is an unnormalised lower bound on w_Q in the same units as w_k
+	// (epoch/core·s), i.e. the fluid density 1/(c_Q lambda_Q). Zero disables.
+	QFloor float64
 }
 
 // YieldDefaults exposes the registered calibration constants so the hardware
@@ -1205,6 +1239,71 @@ func WeightsFromYield(in YieldInput) [3]float64 {
 		w[k] /= sum
 	}
 	return w
+}
+
+// WeightsFromWindowedYield is the time-invariant allocation rule. Its inputs
+// are EWMA per-epoch deltas (Offered is a utility RATE, utility/epoch), so
+// y/Offered has unit epoch/core-s and does not shrink with run time. A class
+// with a closed gap keeps its natural density weight instead of being zeroed:
+// new arrivals reopen the gap every epoch, and zeroing caused the Q deadline
+// oscillation measured on hardware.
+func WeightsFromWindowedYield(in YieldInput) [3]float64 {
+	var w [3]float64
+	for k := 0; k < 3; k++ {
+		if in.Offered[k] <= 1e-12 {
+			continue
+		}
+		y := in.Prior[k]
+		if in.Earned[k] > 0 && in.Work[k] > 1e-12 {
+			y = in.Earned[k] / in.Work[k]
+		}
+		w[k] = y / in.Offered[k]
+		if w[k] < in.WMin {
+			w[k] = in.WMin
+		}
+	}
+	if in.QFloor > 0 && in.Offered[2] > 1e-12 && w[2] < in.QFloor {
+		w[2] = in.QFloor
+	}
+	var sum float64
+	for _, x := range w {
+		sum += x
+	}
+	if sum <= 0 {
+		return [3]float64{1.0 / 3, 1.0 / 3, 1.0 / 3}
+	}
+	for k := range w {
+		w[k] /= sum
+	}
+	return w
+}
+
+// windowedWeights reads the simulator's EWMA state. Before the first epoch the
+// theoretical density prior is used (normalised, floored).
+func windowedWeights(cfg Config, st State) [3]float64 {
+	// Q floor from a slow EWMA of offered query rate (gamma_q = 0.025):
+	// smooth for sparse queries yet time-invariant across long runs.
+	yw := st.YieldWin
+	var qFloor float64
+	if yw.QRateSlow > 1e-12 {
+		qFloor = priorDensity(cfg)[2] / yw.QRateSlow
+	} else if offered, _ := offeredEarned(cfg, st); offered[2] > 1e-12 {
+		elapsed := float64(st.T + 1)
+		if elapsed < 1 {
+			elapsed = 1
+		}
+		if rate := offered[2] / elapsed; rate > 1e-12 {
+			qFloor = priorDensity(cfg)[2] / rate
+		}
+	}
+	if !yw.Init || yw.Offered[0]+yw.Offered[1]+yw.Offered[2] <= 1e-12 {
+		d := priorDensity(cfg)
+		return finishWeights(d, [3]float64{1, 1, 1}, cfg.WMin)
+	}
+	return WeightsFromWindowedYield(YieldInput{
+		Offered: yw.Offered, Earned: yw.Earned, Work: yw.Work,
+		Prior: priorDensity(cfg), WMin: cfg.WMin, QFloor: qFloor,
+	})
 }
 
 // yieldWeights implements the realised-return allocation. For each class it

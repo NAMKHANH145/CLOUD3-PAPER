@@ -1,0 +1,15 @@
+{"cell": "fsm_spool_n5", "arm": "fsm", "rep": 1, "committed": 454, "q_answered": 2300, "q_late": 0, "late_frac": 0.0, "t_drops": 0, "xtilde_gw": 1.0, "states": {"EQUAL": 12, "BACKLOG": 16}}
+{"cell": "fsm_spool_n5", "arm": "fair", "rep": 1, "committed": 454, "q_answered": 2168, "q_late": 2, "late_frac": 0.00092, "t_drops": 0, "xtilde_gw": 0.999693, "states": {"EQUAL": 28}}
+{"cell": "fsm_spool_n5", "arm": "backlog", "rep": 1, "committed": 454, "q_answered": 2290, "q_late": 0, "late_frac": 0.0, "t_drops": 0, "xtilde_gw": 1.0, "states": {"EQUAL": 28}}
+{"cell": "fsm_spool_n5", "arm": "fsm", "rep": 2, "committed": 454, "q_answered": 2268, "q_late": 0, "late_frac": 0.0, "t_drops": 0, "xtilde_gw": 1.0, "states": {"EQUAL": 12, "BACKLOG": 16}}
+{"cell": "fsm_spool_n5", "arm": "fair", "rep": 2, "committed": 454, "q_answered": 2290, "q_late": 0, "late_frac": 0.0, "t_drops": 0, "xtilde_gw": 1.0, "states": {"EQUAL": 28}}
+{"cell": "fsm_spool_n5", "arm": "backlog", "rep": 2, "committed": 454, "q_answered": 2248, "q_late": 0, "late_frac": 0.0, "t_drops": 0, "xtilde_gw": 1.0, "states": {"EQUAL": 28}}
+{"cell": "fsm_spool_n5", "arm": "fair", "rep": 3, "committed": 454, "q_answered": 2173, "q_late": 106, "late_frac": 0.04651, "t_drops": 0, "xtilde_gw": 0.984496, "states": {"EQUAL": 27}}
+{"cell": "fsm_spool_n5", "arm": "backlog", "rep": 3, "committed": 454, "q_answered": 2296, "q_late": 0, "late_frac": 0.0, "t_drops": 0, "xtilde_gw": 1.0, "states": {"EQUAL": 28}}
+{"cell": "fsm_spool_n5", "arm": "fsm", "rep": 3, "committed": 454, "q_answered": 2281, "q_late": 0, "late_frac": 0.0, "t_drops": 0, "xtilde_gw": 1.0, "states": {"EQUAL": 8, "BACKLOG": 20}}
+{"cell": "fsm_spool_n5", "arm": "fsm", "rep": 4, "committed": 454, "q_answered": 2287, "q_late": 0, "late_frac": 0.0, "t_drops": 0, "xtilde_gw": 1.0, "states": {"EQUAL": 8, "BACKLOG": 20}}
+{"cell": "fsm_spool_n5", "arm": "backlog", "rep": 4, "committed": 454, "q_answered": 2263, "q_late": 0, "late_frac": 0.0, "t_drops": 0, "xtilde_gw": 1.0, "states": {"EQUAL": 28}}
+{"cell": "fsm_spool_n5", "arm": "fair", "rep": 4, "committed": 454, "q_answered": 2287, "q_late": 0, "late_frac": 0.0, "t_drops": 0, "xtilde_gw": 1.0, "states": {"EQUAL": 28}}
+{"cell": "fsm_spool_n5", "arm": "backlog", "rep": 5, "committed": 454, "q_answered": 2262, "q_late": 2, "late_frac": 0.00088, "t_drops": 0, "xtilde_gw": 0.999706, "states": {"EQUAL": 28}}
+{"cell": "fsm_spool_n5", "arm": "fair", "rep": 5, "committed": 454, "q_answered": 2279, "q_late": 0, "late_frac": 0.0, "t_drops": 0, "xtilde_gw": 1.0, "states": {"EQUAL": 28}}
+{"cell": "fsm_spool_n5", "arm": "fsm", "rep": 5, "committed": 454, "q_answered": 2236, "q_late": 24, "late_frac": 0.01062, "t_drops": 0, "xtilde_gw": 0.99646, "states": {"EQUAL": 10, "BACKLOG": 18}}

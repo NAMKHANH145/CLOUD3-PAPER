@@ -564,6 +564,43 @@ func ApplyEpoch(cfg Config, in State, dec Decision) State {
 		}
 	}
 
+	// Update the time-invariant EWMA estimator from this epoch's deltas. The
+	// legacy cumulative counters stay untouched so frozen gates reproduce.
+	offeredNow, earnedNow := offeredEarned(cfg, st)
+	gamma := cfg.YieldGamma
+	if gamma <= 0 || gamma > 1 {
+		gamma = 0.125
+	}
+	yw := &st.YieldWin
+	if !yw.Init {
+		yw.LastOffered = [3]float64{}
+		yw.LastEarned = [3]float64{}
+		yw.Init = true
+	}
+	for k := 0; k < 3; k++ {
+		dO := offeredNow[k] - yw.LastOffered[k]
+		dE := earnedNow[k] - yw.LastEarned[k]
+		if dO < 0 {
+			dO = 0
+		}
+		if dE < 0 {
+			dE = 0
+		}
+		yw.Offered[k] = (1-gamma)*yw.Offered[k] + gamma*dO
+		yw.Earned[k] = (1-gamma)*yw.Earned[k] + gamma*dE
+		yw.Work[k] = (1-gamma)*yw.Work[k] + gamma*st.ServedWork[k]
+		if k == 2 && dO > 0 {
+			if yw.QRateSlow <= 0 {
+				yw.QRateSlow = dO
+			} else {
+				const gammaQ = 0.025
+				yw.QRateSlow = (1-gammaQ)*yw.QRateSlow + gammaQ*dO
+			}
+		}
+	}
+	yw.LastOffered = offeredNow
+	yw.LastEarned = earnedNow
+
 	st.T++
 	return st
 }

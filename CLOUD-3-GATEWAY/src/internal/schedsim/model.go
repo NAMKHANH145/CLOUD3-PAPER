@@ -185,6 +185,23 @@ type Config struct {
 	AdaptDropThreshold float64 `json:"adapt_drop_threshold"`
 	Eps                float64 `json:"eps_starvation"`
 	SMax               int     `json:"s_max_epochs"`
+	// YieldGamma is the EWMA smoothing factor of the time-invariant estimator
+	// (1/gamma epochs of effective window; default 0.25 = 4 epochs).
+	YieldGamma float64 `json:"yield_gamma"`
+}
+
+// YieldWindow holds the exponentially weighted per-epoch deltas of offered
+// utility, earned utility and CPU work. Normalising earned/work by the offered
+// rate (utility/epoch) makes the weight invariant to run time t, unlike the
+// cumulative counters used by the frozen legacy rule.
+type YieldWindow struct {
+	Offered    [3]float64 `json:"offered"`
+	Earned     [3]float64 `json:"earned"`
+	Work       [3]float64 `json:"work"`
+	LastOffered [3]float64 `json:"-"`
+	LastEarned  [3]float64 `json:"-"`
+	QRateSlow   float64    `json:"-"`
+	Init        bool       `json:"-"`
 }
 
 // DefaultConfig returns a configuration anchored to the measured constants of
@@ -250,6 +267,7 @@ func DefaultConfig() Config {
 		WMin:      0.02,
 		Eps:       0.02,
 		SMax:      5,
+		YieldGamma: 0.125,
 	}
 }
 
@@ -421,6 +439,9 @@ type State struct {
 	// oracle search with Noise > 0 is unsupported (tests use Noise = 0).
 	rng *rng `json:"-"`
 
+	// YieldWin is the EWMA estimator state for the time-invariant yield rule.
+	YieldWin YieldWindow `json:"yield_window"`
+
 	// jitEpoch/jitVal cache the per-epoch service-time factor (one draw
 	// per epoch, shared by all jobs created that epoch) so cost noise is
 	// time-correlated like hardware load episodes, not i.i.d. per job.
@@ -454,6 +475,7 @@ func (s State) Clone() State {
 	out.TotalWork = s.TotalWork
 	out.TotalCmd = s.TotalCmd
 	out.Starv = s.Starv
+	out.YieldWin = s.YieldWin
 	out.Violations = append([]Violation(nil), s.Violations...)
 	out.rng = s.rng
 	out.jitEpoch = s.jitEpoch

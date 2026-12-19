@@ -1,0 +1,50 @@
+{"cell": "fsm_ack_n10", "arm": "wf2q", "rep": 1, "acked": 509, "q_answered": 2542, "q_late": 1, "late_frac": 0.00039, "t_drops": 0, "xtilde_gw": 0.980785, "states": {"EQUAL": 32}}
+{"cell": "fsm_ack_n10", "arm": "fair", "rep": 1, "acked": 524, "q_answered": 2656, "q_late": 2, "late_frac": 0.00075, "t_drops": 0, "xtilde_gw": 0.999749, "states": {"EQUAL": 32}}
+{"cell": "fsm_ack_n10", "arm": "yield", "rep": 1, "acked": 524, "q_answered": 2422, "q_late": 5, "late_frac": 0.00206, "t_drops": 0, "xtilde_gw": 0.999313, "states": {"EQUAL": 32}}
+{"cell": "fsm_ack_n10", "arm": "fsm", "rep": 1, "acked": 524, "q_answered": 2488, "q_late": 2, "late_frac": 0.0008, "t_drops": 0, "xtilde_gw": 0.999732, "states": {"EQUAL": 10, "EFF": 22}}
+{"cell": "fsm_ack_n10", "arm": "eevdf", "rep": 1, "acked": 524, "q_answered": 2651, "q_late": 0, "late_frac": 0.0, "t_drops": 0, "xtilde_gw": 1.0, "states": {"EQUAL": 32}}
+{"cell": "fsm_ack_n10", "arm": "wf2q", "rep": 2, "acked": 524, "q_answered": 2673, "q_late": 0, "late_frac": 0.0, "t_drops": 0, "xtilde_gw": 1.0, "states": {"EQUAL": 32}}
+{"cell": "fsm_ack_n10", "arm": "yield", "rep": 2, "acked": 502, "q_answered": 2441, "q_late": 2, "late_frac": 0.00082, "t_drops": 0, "xtilde_gw": 0.971737, "states": {"EQUAL": 32}}
+{"cell": "fsm_ack_n10", "arm": "fair", "rep": 2, "acked": 524, "q_answered": 2687, "q_late": 0, "late_frac": 0.0, "t_drops": 0, "xtilde_gw": 1.0, "states": {"EQUAL": 32}}
+{"cell": "fsm_ack_n10", "arm": "fsm", "rep": 2, "acked": 524, "q_answered": 2626, "q_late": 47, "late_frac": 0.01758, "t_drops": 0, "xtilde_gw": 0.994139, "states": {"EQUAL": 10, "EFF": 22}}
+{"cell": "fsm_ack_n10", "arm": "eevdf", "rep": 2, "acked": 524, "q_answered": 2636, "q_late": 2, "late_frac": 0.00076, "t_drops": 0, "xtilde_gw": 0.999747, "states": {"EQUAL": 32}}
+{"cell": "fsm_ack_n10", "arm": "wf2q", "rep": 3, "acked": 524, "q_answered": 2675, "q_late": 0, "late_frac": 0.0, "t_drops": 0, "xtilde_gw": 1.0, "states": {"EQUAL": 32}}
+{"cell": "fsm_ack_n10", "arm": "eevdf", "rep": 3, "acked": 524, "q_answered": 2684, "q_late": 0, "late_frac": 0.0, "t_drops": 0, "xtilde_gw": 1.0, "states": {"EQUAL": 32}}
+{"cell": "fsm_ack_n10", "arm": "fsm", "rep": 3, "acked": 524, "q_answered": 2612, "q_late": 2, "late_frac": 0.00077, "t_drops": 0, "xtilde_gw": 0.999745, "states": {"EQUAL": 16, "EFF": 16}}
+{"cell": "fsm_ack_n10", "arm": "fair", "rep": 3, "acked": 524, "q_answered": 2553, "q_late": 2, "late_frac": 0.00078, "t_drops": 0, "xtilde_gw": 0.999739, "states": {"EQUAL": 32}}
+{"cell": "fsm_ack_n10", "arm": "yield", "rep": 3, "acked": 524, "q_answered": 2679, "q_late": 0, "late_frac": 0.0, "t_drops": 0, "xtilde_gw": 1.0, "states": {"EQUAL": 32}}
+{"cell": "fsm_ack_n10", "arm": "yield", "rep": 4, "acked": 524, "q_answered": 2606, "q_late": 2, "late_frac": 0.00077, "t_drops": 0, "xtilde_gw": 0.999744, "states": {"EQUAL": 32}}
+{"cell": "fsm_ack_n10", "arm": "fair", "rep": 4, "acked": 505, "q_answered": 2179, "q_late": 2, "late_frac": 0.00092, "t_drops": 0, "xtilde_gw": 0.943715, "states": {"EQUAL": 28}}
+{"cell": "fsm_ack_n10", "arm": "wf2q", "rep": 4, "acked": 524, "q_answered": 2663, "q_late": 0, "late_frac": 0.0, "t_drops": 0, "xtilde_gw": 1.0, "states": {"EQUAL": 32}}
+{"cell": "fsm_ack_n10", "arm": "eevdf", "rep": 4, "acked": 524, "q_answered": 2682, "q_late": 0, "late_frac": 0.0, "t_drops": 0, "xtilde_gw": 1.0, "states": {"EQUAL": 32}}
+{"cell": "fsm_ack_n10", "arm": "fsm", "rep": 4, "acked": 524, "q_answered": 2655, "q_late": 0, "late_frac": 0.0, "t_drops": 0, "xtilde_gw": 1.0, "states": {"EQUAL": 16, "EFF": 16}}
+{"cell": "fsm_ack_n10", "arm": "wf2q", "rep": 5, "acked": 524, "q_answered": 2575, "q_late": 73, "late_frac": 0.02757, "t_drops": 0, "xtilde_gw": 0.990811, "states": {"EQUAL": 31}}
+{"cell": "fsm_ack_n10", "arm": "eevdf", "rep": 5, "acked": 524, "q_answered": 2577, "q_late": 0, "late_frac": 0.0, "t_drops": 0, "xtilde_gw": 1.0, "states": {"EQUAL": 32}}
+{"cell": "fsm_ack_n10", "arm": "fair", "rep": 5, "acked": 509, "q_answered": 2616, "q_late": 55, "late_frac": 0.02059, "t_drops": 0, "xtilde_gw": 0.974052, "states": {"EQUAL": 32}}
+{"cell": "fsm_ack_n10", "arm": "yield", "rep": 5, "acked": 524, "q_answered": 2621, "q_late": 2, "late_frac": 0.00076, "t_drops": 0, "xtilde_gw": 0.999746, "states": {"EQUAL": 32}}
+{"cell": "fsm_ack_n10", "arm": "fsm", "rep": 5, "acked": 524, "q_answered": 2639, "q_late": 12, "late_frac": 0.00453, "t_drops": 0, "xtilde_gw": 0.998491, "states": {"EQUAL": 10, "EFF": 22}}
+{"cell": "fsm_ack_n10", "arm": "fsm", "rep": 6, "acked": 524, "q_answered": 2613, "q_late": 2, "late_frac": 0.00076, "t_drops": 0, "xtilde_gw": 0.999745, "states": {"EQUAL": 8, "EFF": 24}}
+{"cell": "fsm_ack_n10", "arm": "fair", "rep": 6, "acked": 520, "q_answered": 2537, "q_late": 2, "late_frac": 0.00079, "t_drops": 0, "xtilde_gw": 0.994648, "states": {"EQUAL": 32}}
+{"cell": "fsm_ack_n10", "arm": "yield", "rep": 6, "acked": 524, "q_answered": 2652, "q_late": 0, "late_frac": 0.0, "t_drops": 0, "xtilde_gw": 1.0, "states": {"EQUAL": 32}}
+{"cell": "fsm_ack_n10", "arm": "wf2q", "rep": 6, "acked": 507, "q_answered": 2609, "q_late": 2, "late_frac": 0.00077, "t_drops": 0, "xtilde_gw": 0.978116, "states": {"EQUAL": 32}}
+{"cell": "fsm_ack_n10", "arm": "eevdf", "rep": 6, "acked": 505, "q_answered": 2582, "q_late": 2, "late_frac": 0.00077, "t_drops": 0, "xtilde_gw": 0.999742, "states": {"EQUAL": 32}}
+{"cell": "fsm_ack_n10", "arm": "wf2q", "rep": 7, "acked": 524, "q_answered": 2671, "q_late": 0, "late_frac": 0.0, "t_drops": 0, "xtilde_gw": 1.0, "states": {"EQUAL": 32}}
+{"cell": "fsm_ack_n10", "arm": "yield", "rep": 7, "acked": 524, "q_answered": 2526, "q_late": 4, "late_frac": 0.00158, "t_drops": 0, "xtilde_gw": 0.999473, "states": {"EQUAL": 32}}
+{"cell": "fsm_ack_n10", "arm": "eevdf", "rep": 7, "acked": 524, "q_answered": 2684, "q_late": 0, "late_frac": 0.0, "t_drops": 0, "xtilde_gw": 1.0, "states": {"EQUAL": 32}}
+{"cell": "fsm_ack_n10", "arm": "fair", "rep": 7, "acked": 524, "q_answered": 2665, "q_late": 0, "late_frac": 0.0, "t_drops": 0, "xtilde_gw": 1.0, "states": {"EQUAL": 32}}
+{"cell": "fsm_ack_n10", "arm": "fsm", "rep": 7, "acked": 524, "q_answered": 2666, "q_late": 0, "late_frac": 0.0, "t_drops": 0, "xtilde_gw": 1.0, "states": {"EQUAL": 16, "EFF": 16}}
+{"cell": "fsm_ack_n10", "arm": "yield", "rep": 8, "acked": 524, "q_answered": 2669, "q_late": 0, "late_frac": 0.0, "t_drops": 0, "xtilde_gw": 1.0, "states": {"EQUAL": 32}}
+{"cell": "fsm_ack_n10", "arm": "fsm", "rep": 8, "acked": 524, "q_answered": 2509, "q_late": 2, "late_frac": 0.0008, "t_drops": 0, "xtilde_gw": 0.999735, "states": {"EQUAL": 9, "EFF": 23}}
+{"cell": "fsm_ack_n10", "arm": "wf2q", "rep": 8, "acked": 524, "q_answered": 2549, "q_late": 1, "late_frac": 0.00039, "t_drops": 0, "xtilde_gw": 0.999869, "states": {"EQUAL": 32}}
+{"cell": "fsm_ack_n10", "arm": "fair", "rep": 8, "acked": 467, "q_answered": 2401, "q_late": 4, "late_frac": 0.00166, "t_drops": 0, "xtilde_gw": 0.926927, "states": {"EQUAL": 32}}
+{"cell": "fsm_ack_n10", "arm": "eevdf", "rep": 8, "acked": 380, "q_answered": 2045, "q_late": 99, "late_frac": 0.04618, "t_drops": 0, "xtilde_gw": 0.767051, "states": {"EQUAL": 27}}
+{"cell": "fsm_ack_n10", "arm": "fair", "rep": 9, "acked": 501, "q_answered": 2362, "q_late": 5, "late_frac": 0.00211, "t_drops": 0, "xtilde_gw": 0.970034, "states": {"EQUAL": 31}}
+{"cell": "fsm_ack_n10", "arm": "yield", "rep": 9, "acked": 524, "q_answered": 2504, "q_late": 0, "late_frac": 0.0, "t_drops": 0, "xtilde_gw": 1.0, "states": {"EQUAL": 32}}
+{"cell": "fsm_ack_n10", "arm": "fsm", "rep": 9, "acked": 524, "q_answered": 2683, "q_late": 0, "late_frac": 0.0, "t_drops": 0, "xtilde_gw": 1.0, "states": {"EQUAL": 16, "EFF": 16}}
+{"cell": "fsm_ack_n10", "arm": "eevdf", "rep": 9, "acked": 524, "q_answered": 2616, "q_late": 2, "late_frac": 0.00076, "t_drops": 0, "xtilde_gw": 0.999745, "states": {"EQUAL": 32}}
+{"cell": "fsm_ack_n10", "arm": "wf2q", "rep": 9, "acked": 524, "q_answered": 2691, "q_late": 0, "late_frac": 0.0, "t_drops": 0, "xtilde_gw": 1.0, "states": {"EQUAL": 32}}
+{"cell": "fsm_ack_n10", "arm": "eevdf", "rep": 10, "acked": 524, "q_answered": 2687, "q_late": 0, "late_frac": 0.0, "t_drops": 0, "xtilde_gw": 1.0, "states": {"EQUAL": 32}}
+{"cell": "fsm_ack_n10", "arm": "wf2q", "rep": 10, "acked": 524, "q_answered": 2570, "q_late": 74, "late_frac": 0.02799, "t_drops": 0, "xtilde_gw": 0.990671, "states": {"EQUAL": 31}}
+{"cell": "fsm_ack_n10", "arm": "fsm", "rep": 10, "acked": 524, "q_answered": 2667, "q_late": 0, "late_frac": 0.0, "t_drops": 0, "xtilde_gw": 1.0, "states": {"EQUAL": 16, "EFF": 16}}
+{"cell": "fsm_ack_n10", "arm": "fair", "rep": 10, "acked": 512, "q_answered": 2486, "q_late": 2, "late_frac": 0.0008, "t_drops": 0, "xtilde_gw": 0.984465, "states": {"EQUAL": 32}}
+{"cell": "fsm_ack_n10", "arm": "yield", "rep": 10, "acked": 524, "q_answered": 2663, "q_late": 0, "late_frac": 0.0, "t_drops": 0, "xtilde_gw": 1.0, "states": {"EQUAL": 32}}

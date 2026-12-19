@@ -81,3 +81,16 @@ commit. The LaTeX tree needs no network access.
 | R4 regime-shift cell (32 runs, preregistered §16) | `validation/hil/data/r4-shift.jsonl` | all-local, backend paused 20 s mid-run; result FAIL as predicted (yield −2.4% vs fair, CI includes 0; recovery egress lowest) |
 | E-dominant hardware cell (75 runs) | `validation/hil/data/edominant.jsonl` — **truncated & removed**: aborted rerun overwrote the complete record (14 partial rows in Git history before `ea0ebba`, removed from worktree in cleanup) | Numbers analysed at run time, recorded in `docs/PATH-B/EVIDENCE.md`; table cannot be recomputed from the released JSONL |
 | Paper-stack deployment + E9 sweep on trimmed backend | `validation/hil/data/paper-stack-sweep.jsonl`, `paper-sweep-rate*.csv` | `docs/PATH-B/EVIDENCE.md` (HomeServer `iot_paper` DB) |
+
+
+## Revised Q1 hardware & simulation campaigns (windowed estimator, n=10)
+
+| Result in the paper | Raw record | Producer |
+|---|---|---|
+| `tab:e4` x86 real gzip-9 ($n=10$ per policy, 7 arms) | `HIL/data/revised-e4.jsonl` | `cmd/gatewayingest` + `cmd/acksvc` + `cmd/loadgen` |
+| `tab:hil` Revised Jetson ($n=10$ per arm across nominal, scarce, 5\,s stall, spool) | `HIL/data/revised-jetson.jsonl` | `cmd/gatewayingest` + `cmd/acksvc` + `cmd/loadgen` on Jetson |
+| `fig:weights`, `fig:share` Scarce-CPU epoch traces | `HIL/data/revised-epoch/scarce-{arm}-r*.csv` | `cmd/gatewayingest -epoch-out` |
+| `sec:envelope` Hysteresis FSM offline replay | `validation/hil/fsm_switch.py` | Replayed over `revised-epoch` and nominal/spool traces |
+| `sec:sim` Windowed Q1 & 36-grid (`quota_yieldwq`, `quota_yieldwq_coalesce`) | `cmd/eval -mode q1` / `-mode q1het` | `schedsim` (`YieldWindow`, $\gamma=0.125$) |
+| `sec:hil` Sustained 45\,s Jetson stall + load ($n=10$, 5 arms) | `HIL/data/revised-jetson-stall45s.jsonl` | `cmd/gatewayingest` + `cmd/acksvc` + `cmd/loadgen` on Jetson |
+| `sec:hil` 150\,s Jetson durability & 90\,s online FSM | `HIL/data/revised-epoch/jdur-*.csv`, `jfsm-online.csv` | `cmd/gatewayingest -policy {yield,yield_legacy,fsm}` |
