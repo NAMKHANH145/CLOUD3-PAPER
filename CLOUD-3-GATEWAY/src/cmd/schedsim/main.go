@@ -41,10 +41,27 @@ func main() {
 		small  = flag.Bool("small", false, "shrink the instance so the oracle is tractable")
 		rate   = flag.Int("rate", 0, "override samples per node per epoch (0 = default)")
 		nodes  = flag.Int("nodes", 0, "override node count (0 = default)")
-		horiz  = flag.Int("horizon", 0, "override horizon in epochs (0 = default)")
-		cpu    = flag.Float64("cpu", 0, "override C_cpu in cores (0 = default)")
+		horiz        = flag.Int("horizon", 0, "override horizon in epochs (0 = default)")
+		cpu          = flag.Float64("cpu", 0, "override C_cpu in cores (0 = default)")
+		exportGolden = flag.String("export-golden", "", "export 60 deterministic K=3/K=4 golden parity vectors to this JSON path and exit")
 	)
 	flag.Parse()
+
+	if *exportGolden != "" {
+		vecs := schedsim.GenerateGoldenVectors()
+		buf, err := json.MarshalIndent(vecs, "", "  ")
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "schedsim: export-golden:", err)
+			os.Exit(1)
+		}
+		buf = append(buf, '\n')
+		if err := os.WriteFile(*exportGolden, buf, 0o644); err != nil {
+			fmt.Fprintln(os.Stderr, "schedsim: export-golden:", err)
+			os.Exit(1)
+		}
+		fmt.Fprintf(os.Stderr, "schedsim: exported %d golden vectors to %s\n", len(vecs), *exportGolden)
+		return
+	}
 
 	cfg := schedsim.DefaultConfig()
 	if *small {

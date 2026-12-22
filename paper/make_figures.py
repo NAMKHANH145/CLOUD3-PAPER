@@ -13,7 +13,7 @@ matplotlib.use("Agg")
 matplotlib.rcParams["pdf.fonttype"] = 42
 matplotlib.rcParams["ps.fonttype"] = 42
 import matplotlib.pyplot as plt
-from matplotlib.patches import FancyBboxPatch
+from matplotlib.patches import FancyBboxPatch, Patch
 from matplotlib.colors import TwoSlopeNorm
 import numpy as np
 
@@ -35,7 +35,7 @@ os.makedirs(OUT, exist_ok=True)
 OKABE = ["#0072B2", "#E69F00", "#009E73", "#D55E00", "#CC79A7", "#56B4E9", "#F0E442", "#222222"]
 
 plt.rcParams.update({
-    "font.size": 8.0,
+    "font.size": 8.5,
     "font.family": "serif",
     "font.serif": ["DejaVu Serif", "Times New Roman"],
     "mathtext.fontset": "stix",
@@ -44,13 +44,13 @@ plt.rcParams.update({
     "grid.alpha": 0.18,
     "grid.linestyle": "--",
     "grid.linewidth": 0.6,
-    "axes.linewidth": 0.7,
+    "axes.linewidth": 0.8,
     "axes.edgecolor": "#333333",
-    "axes.labelsize": 8.0,
-    "xtick.labelsize": 7.0,
-    "ytick.labelsize": 7.0,
-    "legend.fontsize": 6.8,
-    "axes.titlesize": 8.2,
+    "axes.labelsize": 8.5,
+    "xtick.labelsize": 7.8,
+    "ytick.labelsize": 7.8,
+    "legend.fontsize": 7.4,
+    "axes.titlesize": 8.6,
     "axes.titleweight": "bold",
     "axes.prop_cycle": plt.cycler(color=OKABE),
 })
@@ -64,18 +64,18 @@ def _num(v):
         return False
 
 
-def oxy_axes(ax, xlabel=None, ylabel=None, x_pad=-0.13, y_pad=1.03):
+def oxy_axes(ax, xlabel=None, ylabel=None, x_pad=-0.13, y_pad=1.03, fontsize=8.0):
     """Add math-style Oxy arrowheads and place axis units at the tips."""
-    ax.plot(1, 0, ">k", transform=ax.transAxes, clip_on=False, ms=3.5)
-    ax.plot(0, 1, "^k", transform=ax.transAxes, clip_on=False, ms=3.5)
+    ax.plot(1, 0, ">k", transform=ax.transAxes, clip_on=False, ms=3.8)
+    ax.plot(0, 1, "^k", transform=ax.transAxes, clip_on=False, ms=3.8)
     if ylabel:
         ax.set_ylabel("")
         ax.text(0.02, y_pad, ylabel, transform=ax.transAxes,
-                ha="left", va="bottom", fontsize=7.2, fontweight="bold", color="#111111")
+                ha="left", va="bottom", fontsize=fontsize, fontweight="bold", color="#111111")
     if xlabel:
         ax.set_xlabel("")
         ax.text(1.0, x_pad, xlabel, transform=ax.transAxes,
-                ha="right", va="top", fontsize=7.2, fontweight="bold", color="#111111")
+                ha="right", va="top", fontsize=fontsize, fontweight="bold", color="#111111")
 
 
 def save(fig, name, tight=True):
@@ -94,58 +94,58 @@ def save(fig, name, tight=True):
 # ---------------------------------------------------------------------------
 # F1 - Clean Centered 3-Tier Architecture + Self-Loop Q + Closed-Loop ACK
 # ---------------------------------------------------------------------------
-fig, ax = plt.subplots(figsize=(7.0, 2.05))
+fig, ax = plt.subplots(figsize=(8.0, 2.35))
 ax.axis("off")
 
 nodes = [
-    (0.02, 0.27, 0.20, 0.44, "#EDF4FA", "#0072B2",
+    (0.00, 0.26, 0.195, 0.46, "#EDF4FA", "#0072B2",
      "Sensor Nodes", "3x ESP32 Boards\nTLS MQTT Telemetry"),
-    (0.34, 0.22, 0.32, 0.54, "#EBF7F2", "#009E73",
+    (0.335, 0.21, 0.330, 0.56, "#EBF7F2", "#009E73",
      "Edge Gateway (Jetson Nano)", "SQLite WAL Durable Ledger\nEffective-Return Scheduler (500 ms)\nShares CPU across T, E, Q"),
-    (0.78, 0.27, 0.20, 0.44, "#FDF3E7", "#D55E00",
+    (0.805, 0.26, 0.195, 0.46, "#FDF3E7", "#D55E00",
      "Cloud Backend", "Ingest Service & TSDB\nDurable Commit + ACK"),
 ]
 
 for x, y, w, h, fc, ec, title, body in nodes:
     box = FancyBboxPatch(
         (x, y), w, h,
-        boxstyle="round,pad=0.014,rounding_size=0.028",
-        facecolor=fc, edgecolor=ec, linewidth=1.4
+        boxstyle="round,pad=0.010,rounding_size=0.025",
+        facecolor=fc, edgecolor=ec, linewidth=1.5
     )
     ax.add_patch(box)
-    ax.text(x + w / 2, y + h - 0.06, title, ha="center", va="top",
-            fontsize=8.2, fontweight="bold", color="#111111")
+    ax.text(x + w / 2, y + h - 0.052, title, ha="center", va="top",
+            fontsize=8.0, fontweight="bold", color="#111111")
     ax.text(x + w / 2, y + h * 0.38, body, ha="center", va="center",
-            fontsize=7.2, color="#222222", linespacing=1.35)
+            fontsize=7.1, color="#222222", linespacing=1.35)
 
-# Spacious forward arrows with zero border overlap
+# Spacious forward arrows with generous horizontal separation so labels never touch box borders
 for x1, x2, lbl in [
-    (0.240, 0.320, "Ingest (T)"),
-    (0.680, 0.760, "Egress (E)"),
+    (0.218, 0.312, "Ingest (T)"),
+    (0.688, 0.782, "Egress (E)"),
 ]:
     ax.annotate("", xy=(x2, 0.49), xytext=(x1, 0.49),
-                arrowprops=dict(arrowstyle="-|>,head_width=0.26,head_length=0.42",
-                                lw=1.6, color="#222222"))
+                arrowprops=dict(arrowstyle="-|>,head_width=0.28,head_length=0.44",
+                                lw=1.7, color="#222222"))
     ax.text((x1 + x2) / 2, 0.565, lbl, ha="center", va="bottom",
-            fontsize=6.3, fontweight="bold", color="#222222")
+            fontsize=7.1, fontweight="bold", color="#222222")
 
 # Self-loop curved arrow for Local Queries (Q) cycling back into Edge Gateway
-ax.annotate("", xy=(0.56, 0.78), xytext=(0.44, 0.78),
-            arrowprops=dict(arrowstyle="-|>,head_width=0.24,head_length=0.38",
-                            lw=1.4, color="#0072B2",
-                            connectionstyle="arc3,rad=-0.55"))
-ax.text(0.50, 0.93, "Local deadline queries (Q)", ha="center", va="center",
-        fontsize=7.3, color="#0072B2", fontweight="bold")
+ax.annotate("", xy=(0.56, 0.79), xytext=(0.44, 0.79),
+            arrowprops=dict(arrowstyle="-|>,head_width=0.25,head_length=0.40",
+                            lw=1.5, color="#0072B2",
+                            connectionstyle="arc3,rad=-0.52"))
+ax.text(0.50, 0.94, "Local deadline queries (Q)", ha="center", va="center",
+        fontsize=8.0, color="#0072B2", fontweight="bold")
 
 # Closed-loop Terminal ACK arrow (Cloud -> Gateway) cleanly above its text
-ax.annotate("", xy=(0.50, 0.195), xytext=(0.88, 0.245),
-            arrowprops=dict(arrowstyle="-|>,head_width=0.26,head_length=0.42",
-                            lw=1.5, ls="--", color="#D55E00",
+ax.annotate("", xy=(0.50, 0.185), xytext=(0.902, 0.238),
+            arrowprops=dict(arrowstyle="-|>,head_width=0.28,head_length=0.44",
+                            lw=1.6, ls="--", color="#D55E00",
                             connectionstyle="arc3,rad=-0.16"))
-ax.text(0.69, 0.045, "Terminal ACK (credits $E_T, E_E$)",
-        ha="center", va="center", fontsize=7.3, color="#D55E00", fontweight="bold")
+ax.text(0.70, 0.04, "Terminal ACK (credits $E_T, E_E$)",
+        ha="center", va="center", fontsize=8.0, color="#D55E00", fontweight="bold")
 
-ax.set_xlim(0, 1)
+ax.set_xlim(-0.02, 1.02)
 ax.set_ylim(0, 1)
 save(fig, "f1-architecture.pdf", tight=False)
 
@@ -221,57 +221,71 @@ save(fig, "f3-ablation.pdf")
 
 
 # ---------------------------------------------------------------------------
-# F13 - 2D Operating Envelope Regime Map (U_cpu = work/(P*T) vs Coupling)
+# F13 - 2D Operating Envelope Regime Map (U_cpu = max(U_core, work/(P*T)) vs A)
 # ---------------------------------------------------------------------------
-fig, ax = plt.subplots(figsize=(3.55, 2.35))
-# Window-limited (y in [0.35, 0.65]) is EQUAL across the ENTIRE U_cpu axis.
-ax.add_patch(plt.Rectangle((0.0, 0.0), 0.75, 1.0, color="#ECECEC", alpha=0.85, lw=0, zorder=0))
-ax.add_patch(plt.Rectangle((0.75, 0.35), 0.25, 0.30, color="#ECECEC", alpha=0.85, lw=0, zorder=0))
-ax.add_patch(plt.Rectangle((0.75, 0.65), 0.25, 0.35, color="#E69F00", alpha=0.22, lw=0, zorder=0))
-ax.add_patch(plt.Rectangle((0.75, 0.0), 0.25, 0.35, color="#0072B2", alpha=0.20, lw=0, zorder=0))
-ax.axvline(0.45, color="#666666", ls=":", lw=1.0, zorder=1)
-ax.axvline(0.75, color="#222222", ls="--", lw=1.1, zorder=1)
-ax.axhline(0.35, xmin=0.0, xmax=1.0, color="#888888", ls="-", lw=0.6, zorder=1)
-ax.axhline(0.65, xmin=0.0, xmax=1.0, color="#888888", ls="-", lw=0.6, zorder=1)
+fig, ax = plt.subplots(figsize=(4.25, 3.45))
+# Decision regions:
+#   U < 0.45 (all rows) & Window-limited (all U): EQUAL (safe default)
+#   0.45 <= U < 0.75: Hysteresis band
+#   ACK-coupled & U >= 0.75: EFF feasible envelope
+#   Decoupled spool & U >= 0.75: BACKLOG feasible envelope
+ax.add_patch(plt.Rectangle((0.0, 0.0), 0.45, 1.0, facecolor="#F5F5F5", edgecolor="none", zorder=0))
+ax.add_patch(plt.Rectangle((0.45, 0.0), 0.30, 1.0, facecolor="#E8E8E8", edgecolor="none", zorder=0))
+ax.add_patch(plt.Rectangle((0.75, 0.34), 0.27, 0.32, facecolor="#F0F0F0", edgecolor="none", zorder=0))
+# Highlighted feasible envelopes with crisp boundaries (RGBA fill + opaque border)
+ax.add_patch(plt.Rectangle((0.75, 0.66), 0.266, 0.336,
+                           facecolor=(0.902, 0.624, 0.0, 0.22),
+                           edgecolor="#C45A00", lw=1.4, zorder=1))
+ax.add_patch(plt.Rectangle((0.75, 0.004), 0.266, 0.336,
+                           facecolor=(0.0, 0.447, 0.698, 0.16),
+                           edgecolor="#005A8D", lw=1.3, zorder=1))
 
-ax.text(0.22, 0.88, "EQUAL\n(EEVDF / fair)", ha="center", va="center", fontsize=6.1, fontweight="bold", color="#444444")
-ax.text(0.875, 0.94, "EFF (yield)", ha="center", va="center", fontsize=6.1, fontweight="bold", color="#995500")
-ax.text(0.875, 0.50, "EQUAL\n(win-lim.)", ha="center", va="center", fontsize=5.8, fontweight="bold", color="#444444")
-ax.text(0.875, 0.25, "BACKLOG\n(greedy)", ha="center", va="center", fontsize=5.9, fontweight="bold", color="#004477")
-ax.text(0.45, 0.03, r"$U_{\mathrm{lo}}=0.45$", ha="right", va="bottom", fontsize=5.5, color="#444444")
-ax.text(0.74, 0.03, r"$U_{\mathrm{hi}}=0.75$", ha="right", va="bottom", fontsize=5.5, color="#111111")
+ax.axvline(0.45, color="#666666", ls=":", lw=1.0, zorder=2)
+ax.axvline(0.75, color="#222222", ls="--", lw=1.25, zorder=2)
+ax.axhline(0.34, color="#888888", ls="-", lw=0.75, zorder=2)
+ax.axhline(0.66, color="#888888", ls="-", lw=0.75, zorder=2)
 
+# Clean in-region labels (no redundant region legend needed)
+ax.text(0.225, 0.91, "EQUAL\n(safe default)", ha="center", va="center",
+        fontsize=6.9, fontweight="bold", color="#444444", zorder=3)
+ax.text(0.60, 0.14, "Hysteresis\n(0.45-0.75)", ha="center", va="center",
+        fontsize=6.4, color="#444444", zorder=3)
+ax.text(0.885, 0.945, "EFF envelope", ha="center", va="center",
+        fontsize=6.9, fontweight="bold", color="#8A4B00", zorder=3)
+ax.text(0.885, 0.50, "EQUAL\n(win-lim.)", ha="center", va="center",
+        fontsize=6.6, fontweight="bold", color="#444444", zorder=3)
+ax.text(0.885, 0.275, "BACKLOG\n(no SLA)", ha="center", va="center",
+        fontsize=6.6, fontweight="bold", color="#004477", zorder=3)
+ax.text(0.44, 0.02, r"$U_{\mathrm{lo}}$", ha="right", va="bottom", fontsize=6.5, color="#444444", zorder=3)
+ax.text(0.74, 0.02, r"$U_{\mathrm{hi}}$", ha="right", va="bottom", fontsize=6.5, color="#111111", zorder=3)
+
+# Distinct marker per operating point, referenced via external legend below plot
 pts = [
-    (0.22, 0.74, "EQUAL", "Jetson nominal", (0.22, 0.81), "center"),
-    (0.18, 0.52, "EQUAL", "Win-512 / ACK-lim.", (0.21, 0.57), "left"),
-    (0.18, 0.25, "EQUAL", "Jetson spool", (0.18, 0.30), "center"),
-    (0.62, 0.48, "EQUAL", "Win-64 scarce", (0.58, 0.54), "center"),
-    (0.95, 0.87, "EFF", "3-tier drain", (0.76, 0.88), "left"),
-    (0.96, 0.81, "EFF", "Jetson scarce", (0.76, 0.82), "left"),
-    (0.79, 0.76, "EFF", "Jetson synth 79%", (0.71, 0.77), "right"),
-    (0.98, 0.73, "EFF", "x86 gzip-9", (0.82, 0.735), "left"),
-    (0.94, 0.67, "EFF", "150s / 45s", (0.76, 0.67), "left"),
-    (0.84, 0.12, "BACKLOG", "x86 spool", (0.84, 0.18), "center"),
+    (0.22, 0.76, "o", "#444444", 36, "Jetson nominal"),
+    (0.18, 0.50, "D", "#555555", 34, "Win-512 / ACK-lim."),
+    (0.18, 0.17, "v", "#666666", 38, "Jetson spool"),
+    (0.62, 0.50, "P", "#333333", 40, "Win-64 scarce"),
+    (0.96, 0.86, "s", "#D55E00", 36, "3-tier drain"),
+    (0.96, 0.79, "^", "#C0392B", 40, "Jetson scarce"),
+    (0.79, 0.82, "X", "#E67E22", 42, "Jetson synth 79%"),
+    (0.99, 0.72, "p", "#A04000", 42, "x86 gzip-9"),
+    (0.94, 0.71, "*", "#7E5109", 56, "150s / 45s stall"),
+    (0.84, 0.11, "h", "#0072B2", 44, "x86 CPU spool"),
 ]
-c_map = {"EQUAL": "#555555", "EFF": "#D55E00", "BACKLOG": "#0072B2"}
-m_map = {"EQUAL": "o", "EFF": "s", "BACKLOG": "^"}
-seen_lbl = set()
-for u, y, st_name, lbl, (tx, ty), ha in pts:
-    lg = st_name if st_name not in seen_lbl else None
-    seen_lbl.add(st_name)
-    ax.scatter([u], [y], c=c_map[st_name], marker=m_map[st_name], s=28, edgecolors="white", linewidths=0.5, zorder=4, label=lg)
-    if abs(tx - u) > 0.04 or abs(ty - y) > 0.05:
-        ax.annotate(lbl, xy=(u, y), xytext=(tx, ty), fontsize=4.9, ha=ha, va="center", color="#111111",
-                    arrowprops=dict(arrowstyle="-", lw=0.45, color="#777777", shrinkA=1, shrinkB=2.5))
-    else:
-        ax.text(tx, ty, lbl, fontsize=4.9, ha=ha, va="center", color="#111111")
+for u, y, mk, col, sz, lbl in pts:
+    ax.scatter([u], [y], c=col, marker=mk, s=sz,
+               edgecolors="white", linewidths=0.55, zorder=5, label=lbl)
 
-ax.set_xlim(0.0, 1.0)
+ax.set_xlim(0.0, 1.02)
 ax.set_ylim(0.0, 1.0)
-ax.set_yticks([0.18, 0.50, 0.82])
-ax.set_yticklabels(["Decoupled\n(spool)", "Window-\nlimited", "ACK-coupled\n(open)"], fontsize=6.0)
-oxy_axes(ax, xlabel=r"$U_{\mathrm{cpu}}$ (core utilization)", ylabel="Coupling", x_pad=-0.16, y_pad=1.03)
-ax.legend(loc="lower center", bbox_to_anchor=(0.56, 0.03), frameon=False, fontsize=5.6, handletextpad=0.2)
+ax.set_yticks([0.17, 0.50, 0.83])
+ax.set_yticklabels(["Decoupled\n(spool)", "Window-\nlimited", "ACK-coupled\n(open)"], fontsize=7.0)
+oxy_axes(ax, xlabel=r"$U_{\mathrm{cpu}}$ (core utilization)", ylabel=r"Coupling $A$",
+         x_pad=-0.16, y_pad=1.03, fontsize=7.6)
+ax.legend(loc="upper center", bbox_to_anchor=(0.48, -0.22), ncol=2, frameon=True,
+          facecolor="#FAFAFA", edgecolor="#CCCCCC", framealpha=0.95,
+          fontsize=6.5, handletextpad=0.35, columnspacing=1.1, labelspacing=0.32,
+          markerscale=0.95)
 save(fig, "f13-phase.pdf")
 
 
@@ -312,32 +326,35 @@ fq_runs = _rev_epochs("fair")
 if yl_runs and fq_runs:
     n = min(min(len(r) for r in yl_runs), min(len(r) for r in fq_runs))
     xx = np.arange(1, n + 1)
-    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(3.55, 3.30), sharex=True,
+    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(3.65, 3.25), sharex=True,
                                    gridspec_kw={"hspace": 0.36})
     for col, lbl, c in [("w_E", r"$w_E$", "#E69F00"),
                         ("w_T", r"$w_T$", "#0072B2"),
                         ("w_Q", r"$w_Q$", "#009E73")]:
         m, lo, hi = _band(yl_runs, col, n)
-        ax1.plot(xx, m, "-", color=c, lw=1.3, label=lbl)
+        ax1.plot(xx, m, "-", color=c, lw=1.4, label=lbl)
         ax1.fill_between(xx, lo, hi, color=c, alpha=0.16, lw=0)
-    ax1.plot(xx, np.full(len(xx), 1.0 / 3.0), "--", color="#666666", lw=1.15, label="Equal (1/3)")
+    ax1.plot(xx, np.full(len(xx), 1.0 / 3.0), "--", color="#666666", lw=1.2, label="Equal (1/3)")
     ax1.set_ylim(-0.02, 1.05)
     oxy_axes(ax1, ylabel=None)
-    ax1.set_ylabel(r"$w_k$ (weight)", fontsize=7.0, fontweight="bold")
-    ax1.set_title("(a) Pre-allocator weights $w_k$", fontsize=7.2, pad=6)
-    ax1.legend(loc="center right", bbox_to_anchor=(0.99, 0.56), ncol=2, frameon=False, fontsize=6.2, handlelength=1.4, columnspacing=0.7)
+    ax1.set_ylabel(r"$w_k$ (weight)", fontsize=8.2, fontweight="bold")
+    ax1.set_title("(a) Pre-allocator weights $w_k$", fontsize=8.4, pad=6)
+    ax1.legend(loc="center right", bbox_to_anchor=(0.99, 0.56), ncol=2, frameon=False, fontsize=7.4, handlelength=1.4, columnspacing=0.7)
 
     for col, lbl, c in [("f_E", r"$f_E$", "#E69F00"),
                         ("f_T", r"$f_T$", "#0072B2"),
                         ("f_Q", r"$f_Q$", "#009E73")]:
         m, lo, hi = _band(yl_runs, col, n)
-        ax2.plot(xx, m, "-", color=c, lw=1.3, label=lbl)
+        ax2.plot(xx, m, "-", color=c, lw=1.4, label=lbl)
         ax2.fill_between(xx, lo, hi, color=c, alpha=0.16, lw=0)
     ax2.set_ylim(-0.01, 0.72)
-    oxy_axes(ax2, xlabel="Epoch (500 ms)", ylabel=None, x_pad=-0.20)
-    ax2.set_ylabel(r"$f_k$ (core share)", fontsize=7.0, fontweight="bold")
-    ax2.set_title("(b) Post-water-fill CPU shares $f_k$", fontsize=7.2, pad=6)
-    ax2.legend(loc="upper left", ncol=1, frameon=False, fontsize=6.2, handlelength=1.4)
+    oxy_axes(ax2, xlabel="Epoch (500 ms)", ylabel=None, x_pad=-0.22)
+    ax2.set_ylabel(r"$f_k$ (core share)", fontsize=8.2, fontweight="bold")
+    ax2.set_title("(b) Post-water-fill CPU shares $f_k$", fontsize=8.4, pad=6)
+    h2, l2 = ax2.get_legend_handles_labels()
+    h2.append(Patch(facecolor="#888888", alpha=0.24, label="Min-max range"))
+    l2.append("Min-max range")
+    ax2.legend(h2, l2, loc="upper left", ncol=2, frameon=False, fontsize=7.0, handlelength=1.3, columnspacing=0.8)
     save(fig, "f4-weights.pdf", tight=False)
 
     fig, ax = plt.subplots(figsize=(3.55, 2.08))
@@ -431,9 +448,9 @@ def _load_rev(name):
 e4 = _load_rev("revised-e4.jsonl")
 jt = _load_rev("revised-jetson.jsonl")
 
-fig, (ax_l, ax_m, ax_r) = plt.subplots(1, 3, figsize=(7.2, 2.0),
+fig, (ax_l, ax_m, ax_r) = plt.subplots(1, 3, figsize=(7.2, 2.35),
                                         gridspec_kw={"width_ratios": [1.18, 0.96, 1.18],
-                                                     "wspace": 0.36})
+                                                     "wspace": 0.34})
 T975 = {2: 12.71, 3: 4.303, 4: 3.182, 5: 2.776, 6: 2.571, 7: 2.447,
         8: 2.365, 9: 2.306, 10: 2.262}
 e4_arms = [("fair", "Equal", "#B0B0B0"), ("yield", "Eff. ret.", OKABE[1]),
@@ -454,16 +471,16 @@ for key, lab, c in e4_arms:
     errs.append((T975.get(len(v), 1.96) * st.stdev(v) / (len(v) ** 0.5) / 1000.0) if len(v) > 1 else 0.0)
     cols.append(c)
 x = np.arange(len(labs))
-ax_l.bar(x, means, yerr=errs, color=cols, edgecolor="#222222", linewidth=0.45,
-         error_kw={"elinewidth": 0.8, "capsize": 2.0})
+ax_l.bar(x, means, yerr=errs, color=cols, edgecolor="#222222", linewidth=0.5,
+         error_kw={"elinewidth": 0.9, "capsize": 2.2})
 for i, m in enumerate(means):
     ax_l.text(i, m + (errs[i] if errs[i] else 0) + 0.05, f"{m:.2f}",
-              ha="center", va="bottom", fontsize=5.4, fontweight="bold")
+              ha="center", va="bottom", fontsize=6.6, fontweight="bold")
 ax_l.set_xticks(x)
-ax_l.set_xticklabels(labs, rotation=28, ha="right", fontsize=6.0)
-ax_l.set_ylim(0, max(means + errs) * 1.28)
-ax_l.set_title("(a) x86 gzip-9 ($n=10$)", fontsize=7.4, pad=12)
-oxy_axes(ax_l, ylabel=r"Batches ($\times 10^3$)", y_pad=1.02)
+ax_l.set_xticklabels(labs, rotation=24, ha="right", fontsize=7.1)
+ax_l.set_ylim(0, max(means + errs) * 1.30)
+ax_l.set_title("(a) x86 gzip-9 (n=10)", fontsize=7.5, pad=11)
+oxy_axes(ax_l, ylabel=r"Batches ($\times 10^3$)", y_pad=1.02, fontsize=6.9)
 
 jscar = [r for r in jt if r.get("cell") == "scarce" and "acked" in r]
 by_j = collections.defaultdict(list)
@@ -482,16 +499,16 @@ for key, lab, c in j_arms:
     errs2.append((T975.get(len(v), 1.96) * st.stdev(v) / (len(v) ** 0.5)) if len(v) > 1 else 0.0)
     cols2.append(c)
 x2 = np.arange(len(labs2))
-ax_m.bar(x2, means2, yerr=errs2, color=cols2, edgecolor="#222222", linewidth=0.45,
-         error_kw={"elinewidth": 0.8, "capsize": 2.0})
+ax_m.bar(x2, means2, yerr=errs2, color=cols2, edgecolor="#222222", linewidth=0.5,
+         error_kw={"elinewidth": 0.9, "capsize": 2.2})
 for i, m in enumerate(means2):
-    ax_m.text(i, m + (errs2[i] if errs2[i] else 0) + 4, f"{m:.0f}",
-              ha="center", va="bottom", fontsize=5.4, fontweight="bold")
+    ax_m.text(i, m + (errs2[i] if errs2[i] else 0) + 5, f"{m:.0f}",
+              ha="center", va="bottom", fontsize=6.6, fontweight="bold")
 ax_m.set_xticks(x2)
-ax_m.set_xticklabels(labs2, rotation=28, ha="right", fontsize=6.0)
-ax_m.set_ylim(0, max(means2 + errs2) * 1.28)
-ax_m.set_title("(b) Jetson scarce ($n=10$)", fontsize=7.4, pad=12)
-oxy_axes(ax_m, ylabel="Committed batches", y_pad=1.02)
+ax_m.set_xticklabels(labs2, rotation=24, ha="right", fontsize=7.1)
+ax_m.set_ylim(0, max(means2 + errs2) * 1.30)
+ax_m.set_title("(b) Jetson scarce (n=10)", fontsize=7.5, pad=11)
+oxy_axes(ax_m, ylabel="Committed batches", y_pad=1.02, fontsize=6.9)
 
 # (c) x86 gzip-9 late-query rate (%) across all 7 arms (n=10)
 by_e4_late = collections.defaultdict(list)
@@ -509,16 +526,21 @@ for key, lab, c in e4_arms:
     errs3.append((T975.get(len(v), 1.96) * st.stdev(v) / (len(v) ** 0.5)) if len(v) > 1 else 0.0)
     cols3.append(c)
 x3 = np.arange(len(labs3))
-ax_r.bar(x3, means3, yerr=errs3, color=cols3, edgecolor="#222222", linewidth=0.45,
-         error_kw={"elinewidth": 0.8, "capsize": 2.0})
+ax_r.bar(x3, means3, yerr=errs3, color=cols3, edgecolor="#222222", linewidth=0.5,
+         error_kw={"elinewidth": 0.9, "capsize": 2.2})
 for i, m in enumerate(means3):
-    ax_r.text(i, m + (errs3[i] if errs3[i] else 0) + 1.5, f"{m:.1f}",
-              ha="center", va="bottom", fontsize=5.4, fontweight="bold")
+    ax_r.text(i, m + (errs3[i] if errs3[i] else 0) + 1.8, f"{m:.1f}",
+              ha="center", va="bottom", fontsize=6.6, fontweight="bold")
 ax_r.set_xticks(x3)
-ax_r.set_xticklabels(labs3, rotation=28, ha="right", fontsize=6.0)
+ax_r.set_xticklabels(labs3, rotation=24, ha="right", fontsize=7.1)
 ax_r.set_ylim(0, 96)
-ax_r.set_title("(c) x86 late queries ($n=10$)", fontsize=7.4, pad=12)
-oxy_axes(ax_r, ylabel="Late queries (%)", y_pad=1.02)
+ax_r.set_title("(c) x86 late queries (n=10)", fontsize=7.5, pad=11)
+oxy_axes(ax_r, ylabel="Late queries (%)", y_pad=1.02, fontsize=6.9)
+
+for ax in (ax_l, ax_m, ax_r):
+    for sp in ("top", "right"):
+        ax.spines[sp].set_visible(False)
+    ax.tick_params(direction="out", length=2.8, width=0.7)
 
 fig.subplots_adjust(left=0.06, right=0.985, bottom=0.22, top=0.80)
 png_path = os.path.join(OUT, "f8-hil.png")
@@ -688,12 +710,12 @@ save(fig, "f14-hardware.pdf")
 
 
 # ---------------------------------------------------------------------------
-# F15 - Online FSM time-series trace (Jetson, saturated non-censored EQUAL->EFF->EQUAL)
+# F15 - Online FSM time-series trace (Jetson, saturated 20 s EQUAL->EFF->EQUAL)
 # ---------------------------------------------------------------------------
 fsm_csv = os.path.join(HILDATA, "fsm-sat-epoch", "fsm-r1.csv")
 if os.path.exists(fsm_csv):
     frows = list(csv.DictReader(open(fsm_csv)))
-    ep_x = np.array([int(r["epoch"]) for r in frows])
+    ep_x = np.array([int(r["epoch"]) * 0.5 for r in frows])
     u_arr = np.array([float(r.get("u_cpu") or 0) for r in frows])
     b_arr = np.array([float(r.get("b_frac") or 0) for r in frows])
     st_arr = [r.get("fsm_state", "EQUAL") for r in frows]
@@ -702,49 +724,55 @@ if os.path.exists(fsm_csv):
     fq_arr = np.array([float(r["f_Q"]) for r in frows])
     fsum_arr = ft_arr + fe_arr + fq_arr
 
-    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(3.55, 3.15), sharex=True,
+    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(3.95, 3.25), sharex=True,
                                    gridspec_kw={"hspace": 0.56})
     bg_col = {"EQUAL": "#ECECEC", "EFF": "#E69F00", "BACKLOG": "#0072B2"}
-    bg_alp = {"EQUAL": 0.70, "EFF": 0.20, "BACKLOG": 0.18}
+    bg_alp = {"EQUAL": 0.75, "EFF": 0.22, "BACKLOG": 0.18}
     i0 = 0
     while i0 < len(st_arr):
         i1 = i0 + 1
         while i1 < len(st_arr) and st_arr[i1] == st_arr[i0]:
             i1 += 1
         for ax in (ax1, ax2):
-            ax.axvspan(ep_x[i0] - 0.5, ep_x[i1 - 1] + 0.5,
+            ax.axvspan(ep_x[i0] - 0.25, ep_x[i1 - 1] + 0.25,
                        color=bg_col.get(st_arr[i0], "#ECECEC"),
                        alpha=bg_alp.get(st_arr[i0], 0.3), lw=0, zorder=0)
         if i1 - i0 >= 3:
-            ax1.text(0.5 * (ep_x[i0] + ep_x[i1 - 1]), 0.96, st_arr[i0],
-                     ha="center", va="top", fontsize=5.6, fontweight="bold", color="#222222")
+            ax1.text(0.5 * (ep_x[i0] + ep_x[i1 - 1]), 1.15, st_arr[i0],
+                     ha="center", va="center", fontsize=6.9, fontweight="bold",
+                     color="#8A4B00" if st_arr[i0] == "EFF" else "#333333")
         i0 = i1
 
-    ax1.plot(ep_x, u_arr, "-", color="#0072B2", lw=1.35, label=r"$U_{\mathrm{cpu}}$")
-    ax1.plot(ep_x, b_arr, "--", color="#D55E00", lw=1.25, label="Blocked frac.")
-    ax1.axhline(0.75, color="#333333", ls=":", lw=0.85)
-    ax1.axhline(0.45, color="#777777", ls=":", lw=0.85)
-    ax1.set_ylim(-0.03, 1.08)
+    ax1.plot(ep_x, u_arr, "-", color="#0072B2", lw=1.45, label=r"$U_{\mathrm{cpu}}$")
+    ax1.plot(ep_x, b_arr, "--", color="#D55E00", lw=1.35, label="Blocked frac.")
+    ax1.axhline(0.75, color="#333333", ls=":", lw=0.95)
+    ax1.axhline(0.45, color="#777777", ls=":", lw=0.95)
+    ax1.text(0.4, 0.78, r"$U_{\mathrm{hi}}=0.75$", fontsize=6.2, color="#222222", va="bottom")
+    ax1.text(0.4, 0.48, r"$U_{\mathrm{lo}}=0.45$", fontsize=6.2, color="#555555", va="bottom")
+    ax1.set_ylim(-0.03, 1.24)
+    ax1.set_yticks([0.0, 0.5, 1.0])
     oxy_axes(ax1, ylabel=None)
-    ax1.set_ylabel("Signal", fontsize=7.0, fontweight="bold")
-    ax1.set_title("(a) Online FSM inputs and active state", fontsize=7.2, pad=16)
-    ax1.legend(loc="lower center", bbox_to_anchor=(0.50, 1.00), ncol=2, frameon=False, fontsize=5.8, handlelength=1.4)
+    ax1.set_ylabel("Signal", fontsize=8.0, fontweight="bold")
+    ax1.set_title("(a) FSM signals and active state", fontsize=8.2, pad=18)
+    ax1.legend(loc="lower center", bbox_to_anchor=(0.50, 1.00), ncol=2, frameon=False, fontsize=7.0, handlelength=1.4)
 
-    ax2.plot(ep_x, ft_arr, "-", color="#0072B2", lw=1.2, label=r"$f_T$")
-    ax2.plot(ep_x, fe_arr, "-", color="#E69F00", lw=1.2, label=r"$f_E$")
-    ax2.plot(ep_x, fq_arr, "-", color="#009E73", lw=1.2, label=r"$f_Q$")
-    ax2.plot(ep_x, fsum_arr, ":", color="#222222", lw=1.1, label=r"$\sum f_k$")
-    ax2.axhline(0.90, color="#666666", ls="--", lw=0.7)
-    ax2.set_ylim(-0.02, 1.04)
-    oxy_axes(ax2, xlabel="Epoch (500 ms)", ylabel=None, x_pad=-0.22)
-    ax2.set_ylabel(r"$f_k$ (cores)", fontsize=7.0, fontweight="bold")
-    ax2.set_title(r"(b) Post-water-fill CPU shares ($P=0.90$ cores)", fontsize=7.2, pad=16)
-    ax2.legend(loc="lower center", bbox_to_anchor=(0.50, 1.00), ncol=4, frameon=False, fontsize=5.6, handlelength=1.1, columnspacing=0.7)
+    ax2.plot(ep_x, ft_arr, "-", color="#0072B2", lw=1.35, label=r"$f_T$")
+    ax2.plot(ep_x, fe_arr, "-", color="#E69F00", lw=1.35, label=r"$f_E$")
+    ax2.plot(ep_x, fq_arr, "-", color="#009E73", lw=1.35, label=r"$f_Q$")
+    ax2.plot(ep_x, fsum_arr, ":", color="#222222", lw=1.25, label=r"$\sum f_k$")
+    ax2.axhline(0.90, color="#666666", ls="--", lw=0.8)
+    ax2.text(0.4, 0.92, r"$P=0.90$", fontsize=6.2, color="#444444", va="bottom")
+    ax2.set_ylim(-0.02, 1.08)
+    ax2.set_yticks([0.0, 0.5, 1.0])
+    oxy_axes(ax2, xlabel="Time (s)", ylabel=None, x_pad=-0.22)
+    ax2.set_ylabel(r"$f_k$ (cores)", fontsize=8.0, fontweight="bold")
+    ax2.set_title(r"(b) Post-water-fill CPU shares ($P=0.90$ cores)", fontsize=8.2, pad=18)
+    ax2.legend(loc="lower center", bbox_to_anchor=(0.50, 1.00), ncol=4, frameon=False, fontsize=6.8, handlelength=1.1, columnspacing=0.7)
     save(fig, "f15-fsm-trace.pdf", tight=False)
 
 
 # ---------------------------------------------------------------------------
-# F16 - 150s Durability weight evolution (Windowed vs Legacy cumulative)
+# F16 - 150s Durability weight evolution (2 stacked panels: w_Q and w_E)
 # ---------------------------------------------------------------------------
 dur_w = os.path.join(HILDATA, "durability-epoch", "yield-r1.csv")
 dur_l = os.path.join(HILDATA, "durability-epoch", "yield_legacy-r1.csv")
@@ -752,17 +780,36 @@ if os.path.exists(dur_w) and os.path.exists(dur_l):
     rw = list(csv.DictReader(open(dur_w)))
     rl = list(csv.DictReader(open(dur_l)))
     n_d = min(len(rw), len(rl))
-    ex = np.arange(1, n_d + 1)
-    fig, ax = plt.subplots(figsize=(3.55, 1.85))
-    ax.axvspan(200, 230, color="#ECECEC", alpha=0.85, lw=0, zorder=0, label="15s ACK stall")
-    ax.plot(ex, [float(rw[i]["w_E"]) for i in range(n_d)], "-", color="#E69F00", lw=1.3, label=r"Windowed $w_E$")
-    ax.plot(ex, [float(rl[i]["w_E"]) for i in range(n_d)], "--", color="#D55E00", lw=1.15, label=r"Legacy $w_E$")
-    ax.plot(ex, [float(rw[i]["w_Q"]) for i in range(n_d)], "-", color="#009E73", lw=1.3, label=r"Windowed $w_Q$")
-    ax.plot(ex, [float(rl[i]["w_Q"]) for i in range(n_d)], "--", color="#0072B2", lw=1.15, label=r"Legacy $w_Q$")
-    ax.set_ylim(-0.02, 1.05)
-    oxy_axes(ax, xlabel="Epoch (500 ms)", ylabel=None, x_pad=-0.22)
-    ax.set_ylabel("Weight $w_k$", fontsize=7.0, fontweight="bold")
-    ax.legend(loc="lower center", bbox_to_anchor=(0.50, 1.00), ncol=3, frameon=False, fontsize=5.3, handlelength=1.2, columnspacing=0.6)
+    tx = np.arange(1, n_d + 1) * 0.5
+    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(3.65, 3.05), sharex=True,
+                                   gridspec_kw={"hspace": 0.42})
+    for ax in (ax1, ax2):
+        ax.axvspan(100, 115, color="#FDEBD0", alpha=0.85, lw=0, zorder=0)
+        ax.axvline(100, color="#D55E00", ls=":", lw=0.8, zorder=1)
+        ax.axvline(115, color="#D55E00", ls=":", lw=0.8, zorder=1)
+
+    wq_win = [float(rw[i]["w_Q"]) for i in range(n_d)]
+    wq_leg = [float(rl[i]["w_Q"]) for i in range(n_d)]
+    ax1.plot(tx, wq_win, "-", color="#009E73", lw=1.45, label="Windowed (adapts)")
+    ax1.plot(tx, wq_leg, "--", color="#0072B2", lw=1.30, label="Legacy (freezes)")
+    ax1.text(107.5, 0.26, "15 s\nstall", ha="center", va="center", fontsize=6.4, fontweight="bold", color="#A04000")
+    ax1.set_ylim(-0.02, 1.06)
+    ax1.set_yticks([0.0, 0.5, 1.0])
+    oxy_axes(ax1, ylabel=None)
+    ax1.set_ylabel(r"$w_Q$", fontsize=8.2, fontweight="bold")
+    ax1.set_title("(a) Query weight $w_Q$ (raises share during stall)", fontsize=8.0, pad=14)
+    ax1.legend(loc="lower center", bbox_to_anchor=(0.50, 1.00), ncol=2, frameon=False, fontsize=6.9, handlelength=1.4)
+
+    we_win = [float(rw[i]["w_E"]) for i in range(n_d)]
+    we_leg = [float(rl[i]["w_E"]) for i in range(n_d)]
+    ax2.plot(tx, we_win, "-", color="#E69F00", lw=1.45, label="Windowed (cuts stalled E)")
+    ax2.plot(tx, we_leg, "--", color="#D55E00", lw=1.30, label="Legacy (frozen)")
+    ax2.set_ylim(-0.02, 0.72)
+    ax2.set_yticks([0.0, 0.3, 0.6])
+    oxy_axes(ax2, xlabel="Time (s)", ylabel=None, x_pad=-0.24)
+    ax2.set_ylabel(r"$w_E$", fontsize=8.2, fontweight="bold")
+    ax2.set_title("(b) Egress weight $w_E$ (drops when ACK stalls)", fontsize=8.0, pad=14)
+    ax2.legend(loc="lower center", bbox_to_anchor=(0.50, 1.00), ncol=2, frameon=False, fontsize=6.8, handlelength=1.4)
     save(fig, "f16-durability-w.pdf", tight=False)
 
 print("figures:", sorted(os.listdir(OUT)))

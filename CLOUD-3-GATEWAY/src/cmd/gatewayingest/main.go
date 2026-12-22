@@ -294,13 +294,44 @@ func main() {
 	borrowFlag := flag.Bool("borrow", false, "lend the idle command share to P (paper default: loan kept at zero)")
 	eGzip := flag.Int("egzip", 0, "real egress work: gzip the payload at this level (0 = off); unlike -epasses this is an actual egress algorithm")
 	eSign := flag.Bool("esign", false, "real egress work: HMAC-SHA256 and AES-GCM over the compressed payload, as a gateway that must deliver authenticated, confidential batches")
+	eRSA := flag.Bool("ersa", false, "real egress work in -d2-mode: per-attempt RSA-PSS non-repudiation signature over SHA-256(nonce||payload)")
+	eRSABits := flag.Int("ersa-bits", 2048, "RSA key size in bits when -ersa is enabled (e.g. 2048 or 3072 for NIST 128-bit security)")
 	eSpool := flag.String("spool", "", "store-and-forward egress: write each batch to this directory and complete it locally, so the acknowledgement round trip is not on the critical path")
 	inflightMax := flag.Int("inflight-max", 0, "credit window: cap on outstanding unacknowledged batches; 0 = unbounded. With a cap, unacknowledged work throttles admission instead of growing an unbounded map")
 	ePasses := flag.Int("epasses", 0, "synthetic E-class transforms per egress batch (0 = off); a real numeric pass over the samples, used to put the device under CPU pressure")
 	qDeadline := flag.Duration("q-deadline", 200*time.Millisecond, "per-query deadline")
+	// Direction-2 flags (all default off so legacy runs are bit-for-bit preserved).
+	d2Mode := flag.Bool("d2-mode", false, "enable Direction-2 multi-sink/decoupled runtime fixes (K=3 or K=4)")
+	sinks := flag.Int("sinks", 1, "number of egress sinks in -d2-mode (1 -> K=3, 2 -> K=4 alternating multi-sink)")
+	brokerOut2 := flag.String("broker-out2", "", "optional second egress MQTT broker URL for sink 2 in -d2-mode")
+	creditTWAL := flag.Bool("credit-t-wal", false, "credit T immediately upon durable SQLite WAL commit in -d2-mode")
+	ackTimeout := flag.Duration("ack-timeout", 15*time.Second, "per-attempt ACK timeout before wasted-CPU retry in -d2-mode")
+	eTTL := flag.Duration("e-ttl", 0, "optional batch TTL in -d2-mode (0 = disabled)")
+	qMode := flag.String("q-mode", "count", "query mode in -d2-mode: count|analytics")
+	qWindow := flag.Int("q-window", 500, "rows scanned per analytics query in -d2-mode")
+	qRingMax := flag.Int("q-ring-max", 5000, "rolling analytics_ring retention in -d2-mode")
+	cbFailThresh := flag.Int("cb-fail-thresh", 3, "consecutive failures to open B7 circuit breaker")
+	cbOpenMs := flag.Int("cb-open-ms", 2000, "initial B7 circuit breaker open duration (ms)")
+	cbMaxOpenMs := flag.Int("cb-max-open-ms", 16000, "max B7 circuit breaker open duration (ms)")
+	d2Out := flag.String("d2-out", "", "unified Direction-2 per-epoch CSV output path (defaults to -epoch-out)")
 	flag.Parse()
 	if len(brokerIns) == 0 {
 		brokerIns = multiFlag{"ssl://localhost:8883"}
+	}
+	if *d2Mode {
+		runD2(d2Config{
+			brokerIns: brokerIns, brokerOut: *brokerOut, brokerOut2: *brokerOut2,
+			ca: *ca, user: *user, pass: *pass, gatewayID: *gatewayID, dbPath: *dbPath,
+			epoch: *epoch, cCPU: *cCPU, rCmd: *rCmd, cCtl: *cCtl, fSync: *fSync,
+			duration: *duration, epochOut: *epochOut, d2Out: *d2Out, policyName: *policyName,
+			yieldGamma: *yieldGamma, qFloor: *qFloor, fromBackend: *fromBackendTopic,
+			qRate: *qRate, qDeadline: *qDeadline, qMode: *qMode, qWindow: *qWindow,
+			qRingMax: *qRingMax, wc: *wc, floors: *floors, eGzip: *eGzip, eSign: *eSign,
+			eRSA: *eRSA, eRSABits: *eRSABits, inflightMax: *inflightMax, sinks: *sinks, creditTWAL: *creditTWAL,
+			ackTimeout: *ackTimeout, eTTL: *eTTL, cbFailThresh: *cbFailThresh,
+			cbOpenMs: *cbOpenMs, cbMaxOpenMs: *cbMaxOpenMs,
+		})
+		return
 	}
 
 	// semantic/both coalesce unsent batches per sensor. This is only a valid

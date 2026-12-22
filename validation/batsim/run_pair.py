@@ -23,22 +23,25 @@ def main():
     ap.add_argument("--policy", required=True)
     ap.add_argument("--port", type=int, default=28000)
     ap.add_argument("--timeout", type=int, default=600)
+    ap.add_argument("--dynamic", action="store_true", help="enable Batsim dynamic retry jobs")
+    ap.add_argument("--seed", type=int, default=0)
     a = ap.parse_args()
 
     wl = os.path.join(HERE, "gen", f"{a.workload}.json")
-    plat = os.path.join(HERE, "gen", "platform.xml")
+    plat = os.path.join(HERE, "gen", "platform_d2.xml" if a.workload.startswith(("s1_", "s2_")) else "platform.xml")
     env = dict(os.environ, LD_LIBRARY_PATH=LD, PYTHONPATH=HERE)
     res = f"/tmp/c3res-{a.workload}-{a.policy}.json"
 
     sched = subprocess.Popen(
         [sys.executable, os.path.join(HERE, "sched.py"), "--workload", wl,
-         "--policy", a.policy, "--port", str(a.port), "--out", res],
+         "--policy", a.policy, "--port", str(a.port), "--out", res, "--seed", str(a.seed)],
         env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-    time.sleep(1.0)
-    bat = subprocess.run(
-        [BATSIM, "-p", plat, "-w", wl, "-s", f"tcp://localhost:{a.port}",
-         "--forward-profiles-on-submission", "-e", f"/tmp/batexp-{a.policy}"],
-        env=env, capture_output=True, text=True, timeout=a.timeout)
+    time.sleep(0.5)
+    bat_cmd = [BATSIM, "-p", plat, "-w", wl, "-s", f"tcp://localhost:{a.port}",
+               "--forward-profiles-on-submission", "-e", f"/tmp/batexp-{a.policy}-{a.port}"]
+    if a.dynamic or a.workload.startswith(("s1_", "s2_")):
+        bat_cmd += ["--enable-dynamic-jobs", "--enable-profile-reuse"]
+    bat = subprocess.run(bat_cmd, env=env, capture_output=True, text=True, timeout=a.timeout)
     try:
         sched.wait(timeout=20)
     except subprocess.TimeoutExpired:
@@ -52,8 +55,11 @@ def main():
         print(sched.stderr.read()[-800:])
         return 1
     r = json.load(open(res))
-    print(json.dumps({"workload": a.workload, "policy": a.policy,
-                      "X": r["X"], "s": r["s"]}))
+    out_obj = {"workload": a.workload, "policy": a.policy, "X": r["X"], "s": r["s"]}
+    for k in ("omega_e", "q_ans", "q_rejected", "q_late_exec", "work_vs_quota", "e_acks", "e_nacks"):
+        if k in r:
+            out_obj[k] = r[k]
+    print(json.dumps(out_obj))
     return 0
 
 

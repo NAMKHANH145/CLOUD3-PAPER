@@ -228,3 +228,217 @@ func raiseToFloors(f *[3]float64, floor [3]float64) {
 		}
 	}
 }
+
+// AllocInputN is the K-class generalization of AllocInput (supporting K=3 for
+// single-sink S1 and K=4 for multi-sink S2).
+type AllocInputN struct {
+	W       []float64 // core·s per epoch, len K
+	WUrgent []float64 // optional core·s per epoch, len K (nil = zeros)
+	POpt    float64   // cores
+	TEpoch  float64   // s
+	Weights []float64 // len K, sum to 1
+	Starv   []int     // optional consecutive epochs with zero service, len K
+	Eps     float64
+	SMax    int
+}
+
+// AllocResultN is the K-class generalization of AllocResult.
+type AllocResultN struct {
+	F           []float64 // cores, len K
+	Infeasible  bool
+	FloorScaled bool
+}
+
+// AllocateCPUN generalizes AllocateCPU to K classes with bit-identical math
+// for K=3. Pure function: same input -> same output.
+func AllocateCPUN(in AllocInputN) AllocResultN {
+	K := len(in.W)
+	var out AllocResultN
+	out.F = make([]float64, K)
+	if K == 0 {
+		return out
+	}
+
+	// Step 1: demand fits, hand out exactly what is asked.
+	var sum float64
+	for k := 0; k < K; k++ {
+		sum += in.W[k]
+	}
+	if sum/in.TEpoch <= in.POpt+1e-12 {
+		for k := 0; k < K; k++ {
+			out.F[k] = in.W[k] / in.TEpoch
+		}
+		return out
+	}
+
+	// Step 2: weighted max-min water filling.
+	demand := make([]float64, K)
+	for k := 0; k < K; k++ {
+		demand[k] = in.W[k] / in.TEpoch
+	}
+	weights := make([]float64, K)
+	copy(weights, in.Weights)
+	f, _ := weightedMaxMinN(demand, weights, in.POpt)
+
+	// Step 3: deadline floor, funded only from classes above their own floor.
+	floor := make([]float64, K)
+	if len(in.WUrgent) == K {
+		for k := 0; k < K; k++ {
+			floor[k] = in.WUrgent[k] / in.TEpoch
+		}
+	}
+	raiseToFloorsN(f, floor)
+	for k := 0; k < K; k++ {
+		if f[k] < floor[k]-1e-9 {
+			out.Infeasible = true
+		}
+	}
+
+	// Step 4: the floors themselves do not fit. Scale them, report infeasible.
+	var floorSum float64
+	for k := 0; k < K; k++ {
+		floorSum += floor[k]
+	}
+	if floorSum > in.POpt+1e-12 {
+		scale := in.POpt / floorSum
+		for k := 0; k < K; k++ {
+			f[k] = floor[k] * scale
+		}
+		out.F = f
+		out.Infeasible = true
+		out.FloorScaled = true
+		return out
+	}
+
+	// Step 5: starvation insurance, funded from the class with the most surplus.
+	if len(in.Starv) == K && in.SMax > 0 {
+		for k := 0; k < K; k++ {
+			if in.Starv[k] < in.SMax {
+				continue
+			}
+			want := in.Eps * in.POpt
+			if f[k] >= want {
+				continue
+			}
+			need := want - f[k]
+			donor := -1
+			var best float64
+			for j := 0; j < K; j++ {
+				if j == k {
+					continue
+				}
+				if surplus := f[j] - floor[j]; surplus > best {
+					best, donor = surplus, j
+				}
+			}
+			if donor < 0 || best <= 0 {
+				out.Infeasible = true
+				continue
+			}
+			take := math.Min(need, best)
+			f[donor] -= take
+			f[k] += take
+			if take < need {
+				out.Infeasible = true
+			}
+		}
+	}
+
+	out.F = f
+	return out
+}
+
+func weightedMaxMinN(demand, weights []float64, capacity float64) ([]float64, bool) {
+	K := len(demand)
+	f := make([]float64, K)
+	active := make([]bool, K)
+	wcopy := make([]float64, K)
+	remaining := capacity
+	var wsum float64
+	for k := 0; k < K; k++ {
+		active[k] = true
+		w := 0.0
+		if k < len(weights) && weights[k] > 0 {
+			w = weights[k]
+		}
+		wcopy[k] = w
+		wsum += w
+	}
+	if wsum <= 0 {
+		for k := 0; k < K; k++ {
+			wcopy[k] = 1.0 / float64(K)
+		}
+	}
+
+	frozen := false
+	for iter := 0; iter < K+1; iter++ {
+		if remaining <= 1e-15 {
+			for k := 0; k < K; k++ {
+				if active[k] {
+					f[k] = 0
+				}
+			}
+			break
+		}
+		var asum float64
+		for k := 0; k < K; k++ {
+			if active[k] {
+				asum += wcopy[k]
+			}
+		}
+		if asum <= 0 {
+			break
+		}
+		for k := 0; k < K; k++ {
+			if active[k] {
+				f[k] = wcopy[k] * remaining / asum
+			}
+		}
+		anyFrozen := false
+		for k := 0; k < K; k++ {
+			if !active[k] {
+				continue
+			}
+			if demand[k] < f[k]-1e-15 {
+				f[k] = math.Max(0, demand[k])
+				remaining -= f[k]
+				active[k] = false
+				anyFrozen = true
+				frozen = true
+			}
+		}
+		if !anyFrozen {
+			break
+		}
+	}
+	return f, frozen
+}
+
+func raiseToFloorsN(f, floor []float64) {
+	K := len(f)
+	for k := 0; k < K; k++ {
+		if f[k] >= floor[k] {
+			continue
+		}
+		need := floor[k] - f[k]
+		for need > 1e-15 {
+			donor := -1
+			var best float64
+			for j := 0; j < K; j++ {
+				if j == k {
+					continue
+				}
+				if s := f[j] - floor[j]; s > best+1e-15 {
+					best, donor = s, j
+				}
+			}
+			if donor < 0 {
+				break
+			}
+			take := math.Min(need, best)
+			f[donor] -= take
+			f[k] += take
+			need -= take
+		}
+	}
+}

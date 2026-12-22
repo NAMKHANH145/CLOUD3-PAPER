@@ -71,12 +71,99 @@ def workloads():
         **{f"rho_{tag}": dict(rate=120, q_every=12, e_bytes=2 << 20,
                               e_cost_ms=e_ms, e_chunk_b=558, d_e=5)
            for tag, e_ms in (("r15", 2.05), ("r29", 3.97), ("r44", 6.03), ("r88", 12.06))},
+        # Direction-2 S2 (K=4 alternating multi-sink) & S1 (K=3 single-sink diagnostic)
+        "s2_multisink_q40": dict(d2_mode=True, classes=["T", "E1", "E2", "Q"],
+                                 p_opt=0.90, t_epoch=0.5, horizon=480,
+                                 d_frac={"T": 0.03, "E1": 0.375, "E2": 0.375, "Q": 0.40},
+                                 chunk_cost=0.015, q_deg=0.40, period=240, degraded=120, e_ttl_ep=30.0),
+        "s2_multisink_q30": dict(d2_mode=True, classes=["T", "E1", "E2", "Q"],
+                                 p_opt=0.90, t_epoch=0.5, horizon=480,
+                                 d_frac={"T": 0.03, "E1": 0.375, "E2": 0.375, "Q": 0.40},
+                                 chunk_cost=0.015, q_deg=0.30, period=240, degraded=120, e_ttl_ep=30.0),
+        "s1_degraded_q30": dict(d2_mode=True, classes=["T", "E", "Q"],
+                                p_opt=0.90, t_epoch=0.5, horizon=240,
+                                d_frac={"T": 0.42, "E": 0.50, "Q": 0.42},
+                                chunk_cost=0.015, q_deg=0.30, period=120, degraded=60),
     }
+
+
+def _write_d2_workload(path, spec, seed, rng):
+    """Generate chunked (<= 25ms) K=3 or K=4 Direction-2 workload for Batsim."""
+    classes = list(spec["classes"])
+    p_opt = float(spec["p_opt"])
+    t_epoch = float(spec["t_epoch"])
+    horizon = int(spec["horizon"])
+    chunk_cost = float(spec.get("chunk_cost", 0.015))  # 15ms <= T_epoch/20 = 25ms
+    jobs, profiles, meta = [], {}, {}
+    jid = 0
+
+    # Profile cpu in simulation time units: each Batsim host runs at 1f and we
+    # have 24 hosts (so 1 job of chunk_cost takes chunk_cost / t_epoch epochs on 1 host).
+    prof_key = f"d2p_{chunk_cost:.6f}"
+    profiles[prof_key] = {
+        "type": "parallel_homogeneous",
+        "cpu": max(1e-4, chunk_cost / t_epoch),
+        "com": 0.0,
+    }
+
+    prior_map = {"T": 1.0 / 1.081e-5, "E": 0.02 / 4e-8, "E1": 0.02 / 4e-8, "E2": 0.02 / 4e-8, "Q": 400.0 / 7.9125e-4}
+    util_map = {"T": 100.0, "E": 100.0, "E1": 100.0, "E2": 100.0, "Q": 100.0}
+    e_ttl_ep = float(spec.get("e_ttl_ep", 40.0))
+    deadlines = {"T": 6.0, "E": e_ttl_ep, "E1": e_ttl_ep, "E2": e_ttl_ep, "Q": 2.0}
+
+    for t in range(horizon):
+        for c in classes:
+            target_work = spec["d_frac"][c] * p_opt * t_epoch
+            n_chunks = max(1, int(round(target_work / chunk_cost * rng.uniform(0.92, 1.08))))
+            for _ in range(n_chunks):
+                job_id = f"{c}-{jid}"
+                jobs.append({"id": job_id, "subtime": float(t), "walltime": 1e9, "res": 1, "profile": prof_key})
+                meta[job_id] = {
+                    "class": c,
+                    "deadline": float(t) + deadlines[c],
+                    "cost": chunk_cost,
+                    "utility": util_map[c],
+                    "bytes": 4096 if c.startswith("E") else 0,
+                    "profile": prof_key,
+                }
+                jid += 1
+
+    period = int(spec.get("period", 120))
+    degraded = int(spec.get("degraded", 60))
+    q_deg = float(spec.get("q_deg", 0.40))
+    fault_schedule = {}
+    if "E1" in classes and "E2" in classes:
+        fault_schedule["E1"] = {"period": period, "degraded": degraded, "offset": 0, "q": q_deg, "tau_ack": 0.0}
+        fault_schedule["E2"] = {"period": period, "degraded": degraded, "offset": degraded, "q": q_deg, "tau_ack": 0.0}
+    elif "E" in classes:
+        fault_schedule["E"] = {"period": period, "degraded": degraded, "offset": 0, "q": q_deg, "tau_ack": 0.0}
+
+    data = {"nb_res": 64, "jobs": jobs, "profiles": profiles}
+    with open(path, "w") as f:
+        json.dump(data, f)
+    meta_out = {
+        "d2_mode": True,
+        "classes": classes,
+        "p_opt": p_opt,
+        "t_epoch": t_epoch,
+        "horizon": horizon,
+        "prior": {c: prior_map[c] for c in classes},
+        "w_min": 0.02,
+        "c_q": chunk_cost,
+        "seed": seed,
+        "fault_schedule": fault_schedule,
+        "jobs": meta,
+    }
+    with open(path.replace(".json", ".meta.json"), "w") as f:
+        json.dump(meta_out, f)
+    return path
 
 
 def write_workload(path, name, nodes=8, horizon=None, seed=0, rng=None):
     rng = rng or random.Random(seed)
     spec = workloads()[name]
+    if spec.get("d2_mode"):
+        return _write_d2_workload(path, spec, seed, rng)
     jobs, profiles, meta = [], {}, {}
     jid = 0
 
@@ -132,7 +219,7 @@ def write_workload(path, name, nodes=8, horizon=None, seed=0, rng=None):
         if spec.get("q_every") and t % spec["q_every"] == 0:
             add("Q", t, D_Q, C_Q, U_Q)
 
-    data = {"nb_res": 24, "jobs": jobs, "profiles": profiles}
+    data = {"nb_res": 64, "jobs": jobs, "profiles": profiles}
     with open(path, "w") as f:
         json.dump(data, f)
     meta_out = {"r_up": spec.get("r_up", 2 << 20), "jobs": meta}
@@ -147,6 +234,7 @@ if __name__ == "__main__":
     out = os.path.dirname(os.path.abspath(__file__)) + "/gen"
     os.makedirs(out, exist_ok=True)
     write_platform(f"{out}/platform.xml", 24)
+    write_platform(f"{out}/platform_d2.xml", 64)
     for n in workloads():
         write_workload(f"{out}/{n}.json", n, seed=_seed, rng=random.Random(_seed * 7919 + hash(n) % 1000))
         print("wrote", n)

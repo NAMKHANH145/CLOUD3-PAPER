@@ -8,6 +8,8 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
+	"math"
+	"math/rand"
 	"os"
 	"os/signal"
 	"sync"
@@ -28,6 +30,7 @@ func main() {
 	interval := flag.Int("interval-us", 20000, "sample interval in microseconds")
 	duration := flag.Duration("duration", 30*time.Second, "run duration")
 	window := flag.Int("window", 200, "max in-flight publishes")
+	noisy := flag.Bool("noisy", false, "generate realistic noisy float64 sensor readings instead of repeating i%11")
 	flag.Parse()
 
 	opts := mqtt.NewClientOptions().AddBroker(*broker).SetClientID("c3loadgen-" + uuid.NewString()[:8])
@@ -45,8 +48,16 @@ func main() {
 	topic := fmt.Sprintf("gateways/%s/node/%s", *gateway, *sensor)
 	boot := uuid.NewString()
 	values := make([]float64, *samples)
-	for i := range values {
-		values[i] = 20 + float64(i%11)
+	if *noisy {
+		rng := rand.New(rand.NewSource(42))
+		for i := range values {
+			v := 20.0 + 5.0*math.Sin(float64(i)*0.17) + rng.NormFloat64()*1.5
+			values[i] = math.Round(v*1000) / 1000
+		}
+	} else {
+		for i := range values {
+			values[i] = 20 + float64(i%11)
+		}
 	}
 
 	sem := make(chan struct{}, *window)

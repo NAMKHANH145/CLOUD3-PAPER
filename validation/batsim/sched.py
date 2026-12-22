@@ -12,8 +12,14 @@ import argparse
 import json
 import math
 import os
+import random
 
 import zmq
+
+from d2_engine import (
+    EEVDFClamp, SinkCircuitBreaker, WF2QClamp, allocate_cpu,
+    allocate_fixed_prio, weights_from_windowed_yield,
+)
 
 SLOT_CORE = 0.001      # core-seconds per resource per epoch
 W_MIN = 0.02
@@ -310,18 +316,352 @@ class Scheduler:
         return {c: r(c) for c in CLASSES}
 
 
+class D2Scheduler:
+    """Direction-2 K-class (K=3 S1 / K=4 S2) Batsim scheduler with exact Go
+    d2_engine parity, per-epoch CPU budget gating, and dynamic REGISTER_JOB retries.
+    """
+
+    def __init__(self, workload_path, policy, seed=0):
+        meta = json.load(open(workload_path.replace(".json", ".meta.json")))
+        self.meta = meta
+        self.classes = list(meta.get("classes", ["T", "E1", "E2", "Q"]))
+        self.K = len(self.classes)
+        self.q_idx = self.classes.index("Q") if "Q" in self.classes else -1
+        self.e_classes = [c for c in self.classes if c.startswith("E")]
+        self.jobs = dict(meta["jobs"])
+        self.t_epoch = float(meta.get("t_epoch", 0.5))
+        self.p_opt = float(meta.get("p_opt", 0.90))
+        self.prior = [float(meta["prior"][c]) for c in self.classes]
+        self.w_min = float(meta.get("w_min", W_MIN))
+        self.fault_schedule = meta.get("fault_schedule", {})
+        self.warmup_epochs = int(meta.get("warmup_epochs", 0))
+        self.horizon = float(meta.get("horizon", 240))
+        self.policy = policy
+        self.rng = random.Random(int(meta.get("seed", seed)) + 1337)
+
+        self.pending = {c: [] for c in self.classes}
+        self.running = {}
+        self.running_count = {c: 0 for c in self.classes}
+        self.full = {}
+        self.host_id = {}
+        self.free = []
+        self.wl_prefix = None
+
+        self.offered = {c: 0.0 for c in self.classes}
+        self.earned = {c: 0.0 for c in self.classes}
+        self.attempted = {c: 0.0 for c in self.classes}
+        self.work = {c: 0.0 for c in self.classes}
+        self.quota_total = {c: 0.0 for c in self.classes}
+        self.work_acked = {c: 0.0 for c in self.e_classes}
+        self.work_wasted = {c: 0.0 for c in self.e_classes}
+        self.e_attempts = {c: 0 for c in self.e_classes}
+        self.e_acks = {c: 0 for c in self.e_classes}
+        self.e_nacks = {c: 0 for c in self.e_classes}
+
+        self.ew_gamma = 0.125
+        self.ew_gamma_q = 0.025
+        self.prev_off = {c: 0.0 for c in self.classes}
+        self.prev_ear = {c: 0.0 for c in self.classes}
+        self.prev_att = {c: 0.0 for c in self.classes}
+        self.prev_wrk = {c: 0.0 for c in self.classes}
+        self.ew_off = {c: 0.0 for c in self.classes}
+        self.ew_ear = {c: 0.0 for c in self.classes}
+        self.ew_att = {c: 0.0 for c in self.classes}
+        self.ew_wrk = {c: 0.0 for c in self.classes}
+        self.ew_off_q_slow = 0.0
+        self.q_cost = float(meta.get("c_q", 5e-3))
+
+        self.q_ans = 0
+        self.q_rej = 0
+        self.q_late_exec = 0
+        self.late = {c: 0 for c in self.classes}
+        self.pending_acks = []  # list of (ack_time, class, utility, cost)
+        self.breakers = {c: SinkCircuitBreaker(fail_thresh=3, base_open=4.0, max_open=32.0)
+                         for c in self.e_classes}
+        # Static tuned weights (B6): optimal symmetric simplex weights from fluid model
+        if self.K == 4:
+            self.static_w = [0.10, 0.25, 0.25, 0.40]
+        else:
+            self.static_w = [0.35, 0.20, 0.45]
+        self.eevdf = EEVDFClamp(self.K, base_weights=self.static_w, q_slice=0.010)
+        self.wf2q = WF2QClamp(self.K, base_weights=self.static_w, q_slice=0.010)
+        self.retry_seq = 0
+        self.reg_finished = False
+
+    def _q_and_tau(self, cls, now):
+        fs = self.fault_schedule.get(cls)
+        if not fs:
+            return 1.0, 0.0
+        period = float(fs.get("period", 240))
+        degraded = float(fs.get("degraded", 120))
+        offset = float(fs.get("offset", 0))
+        tau = float(fs.get("tau_ack", 0.0))
+        pos = (now + offset) % period if period > 0 else 0.0
+        if pos < degraded:
+            return float(fs.get("q", 1.0)), tau
+        return 1.0, tau
+
+    def _update_ewma(self):
+        g = self.ew_gamma
+        for c in self.classes:
+            do = max(0.0, self.offered[c] - self.prev_off[c])
+            de = max(0.0, self.earned[c] - self.prev_ear[c])
+            da = max(0.0, self.attempted[c] - self.prev_att[c])
+            dw = max(0.0, self.work[c] - self.prev_wrk[c])
+            self.prev_off[c] = self.offered[c]
+            self.prev_ear[c] = self.earned[c]
+            self.prev_att[c] = self.attempted[c]
+            self.prev_wrk[c] = self.work[c]
+            self.ew_off[c] = (1.0 - g) * self.ew_off[c] + g * do
+            self.ew_ear[c] = (1.0 - g) * self.ew_ear[c] + g * de
+            self.ew_att[c] = (1.0 - g) * self.ew_att[c] + g * da
+            self.ew_wrk[c] = (1.0 - g) * self.ew_wrk[c] + g * dw
+            if c == "Q" and do > 0:
+                if self.ew_off_q_slow <= 0:
+                    self.ew_off_q_slow = do
+                else:
+                    self.ew_off_q_slow = (1.0 - self.ew_gamma_q) * self.ew_off_q_slow + self.ew_gamma_q * do
+
+    def _weights(self):
+        self._update_ewma()
+        q_floor = 0.0
+        if self.q_idx >= 0 and self.ew_off_q_slow > 1e-12:
+            q_floor = self.prior[self.q_idx] / self.ew_off_q_slow
+        if self.policy == "yield_windowed":
+            return weights_from_windowed_yield(
+                offered=[self.ew_off[c] for c in self.classes],
+                earned=[self.ew_ear[c] for c in self.classes],
+                work=[self.ew_wrk[c] for c in self.classes],
+                prior=self.prior, w_min=self.w_min, q_index=self.q_idx, q_floor=q_floor,
+            )
+        if self.policy == "offered_rate":
+            return weights_from_windowed_yield(
+                offered=[self.ew_off[c] for c in self.classes],
+                earned=[self.ew_att[c] for c in self.classes],
+                work=[self.ew_wrk[c] for c in self.classes],
+                prior=self.prior, w_min=self.w_min, q_index=self.q_idx, q_floor=q_floor,
+            )
+        if self.policy == "static_tuned":
+            return list(self.static_w)
+        return [1.0 / self.K] * self.K
+
+    def start(self, now, c, jid, events):
+        host = self.free.pop(0)
+        j = self.jobs[jid]
+        self.running[jid] = (c, j["deadline"], host)
+        self.running_count[c] += 1
+        self.work[c] += j["cost"]
+        self.attempted[c] += j["utility"]
+        if c in self.e_classes:
+            self.e_attempts[c] += 1
+            self.breakers[c].on_attempt_sent()
+        events.append({"timestamp": now, "type": "EXECUTE_JOB",
+                       "data": {"job_id": self.full[jid],
+                                "alloc": str(self.host_id[host])}})
+
+    def tick(self, now):
+        events = []
+        # 1. Deliver matured terminal ACKs
+        keep_acks = []
+        for ack_t, c, util, cost in self.pending_acks:
+            if ack_t <= now + 1e-9:
+                self.earned[c] += util
+                self.work_acked[c] += cost
+                self.e_acks[c] += 1
+                self.breakers[c].on_success()
+            else:
+                keep_acks.append((ack_t, c, util, cost))
+        self.pending_acks = keep_acks
+
+        # 2. Reject expired pending jobs (Q rejected before running counts as q_rej)
+        for c in self.classes:
+            keep = []
+            for jid in self.pending[c]:
+                if self.jobs[jid]["deadline"] < now:
+                    events.append({"timestamp": now, "type": "REJECT_JOB",
+                                   "data": {"job_id": self.full[jid]}})
+                    self.late[c] += 1
+                    if c == "Q":
+                        self.q_rej += 1
+                else:
+                    keep.append(jid)
+            self.pending[c] = keep
+
+        # 3. Compute weights & continuous water-filling CPU budgets (core·s/epoch)
+        w = self._weights()
+        cb_caps = {}
+        w_demand = []
+        for c in self.classes:
+            cap = -1
+            if self.policy == "equal_cb" and c in self.e_classes:
+                cap = self.breakers[c].demand_cap(now)
+            cb_caps[c] = cap
+            if cap == 0:
+                w_demand.append(0.0)
+            elif cap > 0:
+                w_demand.append(sum(self.jobs[j]["cost"] for j in self.pending[c][:cap]))
+            else:
+                w_demand.append(sum(self.jobs[j]["cost"] for j in self.pending[c]))
+
+        if self.policy == "eevdf_clamp":
+            f_vec = self.eevdf.allocate(w_demand, self.p_opt, self.t_epoch)
+        elif self.policy == "wf2q_clamp":
+            f_vec = self.wf2q.allocate(w_demand, self.p_opt, self.t_epoch)
+        elif self.policy == "fixed_prio":
+            f_vec = allocate_fixed_prio(w_demand, self.p_opt, self.t_epoch, self.classes, q_reserve=0.45)
+        else:
+            f_vec, _, _ = allocate_cpu(w_demand, self.p_opt, self.t_epoch, w)
+        budgets = {c: f_vec[i] * self.t_epoch for i, c in enumerate(self.classes)}
+        for c in self.classes:
+            self.quota_total[c] += budgets[c]
+
+        # 4. Admit jobs strictly within each class's epoch CPU budget B[c] (Q first)
+        admit_order = (["Q"] if "Q" in self.classes else []) + [c for c in self.classes if c != "Q"]
+        for c in admit_order:
+            rem_b = budgets[c]
+            cap = cb_caps[c]
+            admitted = 0
+            while self.pending[c] and self.free:
+                if cap >= 0 and admitted >= cap:
+                    break
+                nxt = self.pending[c][0]
+                cost = self.jobs[nxt]["cost"]
+                if cost > rem_b + 1e-12:
+                    break
+                self.pending[c].pop(0)
+                rem_b -= cost
+                admitted += 1
+                self.start(now, c, nxt, events)
+
+        # 5. Schedule next tick or finish dynamic registration cleanly
+        busy = any(self.pending[c] for c in self.classes) or bool(self.running) or bool(self.pending_acks)
+        if busy or now < self.horizon:
+            events.append({"timestamp": now, "type": "CALL_ME_LATER",
+                           "data": {"timestamp": math.floor(now) + 1}})
+        elif not self.reg_finished:
+            self.reg_finished = True
+            events.append({"timestamp": now, "type": "NOTIFY",
+                           "data": {"type": "registration_finished"}})
+        return events
+
+    def on_submitted(self, now, data):
+        full = data["job_id"]
+        if self.wl_prefix is None and "!" in full:
+            self.wl_prefix = full.split("!")[0]
+        jid = full.split("!")[-1]
+        if jid not in self.jobs:
+            return []
+        self.full[jid] = full
+        j = self.jobs[jid]
+        if not j.get("is_retry", False):
+            self.offered[j["class"]] += j["utility"]
+        self.pending[j["class"]].append(jid)
+        return []
+
+    def on_completed(self, now, data):
+        jid = data["job_id"].split("!")[-1]
+        if jid not in self.running:
+            return []
+        c, deadline, host = self.running.pop(jid)
+        self.running_count[c] -= 1
+        self.free.append(host)
+        j = self.jobs[jid]
+        events = []
+        if c == "T":
+            # Decoupled WAL commit credit
+            if now <= deadline:
+                self.earned[c] += j["utility"]
+            else:
+                self.late[c] += 1
+        elif c == "Q":
+            if now <= deadline:
+                self.earned[c] += j["utility"]
+                self.q_ans += 1
+            else:
+                self.late[c] += 1
+                self.q_late_exec += 1
+        elif c in self.e_classes:
+            q_prob, tau_ack = self._q_and_tau(c, now)
+            if self.rng.random() < q_prob:
+                if tau_ack <= 0:
+                    self.earned[c] += j["utility"]
+                    self.work_acked[c] += j["cost"]
+                    self.e_acks[c] += 1
+                    self.breakers[c].on_success()
+                else:
+                    self.pending_acks.append((now + tau_ack, c, j["utility"], j["cost"]))
+            else:
+                self.work_wasted[c] += j["cost"]
+                self.e_nacks[c] += 1
+                self.breakers[c].on_failure(now)
+                # Inject a genuine CPU-consuming retry job via Batsim REGISTER_JOB
+                if now + 1.0 < self.horizon and not self.reg_finished:
+                    self.retry_seq += 1
+                    rjid = f"r{c}-{self.retry_seq}"
+                    wl = self.wl_prefix or "w0"
+                    full_rjid = f"{wl}!{rjid}"
+                    self.jobs[rjid] = {
+                        "class": c, "deadline": j["deadline"], "cost": j["cost"],
+                        "utility": j["utility"], "bytes": j.get("bytes", 0),
+                        "profile": j["profile"], "is_retry": True,
+                    }
+                    self.full[rjid] = full_rjid
+                    self.pending[c].append(rjid)
+                    events.append({
+                        "timestamp": now,
+                        "type": "REGISTER_JOB",
+                        "data": {
+                            "job_id": full_rjid,
+                            "job": {
+                                "id": full_rjid,
+                                "subtime": now,
+                                "walltime": 1e9,
+                                "res": 1,
+                                "profile": j["profile"],
+                            },
+                        },
+                    })
+        return events
+
+    def result(self):
+        return {c: (min(1.0, self.earned[c] / self.offered[c]) if self.offered[c] > 0 else 0.0)
+                for c in self.classes}
+
+    def extra_metrics(self):
+        omega = {}
+        for c in self.e_classes:
+            tot = self.work_acked[c] + self.work_wasted[c]
+            omega[c] = (self.work_wasted[c] / tot) if tot > 0 else 0.0
+        wq = {c: (self.work[c] / self.quota_total[c] if self.quota_total[c] > 0 else 0.0)
+              for c in self.classes}
+        return {
+            "omega_e": omega,
+            "q_ans": self.q_ans,
+            "q_rejected": self.q_rej,
+            "q_late_exec": self.q_late_exec,
+            "work_vs_quota": wq,
+            "e_acks": self.e_acks,
+            "e_nacks": self.e_nacks,
+        }
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--workload", required=True)
     ap.add_argument("--policy", default="yield")
     ap.add_argument("--port", type=int, default=28000)
     ap.add_argument("--out", default="")
+    ap.add_argument("--seed", type=int, default=0)
     a = ap.parse_args()
 
     ctx = zmq.Context()
     sock = ctx.socket(zmq.REP)
     sock.bind(f"tcp://*:{a.port}")
-    s = Scheduler(a.workload, a.policy)
+    meta_peek = json.load(open(a.workload.replace(".json", ".meta.json")))
+    if meta_peek.get("d2_mode"):
+        s = D2Scheduler(a.workload, a.policy, seed=a.seed)
+    else:
+        s = Scheduler(a.workload, a.policy)
     while True:
         msg = json.loads(sock.recv())
         events = []
@@ -349,12 +689,19 @@ def main():
         if any(e["type"] == "SIMULATION_ENDS" for e in msg.get("events", [])):
             break
     res = s.result()
-    print("DIAG held=%d offeredE=%.1f committedE=%.1f promoted=%d" % (
-        len(s.held), s.offered["E"], s.committed["E"], getattr(s, "promoted", 0)))
     out = a.out or "/tmp/batsim_result.json"
-    json.dump({"policy": a.policy, "s": res,
-               "X": sum(res.values()) / 3.0, "late": s.late}, open(out, "w"))
-    print(json.dumps({"policy": a.policy, "X": sum(res.values()) / 3.0, "s": res}))
+    if isinstance(s, D2Scheduler):
+        x_val = sum(res.values()) / float(s.K)
+        rec = {"policy": a.policy, "s": res, "X": x_val, "late": s.late}
+        rec.update(s.extra_metrics())
+        json.dump(rec, open(out, "w"))
+        print(json.dumps(rec))
+    else:
+        print("DIAG held=%d offeredE=%.1f committedE=%.1f promoted=%d" % (
+            len(s.held), s.offered["E"], s.committed["E"], getattr(s, "promoted", 0)))
+        json.dump({"policy": a.policy, "s": res,
+                   "X": sum(res.values()) / 3.0, "late": s.late}, open(out, "w"))
+        print(json.dumps({"policy": a.policy, "X": sum(res.values()) / 3.0, "s": res}))
 
 
 if __name__ == "__main__":

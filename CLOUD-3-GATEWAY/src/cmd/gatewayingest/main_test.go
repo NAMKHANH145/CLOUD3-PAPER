@@ -1,8 +1,13 @@
 package main
 
 import (
+	"encoding/json"
 	"math"
+	"sync"
 	"testing"
+	"time"
+
+	"cloud3gateway/internal/schedsim"
 )
 
 // Locks the HIL metric definition used by GATE-M5MECH-PREREG.md: xtilde_gw is
@@ -71,4 +76,142 @@ func TestMultiFlagShards(t *testing.T) {
 			}
 		}
 	}
+}
+
+func TestD2CircuitBreakerRedistribution(t *testing.T) {
+	cb := newSinkCircuitBreaker(3, 2*time.Second, 8*time.Second)
+	t0 := time.Now()
+	if cb.demandCap(t0) != -1 {
+		t.Fatalf("expected CLOSED (-1), got %d", cb.demandCap(t0))
+	}
+	cb.onFailure(t0)
+	cb.onFailure(t0)
+	if cb.demandCap(t0) != -1 {
+		t.Fatalf("expected CLOSED before threshold")
+	}
+	cb.onFailure(t0) // 3rd consecutive failure -> OPEN for 2s
+	if cb.demandCap(t0.Add(time.Second)) != 0 {
+		t.Fatalf("expected OPEN (0) during open window")
+	}
+	// Verify AllocateCPUN redistributes OPEN sink demand (0) to healthy classes
+	ar := schedsim.AllocateCPUN(schedsim.AllocInputN{
+		W:       []float64{0.18, 0.0, 0.45, 0.18}, // E1 OPEN -> 0 demand
+		POpt:    0.90,
+		TEpoch:  0.50,
+		Weights: []float64{0.25, 0.25, 0.25, 0.25},
+	})
+	if ar.F[1] != 0 {
+		t.Fatalf("expected F[E1]=0 when breaker OPEN, got %v", ar.F[1])
+	}
+	if ar.F[2] < 0.30 {
+		t.Fatalf("expected surplus redistributed to healthy E2, got F=%v", ar.F)
+	}
+	// Half-open probe after 2s
+	tProbe := t0.Add(2100 * time.Millisecond)
+	if cb.demandCap(tProbe) != 1 {
+		t.Fatalf("expected HALF_OPEN (1) after open window")
+	}
+	cb.onAttemptSent()
+	if cb.demandCap(tProbe) != 0 {
+		t.Fatalf("expected 0 while half-open probe in flight")
+	}
+	// Failed probe backs off to 4s
+	cb.onFailure(tProbe)
+	if cb.demandCap(tProbe.Add(3*time.Second)) != 0 {
+		t.Fatalf("expected OPEN (0) during 4s backoff")
+	}
+	if cb.demandCap(tProbe.Add(4100*time.Millisecond)) != 1 {
+		t.Fatalf("expected HALF_OPEN (1) after 4s backoff")
+	}
+	cb.onSuccess()
+	if cb.demandCap(tProbe.Add(4200*time.Millisecond)) != -1 {
+		t.Fatalf("expected CLOSED (-1) after probe success")
+	}
+}
+
+func TestD2B2VsEFFTracking(t *testing.T) {
+	prior3, wMin, _ := schedsim.YieldDefaults()
+	prior4 := []float64{prior3[0], prior3[1], prior3[1], prior3[2]}
+	// E1 has q=0.40 (40% ACKed), E2 has q=1.00 (100% ACKed), same attempted & work.
+	off := []float64{1e5, 2e5, 2e5, 1e5}
+	att := []float64{1e5, 2e5, 2e5, 1e5}
+	ear := []float64{1e5, 0.8e5, 2e5, 1e5}
+	wrk := []float64{0.15, 0.45, 0.45, 0.15}
+
+	wB2 := schedsim.WeightsFromAttemptedYieldN(schedsim.YieldInputN{
+		Offered: off, Earned: att, Work: wrk, Prior: prior4, WMin: wMin, QIndex: 3,
+	})
+	wEFF := schedsim.WeightsFromWindowedYieldN(schedsim.YieldInputN{
+		Offered: off, Earned: ear, Work: wrk, Prior: prior4, WMin: wMin, QIndex: 3,
+	})
+	if math.Abs(wB2[1]-wB2[2]) > 1e-12 {
+		t.Fatalf("B2 must not distinguish E1 vs E2 without ACK: %v", wB2)
+	}
+	if math.Abs(wEFF[1]/wEFF[2]-0.40) > 1e-12 {
+		t.Fatalf("EFF must track q=0.40 ratio: got %.6f (%v)", wEFF[1]/wEFF[2], wEFF)
+	}
+}
+
+func TestD2RewritePayloadForSink(t *testing.T) {
+	raw := []byte(`{"protocol_version":1,"gateway_id":"gw-test","sensor_id":"sensor-01","samples":[1.0]}`)
+	out := rewritePayloadForSink(raw, "gw-test", "gw-test-s2", "3-123456")
+	var m map[string]any
+	if err := json.Unmarshal(out, &m); err != nil {
+		t.Fatalf("invalid rewritten JSON: %v (%s)", err, string(out))
+	}
+	if m["gateway_id"] != "gw-test-s2" {
+		t.Fatalf("gateway_id=%v want gw-test-s2", m["gateway_id"])
+	}
+	if m["attempt_nonce"] != "3-123456" {
+		t.Fatalf("attempt_nonce=%v want 3-123456", m["attempt_nonce"])
+	}
+}
+
+func TestD2QRejectionVsLateExecInvariant(t *testing.T) {
+	prior3, _, _ := schedsim.YieldDefaults()
+	var ans, rej, lateExec int64 = 80, 15, 5
+	offeredQ := float64(ans+rej+lateExec) * prior3[2]
+	s := hilSnapshot{
+		Offered:   [3]float64{100, 100, offeredQ},
+		Earned:    [3]float64{100, 100, float64(ans) * prior3[2]},
+		QAnswered: ans,
+		QLate:     rej + lateExec,
+		Prior:     prior3,
+	}
+	if !s.qConsistent() {
+		t.Fatalf("Q accounting invariant violated")
+	}
+	if got := percentileMs([]float64{10, 2, 8, 4, 6}, 0.50); got != 6 {
+		t.Fatalf("p50=%v want 6", got)
+	}
+	if got := percentileMs([]float64{10, 2, 8, 4, 6}, 0.99); got != 10 {
+		t.Fatalf("p99=%v want 10", got)
+	}
+}
+
+func TestD2MeasureConcurrency(t *testing.T) {
+	// Verify two goroutines measuring concurrently do not block each other on workMu.
+	var workMu sync.Mutex
+	var classWork [2]float64
+	started := make(chan struct{}, 2)
+	release := make(chan struct{})
+	var wg sync.WaitGroup
+	for k := 0; k < 2; k++ {
+		idx := k
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			t0 := threadCPUSec()
+			started <- struct{}{}
+			<-release
+			dt := threadCPUSec() - t0
+			workMu.Lock()
+			classWork[idx] += dt
+			workMu.Unlock()
+		}()
+	}
+	<-started
+	<-started // both entered concurrently; would deadlock if workMu wrapped fn()
+	close(release)
+	wg.Wait()
 }

@@ -1,0 +1,18 @@
+{
+  "source": "CAL4G Day-1 calibration on Jetson Nano (C_cpu=1) -> HomeServer TimescaleDB",
+  "p_opt": 0.90,
+  "d_T": 0.016,
+  "d_E1": 0.3336,
+  "d_E2": 0.3336,
+  "d_Q": 0.3580,
+  "q_deg": 0.40,
+  "rate_t": 12,
+  "samples": 512,
+  "q_rate": 40,
+  "q_window": 2500,
+  "egzip": 6,
+  "ersa_bits": 3072,
+  "e_ttl_s": 15,
+  "period_s": 120,
+  "degraded_s": 60
+}

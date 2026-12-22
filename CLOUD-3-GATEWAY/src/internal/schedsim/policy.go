@@ -1278,7 +1278,195 @@ func WeightsFromWindowedYield(in YieldInput) [3]float64 {
 	return w
 }
 
-// windowedWeights reads the simulator's EWMA state. Before the first epoch the
+// YieldInputN is the K-class generalization of YieldInput (supporting K=3 for
+// single-sink S1 and K=4 for multi-sink S2).
+type YieldInputN struct {
+	Offered []float64 // EWMA offered utility/epoch, len K
+	Earned  []float64 // EWMA earned (EFF) or attempted (B2) utility/epoch, len K
+	Work    []float64 // EWMA CPU core·s/epoch, len K
+	Prior   []float64 // cold-start marginal density, len K
+	WMin    float64   // starvation/probe floor (0.02)
+	QIndex  int       // index of Q class (-1 disables; 2 for K=3, 3 for K=4)
+	QFloor  float64   // unnormalized lower bound on w[QIndex] (epoch/core·s)
+}
+
+// WeightsFromWindowedYieldN generalizes WeightsFromWindowedYield to K classes
+// with bit-identical math for K=3.
+func WeightsFromWindowedYieldN(in YieldInputN) []float64 {
+	K := len(in.Offered)
+	w := make([]float64, K)
+	if K == 0 {
+		return w
+	}
+	for k := 0; k < K; k++ {
+		if in.Offered[k] <= 1e-12 {
+			continue
+		}
+		y := 0.0
+		if k < len(in.Prior) {
+			y = in.Prior[k]
+		}
+		if k < len(in.Earned) && k < len(in.Work) && in.Earned[k] > 0 && in.Work[k] > 1e-12 {
+			y = in.Earned[k] / in.Work[k]
+		}
+		w[k] = y / in.Offered[k]
+		if w[k] < in.WMin {
+			w[k] = in.WMin
+		}
+	}
+	if in.QIndex >= 0 && in.QIndex < K && in.QFloor > 0 && in.Offered[in.QIndex] > 1e-12 && w[in.QIndex] < in.QFloor {
+		w[in.QIndex] = in.QFloor
+	}
+	var sum float64
+	for _, x := range w {
+		sum += x
+	}
+	if sum <= 0 {
+		for k := range w {
+			w[k] = 1.0 / float64(K)
+		}
+		return w
+	}
+	for k := range w {
+		w[k] /= sum
+	}
+	return w
+}
+
+// WeightsFromAttemptedYieldN implements B2 (offered-rate-only without ACK) by
+// feeding EWMA attempted utility in place of ACK-earned utility, preserving
+// identical units, EWMA lag, WMin, and QFloor as EFF.
+func WeightsFromAttemptedYieldN(in YieldInputN) []float64 {
+	return WeightsFromWindowedYieldN(in)
+}
+
+// GoldenVector captures one deterministic (YieldInputN, AllocInputN) -> (Weights, F)
+// test case used to verify 1e-12 cross-language parity with Batsim/SimGrid sched.py.
+type GoldenVector struct {
+	Name        string      `json:"name"`
+	YieldIn     YieldInputN `json:"yield_in"`
+	Weights     []float64   `json:"weights"`
+	AllocIn     AllocInputN `json:"alloc_in"`
+	F           []float64   `json:"f"`
+	Infeasible  bool        `json:"infeasible"`
+	FloorScaled bool        `json:"floor_scaled"`
+}
+
+// GenerateGoldenVectors produces 60 deterministic K=3 and K=4 parity vectors
+// covering cold start, zero offered, partial/full saturation, QFloor binding,
+// degraded sinks q in {0.2, 0.4, 0.5}, and B7 breaker-open zero-demand.
+func GenerateGoldenVectors() []GoldenVector {
+	prior3, wMin, _ := YieldDefaults()
+	prior4 := []float64{prior3[0], prior3[1], prior3[1], prior3[2]}
+	var out []GoldenVector
+	rng := newRNG(20261222)
+	u01 := func() float64 { return rng.float(0, 1) }
+
+	addCase := func(name string, yi YieldInputN, wDemand []float64, pOpt, tEpoch float64, wUrgent []float64, starv []int) {
+		w := WeightsFromWindowedYieldN(yi)
+		ai := AllocInputN{
+			W:       wDemand,
+			WUrgent: wUrgent,
+			POpt:    pOpt,
+			TEpoch:  tEpoch,
+			Weights: w,
+			Starv:   starv,
+			Eps:     0.02,
+			SMax:    5,
+		}
+		ar := AllocateCPUN(ai)
+		out = append(out, GoldenVector{
+			Name:        name,
+			YieldIn:     yi,
+			Weights:     w,
+			AllocIn:     ai,
+			F:           ar.F,
+			Infeasible:  ar.Infeasible,
+			FloorScaled: ar.FloorScaled,
+		})
+	}
+
+	// 1. Deterministic edge cases for K=3 (6 cases)
+	addCase("k3_cold_start",
+		YieldInputN{Offered: []float64{1000, 500, 400}, Earned: []float64{0, 0, 0}, Work: []float64{0, 0, 0}, Prior: prior3[:], WMin: wMin, QIndex: 2, QFloor: 0},
+		[]float64{0.25, 0.30, 0.25}, 0.90, 0.5, nil, nil)
+	addCase("k3_zero_offered",
+		YieldInputN{Offered: []float64{0, 0, 0}, Earned: []float64{0, 0, 0}, Work: []float64{0, 0, 0}, Prior: prior3[:], WMin: wMin, QIndex: 2, QFloor: 100},
+		[]float64{0.10, 0.10, 0.10}, 0.90, 0.5, nil, nil)
+	addCase("k3_qfloor_binds",
+		YieldInputN{Offered: []float64{1e6, 2e6, 1e5}, Earned: []float64{1e6, 2e6, 1e4}, Work: []float64{0.2, 0.2, 0.05}, Prior: prior3[:], WMin: wMin, QIndex: 2, QFloor: 25.0},
+		[]float64{0.30, 0.30, 0.20}, 0.90, 0.5, nil, nil)
+	addCase("k3_underloaded_fastpath",
+		YieldInputN{Offered: []float64{100, 100, 100}, Earned: []float64{100, 50, 100}, Work: []float64{0.05, 0.05, 0.05}, Prior: prior3[:], WMin: wMin, QIndex: 2, QFloor: 0},
+		[]float64{0.10, 0.10, 0.10}, 0.90, 0.5, nil, nil)
+	addCase("k3_b7_breaker_open_zero_e",
+		YieldInputN{Offered: []float64{500, 500, 500}, Earned: []float64{500, 0, 500}, Work: []float64{0.2, 0.2, 0.2}, Prior: prior3[:], WMin: wMin, QIndex: 2, QFloor: 0},
+		[]float64{0.30, 0.0, 0.30}, 0.90, 0.5, nil, nil)
+	addCase("k3_starv_and_urgent",
+		YieldInputN{Offered: []float64{500, 500, 500}, Earned: []float64{500, 10, 500}, Work: []float64{0.2, 0.2, 0.2}, Prior: prior3[:], WMin: wMin, QIndex: 2, QFloor: 0},
+		[]float64{0.40, 0.40, 0.40}, 0.90, 0.5, []float64{0.10, 0, 0}, []int{0, 6, 0})
+
+	// 2. 24 randomized K=3 cases (total 30 K=3)
+	for i := 0; i < 24; i++ {
+		off := []float64{100 + u01()*5000, 100 + u01()*5000, u01() * 2000}
+		qE := []float64{0.2, 0.3, 0.4, 0.5, 1.0}[i%5]
+		ear := []float64{off[0] * (0.5 + 0.5*u01()), off[1] * qE, off[2] * (0.5 + 0.5*u01())}
+		wrk := []float64{0.02 + u01()*0.3, 0.02 + u01()*0.3, 0.01 + u01()*0.2}
+		dem := []float64{0.05 + u01()*0.45, 0.05 + u01()*0.45, 0.05 + u01()*0.45}
+		qfl := 0.0
+		if i%3 == 0 {
+			qfl = 1.0 + u01()*20.0
+		}
+		addCase(fmt.Sprintf("k3_rand_%02d", i),
+			YieldInputN{Offered: off, Earned: ear, Work: wrk, Prior: prior3[:], WMin: wMin, QIndex: 2, QFloor: qfl},
+			dem, 0.90, 0.5, nil, nil)
+	}
+
+	// 3. Deterministic edge cases for K=4 (6 cases: S2 multi-sink)
+	addCase("k4_s2_e1_degraded_q40",
+		YieldInputN{Offered: []float64{1e5, 2e5, 2e5, 1e5}, Earned: []float64{1e5, 0.8e5, 2e5, 1e5}, Work: []float64{0.15, 0.45, 0.45, 0.15}, Prior: prior4, WMin: wMin, QIndex: 3, QFloor: 6.0},
+		[]float64{0.16, 0.60, 0.42, 0.16}, 1.85, 0.5, nil, nil)
+	addCase("k4_s2_e2_degraded_q40",
+		YieldInputN{Offered: []float64{1e5, 2e5, 2e5, 1e5}, Earned: []float64{1e5, 2e5, 0.8e5, 1e5}, Work: []float64{0.15, 0.45, 0.45, 0.15}, Prior: prior4, WMin: wMin, QIndex: 3, QFloor: 6.0},
+		[]float64{0.16, 0.42, 0.60, 0.16}, 1.85, 0.5, nil, nil)
+	addCase("k4_s2_b7_e1_breaker_open",
+		YieldInputN{Offered: []float64{1e5, 2e5, 2e5, 1e5}, Earned: []float64{1e5, 0, 2e5, 1e5}, Work: []float64{0.15, 0.01, 0.45, 0.15}, Prior: prior4, WMin: wMin, QIndex: 3, QFloor: 0},
+		[]float64{0.18, 0.0, 0.45, 0.18}, 0.90, 0.5, nil, nil)
+	addCase("k4_s2_cold_start",
+		YieldInputN{Offered: []float64{1e5, 2e5, 2e5, 1e5}, Earned: []float64{0, 0, 0, 0}, Work: []float64{0, 0, 0, 0}, Prior: prior4, WMin: wMin, QIndex: 3, QFloor: 0},
+		[]float64{0.20, 0.45, 0.45, 0.20}, 1.85, 0.5, nil, nil)
+	addCase("k4_s2_floor_scaled",
+		YieldInputN{Offered: []float64{100, 100, 100, 100}, Earned: []float64{100, 40, 100, 100}, Work: []float64{0.1, 0.1, 0.1, 0.1}, Prior: prior4, WMin: wMin, QIndex: 3, QFloor: 0},
+		[]float64{0.40, 0.40, 0.40, 0.40}, 0.90, 0.5, []float64{0.30, 0.30, 0.30, 0.30}, nil)
+	addCase("k4_s2_wmin_probe_floor",
+		YieldInputN{Offered: []float64{1e6, 1e6, 1e6, 1e6}, Earned: []float64{1e6, 1.0, 1e6, 1e6}, Work: []float64{0.15, 0.50, 0.15, 0.15}, Prior: prior4, WMin: wMin, QIndex: 3, QFloor: 0},
+		[]float64{0.30, 0.50, 0.30, 0.30}, 1.85, 0.5, nil, nil)
+
+	// 4. 24 randomized K=4 cases (total 30 K=4, grand total 60)
+	for i := 0; i < 24; i++ {
+		off := []float64{100 + u01()*5000, 100 + u01()*5000, 100 + u01()*5000, u01() * 2000}
+		qDeg := []float64{0.2, 0.3, 0.4, 0.5}[i%4]
+		q1, q2 := qDeg, 1.0
+		if i%2 == 1 {
+			q1, q2 = 1.0, qDeg
+		}
+		ear := []float64{off[0], off[1] * q1, off[2] * q2, off[3] * (0.7 + 0.3*u01())}
+		wrk := []float64{0.05 + u01()*0.3, 0.05 + u01()*0.5, 0.05 + u01()*0.5, 0.02 + u01()*0.3}
+		dem := []float64{0.08 + u01()*0.3, 0.10 + u01()*0.6, 0.10 + u01()*0.6, 0.08 + u01()*0.3}
+		pOpt := 1.85
+		if i%3 == 0 {
+			pOpt = 0.90
+		}
+		qfl := 0.0
+		if i%3 == 1 {
+			qfl = 2.0 + u01()*15.0
+		}
+		addCase(fmt.Sprintf("k4_rand_%02d", i),
+			YieldInputN{Offered: off, Earned: ear, Work: wrk, Prior: prior4, WMin: wMin, QIndex: 3, QFloor: qfl},
+			dem, pOpt, 0.5, nil, nil)
+	}
+	return out
+}
 // theoretical density prior is used (normalised, floored).
 func windowedWeights(cfg Config, st State) [3]float64 {
 	// Q floor from a slow EWMA of offered query rate (gamma_q = 0.025):
