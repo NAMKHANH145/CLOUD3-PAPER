@@ -92,58 +92,64 @@ def save(fig, name, tight=True):
 
 
 # ---------------------------------------------------------------------------
-# F1 - Clean Centered 3-Tier Architecture + Self-Loop Q + Closed-Loop ACK
+# F1 - Clean 3-Tier Multi-Sink Architecture + LAN/WAN Separation + ACK/NACK Loop
 # ---------------------------------------------------------------------------
-fig, ax = plt.subplots(figsize=(8.0, 2.35))
+fig, ax = plt.subplots(figsize=(8.4, 2.55))
 ax.axis("off")
 
 nodes = [
-    (0.00, 0.26, 0.195, 0.46, "#EDF4FA", "#0072B2",
-     "Sensor Nodes", "3x ESP32 Boards\nTLS MQTT Telemetry"),
-    (0.335, 0.21, 0.330, 0.56, "#EBF7F2", "#009E73",
-     "Edge Gateway (Jetson Nano)", "SQLite WAL Durable Ledger\nEffective-Return Scheduler (500 ms)\nShares CPU across T, E, Q"),
-    (0.805, 0.26, 0.195, 0.46, "#FDF3E7", "#D55E00",
-     "Cloud Backend", "Ingest Service & TSDB\nDurable Commit + ACK"),
+    (0.00, 0.25, 0.235, 0.50, "#EDF4FA", "#0072B2",
+     "Telemetry Sources", "3x ESP32 (LAN :1886)\n(esp32s3, devkit, cam)\n+ Load gen. (TLS :8883)"),
+    (0.320, 0.20, 0.340, 0.60, "#EBF7F2", "#009E73",
+     "Edge Gateway (Jetson Nano)", "Mosquitto 1.4.15 | SQLite WAL\nEff.-Return Scheduler (500 ms)\nShares CPU across T, E1, E2, Q"),
+    (0.755, 0.53, 0.245, 0.27, "#FDF3E7", "#D55E00",
+     "Egress Sink E1 (WAN)", "PG 16.16 / TSDB 2.32.1\nTLS :18883 | ACK/NACK"),
+    (0.755, 0.20, 0.245, 0.27, "#FDF3E7", "#D55E00",
+     "Egress Sink E2 (WAN)", "PG 16.16 / TSDB 2.32.1\nTLS :18883 | ACK/NACK"),
 ]
 
 for x, y, w, h, fc, ec, title, body in nodes:
     box = FancyBboxPatch(
         (x, y), w, h,
-        boxstyle="round,pad=0.010,rounding_size=0.025",
-        facecolor=fc, edgecolor=ec, linewidth=1.5
+        boxstyle="round,pad=0.008,rounding_size=0.022",
+        facecolor=fc, edgecolor=ec, linewidth=1.45
     )
     ax.add_patch(box)
-    ax.text(x + w / 2, y + h - 0.052, title, ha="center", va="top",
-            fontsize=8.0, fontweight="bold", color="#111111")
-    ax.text(x + w / 2, y + h * 0.38, body, ha="center", va="center",
-            fontsize=7.1, color="#222222", linespacing=1.35)
+    ax.text(x + w / 2, y + h - 0.036, title, ha="center", va="top",
+            fontsize=7.3, fontweight="bold", color="#111111")
+    ax.text(x + w / 2, y + h * 0.36, body, ha="center", va="center",
+            fontsize=6.2, color="#222222", linespacing=1.32)
 
-# Spacious forward arrows with generous horizontal separation so labels never touch box borders
-for x1, x2, lbl in [
-    (0.218, 0.312, "Ingest (T)"),
-    (0.688, 0.782, "Egress (E)"),
-]:
-    ax.annotate("", xy=(x2, 0.49), xytext=(x1, 0.49),
-                arrowprops=dict(arrowstyle="-|>,head_width=0.28,head_length=0.44",
-                                lw=1.7, color="#222222"))
-    ax.text((x1 + x2) / 2, 0.565, lbl, ha="center", va="bottom",
-            fontsize=7.1, fontweight="bold", color="#222222")
-
-# Self-loop curved arrow for Local Queries (Q) cycling back into Edge Gateway
-ax.annotate("", xy=(0.56, 0.79), xytext=(0.44, 0.79),
+# Ingest arrow (Sources -> Gateway)
+ax.annotate("", xy=(0.304, 0.50), xytext=(0.248, 0.50),
             arrowprops=dict(arrowstyle="-|>,head_width=0.25,head_length=0.40",
-                            lw=1.5, color="#0072B2",
-                            connectionstyle="arc3,rad=-0.52"))
-ax.text(0.50, 0.94, "Local deadline queries (Q)", ha="center", va="center",
-        fontsize=8.0, color="#0072B2", fontweight="bold")
+                            lw=1.6, color="#222222"))
+ax.text(0.276, 0.56, "Ingest\n(T)", ha="center", va="bottom",
+        fontsize=6.6, fontweight="bold", color="#222222")
 
-# Closed-loop Terminal ACK arrow (Cloud -> Gateway) cleanly above its text
-ax.annotate("", xy=(0.50, 0.185), xytext=(0.902, 0.238),
-            arrowprops=dict(arrowstyle="-|>,head_width=0.28,head_length=0.44",
-                            lw=1.6, ls="--", color="#D55E00",
+# Dual Egress arrows (Gateway -> E1, E2)
+for y_dst, lbl, y_lbl in [(0.66, "E1 (TLS)", 0.705), (0.34, "E2 (TLS)", 0.385)]:
+    ax.annotate("", xy=(0.742, y_dst), xytext=(0.673, y_dst),
+                arrowprops=dict(arrowstyle="-|>,head_width=0.24,head_length=0.38",
+                                lw=1.55, color="#222222"))
+    ax.text(0.707, y_lbl, lbl, ha="center", va="bottom",
+            fontsize=6.3, fontweight="bold", color="#222222")
+
+# Self-loop curved arrow for Local Queries (Q)
+ax.annotate("", xy=(0.565, 0.815), xytext=(0.420, 0.815),
+            arrowprops=dict(arrowstyle="-|>,head_width=0.24,head_length=0.38",
+                            lw=1.45, color="#0072B2",
+                            connectionstyle="arc3,rad=-0.46"))
+ax.text(0.492, 0.945, "Local deadline queries (Q)", ha="center", va="center",
+        fontsize=7.6, color="#0072B2", fontweight="bold")
+
+# Closed-loop Terminal ACK / Backend NACK arrow (Sinks -> Gateway)
+ax.annotate("", xy=(0.492, 0.175), xytext=(0.885, 0.185),
+            arrowprops=dict(arrowstyle="-|>,head_width=0.25,head_length=0.40",
+                            lw=1.5, ls="--", color="#D55E00",
                             connectionstyle="arc3,rad=-0.16"))
-ax.text(0.70, 0.04, "Terminal ACK (credits $E_T, E_E$)",
-        ha="center", va="center", fontsize=8.0, color="#D55E00", fontweight="bold")
+ax.text(0.695, 0.045, "Terminal ACK / Backend NACK (credits $E_{E_1}, E_{E_2}$; WAL commits $E_T$)",
+        ha="center", va="center", fontsize=7.1, color="#D55E00", fontweight="bold")
 
 ax.set_xlim(-0.02, 1.02)
 ax.set_ylim(0, 1)
@@ -792,25 +798,25 @@ if os.path.exists(dur_w) and os.path.exists(dur_l):
 
     wq_win = [float(rw[i]["w_Q"]) for i in range(start_ep, n_d)]
     wq_leg = [float(rl[i]["w_Q"]) for i in range(start_ep, n_d)]
-    ax1.plot(tx, wq_win, "-", color="#009E73", lw=1.45, label="Windowed (adapts)")
-    ax1.plot(tx, wq_leg, "--", color="#0072B2", lw=1.30, label="Cumulative (freezes)")
+    ax1.plot(tx, wq_win, "-", color="#009E73", lw=1.45, label="Windowed (EWMA)")
+    ax1.plot(tx, wq_leg, "--", color="#0072B2", lw=1.30, label="Cumulative")
     ax1.text(107.5, 0.26, "15 s\nstall", ha="center", va="center", fontsize=7.2, fontweight="bold", color="#A04000")
     ax1.set_ylim(-0.02, 1.06)
     ax1.set_yticks([0.0, 0.5, 1.0])
     oxy_axes(ax1, ylabel=None)
     ax1.set_ylabel(r"$w_Q$", fontsize=8.5, fontweight="bold")
-    ax1.set_title("(a) Query weight $w_Q$ (raises share during stall)", fontsize=9.0, pad=19)
+    ax1.set_title("(a) Query weight $w_Q$", fontsize=9.0, pad=19)
     ax1.legend(loc="lower center", bbox_to_anchor=(0.50, 1.00), ncol=2, frameon=False, fontsize=7.8, handlelength=1.4)
 
     we_win = [float(rw[i]["w_E"]) for i in range(start_ep, n_d)]
     we_leg = [float(rl[i]["w_E"]) for i in range(start_ep, n_d)]
-    ax2.plot(tx, we_win, "-", color="#E69F00", lw=1.45, label="Windowed (cuts stalled E)")
-    ax2.plot(tx, we_leg, "--", color="#D55E00", lw=1.30, label="Cumulative (frozen)")
+    ax2.plot(tx, we_win, "-", color="#E69F00", lw=1.45, label="Windowed (EWMA)")
+    ax2.plot(tx, we_leg, "--", color="#D55E00", lw=1.30, label="Cumulative")
     ax2.set_ylim(-0.02, 0.72)
     ax2.set_yticks([0.0, 0.3, 0.6])
     oxy_axes(ax2, xlabel="Time (s)", ylabel=None, x_pad=-0.24, fontsize=8.5)
     ax2.set_ylabel(r"$w_E$", fontsize=8.5, fontweight="bold")
-    ax2.set_title("(b) Egress weight $w_E$ (drops when ACK stalls)", fontsize=9.0, pad=19)
+    ax2.set_title("(b) Egress weight $w_E$", fontsize=9.0, pad=19)
     ax2.legend(loc="lower center", bbox_to_anchor=(0.50, 1.00), ncol=2, frameon=False, fontsize=7.6, handlelength=1.4)
     save(fig, "f16-durability-w.pdf", tight=False)
 

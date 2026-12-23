@@ -136,7 +136,7 @@ def main():
     l3, = axes[0].plot(t, w_q,  color=C_Q,  lw=1.35, ls="--", label=r"$Q$ (queries)")
     axes[0].set_ylim(0.0, 0.72)
     axes[0].set_yticks([0.0, 0.2, 0.4, 0.6])
-    axes[0].set_title(r"(a) Normalized weight $w_k$", pad=8)
+    axes[0].set_title(r"(a) Contended weight $w_k / (w_{E_1}+w_{E_2}+w_Q)$", pad=8)
     oxy_axes(axes[0], xlabel="Wall-clock time (s)", ylabel=r"Weight $w_k$")
 
     # Panel (b): Granted CPU f_k (5-epoch rolling mean bold + faint raw)
