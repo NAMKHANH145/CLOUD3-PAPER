@@ -98,13 +98,13 @@ fig, ax = plt.subplots(figsize=(8.4, 2.55))
 ax.axis("off")
 
 nodes = [
-    (0.00, 0.25, 0.235, 0.50, "#EDF4FA", "#0072B2",
+    (0.00, 0.25, 0.240, 0.50, "#EDF4FA", "#0072B2",
      "Telemetry Sources", "3x ESP32 (LAN :1886)\n(esp32s3, devkit, cam)\n+ Load gen. (TLS :8883)"),
-    (0.320, 0.20, 0.340, 0.60, "#EBF7F2", "#009E73",
+    (0.320, 0.20, 0.320, 0.60, "#EBF7F2", "#009E73",
      "Edge Gateway (Jetson Nano)", "Mosquitto 1.4.15 | SQLite WAL\nEff.-Return Scheduler (500 ms)\nShares CPU across T, E1, E2, Q"),
-    (0.755, 0.53, 0.245, 0.27, "#FDF3E7", "#D55E00",
+    (0.730, 0.53, 0.270, 0.27, "#FDF3E7", "#D55E00",
      "Egress Sink E1 (WAN)", "PG 16.16 / TSDB 2.32.1\nTLS :18883 | ACK/NACK"),
-    (0.755, 0.20, 0.245, 0.27, "#FDF3E7", "#D55E00",
+    (0.730, 0.20, 0.270, 0.27, "#FDF3E7", "#D55E00",
      "Egress Sink E2 (WAN)", "PG 16.16 / TSDB 2.32.1\nTLS :18883 | ACK/NACK"),
 ]
 
@@ -116,24 +116,24 @@ for x, y, w, h, fc, ec, title, body in nodes:
     )
     ax.add_patch(box)
     ax.text(x + w / 2, y + h - 0.036, title, ha="center", va="top",
-            fontsize=7.3, fontweight="bold", color="#111111")
+            fontsize=7.2, fontweight="bold", color="#111111")
     ax.text(x + w / 2, y + h * 0.36, body, ha="center", va="center",
-            fontsize=6.2, color="#222222", linespacing=1.32)
+            fontsize=6.1, color="#222222", linespacing=1.32)
 
 # Ingest arrow (Sources -> Gateway)
-ax.annotate("", xy=(0.304, 0.50), xytext=(0.248, 0.50),
+ax.annotate("", xy=(0.305, 0.50), xytext=(0.252, 0.50),
             arrowprops=dict(arrowstyle="-|>,head_width=0.25,head_length=0.40",
                             lw=1.6, color="#222222"))
-ax.text(0.276, 0.56, "Ingest\n(T)", ha="center", va="bottom",
-        fontsize=6.6, fontweight="bold", color="#222222")
+ax.text(0.278, 0.56, "Ingest\n(T)", ha="center", va="bottom",
+        fontsize=6.5, fontweight="bold", color="#222222")
 
 # Dual Egress arrows (Gateway -> E1, E2)
 for y_dst, lbl, y_lbl in [(0.66, "E1 (TLS)", 0.705), (0.34, "E2 (TLS)", 0.385)]:
-    ax.annotate("", xy=(0.742, y_dst), xytext=(0.673, y_dst),
+    ax.annotate("", xy=(0.718, y_dst), xytext=(0.652, y_dst),
                 arrowprops=dict(arrowstyle="-|>,head_width=0.24,head_length=0.38",
                                 lw=1.55, color="#222222"))
-    ax.text(0.707, y_lbl, lbl, ha="center", va="bottom",
-            fontsize=6.3, fontweight="bold", color="#222222")
+    ax.text(0.685, y_lbl, lbl, ha="center", va="bottom",
+            fontsize=6.2, fontweight="bold", color="#222222")
 
 # Self-loop curved arrow for Local Queries (Q)
 ax.annotate("", xy=(0.565, 0.815), xytext=(0.420, 0.815),
@@ -148,8 +148,8 @@ ax.annotate("", xy=(0.492, 0.175), xytext=(0.885, 0.185),
             arrowprops=dict(arrowstyle="-|>,head_width=0.25,head_length=0.40",
                             lw=1.5, ls="--", color="#D55E00",
                             connectionstyle="arc3,rad=-0.16"))
-ax.text(0.695, 0.045, "Terminal ACK / Backend NACK (credits $E_{E_1}, E_{E_2}$; WAL commits $E_T$)",
-        ha="center", va="center", fontsize=7.1, color="#D55E00", fontweight="bold")
+ax.text(0.690, 0.045, "Terminal ACK / Backend NACK",
+        ha="center", va="center", fontsize=7.2, color="#D55E00", fontweight="bold")
 
 ax.set_xlim(-0.02, 1.02)
 ax.set_ylim(0, 1)

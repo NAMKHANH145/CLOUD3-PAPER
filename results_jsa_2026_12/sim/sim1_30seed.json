@@ -202,10 +202,15 @@
       "q_rej_pct": 0.0,
       "abs_sE1_minus_sE2": 0.0363,
       "rel_gain_EFF_pct": 0.08,
-      "eff_wins": null,
-      "p_raw": null,
-      "p_holm": null,
-      "note": "Rerun after fixing cumulative->delta bug in sched.py:431-434 (per-epoch da, dn)."
+      "eff_wins": 26,
+      "p_raw": 9.999000099990002e-05,
+      "p_holm": 0.0012,
+      "note": "Rerun after fixing cumulative->delta bug in sched.py:431-434 (per-epoch da, dn).",
+      "eff_xs_mean": 0.81179,
+      "b10_xs_mean": 0.81112,
+      "b10_xs_sd": 0.00097,
+      "b10_sE1": 0.6043,
+      "b10_sE2": 0.6406
     },
     "WF2Q": {
       "policy": "WF2Q",
