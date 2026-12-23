@@ -5,6 +5,7 @@ set -euo pipefail
 
 JETSON="${JETSON:-root@100.80.1.14}"
 GW_BIN="${GW_BIN:-/usr/local/bin/gatewayingest-jsa}"
+CA_CRT="${CA_CRT:-/home/long/c3-hil/certs/ca.crt}"
 BROKER_IN="${BROKER_IN:-ssl://127.0.0.1:8883}"
 BROKER_OUT="${BROKER_OUT:-ssl://100.72.161.110:18883}"
 OUT_DIR="${OUT_DIR:-results_jsa_2026_12/hil/hil6_esp32}"
@@ -73,7 +74,7 @@ PY
     total_s=$(( WARMUP_S + DUR_S + 15 ))
     extra=""
     [[ "$arm" == "aimd_static" ]] && extra="-aimd-nack-thresh any-1 -aimd-min-cap 1 -aimd-inc-step 1"
-    cmd="taskset -c 0 ${GW_BIN} -d2-mode -backend-topic -gateway gw-test -sinks 2 -policy ${arm} -sign-alg rsa3072 -phase-align-s ${PHASE_ALIGN_S} -ewma-bias-correct -epoch 500ms -duration ${total_s}s -broker-in ${BROKER_IN} -broker-out ${BROKER_OUT} -d2-out ${rcsv} ${extra}"
+    cmd="taskset -c 0 ${GW_BIN} -d2-mode -backend-topic -gateway gw-test -sinks 2 -policy ${arm} -sign-alg rsa3072 -phase-align-s ${PHASE_ALIGN_S} -ewma-bias-correct -epoch 500ms -duration ${total_s}s -ca ${CA_CRT} -broker-in ${BROKER_IN} -broker-out ${BROKER_OUT} -d2-out ${rcsv} -db /tmp/hil6-${arm}-r${rep}.db ${extra}"
     echo "[RUN ] hil6 $arm r$rep"
     if [[ "$DRY_RUN" == "1" ]]; then
       echo "       DRY: ssh $JETSON \"$cmd\""

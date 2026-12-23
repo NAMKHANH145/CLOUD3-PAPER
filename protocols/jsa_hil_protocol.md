@@ -2,7 +2,7 @@
 
 - **Branch:** `jsa-major-revision` (all historical `main @ 1459c3e` logs untouched).
 - **Target hardware:** NVIDIA Jetson Nano (`4.9.337-tegra`, L4T `R32.7.6`, `aarch64`, `root@100.80.1.14`), Mosquitto `pid=26404` (`:1886` TCP, `:8883` TLS), HomeServer (`100.72.161.110`, Fedora Linux 44, kernel `7.2.9-200.fc44.x86_64`, `c3pg` PostgreSQL `16.16` / TimescaleDB `2.32.1`, Mosquitto `2.1.4`), 3 live ESP32 boards (`esp32cam-01`, `esp32d-01`, `esp32s3-01` — only needed for `HIL-6`).
-- **Status:** **READY FOR APPROVAL** — do NOT launch official HIL until user approves this updated protocol.
+- **Status:** **LOCKED** — verified on commit `dee6892` (plus final protocol & `B10`/`SIM-5` fix commit); ready to run.
 
 ## Global Fixed Rules (Apply to ALL HIL Runs)
 1. **Warmup & Integer 120 s phase-flip alignment (fixes E1/E2 asymmetry):**
@@ -79,7 +79,7 @@ tc filter add dev "$IFACE" parent 1: protocol ip prio 1 u32 \
 tc qdisc show dev "$IFACE"
 tc filter show dev "$IFACE"
 ```
-> Before running all 5 blocks of `HIL-5`, run **1 short smoke test** to verify whether TCP retransmits hide `netem` loss or actually trigger application-layer ACK timeouts/retries on 1 vs. 2 sinks.
+> Before running all 6 blocks of `HIL-5`, run **1 short smoke test** to verify whether TCP retransmits hide `netem` loss or actually trigger application-layer ACK timeouts/retries on 1 vs. 2 sinks.
 
 ## Statistical Analysis & TOST Equivalence Bound (HIL-7)
 - **Primary paired tests (HIL-1..HIL-6):** **Holm-corrected paired sign-flip permutation test** (two-sided; `n=6` yields min exact `p = 2/2^6 = 0.03125 < 0.05` on unanimous wins) + **paired bootstrap 95% CI** (10,000 resamples).

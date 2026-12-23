@@ -31,7 +31,7 @@
 | B2_offered | 0.6921 ± 0.0009 | 1.000 | 0.000 | 0.769 | 1.000 | 1.000 | 0.00% |
 | B8_aimd_orig | 0.7500 ± 0.0000 | 1.000 | 0.000 | 1.000 | 1.000 | 1.000 | 0.00% |
 | B9_B6_expbo | 0.6050 ± 0.0374 | 1.000 | 0.000 | 0.771 | 0.648 | 1.000 | 0.09% |
-| B10_b2_qhat | 0.8111 ± 0.0010 | 101.1% | 1.000 | 0.604 | 0.641 | 1.000 | 0.209 | 0.167 | 0.00% | +0.08% | rerun | - |
+| B10_b2_qhat | 0.7499 ± 0.0001 | 1.000 | 0.000 | 1.000 | 1.000 | 1.000 | 0.00% |
 
 ## SIM-3 — B8 AIMD Sweep Summary (mean `X̃` across 11 cells)
 | Config | env | mean X̃ |
@@ -49,10 +49,10 @@
 - {'0.48P': 0.02, '0.65P': 1.24, '0.80P': 0.53, '0.92P': 1.74, '1.05P': 2.08}
 
 ## SIM-5 — Weight Sensitivity (top 5)
-- **equal_4class** `[0.25, 0.25, 0.25, 0.25]`: B8r_any1_c1_i2:0.8218, B8_aimd_orig:0.8147, EFF:0.8118, B5_fixed_prio:0.7754, B10_b2_qhat:0.7752
-- **grouped_3class** `[0.333, 0.167, 0.167, 0.333]`: B8r_any1_c1_i2:0.8812, B8_aimd_orig:0.8764, EFF:0.8744, B5_fixed_prio:0.8503, B10_b2_qhat:0.8501
-- **query_heavy** `[0.15, 0.175, 0.175, 0.5]`: B8r_any1_c1_i2:0.8752, B8_aimd_orig:0.8703, EFF:0.8681, B5_fixed_prio:0.8428, B10_b2_qhat:0.8425
-- **egress_heavy** `[0.1, 0.35, 0.35, 0.2]`: B8r_any1_c1_i2:0.7506, B8_aimd_orig:0.7406, EFF:0.7366, B7WC_cb:0.6991, B5_fixed_prio:0.6856
+- **equal_4class** `[0.25, 0.25, 0.25, 0.25]`: B8r_any1_c1_i2:0.8218, B8_aimd_orig:0.8147, EFF:0.8118, B10_b2_qhat:0.8111, B5_fixed_prio:0.7754
+- **grouped_3class** `[0.333, 0.167, 0.167, 0.333]`: B8r_any1_c1_i2:0.8810, B8_aimd_orig:0.8762, EFF:0.8742, B10_b2_qhat:0.8737, B5_fixed_prio:0.8500
+- **query_heavy** `[0.15, 0.175, 0.175, 0.5]`: B8r_any1_c1_i2:0.8752, B8_aimd_orig:0.8703, EFF:0.8681, B10_b2_qhat:0.8676, B5_fixed_prio:0.8428
+- **egress_heavy** `[0.1, 0.35, 0.35, 0.2]`: B8r_any1_c1_i2:0.7506, B8_aimd_orig:0.7406, EFF:0.7366, B10_b2_qhat:0.7356, B7WC_cb:0.6991
 
 ## Artifacts
 - `sim1_30seed.json`, `sim2_dead_from_start.json`, `sim3_b8_sweep.json`, `sim4_envelope_30cell.json`, `sim5_weight_sensitivity.json`, `sim6_prop1_verify.json`

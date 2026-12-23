@@ -9,6 +9,7 @@ JETSON_IP="${JETSON_IP:-100.80.1.14}"
 HOMESERVER="${HOMESERVER:-root@100.72.161.110}"
 HS_IFACE="${HS_IFACE:-tailscale0}"
 GW_BIN="${GW_BIN:-/usr/local/bin/gatewayingest-jsa}"
+CA_CRT="${CA_CRT:-/home/long/c3-hil/certs/ca.crt}"
 BROKER_IN="${BROKER_IN:-ssl://127.0.0.1:8883}"
 BROKER_OUT="${BROKER_OUT:-ssl://100.72.161.110:18883}"
 OUT_BASE="${OUT_BASE:-results_jsa_2026_12/hil}"
@@ -103,7 +104,7 @@ run_one() {
   fi
 
   local total_s=$(( WARMUP_S + DUR_S + 15 ))
-  local cmd="taskset -c 0 ${GW_BIN} -d2-mode -sinks 2 -policy ${policy} -sign-alg rsa3072 -phase-align-s ${PHASE_ALIGN_S} -ewma-bias-correct -epoch 500ms -duration ${total_s}s -broker-in ${BROKER_IN} -broker-out ${BROKER_OUT} -d2-out ${rcsv} ${extra_flags}"
+  local cmd="taskset -c 0 ${GW_BIN} -d2-mode -sinks 2 -policy ${policy} -sign-alg rsa3072 -phase-align-s ${PHASE_ALIGN_S} -ewma-bias-correct -epoch 500ms -duration ${total_s}s -ca ${CA_CRT} -broker-in ${BROKER_IN} -broker-out ${BROKER_OUT} -d2-out ${rcsv} -db /tmp/${exp_id}-${arm}-r${rep}.db ${extra_flags}"
 
   echo "[RUN ] $exp_id $arm r$rep"
   if [[ "$DRY_RUN" == "1" ]]; then
