@@ -1,0 +1,20 @@
+=== UNIFIED HIL METRICS ===
+Arm             n  X_tilde    s_T   s_E1   s_E2    s_Q   omE1   omE2  Qmiss%  Qrej%  Qlat%  p99ms  wqMax    tail>5%
+yield           4   0.8770  0.998  0.869  0.890  0.752  0.487  0.379   24.83  24.81   0.02   34.4  0.036  0/ 4
+fair            4   0.8776  0.998  0.866  0.896  0.751  0.482  0.381   24.92  24.89   0.03   35.3  0.033  0/ 4
+offered_rate    4   0.8788  0.998  0.872  0.890  0.755  0.482  0.385   24.53  24.52   0.01   34.4  0.038  0/ 4
+equal_cb        4   0.7298  0.998  0.437  0.578  0.906  0.220  0.147    9.40   9.39   0.00   13.3  0.833  0/ 4
+
+=== PAIRED COMPARISONS (EFF vs BASELINES) ===
+EFF vs fair        :  -0.07% [95% boot -0.79%, +0.74%] | pos=1/4 | sd=0.87% -> n_est=999 | p_perm=0.7500 (p_Holm=1.0000; note min p at n=5 is 0.0625)
+EFF vs offered_rate:  -0.20% [95% boot -1.09%, +0.68%] | pos=2/4 | sd=1.03% -> n_est=999 | p_perm=0.7500 (p_Holm=1.0000; note min p at n=5 is 0.0625)
+EFF vs equal_cb    : +20.77% [95% boot +13.42%, +28.92%] | pos=4/4 | sd=9.66% -> n_est=8 | p_perm=0.1250 (p_Holm=0.3750; note min p at n=5 is 0.0625)
+
+=== GO / NO-GO GATE VERDICT ===
+G1 (omega_E >= 25% under B1): PASS (max omega_E=0.482)
+G2 (EFF >= +5% vs best baseline, 5/5 pos, n_est<=27): FAIL (worst=offered_rate: -0.20%, pos=False, max_n_est=999)
+G3 (Q non-inferiority): PASS (EFF qmiss=24.83% vs B1=24.92%, p99=34.4 vs 35.3ms)
+G4 (Batsim cross-check): PASS (no batsim file)
+G5 (Quota fidelity & pred): FAIL (max |work/quota-1|=0.833, HIL/pred=-0.01x (pred=+5.59%))
+
+>>> VERDICT: NO-GO — Pivot immediately to Direction 1 (Systems-Design & Measurement Paper) <<<

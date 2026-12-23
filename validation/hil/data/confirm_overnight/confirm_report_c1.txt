@@ -1,0 +1,29 @@
+=== UNIFIED HIL METRICS ===
+Arm             n  X_tilde    s_T   s_E1   s_E2    s_Q   omE1   omE2  Qmiss%  Qrej%  Qlat%  p99ms  wqMax    tail>5%
+yield          12   0.7907  0.998  0.548  0.671  0.945  0.284  0.180    5.46   5.46   0.00   13.3  0.040  0/12
+fair           12   0.7512  0.998  0.521  0.655  0.832  0.371  0.258   16.84  16.84   0.00   14.3  0.085  0/12
+offered_rate   12   0.7455  0.998  0.536  0.634  0.814  0.375  0.261   18.64  18.64   0.00   14.7  0.064  0/12
+eevdf_clamp    12   0.7571  0.998  0.493  0.577  0.960  0.372  0.262    4.02   4.01   0.00   15.3  0.047  0/12
+wf2q_clamp     12   0.7567  0.998  0.493  0.575  0.961  0.374  0.262    3.94   3.94   0.00   15.3  0.045  0/12
+fixed_prio     12   0.7575  0.998  0.494  0.575  0.962  0.372  0.263    3.76   3.75   0.00   15.1  0.047  0/12
+static_tuned   12   0.7546  0.998  0.494  0.576  0.950  0.373  0.263    5.03   5.03   0.00   14.8  0.042  0/12
+equal_cb       12   0.6940  0.998  0.360  0.473  0.944  0.232  0.137    5.61   5.61   0.00   10.6  0.984  0/12
+
+=== PAIRED COMPARISONS (EFF vs BASELINES) ===
+EFF vs fair        :  +5.26% [95% boot +4.95%, +5.60%] | pos=12/12 | sd=0.60% -> n_est=4 | p_perm=0.0005 (p_Holm=0.0034; note min p at n=5 is 0.0625)
+EFF vs offered_rate:  +6.07% [95% boot +5.69%, +6.43%] | pos=12/12 | sd=0.68% -> n_est=4 | p_perm=0.0005 (p_Holm=0.0034; note min p at n=5 is 0.0625)
+EFF vs eevdf_clamp :  +4.45% [95% boot +4.19%, +4.76%] | pos=12/12 | sd=0.52% -> n_est=5 | p_perm=0.0005 (p_Holm=0.0034; note min p at n=5 is 0.0625)
+EFF vs wf2q_clamp  :  +4.50% [95% boot +4.23%, +4.77%] | pos=12/12 | sd=0.50% -> n_est=10 | p_perm=0.0005 (p_Holm=0.0034; note min p at n=5 is 0.0625)
+EFF vs fixed_prio  :  +4.38% [95% boot +4.15%, +4.62%] | pos=12/12 | sd=0.43% -> n_est=4 | p_perm=0.0005 (p_Holm=0.0034; note min p at n=5 is 0.0625)
+EFF vs static_tuned:  +4.79% [95% boot +4.38%, +5.13%] | pos=12/12 | sd=0.69% -> n_est=5 | p_perm=0.0005 (p_Holm=0.0034; note min p at n=5 is 0.0625)
+EFF vs equal_cb    : +14.67% [95% boot +9.42%, +19.84%] | pos=12/12 | sd=9.66% -> n_est=11 | p_perm=0.0005 (p_Holm=0.0034; note min p at n=5 is 0.0625)
+
+=== GO / NO-GO GATE VERDICT ===
+G1 (omega_E >= 25% under B1): PASS (max omega_E=0.371)
+G2 (EFF >= +5% vs best baseline, 5/5 pos, n_est<=27): FAIL (worst=fixed_prio: +4.38%, pos=True, max_n_est=11)
+G3 (Q non-inferiority): PASS (EFF qmiss=5.46% vs B1=16.84%, p99=13.3 vs 14.3ms)
+G4 (Batsim cross-check): FAIL (Batsim vs fair=+47.26%, HIL vs fair=+5.26%, ratio=8.99x)
+G5 (Quota fidelity & pred): FAIL (max |work/quota-1|=0.984, HIL/pred=0.94x (pred=+5.59%))
+
+>>> VERDICT: NO-GO — Pivot immediately to Direction 1 (Systems-Design & Measurement Paper) <<<
+Emitted LaTeX rows -> /home/namkhanh/VirtualBox VMs/CLOUD-3/paper/generated/table_d2_hil_rows.tex

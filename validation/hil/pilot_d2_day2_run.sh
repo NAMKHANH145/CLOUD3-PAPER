@@ -10,7 +10,29 @@ DATA_DIR="$ROOT/validation/hil/data"
 EPOCH_DIR="${D2_EPOCH_DIR:-$DATA_DIR/d2-pilot-s2-q40-epochs}"
 OUT_JSONL="${D2_OUT_JSONL:-$DATA_DIR/d2-pilot-s2-q40.jsonl}"
 mkdir -p "$EPOCH_DIR"
-: > "$OUT_JSONL"
+RESUME="${D2_RESUME:-0}"
+if [ "$RESUME" -eq 0 ]; then
+  : > "$OUT_JSONL"
+else
+  touch "$OUT_JSONL"
+fi
+
+fault_reset() {
+  local qs="$1"
+  local attempt
+  for attempt in 1 2 3; do
+    if ssh -o ConnectTimeout=10 "$JETSON" "python3 -c \"import urllib.request; req=urllib.request.Request('${BACKEND_HTTP}/internal/fault-reset?${qs}', method='POST'); print(urllib.request.urlopen(req, timeout=10).read().decode())\"" >/dev/null 2>&1; then
+      return 0
+    fi
+    if curl -sf --max-time 10 -X POST "${BACKEND_HTTP}/internal/fault-reset?${qs}" >/dev/null 2>&1; then
+      return 0
+    fi
+    echo "[WARN] fault_reset attempt $attempt failed, retrying in 3s..." >&2
+    sleep 3
+  done
+  echo "[ERR] fault_reset failed after 3 attempts" >&2
+  return 1
+}
 
 # Calibrated parameters (locked from Day-1 CAL4G on Jetson Nano + TimescaleDB)
 CCPU="${D2_CCPU:-1}"
@@ -44,8 +66,12 @@ for rep in $(seq 1 "$REPS"); do
   order=$(python3 -c "import random; random.seed(100 + $rep); a='$ARMS'.split(); random.shuffle(a); print(' '.join(a))")
   echo "--- Block rep=$rep order=($order) ---"
   for arm in $order; do
+    if [ "$RESUME" -eq 1 ] && python3 -c "import json,sys; sys.exit(0 if any(json.loads(l).get('rep')==$rep and json.loads(l).get('arm')=='$arm' for l in open('$OUT_JSONL') if l.strip()) else 1)" 2>/dev/null; then
+      echo "[$(date +%H:%M:%S)] rep=$rep arm=$arm already done, skipping."
+      continue
+    fi
     echo "[$(date +%H:%M:%S)] rep=$rep arm=$arm starting..."
-    curl -sf -X POST "${BACKEND_HTTP}/internal/fault-reset?enabled=true&seed=${rep}&period_s=120&degraded_s=60&q=${Q_DEG}&mode=nack&phase_map=gw-test-s1:0,gw-test-s2:60" >/dev/null
+    fault_reset "enabled=true&seed=${rep}&period_s=120&degraded_s=60&q=${Q_DEG}&mode=nack&phase_map=gw-test-s1:0,gw-test-s2:60"
 
     ssh "$JETSON" "
       pkill -9 -x gw-arm64 2>/dev/null || true
@@ -114,7 +140,7 @@ print(json.dumps(rec))
   done
 done
 
-curl -sf -X POST "${BACKEND_HTTP}/internal/fault-reset?enabled=false&seed=1&q=1.0" >/dev/null
+fault_reset "enabled=false&seed=1&q=1.0" || true
 BAT_OUT="$ROOT/validation/batsim/results/d2-pilot-s2-q40.jsonl"
 if [ "$SKIP_BATSIM" -eq 0 ]; then
   echo "=== Running 10-seed Batsim cross-check (s2_multisink_q40) ==="

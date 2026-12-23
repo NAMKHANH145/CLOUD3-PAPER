@@ -41,9 +41,9 @@ plt.rcParams.update({
     "mathtext.fontset": "stix",
     "figure.dpi": 300,
     "axes.grid": True,
-    "grid.alpha": 0.18,
-    "grid.linestyle": "--",
-    "grid.linewidth": 0.6,
+    "grid.alpha": 0.22,
+    "grid.linestyle": ":",
+    "grid.linewidth": 0.65,
     "axes.linewidth": 0.8,
     "axes.edgecolor": "#333333",
     "axes.labelsize": 8.5,
@@ -326,8 +326,8 @@ fq_runs = _rev_epochs("fair")
 if yl_runs and fq_runs:
     n = min(min(len(r) for r in yl_runs), min(len(r) for r in fq_runs))
     xx = np.arange(1, n + 1)
-    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(3.65, 3.25), sharex=True,
-                                   gridspec_kw={"hspace": 0.36})
+    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(3.50, 3.05), sharex=True,
+                                   gridspec_kw={"hspace": 0.38})
     for col, lbl, c in [("w_E", r"$w_E$", "#E69F00"),
                         ("w_T", r"$w_T$", "#0072B2"),
                         ("w_Q", r"$w_Q$", "#009E73")]:
@@ -337,9 +337,9 @@ if yl_runs and fq_runs:
     ax1.plot(xx, np.full(len(xx), 1.0 / 3.0), "--", color="#666666", lw=1.2, label="Equal (1/3)")
     ax1.set_ylim(-0.02, 1.05)
     oxy_axes(ax1, ylabel=None)
-    ax1.set_ylabel(r"$w_k$ (weight)", fontsize=8.2, fontweight="bold")
-    ax1.set_title("(a) Pre-allocator weights $w_k$", fontsize=8.4, pad=6)
-    ax1.legend(loc="center right", bbox_to_anchor=(0.99, 0.56), ncol=2, frameon=False, fontsize=7.4, handlelength=1.4, columnspacing=0.7)
+    ax1.set_ylabel(r"$w_k$ (weight)", fontsize=8.5, fontweight="bold")
+    ax1.set_title("(a) Pre-allocator weights $w_k$", fontsize=9.0, pad=6)
+    ax1.legend(loc="center right", bbox_to_anchor=(0.99, 0.56), ncol=2, frameon=False, fontsize=7.8, handlelength=1.4, columnspacing=0.7)
 
     for col, lbl, c in [("f_E", r"$f_E$", "#E69F00"),
                         ("f_T", r"$f_T$", "#0072B2"),
@@ -348,13 +348,13 @@ if yl_runs and fq_runs:
         ax2.plot(xx, m, "-", color=c, lw=1.4, label=lbl)
         ax2.fill_between(xx, lo, hi, color=c, alpha=0.16, lw=0)
     ax2.set_ylim(-0.01, 0.72)
-    oxy_axes(ax2, xlabel="Epoch (500 ms)", ylabel=None, x_pad=-0.22)
-    ax2.set_ylabel(r"$f_k$ (core share)", fontsize=8.2, fontweight="bold")
-    ax2.set_title("(b) Post-water-fill CPU shares $f_k$", fontsize=8.4, pad=6)
+    oxy_axes(ax2, xlabel="Epoch (500 ms)", ylabel=None, x_pad=-0.22, fontsize=8.5)
+    ax2.set_ylabel(r"$f_k$ (core share)", fontsize=8.5, fontweight="bold")
+    ax2.set_title("(b) Post-water-fill CPU shares $f_k$", fontsize=9.0, pad=6)
     h2, l2 = ax2.get_legend_handles_labels()
     h2.append(Patch(facecolor="#888888", alpha=0.24, label="Min-max range"))
     l2.append("Min-max range")
-    ax2.legend(h2, l2, loc="upper left", ncol=2, frameon=False, fontsize=7.0, handlelength=1.3, columnspacing=0.8)
+    ax2.legend(h2, l2, loc="upper left", ncol=2, frameon=False, fontsize=7.5, handlelength=1.3, columnspacing=0.8)
     save(fig, "f4-weights.pdf", tight=False)
 
     fig, ax = plt.subplots(figsize=(3.55, 2.08))
@@ -448,13 +448,13 @@ def _load_rev(name):
 e4 = _load_rev("revised-e4.jsonl")
 jt = _load_rev("revised-jetson.jsonl")
 
-fig, (ax_l, ax_m, ax_r) = plt.subplots(1, 3, figsize=(7.2, 2.35),
+fig, (ax_l, ax_m, ax_r) = plt.subplots(1, 3, figsize=(7.16, 2.35),
                                         gridspec_kw={"width_ratios": [1.18, 0.96, 1.18],
-                                                     "wspace": 0.34})
+                                                     "wspace": 0.36})
 T975 = {2: 12.71, 3: 4.303, 4: 3.182, 5: 2.776, 6: 2.571, 7: 2.447,
         8: 2.365, 9: 2.306, 10: 2.262}
 e4_arms = [("fair", "Equal", "#B0B0B0"), ("yield", "Eff. ret.", OKABE[1]),
-           ("yield_legacy", "Legacy", OKABE[5]), ("eevdf", "EEVDF", OKABE[2]),
+           ("yield_legacy", "Cumul.", OKABE[5]), ("eevdf", "EEVDF", OKABE[2]),
            ("wf2q", "WF$^2$Q", OKABE[3]), ("greedy", "Greedy", OKABE[0]),
            ("max_weight", "Max-wt", OKABE[4])]
 by_e4 = collections.defaultdict(list)
@@ -475,19 +475,19 @@ ax_l.bar(x, means, yerr=errs, color=cols, edgecolor="#222222", linewidth=0.5,
          error_kw={"elinewidth": 0.9, "capsize": 2.2})
 for i, m in enumerate(means):
     ax_l.text(i, m + (errs[i] if errs[i] else 0) + 0.05, f"{m:.2f}",
-              ha="center", va="bottom", fontsize=6.6, fontweight="bold")
+              ha="center", va="bottom", fontsize=7.4, fontweight="bold")
 ax_l.set_xticks(x)
-ax_l.set_xticklabels(labs, rotation=24, ha="right", fontsize=7.1)
-ax_l.set_ylim(0, max(means + errs) * 1.30)
-ax_l.set_title("(a) x86 gzip-9 (n=10)", fontsize=7.5, pad=11)
-oxy_axes(ax_l, ylabel=r"Batches ($\times 10^3$)", y_pad=1.02, fontsize=6.9)
+ax_l.set_xticklabels(labs, rotation=24, ha="right", fontsize=8.0)
+ax_l.set_ylim(0, max(means + errs) * 1.32)
+ax_l.set_title("(a) x86 gzip-9 (n=10)", fontsize=8.8, pad=16)
+oxy_axes(ax_l, ylabel=r"Batches ($\times 10^3$)", y_pad=1.02, fontsize=8.2)
 
 jscar = [r for r in jt if r.get("cell") == "scarce" and "acked" in r]
 by_j = collections.defaultdict(list)
 for r in jscar:
     by_j[r["arm"]].append(r["acked"])
 j_arms = [("fair", "Equal", "#B0B0B0"), ("yield", "Eff. ret.", OKABE[1]),
-          ("yield_legacy", "Legacy", OKABE[5]), ("eevdf", "EEVDF", OKABE[2]),
+          ("yield_legacy", "Cumul.", OKABE[5]), ("eevdf", "EEVDF", OKABE[2]),
           ("wf2q", "WF$^2$Q", OKABE[3])]
 labs2, means2, errs2, cols2 = [], [], [], []
 for key, lab, c in j_arms:
@@ -503,12 +503,12 @@ ax_m.bar(x2, means2, yerr=errs2, color=cols2, edgecolor="#222222", linewidth=0.5
          error_kw={"elinewidth": 0.9, "capsize": 2.2})
 for i, m in enumerate(means2):
     ax_m.text(i, m + (errs2[i] if errs2[i] else 0) + 5, f"{m:.0f}",
-              ha="center", va="bottom", fontsize=6.6, fontweight="bold")
+              ha="center", va="bottom", fontsize=7.4, fontweight="bold")
 ax_m.set_xticks(x2)
-ax_m.set_xticklabels(labs2, rotation=24, ha="right", fontsize=7.1)
-ax_m.set_ylim(0, max(means2 + errs2) * 1.30)
-ax_m.set_title("(b) Jetson scarce (n=10)", fontsize=7.5, pad=11)
-oxy_axes(ax_m, ylabel="Committed batches", y_pad=1.02, fontsize=6.9)
+ax_m.set_xticklabels(labs2, rotation=24, ha="right", fontsize=8.0)
+ax_m.set_ylim(0, max(means2 + errs2) * 1.32)
+ax_m.set_title("(b) Jetson scarce (n=10)", fontsize=8.8, pad=16)
+oxy_axes(ax_m, ylabel="Committed batches", y_pad=1.02, fontsize=8.2)
 
 # (c) x86 gzip-9 late-query rate (%) across all 7 arms (n=10)
 by_e4_late = collections.defaultdict(list)
@@ -530,12 +530,12 @@ ax_r.bar(x3, means3, yerr=errs3, color=cols3, edgecolor="#222222", linewidth=0.5
          error_kw={"elinewidth": 0.9, "capsize": 2.2})
 for i, m in enumerate(means3):
     ax_r.text(i, m + (errs3[i] if errs3[i] else 0) + 1.8, f"{m:.1f}",
-              ha="center", va="bottom", fontsize=6.6, fontweight="bold")
+              ha="center", va="bottom", fontsize=7.4, fontweight="bold")
 ax_r.set_xticks(x3)
-ax_r.set_xticklabels(labs3, rotation=24, ha="right", fontsize=7.1)
-ax_r.set_ylim(0, 96)
-ax_r.set_title("(c) x86 late queries (n=10)", fontsize=7.5, pad=11)
-oxy_axes(ax_r, ylabel="Late queries (%)", y_pad=1.02, fontsize=6.9)
+ax_r.set_xticklabels(labs3, rotation=24, ha="right", fontsize=8.0)
+ax_r.set_ylim(0, 98)
+ax_r.set_title("(c) x86 late queries (n=10)", fontsize=8.8, pad=16)
+oxy_axes(ax_r, ylabel="Late queries (%)", y_pad=1.02, fontsize=8.2)
 
 for ax in (ax_l, ax_m, ax_r):
     for sp in ("top", "right"):
@@ -780,36 +780,38 @@ if os.path.exists(dur_w) and os.path.exists(dur_l):
     rw = list(csv.DictReader(open(dur_w)))
     rl = list(csv.DictReader(open(dur_l)))
     n_d = min(len(rw), len(rl))
-    tx = np.arange(1, n_d + 1) * 0.5
-    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(3.65, 3.05), sharex=True,
-                                   gridspec_kw={"hspace": 0.42})
+    start_ep = 60  # trim cold-start transient (t < 30 s, including t=25 s legacy step)
+    tx = np.arange(start_ep + 1, n_d + 1) * 0.5
+    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(3.50, 3.05), sharex=True,
+                                   gridspec_kw={"hspace": 0.58})
     for ax in (ax1, ax2):
         ax.axvspan(100, 115, color="#FDEBD0", alpha=0.85, lw=0, zorder=0)
         ax.axvline(100, color="#D55E00", ls=":", lw=0.8, zorder=1)
         ax.axvline(115, color="#D55E00", ls=":", lw=0.8, zorder=1)
+        ax.set_xlim(30, 150)
 
-    wq_win = [float(rw[i]["w_Q"]) for i in range(n_d)]
-    wq_leg = [float(rl[i]["w_Q"]) for i in range(n_d)]
+    wq_win = [float(rw[i]["w_Q"]) for i in range(start_ep, n_d)]
+    wq_leg = [float(rl[i]["w_Q"]) for i in range(start_ep, n_d)]
     ax1.plot(tx, wq_win, "-", color="#009E73", lw=1.45, label="Windowed (adapts)")
-    ax1.plot(tx, wq_leg, "--", color="#0072B2", lw=1.30, label="Legacy (freezes)")
-    ax1.text(107.5, 0.26, "15 s\nstall", ha="center", va="center", fontsize=6.4, fontweight="bold", color="#A04000")
+    ax1.plot(tx, wq_leg, "--", color="#0072B2", lw=1.30, label="Cumulative (freezes)")
+    ax1.text(107.5, 0.26, "15 s\nstall", ha="center", va="center", fontsize=7.2, fontweight="bold", color="#A04000")
     ax1.set_ylim(-0.02, 1.06)
     ax1.set_yticks([0.0, 0.5, 1.0])
     oxy_axes(ax1, ylabel=None)
-    ax1.set_ylabel(r"$w_Q$", fontsize=8.2, fontweight="bold")
-    ax1.set_title("(a) Query weight $w_Q$ (raises share during stall)", fontsize=8.0, pad=14)
-    ax1.legend(loc="lower center", bbox_to_anchor=(0.50, 1.00), ncol=2, frameon=False, fontsize=6.9, handlelength=1.4)
+    ax1.set_ylabel(r"$w_Q$", fontsize=8.5, fontweight="bold")
+    ax1.set_title("(a) Query weight $w_Q$ (raises share during stall)", fontsize=9.0, pad=19)
+    ax1.legend(loc="lower center", bbox_to_anchor=(0.50, 1.00), ncol=2, frameon=False, fontsize=7.8, handlelength=1.4)
 
-    we_win = [float(rw[i]["w_E"]) for i in range(n_d)]
-    we_leg = [float(rl[i]["w_E"]) for i in range(n_d)]
+    we_win = [float(rw[i]["w_E"]) for i in range(start_ep, n_d)]
+    we_leg = [float(rl[i]["w_E"]) for i in range(start_ep, n_d)]
     ax2.plot(tx, we_win, "-", color="#E69F00", lw=1.45, label="Windowed (cuts stalled E)")
-    ax2.plot(tx, we_leg, "--", color="#D55E00", lw=1.30, label="Legacy (frozen)")
+    ax2.plot(tx, we_leg, "--", color="#D55E00", lw=1.30, label="Cumulative (frozen)")
     ax2.set_ylim(-0.02, 0.72)
     ax2.set_yticks([0.0, 0.3, 0.6])
-    oxy_axes(ax2, xlabel="Time (s)", ylabel=None, x_pad=-0.24)
-    ax2.set_ylabel(r"$w_E$", fontsize=8.2, fontweight="bold")
-    ax2.set_title("(b) Egress weight $w_E$ (drops when ACK stalls)", fontsize=8.0, pad=14)
-    ax2.legend(loc="lower center", bbox_to_anchor=(0.50, 1.00), ncol=2, frameon=False, fontsize=6.8, handlelength=1.4)
+    oxy_axes(ax2, xlabel="Time (s)", ylabel=None, x_pad=-0.24, fontsize=8.5)
+    ax2.set_ylabel(r"$w_E$", fontsize=8.5, fontweight="bold")
+    ax2.set_title("(b) Egress weight $w_E$ (drops when ACK stalls)", fontsize=9.0, pad=19)
+    ax2.legend(loc="lower center", bbox_to_anchor=(0.50, 1.00), ncol=2, frameon=False, fontsize=7.6, handlelength=1.4)
     save(fig, "f16-durability-w.pdf", tight=False)
 
 print("figures:", sorted(os.listdir(OUT)))

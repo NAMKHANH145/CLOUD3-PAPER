@@ -16,6 +16,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+	mrand "math/rand"
 	"os"
 	"os/signal"
 	"runtime"
@@ -76,13 +77,14 @@ type d2Config struct {
 }
 
 type d2PendingRow struct {
-	ID        string
-	Sensor    string
-	Payload   []byte
-	Samples   int
-	Bytes     int
-	ArrivedAt time.Time
-	Attempts  int
+	ID          string
+	Sensor      string
+	Payload     []byte
+	Samples     int
+	Bytes       int
+	ArrivedAt   time.Time
+	Attempts    int
+	NextRetryAt time.Time
 }
 
 type d2InflightRow struct {
@@ -474,6 +476,18 @@ func runD2(cfg d2Config) {
 	eWorkAcked := make([]float64, cfg.sinks)
 	eWorkWasted := make([]float64, cfg.sinks)
 	acksEpoch := make([]atomic.Int64, cfg.sinks)
+	backoffRNG := mrand.New(mrand.NewSource(42))
+	retryBackoffDur := func(attempts int) time.Duration {
+		if attempts < 1 {
+			attempts = 1
+		}
+		sec := 0.5 * math.Pow(2.0, float64(attempts-1))
+		if sec > 8.0 {
+			sec = 8.0
+		}
+		jitter := 0.5 + backoffRNG.Float64() // U[0.5, 1.5]
+		return time.Duration(sec * jitter * float64(time.Second))
+	}
 
 	for s := 0; s < cfg.sinks; s++ {
 		pending[s] = make(map[string]d2PendingRow)
@@ -518,6 +532,13 @@ func runD2(cfg d2Config) {
 	}
 	eevdfSched := schedsim.NewEEVDFClamp(staticW, 0.010)
 	wf2qSched := schedsim.NewWF2QClamp(staticW, 0.010)
+	const aimdMaxCap = 16
+	aimdCap := make([]int, cfg.sinks)
+	aimdEpAcks := make([]int, cfg.sinks)
+	aimdEpNacks := make([]int, cfg.sinks)
+	for s := 0; s < cfg.sinks; s++ {
+		aimdCap[s] = aimdMaxCap
+	}
 	var prevQAnswered int64
 
 	admitBatch := func(uid string, payload []byte, b batch, arrived time.Time) {
@@ -623,12 +644,16 @@ func runD2(cfg d2Config) {
 				now := time.Now()
 				mu.Lock()
 				eNacks[sinkIdx]++
+				aimdEpNacks[sinkIdx]++
 				eWorkWasted[sinkIdx] += ir.AttemptCPU
 				breakers[sinkIdx].onFailure(now)
 				if cfg.eTTL > 0 && now.Sub(ir.Row.ArrivedAt) > cfg.eTTL {
 					eTTLDrops[sinkIdx]++
 				} else {
 					ir.Row.Attempts++
+					if cfg.policyName == "retry_backoff" {
+						ir.Row.NextRetryAt = now.Add(retryBackoffDur(ir.Row.Attempts))
+					}
 					pending[sinkIdx][id] = ir.Row
 				}
 				mu.Unlock()
@@ -636,6 +661,16 @@ func runD2(cfg d2Config) {
 			}
 			if a.Status != "committed" {
 				return
+			}
+			// Always notify circuit breaker / AIMD on a committed terminal ACK even if the
+			// ledger row was already deleted on an earlier attempt (prevents HALF_OPEN deadlock).
+			if cfg.policyName == "equal_cb_fixed" || cfg.policyName == "aimd_static" {
+				mu.Lock()
+				if cfg.policyName == "equal_cb_fixed" {
+					breakers[sinkIdx].onSuccess()
+				}
+				aimdEpAcks[sinkIdx]++
+				mu.Unlock()
 			}
 			var res sql.Result
 			var derr error
@@ -650,7 +685,9 @@ func runD2(cfg d2Config) {
 				mu.Lock()
 				eAcks[sinkIdx]++
 				eWorkAcked[sinkIdx] += ir.AttemptCPU
-				breakers[sinkIdx].onSuccess()
+				if cfg.policyName != "equal_cb_fixed" {
+					breakers[sinkIdx].onSuccess()
+				}
 				if !cfg.creditTWAL && sinkIdx == 0 {
 					earned[0] += float64(ir.Row.Samples) * prior[0]
 				}
@@ -810,12 +847,16 @@ func runD2(cfg d2Config) {
 					}
 					delete(inflight[s], id)
 					eTimeouts[s]++
+					aimdEpNacks[s]++
 					eWorkWasted[s] += ir.AttemptCPU
 					breakers[s].onFailure(now)
 					if cfg.eTTL > 0 && now.Sub(ir.Row.ArrivedAt) > cfg.eTTL {
 						eTTLDrops[s]++
 					} else {
 						ir.Row.Attempts++
+						if cfg.policyName == "retry_backoff" {
+							ir.Row.NextRetryAt = now.Add(retryBackoffDur(ir.Row.Attempts))
+						}
 						pending[s][id] = ir.Row
 					}
 				}
@@ -856,15 +897,33 @@ func runD2(cfg d2Config) {
 			for s := 0; s < cfg.sinks; s++ {
 				rowsPerSink[s] = make([]d2PendingRow, 0, len(pending[s]))
 				for _, r := range pending[s] {
+					if cfg.policyName == "retry_backoff" && !r.NextRetryAt.IsZero() && now.Before(r.NextRetryAt) {
+						continue
+					}
 					rowsPerSink[s] = append(rowsPerSink[s], r)
 				}
 				cbCaps[s] = -1
 				nDem := len(rowsPerSink[s])
-				if cfg.policyName == "equal_cb" {
+				if cfg.policyName == "equal_cb" || cfg.policyName == "equal_cb_fixed" {
 					cbCaps[s] = breakers[s].demandCap(now)
 					if cbCaps[s] == 0 {
 						nDem = 0
 					} else if cbCaps[s] > 0 && nDem > cbCaps[s] {
+						nDem = cbCaps[s]
+					}
+				} else if cfg.policyName == "aimd_static" {
+					if aimdEpNacks[s] > 0 {
+						aimdCap[s] = aimdCap[s] / 2
+						if aimdCap[s] < 1 {
+							aimdCap[s] = 1
+						}
+					} else if aimdEpAcks[s] > 0 && aimdCap[s] < aimdMaxCap {
+						aimdCap[s]++
+					}
+					aimdEpAcks[s] = 0
+					aimdEpNacks[s] = 0
+					cbCaps[s] = aimdCap[s]
+					if nDem > cbCaps[s] {
 						nDem = cbCaps[s]
 					}
 				}
@@ -921,7 +980,7 @@ func runD2(cfg d2Config) {
 					Offered: ewOffered, Earned: ewAttempted, Work: ewWork,
 					Prior: prior, WMin: wMin, QIndex: qIdx, QFloor: qFloorW,
 				})
-			case "static_tuned":
+			case "static_tuned", "aimd_static":
 				weights = append([]float64(nil), staticW...)
 			default: // "fair", "equal_cb", "eevdf_clamp", "wf2q_clamp", "fixed_prio"
 				weights = make([]float64, K)
@@ -944,6 +1003,15 @@ func runD2(cfg d2Config) {
 					starveStreak[k] = 0
 				} else if starveStreak[k] < 1<<20 {
 					starveStreak[k]++
+				}
+			}
+			// Do not grant starvation-insurance quota to a sink deliberately paused by
+			// circuit breaker (equal_cb_fixed), throttled by AIMD (aimd_static), or empty.
+			if cfg.policyName == "equal_cb_fixed" || cfg.policyName == "retry_backoff" || cfg.policyName == "aimd_static" {
+				for s := 0; s < cfg.sinks; s++ {
+					if cbCaps[s] == 0 || len(rowsPerSink[s]) == 0 || (cfg.policyName == "aimd_static" && aimdCap[s] < aimdMaxCap) {
+						starveStreak[1+s] = 0
+					}
 				}
 			}
 
@@ -1017,14 +1085,26 @@ func runD2(cfg d2Config) {
 				if surplus > 0 {
 					wSum := 0.0
 					for s := 0; s < cfg.sinks; s++ {
-						if cbCaps[s] != 0 {
+						if cbCaps[s] != 0 && (cfg.policyName != "retry_backoff" || len(rowsPerSink[s]) > 0) &&
+							(cfg.policyName != "aimd_static" || float64(cbCaps[s])*eCost[s] > eBudgets[s]+1e-9) {
 							wSum += weights[1+s]
 						}
 					}
 					if wSum > 0 {
 						for s := 0; s < cfg.sinks; s++ {
-							if cbCaps[s] != 0 {
-								eBudgets[s] += surplus * (weights[1+s] / wSum)
+							if cbCaps[s] != 0 && (cfg.policyName != "retry_backoff" || len(rowsPerSink[s]) > 0) {
+								if cfg.policyName == "aimd_static" {
+									room := float64(cbCaps[s])*eCost[s] - eBudgets[s]
+									if room > 1e-9 {
+										add := surplus * (weights[1+s] / wSum)
+										if add > room {
+											add = room
+										}
+										eBudgets[s] += add
+									}
+								} else {
+									eBudgets[s] += surplus * (weights[1+s] / wSum)
+								}
 							}
 						}
 					}

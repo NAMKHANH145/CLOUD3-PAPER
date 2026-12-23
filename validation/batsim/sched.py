@@ -378,6 +378,10 @@ class D2Scheduler:
         self.pending_acks = []  # list of (ack_time, class, utility, cost)
         self.breakers = {c: SinkCircuitBreaker(fail_thresh=3, base_open=4.0, max_open=32.0)
                          for c in self.e_classes}
+        self.aimd_cap = {c: 16 for c in self.e_classes}
+        self.aimd_max_cap = 16
+        self.aimd_ep_acks = {c: 0 for c in self.e_classes}
+        self.aimd_ep_nacks = {c: 0 for c in self.e_classes}
         # Static tuned weights (B6): optimal symmetric simplex weights from fluid model
         if self.K == 4:
             self.static_w = [0.10, 0.25, 0.25, 0.40]
@@ -441,7 +445,7 @@ class D2Scheduler:
                 work=[self.ew_wrk[c] for c in self.classes],
                 prior=self.prior, w_min=self.w_min, q_index=self.q_idx, q_floor=q_floor,
             )
-        if self.policy == "static_tuned":
+        if self.policy in ("static_tuned", "aimd_static"):
             return list(self.static_w)
         return [1.0 / self.K] * self.K
 
@@ -468,6 +472,7 @@ class D2Scheduler:
                 self.earned[c] += util
                 self.work_acked[c] += cost
                 self.e_acks[c] += 1
+                self.aimd_ep_acks[c] += 1
                 self.breakers[c].on_success()
             else:
                 keep_acks.append((ack_t, c, util, cost))
@@ -488,20 +493,36 @@ class D2Scheduler:
             self.pending[c] = keep
 
         # 3. Compute weights & continuous water-filling CPU budgets (core·s/epoch)
+        if self.policy in ("aimd_equal", "aimd_static"):
+            for c in self.e_classes:
+                if self.aimd_ep_nacks[c] > 0:
+                    self.aimd_cap[c] = max(1, self.aimd_cap[c] // 2)
+                elif self.aimd_ep_acks[c] > 0:
+                    self.aimd_cap[c] = min(self.aimd_max_cap, self.aimd_cap[c] + 1)
+                self.aimd_ep_acks[c] = 0
+                self.aimd_ep_nacks[c] = 0
         w = self._weights()
         cb_caps = {}
         w_demand = []
+        ready_lists = {}
         for c in self.classes:
             cap = -1
             if self.policy == "equal_cb" and c in self.e_classes:
                 cap = self.breakers[c].demand_cap(now)
+            elif self.policy in ("aimd_equal", "aimd_static") and c in self.e_classes:
+                cap = self.aimd_cap[c]
             cb_caps[c] = cap
+            if self.policy == "retry_backoff" and c in self.e_classes:
+                ready = [j for j in self.pending[c] if self.jobs[j].get("ready_at", 0.0) <= now + 1e-9]
+            else:
+                ready = self.pending[c]
+            ready_lists[c] = ready
             if cap == 0:
                 w_demand.append(0.0)
             elif cap > 0:
-                w_demand.append(sum(self.jobs[j]["cost"] for j in self.pending[c][:cap]))
+                w_demand.append(sum(self.jobs[j]["cost"] for j in ready[:cap]))
             else:
-                w_demand.append(sum(self.jobs[j]["cost"] for j in self.pending[c]))
+                w_demand.append(sum(self.jobs[j]["cost"] for j in ready))
 
         if self.policy == "eevdf_clamp":
             f_vec = self.eevdf.allocate(w_demand, self.p_opt, self.t_epoch)
@@ -521,14 +542,16 @@ class D2Scheduler:
             rem_b = budgets[c]
             cap = cb_caps[c]
             admitted = 0
-            while self.pending[c] and self.free:
+            while ready_lists[c] and self.free:
                 if cap >= 0 and admitted >= cap:
                     break
-                nxt = self.pending[c][0]
+                nxt = ready_lists[c][0]
                 cost = self.jobs[nxt]["cost"]
                 if cost > rem_b + 1e-12:
                     break
-                self.pending[c].pop(0)
+                ready_lists[c].pop(0)
+                if ready_lists[c] is not self.pending[c]:
+                    self.pending[c].remove(nxt)
                 rem_b -= cost
                 admitted += 1
                 self.start(now, c, nxt, events)
@@ -587,12 +610,14 @@ class D2Scheduler:
                     self.earned[c] += j["utility"]
                     self.work_acked[c] += j["cost"]
                     self.e_acks[c] += 1
+                    self.aimd_ep_acks[c] += 1
                     self.breakers[c].on_success()
                 else:
                     self.pending_acks.append((now + tau_ack, c, j["utility"], j["cost"]))
             else:
                 self.work_wasted[c] += j["cost"]
                 self.e_nacks[c] += 1
+                self.aimd_ep_nacks[c] += 1
                 self.breakers[c].on_failure(now)
                 # Inject a genuine CPU-consuming retry job via Batsim REGISTER_JOB
                 if now + 1.0 < self.horizon and not self.reg_finished:
@@ -600,10 +625,17 @@ class D2Scheduler:
                     rjid = f"r{c}-{self.retry_seq}"
                     wl = self.wl_prefix or "w0"
                     full_rjid = f"{wl}!{rjid}"
+                    attempts = int(j.get("attempts", 0)) + 1
+                    ready_at = now
+                    if self.policy == "retry_backoff":
+                        # 0.5s = 1 epoch, max 8s = 16 epochs, jitter U[0.5, 1.5]
+                        base_ep = min(16.0, 1.0 * (2.0 ** (attempts - 1)))
+                        ready_at = now + base_ep * (0.5 + self.rng.random())
                     self.jobs[rjid] = {
                         "class": c, "deadline": j["deadline"], "cost": j["cost"],
                         "utility": j["utility"], "bytes": j.get("bytes", 0),
                         "profile": j["profile"], "is_retry": True,
+                        "attempts": attempts, "ready_at": ready_at,
                     }
                     self.full[rjid] = full_rjid
                     self.pending[c].append(rjid)

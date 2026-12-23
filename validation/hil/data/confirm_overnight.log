@@ -42,3 +42,429 @@ ok  	cloud3gateway/internal/schedsim	(cached)
 [22:17:44] rep=3 arm=eevdf_clamp starting...
 {"cell": "s2_q0.40", "arm": "eevdf_clamp", "rep": 3, "epochs": 463, "xtilde": 0.751723, "s_T": 0.998295, "s_E1": 0.483632, "s_E2": 0.566183, "s_Q": 0.958782, "omega_e1": 0.3797, "omega_e2": 0.2646, "e1_ack": 1699, "e2_ack": 1994, "q_ans": 11142, "q_rej": 479, "q_late_exec": 0, "q_p50_ms": 8.458252699784017, "q_p99_ms": 16.126282937365012, "t_drops": 0, "wal_bytes": 4457872, "temp_c": 34.0, "max_wq_err": 0.0469}
 [22:22:41] rep=3 arm=offered_rate starting...
+{"cell": "s2_q0.40", "arm": "offered_rate", "rep": 3, "epochs": 442, "xtilde": 0.742118, "s_T": 0.998297, "s_E1": 0.53938, "s_E2": 0.624111, "s_Q": 0.806684, "omega_e1": 0.377, "omega_e2": 0.267, "e1_ack": 1900, "e2_ack": 2200, "q_ans": 9389, "q_rej": 2250, "q_late_exec": 0, "q_p50_ms": 8.399006787330316, "q_p99_ms": 15.337871040723982, "t_drops": 0, "wal_bytes": 4606192, "temp_c": 34.0, "max_wq_err": 0.059}
+[22:27:37] rep=3 arm=yield starting...
+{"cell": "s2_q0.40", "arm": "yield", "rep": 3, "epochs": 456, "xtilde": 0.795093, "s_T": 0.998294, "s_E1": 0.560969, "s_E2": 0.675214, "s_Q": 0.945895, "omega_e1": 0.2801, "omega_e2": 0.1808, "e1_ack": 1971, "e2_ack": 2377, "q_ans": 11014, "q_rej": 630, "q_late_exec": 0, "q_p50_ms": 8.348287280701754, "q_p99_ms": 13.89901754385965, "t_drops": 0, "wal_bytes": 4540272, "temp_c": 34.5, "max_wq_err": 0.0393}
+[22:32:34] rep=3 arm=fair starting...
+{"cell": "s2_q0.40", "arm": "fair", "rep": 3, "epochs": 453, "xtilde": 0.746496, "s_T": 0.995458, "s_E1": 0.502994, "s_E2": 0.649843, "s_Q": 0.837687, "omega_e1": 0.3855, "omega_e2": 0.2617, "e1_ack": 1765, "e2_ack": 2286, "q_ans": 9780, "q_rej": 1895, "q_late_exec": 0, "q_p50_ms": 8.306896247240617, "q_p99_ms": 13.28505298013245, "t_drops": 0, "wal_bytes": 4503192, "temp_c": 34.5, "max_wq_err": 0.0737}
+[22:37:31] rep=3 arm=static_tuned starting...
+{"cell": "s2_q0.40", "arm": "static_tuned", "rep": 3, "epochs": 465, "xtilde": 0.755857, "s_T": 0.998006, "s_E1": 0.494007, "s_E2": 0.58105, "s_Q": 0.950365, "omega_e1": 0.3763, "omega_e2": 0.2611, "e1_ack": 1731, "e2_ack": 2039, "q_ans": 11067, "q_rej": 578, "q_late_exec": 0, "q_p50_ms": 8.365189247311829, "q_p99_ms": 14.813445161290323, "t_drops": 0, "wal_bytes": 4503192, "temp_c": 34.0, "max_wq_err": 0.0395}
+[22:42:28] rep=3 arm=fixed_prio starting...
+{"cell": "s2_q0.40", "arm": "fixed_prio", "rep": 3, "epochs": 463, "xtilde": 0.759641, "s_T": 0.998278, "s_E1": 0.492524, "s_E2": 0.582806, "s_Q": 0.964955, "omega_e1": 0.3783, "omega_e2": 0.2611, "e1_ack": 1714, "e2_ack": 2029, "q_ans": 11179, "q_rej": 406, "q_late_exec": 0, "q_p50_ms": 8.398956803455723, "q_p99_ms": 14.855956803455724, "t_drops": 0, "wal_bytes": 4560872, "temp_c": 34.0, "max_wq_err": 0.043}
+[22:47:25] rep=3 arm=equal_cb starting...
+{"cell": "s2_q0.40", "arm": "equal_cb", "rep": 3, "epochs": 462, "xtilde": 0.633473, "s_T": 0.998161, "s_E1": 0.352779, "s_E2": 0.234879, "s_Q": 0.948073, "omega_e1": 0.1731, "omega_e2": 0.1539, "e1_ack": 1149, "e2_ack": 765, "q_ans": 11119, "q_rej": 609, "q_late_exec": 0, "q_p50_ms": 8.233502164502164, "q_p99_ms": 10.1225, "t_drops": 0, "wal_bytes": 4317792, "temp_c": 33.5, "max_wq_err": 0.0383}
+--- Block rep=4 order=(offered_rate equal_cb wf2q_clamp eevdf_clamp fixed_prio fair static_tuned yield) ---
+[22:52:21] rep=4 arm=offered_rate starting...
+{"cell": "s2_q0.40", "arm": "offered_rate", "rep": 4, "epochs": 449, "xtilde": 0.751143, "s_T": 0.998298, "s_E1": 0.544189, "s_E2": 0.636829, "s_Q": 0.825255, "omega_e1": 0.3677, "omega_e2": 0.2636, "e1_ack": 1917, "e2_ack": 2247, "q_ans": 9620, "q_rej": 2037, "q_late_exec": 0, "q_p50_ms": 8.27469710467706, "q_p99_ms": 14.790224944320713, "t_drops": 0, "wal_bytes": 4375472, "temp_c": 33.5, "max_wq_err": 0.0503}
+[22:57:19] rep=4 arm=equal_cb starting...
+{"cell": "s2_q0.40", "arm": "equal_cb", "rep": 4, "epochs": 467, "xtilde": 0.647016, "s_T": 0.997692, "s_E1": 0.034413, "s_E2": 0.613939, "s_Q": 0.942022, "omega_e1": 0.5993, "omega_e2": 0.244, "e1_ack": 119, "e2_ack": 2128, "q_ans": 11081, "q_rej": 682, "q_late_exec": 0, "q_p50_ms": 8.193556745182013, "q_p99_ms": 9.972912205567452, "t_drops": 0, "wal_bytes": 4334272, "temp_c": 33.5, "max_wq_err": 0.9835}
+[23:02:16] rep=4 arm=wf2q_clamp starting...
+{"cell": "s2_q0.40", "arm": "wf2q_clamp", "rep": 4, "epochs": 461, "xtilde": 0.756773, "s_T": 0.998582, "s_E1": 0.495739, "s_E2": 0.576989, "s_Q": 0.955783, "omega_e1": 0.369, "omega_e2": 0.2592, "e1_ack": 1748, "e2_ack": 2033, "q_ans": 11132, "q_rej": 515, "q_late_exec": 0, "q_p50_ms": 8.409603036876355, "q_p99_ms": 14.415540130151845, "t_drops": 0, "wal_bytes": 4560872, "temp_c": 34.0, "max_wq_err": 0.0455}
+[23:07:13] rep=4 arm=eevdf_clamp starting...
+{"cell": "s2_q0.40", "arm": "eevdf_clamp", "rep": 4, "epochs": 463, "xtilde": 0.760172, "s_T": 0.999429, "s_E1": 0.502, "s_E2": 0.574286, "s_Q": 0.964973, "omega_e1": 0.3692, "omega_e2": 0.2625, "e1_ack": 1758, "e2_ack": 2017, "q_ans": 11185, "q_rej": 406, "q_late_exec": 0, "q_p50_ms": 8.302023758099352, "q_p99_ms": 14.528535637149027, "t_drops": 0, "wal_bytes": 4499072, "temp_c": 34.0, "max_wq_err": 0.043}
+[23:12:10] rep=4 arm=fixed_prio starting...
+{"cell": "s2_q0.40", "arm": "fixed_prio", "rep": 4, "epochs": 465, "xtilde": 0.759726, "s_T": 0.998287, "s_E1": 0.49328, "s_E2": 0.584501, "s_Q": 0.962836, "omega_e1": 0.3711, "omega_e2": 0.2603, "e1_ack": 1728, "e2_ack": 2049, "q_ans": 11192, "q_rej": 432, "q_late_exec": 0, "q_p50_ms": 8.30152688172043, "q_p99_ms": 13.71256989247312, "t_drops": 0, "wal_bytes": 4466112, "temp_c": 34.5, "max_wq_err": 0.0441}
+[23:17:07] rep=4 arm=fair starting...
+{"cell": "s2_q0.40", "arm": "fair", "rep": 4, "epochs": 448, "xtilde": 0.753674, "s_T": 0.998013, "s_E1": 0.531286, "s_E2": 0.650171, "s_Q": 0.835227, "omega_e1": 0.3663, "omega_e2": 0.2599, "e1_ack": 1870, "e2_ack": 2291, "q_ans": 9702, "q_rej": 1914, "q_late_exec": 0, "q_p50_ms": 8.297816964285714, "q_p99_ms": 14.274379464285714, "t_drops": 0, "wal_bytes": 4420792, "temp_c": 34.0, "max_wq_err": 0.0743}
+[23:22:04] rep=4 arm=static_tuned starting...
+{"cell": "s2_q0.40", "arm": "static_tuned", "rep": 4, "epochs": 465, "xtilde": 0.75281, "s_T": 0.99688, "s_E1": 0.488478, "s_E2": 0.574964, "s_Q": 0.950915, "omega_e1": 0.3741, "omega_e2": 0.2616, "e1_ack": 1718, "e2_ack": 2023, "q_ans": 11062, "q_rej": 571, "q_late_exec": 0, "q_p50_ms": 8.342047311827958, "q_p99_ms": 14.84990752688172, "t_drops": 0, "wal_bytes": 4437272, "temp_c": 34.5, "max_wq_err": 0.0388}
+[23:27:01] rep=4 arm=yield starting...
+{"cell": "s2_q0.40", "arm": "yield", "rep": 4, "epochs": 458, "xtilde": 0.794677, "s_T": 0.99773, "s_E1": 0.559158, "s_E2": 0.677474, "s_Q": 0.944345, "omega_e1": 0.2751, "omega_e2": 0.178, "e1_ack": 1966, "e2_ack": 2384, "q_ans": 11063, "q_rej": 652, "q_late_exec": 0, "q_p50_ms": 8.388779475982533, "q_p99_ms": 12.829783842794761, "t_drops": 0, "wal_bytes": 4367232, "temp_c": 34.5, "max_wq_err": 0.0339}
+--- Block rep=5 order=(static_tuned fair eevdf_clamp offered_rate equal_cb yield wf2q_clamp fixed_prio) ---
+[23:31:58] rep=5 arm=static_tuned starting...
+{"cell": "s2_q0.40", "arm": "static_tuned", "rep": 5, "epochs": 467, "xtilde": 0.748971, "s_T": 0.998012, "s_E1": 0.481935, "s_E2": 0.562731, "s_Q": 0.953207, "omega_e1": 0.3809, "omega_e2": 0.2691, "e1_ack": 1696, "e2_ack": 1982, "q_ans": 11102, "q_rej": 544, "q_late_exec": 1, "q_p50_ms": 8.409436830835118, "q_p99_ms": 15.094483940042826, "t_drops": 0, "wal_bytes": 4313672, "temp_c": 34.5, "max_wq_err": 0.0391}
+[23:36:55] rep=5 arm=fair starting...
+{"cell": "s2_q0.40", "arm": "fair", "rep": 5, "epochs": 447, "xtilde": 0.74484, "s_T": 0.998295, "s_E1": 0.519214, "s_E2": 0.632223, "s_Q": 0.829628, "omega_e1": 0.3743, "omega_e2": 0.2688, "e1_ack": 1825, "e2_ack": 2227, "q_ans": 9666, "q_rej": 1985, "q_late_exec": 0, "q_p50_ms": 8.302210290827741, "q_p99_ms": 13.857843400447427, "t_drops": 0, "wal_bytes": 4523792, "temp_c": 34.0, "max_wq_err": 0.0774}
+[23:41:51] rep=5 arm=eevdf_clamp starting...
+{"cell": "s2_q0.40", "arm": "eevdf_clamp", "rep": 5, "epochs": 461, "xtilde": 0.758897, "s_T": 0.998295, "s_E1": 0.497439, "s_E2": 0.585373, "s_Q": 0.954479, "omega_e1": 0.3729, "omega_e2": 0.2619, "e1_ack": 1750, "e2_ack": 2062, "q_ans": 11113, "q_rej": 530, "q_late_exec": 0, "q_p50_ms": 8.301271149674621, "q_p99_ms": 15.179930585683298, "t_drops": 0, "wal_bytes": 4540272, "temp_c": 34.5, "max_wq_err": 0.0449}
+[23:46:48] rep=5 arm=offered_rate starting...
+{"cell": "s2_q0.40", "arm": "offered_rate", "rep": 5, "epochs": 442, "xtilde": 0.743317, "s_T": 0.997729, "s_E1": 0.532157, "s_E2": 0.632328, "s_Q": 0.811055, "omega_e1": 0.3844, "omega_e2": 0.2639, "e1_ack": 1871, "e2_ack": 2228, "q_ans": 9435, "q_rej": 2198, "q_late_exec": 0, "q_p50_ms": 8.390257918552036, "q_p99_ms": 15.533995475113121, "t_drops": 0, "wal_bytes": 4482592, "temp_c": 34.5, "max_wq_err": 0.0635}
+[23:51:45] rep=5 arm=equal_cb starting...
+{"cell": "s2_q0.40", "arm": "equal_cb", "rep": 5, "epochs": 464, "xtilde": 0.766009, "s_T": 0.998296, "s_E1": 0.468999, "s_E2": 0.656997, "s_Q": 0.939746, "omega_e1": 0.1065, "omega_e2": 0.1169, "e1_ack": 1649, "e2_ack": 2314, "q_ans": 11011, "q_rej": 706, "q_late_exec": 0, "q_p50_ms": 8.312806034482758, "q_p99_ms": 11.671926724137931, "t_drops": 0, "wal_bytes": 4317792, "temp_c": 34.0, "max_wq_err": 0.0334}
+[23:56:41] rep=5 arm=yield starting...
+{"cell": "s2_q0.40", "arm": "yield", "rep": 5, "epochs": 457, "xtilde": 0.789147, "s_T": 0.998013, "s_E1": 0.538396, "s_E2": 0.675484, "s_Q": 0.944697, "omega_e1": 0.2898, "omega_e2": 0.1784, "e1_ack": 1893, "e2_ack": 2379, "q_ans": 11035, "q_rej": 646, "q_late_exec": 0, "q_p50_ms": 8.36480306345733, "q_p99_ms": 12.495183807439824, "t_drops": 0, "wal_bytes": 4305432, "temp_c": 34.5, "max_wq_err": 0.038}
+[00:01:38] rep=5 arm=wf2q_clamp starting...
+{"cell": "s2_q0.40", "arm": "wf2q_clamp", "rep": 5, "epochs": 462, "xtilde": 0.755058, "s_T": 0.998579, "s_E1": 0.488617, "s_E2": 0.570006, "s_Q": 0.96303, "omega_e1": 0.3772, "omega_e2": 0.2655, "e1_ack": 1719, "e2_ack": 2007, "q_ans": 11175, "q_rej": 429, "q_late_exec": 0, "q_p50_ms": 8.37849567099567, "q_p99_ms": 16.13953246753247, "t_drops": 0, "wal_bytes": 4507312, "temp_c": 34.5, "max_wq_err": 0.0408}
+[00:06:35] rep=5 arm=fixed_prio starting...
+{"cell": "s2_q0.40", "arm": "fixed_prio", "rep": 5, "epochs": 465, "xtilde": 0.755621, "s_T": 1.0, "s_E1": 0.49063, "s_E2": 0.57155, "s_Q": 0.960305, "omega_e1": 0.3766, "omega_e2": 0.2657, "e1_ack": 1730, "e2_ack": 2018, "q_ans": 11201, "q_rej": 461, "q_late_exec": 2, "q_p50_ms": 8.34803870967742, "q_p99_ms": 15.925152688172043, "t_drops": 0, "wal_bytes": 4499072, "temp_c": 34.5, "max_wq_err": 0.0451}
+--- Block rep=6 order=(offered_rate fair static_tuned eevdf_clamp fixed_prio wf2q_clamp yield equal_cb) ---
+[00:11:38] rep=6 arm=offered_rate starting...
+{"cell": "s2_q0.40", "arm": "offered_rate", "rep": 6, "epochs": 438, "xtilde": 0.747636, "s_T": 0.998288, "s_E1": 0.538154, "s_E2": 0.64647, "s_Q": 0.807632, "omega_e1": 0.3808, "omega_e2": 0.2561, "e1_ack": 1885, "e2_ack": 2267, "q_ans": 9333, "q_rej": 2223, "q_late_exec": 0, "q_p50_ms": 8.361945205479453, "q_p99_ms": 14.041203196347032, "t_drops": 0, "wal_bytes": 4334272, "temp_c": 34.5, "max_wq_err": 0.0643}
+[00:16:35] rep=6 arm=fair starting...
+{"cell": "s2_q0.40", "arm": "fair", "rep": 6, "epochs": 447, "xtilde": 0.752346, "s_T": 0.998297, "s_E1": 0.52075, "s_E2": 0.657476, "s_Q": 0.832861, "omega_e1": 0.3771, "omega_e2": 0.2544, "e1_ack": 1834, "e2_ack": 2318, "q_ans": 9707, "q_rej": 1948, "q_late_exec": 0, "q_p50_ms": 8.30554586129754, "q_p99_ms": 13.544505592841164, "t_drops": 0, "wal_bytes": 4301312, "temp_c": 34.5, "max_wq_err": 0.0838}
+[00:21:32] rep=6 arm=static_tuned starting...
+{"cell": "s2_q0.40", "arm": "static_tuned", "rep": 6, "epochs": 464, "xtilde": 0.750079, "s_T": 0.998294, "s_E1": 0.474074, "s_E2": 0.575499, "s_Q": 0.952451, "omega_e1": 0.3857, "omega_e2": 0.2628, "e1_ack": 1667, "e2_ack": 2023, "q_ans": 11037, "q_rej": 551, "q_late_exec": 0, "q_p50_ms": 8.390349137931034, "q_p99_ms": 14.196133620689656, "t_drops": 0, "wal_bytes": 4581472, "temp_c": 34.0, "max_wq_err": 0.0397}
+[00:26:29] rep=6 arm=eevdf_clamp starting...
+{"cell": "s2_q0.40", "arm": "eevdf_clamp", "rep": 6, "epochs": 463, "xtilde": 0.755381, "s_T": 0.998015, "s_E1": 0.482808, "s_E2": 0.580563, "s_Q": 0.960141, "omega_e1": 0.3832, "omega_e2": 0.2576, "e1_ack": 1703, "e2_ack": 2047, "q_ans": 11177, "q_rej": 464, "q_late_exec": 0, "q_p50_ms": 8.38604535637149, "q_p99_ms": 15.517436285097192, "t_drops": 0, "wal_bytes": 4630912, "temp_c": 34.0, "max_wq_err": 0.0431}
+[00:31:26] rep=6 arm=fixed_prio starting...
+{"cell": "s2_q0.40", "arm": "fixed_prio", "rep": 6, "epochs": 466, "xtilde": 0.753239, "s_T": 0.998579, "s_E1": 0.486056, "s_E2": 0.56403, "s_Q": 0.964292, "omega_e1": 0.3795, "omega_e2": 0.2652, "e1_ack": 1713, "e2_ack": 1987, "q_ans": 11207, "q_rej": 413, "q_late_exec": 2, "q_p50_ms": 8.415510729613734, "q_p99_ms": 16.055311158798283, "t_drops": 0, "wal_bytes": 4350752, "temp_c": 34.0, "max_wq_err": 0.044}
+[00:36:22] rep=6 arm=wf2q_clamp starting...
+{"cell": "s2_q0.40", "arm": "wf2q_clamp", "rep": 6, "epochs": 459, "xtilde": 0.74904, "s_T": 0.998579, "s_E1": 0.472531, "s_E2": 0.567891, "s_Q": 0.95716, "omega_e1": 0.3874, "omega_e2": 0.2608, "e1_ack": 1662, "e2_ack": 2000, "q_ans": 11082, "q_rej": 496, "q_late_exec": 0, "q_p50_ms": 8.44379302832244, "q_p99_ms": 16.41083877995643, "t_drops": 0, "wal_bytes": 4396072, "temp_c": 34.0, "max_wq_err": 0.0435}
+[00:41:19] rep=6 arm=yield starting...
+{"cell": "s2_q0.40", "arm": "yield", "rep": 6, "epochs": 461, "xtilde": 0.790555, "s_T": 0.998297, "s_E1": 0.544059, "s_E2": 0.671688, "s_Q": 0.948174, "omega_e1": 0.2915, "omega_e2": 0.188, "e1_ack": 1916, "e2_ack": 2369, "q_ans": 11087, "q_rej": 606, "q_late_exec": 0, "q_p50_ms": 8.31802169197397, "q_p99_ms": 13.438661605206073, "t_drops": 0, "wal_bytes": 4391952, "temp_c": 34.5, "max_wq_err": 0.04}
+[00:46:16] rep=6 arm=equal_cb starting...
+{"cell": "s2_q0.40", "arm": "equal_cb", "rep": 6, "epochs": 467, "xtilde": 0.756019, "s_T": 0.998298, "s_E1": 0.458807, "s_E2": 0.62017, "s_Q": 0.946799, "omega_e1": 0.1156, "omega_e2": 0.0785, "e1_ack": 1615, "e2_ack": 2185, "q_ans": 11123, "q_rej": 625, "q_late_exec": 0, "q_p50_ms": 8.344635974304069, "q_p99_ms": 10.89122483940043, "t_drops": 0, "wal_bytes": 4280712, "temp_c": 34.0, "max_wq_err": 0.0343}
+--- Block rep=7 order=(offered_rate yield fair fixed_prio equal_cb static_tuned wf2q_clamp eevdf_clamp) ---
+[00:51:12] rep=7 arm=offered_rate starting...
+{"cell": "s2_q0.40", "arm": "offered_rate", "rep": 7, "epochs": 447, "xtilde": 0.74698, "s_T": 0.998012, "s_E1": 0.540825, "s_E2": 0.631863, "s_Q": 0.817221, "omega_e1": 0.3763, "omega_e2": 0.2654, "e1_ack": 1905, "e2_ack": 2226, "q_ans": 9510, "q_rej": 2126, "q_late_exec": 1, "q_p50_ms": 8.352982102908276, "q_p99_ms": 14.85311409395973, "t_drops": 0, "wal_bytes": 4293072, "temp_c": 34.0, "max_wq_err": 0.0484}
+[00:56:09] rep=7 arm=yield starting...
+{"cell": "s2_q0.40", "arm": "yield", "rep": 7, "epochs": 457, "xtilde": 0.783382, "s_T": 0.998291, "s_E1": 0.542083, "s_E2": 0.64679, "s_Q": 0.946362, "omega_e1": 0.2858, "omega_e2": 0.1869, "e1_ack": 1902, "e2_ack": 2272, "q_ans": 10992, "q_rej": 623, "q_late_exec": 0, "q_p50_ms": 8.360645514223195, "q_p99_ms": 13.61996498905908, "t_drops": 0, "wal_bytes": 4363112, "temp_c": 34.5, "max_wq_err": 0.0398}
+[01:01:06] rep=7 arm=fair starting...
+{"cell": "s2_q0.40", "arm": "fair", "rep": 7, "epochs": 450, "xtilde": 0.749523, "s_T": 0.998012, "s_E1": 0.522048, "s_E2": 0.652063, "s_Q": 0.825968, "omega_e1": 0.3708, "omega_e2": 0.2617, "e1_ack": 1838, "e2_ack": 2298, "q_ans": 9663, "q_rej": 2036, "q_late_exec": 0, "q_p50_ms": 8.386557777777778, "q_p99_ms": 13.798311111111111, "t_drops": 0, "wal_bytes": 4474352, "temp_c": 34.0, "max_wq_err": 0.0777}
+[01:06:02] rep=7 arm=fixed_prio starting...
+{"cell": "s2_q0.40", "arm": "fixed_prio", "rep": 7, "epochs": 463, "xtilde": 0.751248, "s_T": 0.998296, "s_E1": 0.474118, "s_E2": 0.568544, "s_Q": 0.964033, "omega_e1": 0.3874, "omega_e2": 0.2627, "e1_ack": 1667, "e2_ack": 2003, "q_ans": 11177, "q_rej": 417, "q_late_exec": 0, "q_p50_ms": 8.343110151187906, "q_p99_ms": 16.208552915766738, "t_drops": 0, "wal_bytes": 4449632, "temp_c": 34.0, "max_wq_err": 0.0409}
+[01:10:59] rep=7 arm=equal_cb starting...
+{"cell": "s2_q0.40", "arm": "equal_cb", "rep": 7, "epochs": 463, "xtilde": 0.769788, "s_T": 0.998294, "s_E1": 0.484615, "s_E2": 0.660684, "s_Q": 0.935558, "omega_e1": 0.1377, "omega_e2": 0.0903, "e1_ack": 1701, "e2_ack": 2323, "q_ans": 10932, "q_rej": 753, "q_late_exec": 0, "q_p50_ms": 8.333958963282937, "q_p99_ms": 10.976287257019438, "t_drops": 0, "wal_bytes": 4276592, "temp_c": 34.0, "max_wq_err": 0.0346}
+[01:15:56] rep=7 arm=static_tuned starting...
+{"cell": "s2_q0.40", "arm": "static_tuned", "rep": 7, "epochs": 458, "xtilde": 0.752438, "s_T": 0.998289, "s_E1": 0.488286, "s_E2": 0.579143, "s_Q": 0.944036, "omega_e1": 0.3764, "omega_e2": 0.2603, "e1_ack": 1710, "e2_ack": 2031, "q_ans": 10914, "q_rej": 647, "q_late_exec": 0, "q_p50_ms": 8.380443231441047, "q_p99_ms": 15.417541484716159, "t_drops": 0, "wal_bytes": 4486712, "temp_c": 34.0, "max_wq_err": 0.0419}
+[01:20:53] rep=7 arm=wf2q_clamp starting...
+{"cell": "s2_q0.40", "arm": "wf2q_clamp", "rep": 7, "epochs": 460, "xtilde": 0.756775, "s_T": 0.998579, "s_E1": 0.485487, "s_E2": 0.586227, "s_Q": 0.956807, "omega_e1": 0.382, "omega_e2": 0.254, "e1_ack": 1708, "e2_ack": 2067, "q_ans": 11098, "q_rej": 500, "q_late_exec": 1, "q_p50_ms": 8.40269347826087, "q_p99_ms": 16.91525, "t_drops": 0, "wal_bytes": 4556752, "temp_c": 34.0, "max_wq_err": 0.0449}
+[01:25:49] rep=7 arm=eevdf_clamp starting...
+{"cell": "s2_q0.40", "arm": "eevdf_clamp", "rep": 7, "epochs": 457, "xtilde": 0.755698, "s_T": 0.998283, "s_E1": 0.485378, "s_E2": 0.578268, "s_Q": 0.960864, "omega_e1": 0.3796, "omega_e2": 0.2605, "e1_ack": 1694, "e2_ack": 2021, "q_ans": 11073, "q_rej": 451, "q_late_exec": 0, "q_p50_ms": 8.4204113785558, "q_p99_ms": 14.332006564551422, "t_drops": 0, "wal_bytes": 4429032, "temp_c": 34.0, "max_wq_err": 0.0415}
+--- Block rep=8 order=(wf2q_clamp static_tuned fair equal_cb eevdf_clamp yield fixed_prio offered_rate) ---
+[01:30:46] rep=8 arm=wf2q_clamp starting...
+{"cell": "s2_q0.40", "arm": "wf2q_clamp", "rep": 8, "epochs": 462, "xtilde": 0.75874, "s_T": 0.998297, "s_E1": 0.499574, "s_E2": 0.576059, "s_Q": 0.961032, "omega_e1": 0.3642, "omega_e2": 0.2586, "e1_ack": 1758, "e2_ack": 2032, "q_ans": 11172, "q_rej": 453, "q_late_exec": 0, "q_p50_ms": 8.28254761904762, "q_p99_ms": 15.405242424242424, "t_drops": 0, "wal_bytes": 4387832, "temp_c": 34.0, "max_wq_err": 0.0416}
+[01:35:43] rep=8 arm=static_tuned starting...
+{"cell": "s2_q0.40", "arm": "static_tuned", "rep": 8, "epochs": 459, "xtilde": 0.751966, "s_T": 0.998002, "s_E1": 0.488844, "s_E2": 0.573227, "s_Q": 0.947792, "omega_e1": 0.3683, "omega_e2": 0.2592, "e1_ack": 1711, "e2_ack": 2007, "q_ans": 10947, "q_rej": 603, "q_late_exec": 0, "q_p50_ms": 8.402749455337691, "q_p99_ms": 14.77265577342048, "t_drops": 0, "wal_bytes": 4478472, "temp_c": 34.0, "max_wq_err": 0.0398}
+[01:40:40] rep=8 arm=fair starting...
+{"cell": "s2_q0.40", "arm": "fair", "rep": 8, "epochs": 443, "xtilde": 0.751323, "s_T": 0.998005, "s_E1": 0.52585, "s_E2": 0.657241, "s_Q": 0.824199, "omega_e1": 0.3638, "omega_e2": 0.2521, "e1_ack": 1843, "e2_ack": 2306, "q_ans": 9564, "q_rej": 2040, "q_late_exec": 0, "q_p50_ms": 8.382200902934537, "q_p99_ms": 13.179767494356659, "t_drops": 0, "wal_bytes": 4288952, "temp_c": 34.0, "max_wq_err": 0.076}
+[01:45:36] rep=8 arm=equal_cb starting...
+{"cell": "s2_q0.40", "arm": "equal_cb", "rep": 8, "epochs": 463, "xtilde": 0.723517, "s_T": 0.998575, "s_E1": 0.447076, "s_E2": 0.499287, "s_Q": 0.949129, "omega_e1": 0.192, "omega_e2": 0.1761, "e1_ack": 1567, "e2_ack": 1750, "q_ans": 11064, "q_rej": 593, "q_late_exec": 0, "q_p50_ms": 8.338617710583154, "q_p99_ms": 11.667609071274299, "t_drops": 0, "wal_bytes": 4338392, "temp_c": 33.5, "max_wq_err": 0.041}
+[01:50:34] rep=8 arm=eevdf_clamp starting...
+{"cell": "s2_q0.40", "arm": "eevdf_clamp", "rep": 8, "epochs": 464, "xtilde": 0.758169, "s_T": 0.998579, "s_E1": 0.498434, "s_E2": 0.57643, "s_Q": 0.959231, "omega_e1": 0.3651, "omega_e2": 0.2653, "e1_ack": 1753, "e2_ack": 2029, "q_ans": 11176, "q_rej": 475, "q_late_exec": 0, "q_p50_ms": 8.422769396551724, "q_p99_ms": 15.698879310344827, "t_drops": 0, "wal_bytes": 4486712, "temp_c": 34.0, "max_wq_err": 0.0426}
+[01:55:31] rep=8 arm=yield starting...
+{"cell": "s2_q0.40", "arm": "yield", "rep": 8, "epochs": 461, "xtilde": 0.789906, "s_T": 0.998297, "s_E1": 0.53739, "s_E2": 0.673585, "s_Q": 0.950352, "omega_e1": 0.2843, "omega_e2": 0.173, "e1_ack": 1891, "e2_ack": 2373, "q_ans": 11083, "q_rej": 579, "q_late_exec": 0, "q_p50_ms": 8.350926247288504, "q_p99_ms": 13.331310195227767, "t_drops": 0, "wal_bytes": 4391952, "temp_c": 34.0, "max_wq_err": 0.0382}
+[02:00:27] rep=8 arm=fixed_prio starting...
+{"cell": "s2_q0.40", "arm": "fixed_prio", "rep": 8, "epochs": 463, "xtilde": 0.760802, "s_T": 0.998296, "s_E1": 0.497725, "s_E2": 0.584471, "s_Q": 0.962717, "omega_e1": 0.3654, "omega_e2": 0.2552, "e1_ack": 1753, "e2_ack": 2058, "q_ans": 11181, "q_rej": 433, "q_late_exec": 0, "q_p50_ms": 8.355987041036718, "q_p99_ms": 15.017522678185745, "t_drops": 0, "wal_bytes": 4597952, "temp_c": 34.0, "max_wq_err": 0.0431}
+[02:05:24] rep=8 arm=offered_rate starting...
+{"cell": "s2_q0.40", "arm": "offered_rate", "rep": 8, "epochs": 445, "xtilde": 0.74642, "s_T": 0.998013, "s_E1": 0.52901, "s_E2": 0.640216, "s_Q": 0.81844, "omega_e1": 0.3751, "omega_e2": 0.2525, "e1_ack": 1861, "e2_ack": 2256, "q_ans": 9516, "q_rej": 2111, "q_late_exec": 0, "q_p50_ms": 8.373173033707864, "q_p99_ms": 16.738262921348316, "t_drops": 0, "wal_bytes": 4288952, "temp_c": 34.0, "max_wq_err": 0.0535}
+--- Block rep=9 order=(static_tuned offered_rate equal_cb yield fixed_prio eevdf_clamp fair wf2q_clamp) ---
+[02:10:22] rep=9 arm=static_tuned starting...
+{"cell": "s2_q0.40", "arm": "static_tuned", "rep": 9, "epochs": 461, "xtilde": 0.755879, "s_T": 0.998282, "s_E1": 0.5, "s_E2": 0.571429, "s_Q": 0.953807, "omega_e1": 0.366, "omega_e2": 0.263, "e1_ack": 1746, "e2_ack": 1996, "q_ans": 10985, "q_rej": 532, "q_late_exec": 0, "q_p50_ms": 8.3209284164859, "q_p99_ms": 13.914603036876354, "t_drops": 0, "wal_bytes": 5203592, "temp_c": 34.0, "max_wq_err": 0.0392}
+[02:15:18] rep=9 arm=offered_rate starting...
+{"cell": "s2_q0.40", "arm": "offered_rate", "rep": 9, "epochs": 447, "xtilde": 0.7437, "s_T": 0.99858, "s_E1": 0.532708, "s_E2": 0.636234, "s_Q": 0.807277, "omega_e1": 0.3799, "omega_e2": 0.2563, "e1_ack": 1874, "e2_ack": 2243, "q_ans": 9429, "q_rej": 2251, "q_late_exec": 0, "q_p50_ms": 8.327812080536914, "q_p99_ms": 14.007530201342282, "t_drops": 0, "wal_bytes": 4334272, "temp_c": 34.0, "max_wq_err": 0.057}
+[02:20:15] rep=9 arm=equal_cb starting...
+{"cell": "s2_q0.40", "arm": "equal_cb", "rep": 9, "epochs": 462, "xtilde": 0.655676, "s_T": 0.998285, "s_E1": 0.028064, "s_E2": 0.648912, "s_Q": 0.947445, "omega_e1": 0.6092, "omega_e2": 0.1496, "e1_ack": 98, "e2_ack": 2270, "q_ans": 11033, "q_rej": 612, "q_late_exec": 0, "q_p50_ms": 8.288058441558443, "q_p99_ms": 9.740560606060606, "t_drops": 0, "wal_bytes": 4288952, "temp_c": 33.5, "max_wq_err": 0.9729}
+[02:25:12] rep=9 arm=yield starting...
+{"cell": "s2_q0.40", "arm": "yield", "rep": 9, "epochs": 454, "xtilde": 0.792118, "s_T": 0.998292, "s_E1": 0.551626, "s_E2": 0.676554, "s_Q": 0.942, "omega_e1": 0.2831, "omega_e2": 0.1744, "e1_ack": 1936, "e2_ack": 2376, "q_ans": 10963, "q_rej": 675, "q_late_exec": 0, "q_p50_ms": 8.36305066079295, "q_p99_ms": 12.772480176211454, "t_drops": 0, "wal_bytes": 4317792, "temp_c": 34.0, "max_wq_err": 0.0387}
+[02:30:09] rep=9 arm=fixed_prio starting...
+{"cell": "s2_q0.40", "arm": "fixed_prio", "rep": 9, "epochs": 467, "xtilde": 0.759774, "s_T": 0.998297, "s_E1": 0.500142, "s_E2": 0.573784, "s_Q": 0.966872, "omega_e1": 0.3679, "omega_e2": 0.2599, "e1_ack": 1761, "e2_ack": 2022, "q_ans": 11295, "q_rej": 387, "q_late_exec": 0, "q_p50_ms": 8.330867237687366, "q_p99_ms": 13.902663811563169, "t_drops": 0, "wal_bytes": 4391952, "temp_c": 34.0, "max_wq_err": 0.0389}
+[02:35:05] rep=9 arm=eevdf_clamp starting...
+{"cell": "s2_q0.40", "arm": "eevdf_clamp", "rep": 9, "epochs": 461, "xtilde": 0.75501, "s_T": 0.998294, "s_E1": 0.486895, "s_E2": 0.574644, "s_Q": 0.960207, "omega_e1": 0.373, "omega_e2": 0.2586, "e1_ack": 1712, "e2_ack": 2021, "q_ans": 11148, "q_rej": 460, "q_late_exec": 2, "q_p50_ms": 8.329626898047723, "q_p99_ms": 15.490390455531452, "t_drops": 0, "wal_bytes": 4453752, "temp_c": 34.0, "max_wq_err": 0.0426}
+[02:40:02] rep=9 arm=fair starting...
+{"cell": "s2_q0.40", "arm": "fair", "rep": 9, "epochs": 449, "xtilde": 0.756207, "s_T": 0.998014, "s_E1": 0.521603, "s_E2": 0.675952, "s_Q": 0.82926, "omega_e1": 0.3716, "omega_e2": 0.2487, "e1_ack": 1836, "e2_ack": 2380, "q_ans": 9602, "q_rej": 1977, "q_late_exec": 0, "q_p50_ms": 8.421521158129176, "q_p99_ms": 16.688481069042314, "t_drops": 0, "wal_bytes": 4338392, "temp_c": 34.0, "max_wq_err": 0.0851}
+[02:44:59] rep=9 arm=wf2q_clamp starting...
+{"cell": "s2_q0.40", "arm": "wf2q_clamp", "rep": 9, "epochs": 462, "xtilde": 0.75822, "s_T": 0.998297, "s_E1": 0.495593, "s_E2": 0.578902, "s_Q": 0.960086, "omega_e1": 0.3687, "omega_e2": 0.2568, "e1_ack": 1746, "e2_ack": 2041, "q_ans": 11185, "q_rej": 465, "q_late_exec": 0, "q_p50_ms": 8.350151515151515, "q_p99_ms": 14.016738095238095, "t_drops": 0, "wal_bytes": 4346632, "temp_c": 34.0, "max_wq_err": 0.0396}
+--- Block rep=10 order=(yield offered_rate fixed_prio eevdf_clamp fair wf2q_clamp equal_cb static_tuned) ---
+[02:49:55] rep=10 arm=yield starting...
+{"cell": "s2_q0.40", "arm": "yield", "rep": 10, "epochs": 458, "xtilde": 0.793189, "s_T": 0.998293, "s_E1": 0.551026, "s_E2": 0.676739, "s_Q": 0.946699, "omega_e1": 0.2884, "omega_e2": 0.1832, "e1_ack": 1937, "e2_ack": 2380, "q_ans": 11012, "q_rej": 620, "q_late_exec": 0, "q_p50_ms": 8.297628820960698, "q_p99_ms": 13.420965065502182, "t_drops": 0, "wal_bytes": 4461992, "temp_c": 34.0, "max_wq_err": 0.0403}
+[02:54:52] rep=10 arm=offered_rate starting...
+{"cell": "s2_q0.40", "arm": "offered_rate", "rep": 10, "epochs": 437, "xtilde": 0.741143, "s_T": 0.998007, "s_E1": 0.527247, "s_E2": 0.635663, "s_Q": 0.803655, "omega_e1": 0.3813, "omega_e2": 0.2568, "e1_ack": 1851, "e2_ack": 2233, "q_ans": 9324, "q_rej": 2278, "q_late_exec": 0, "q_p50_ms": 8.403775743707094, "q_p99_ms": 13.662798627002289, "t_drops": 0, "wal_bytes": 4429032, "temp_c": 34.0, "max_wq_err": 0.0594}
+[02:59:49] rep=10 arm=fixed_prio starting...
+{"cell": "s2_q0.40", "arm": "fixed_prio", "rep": 10, "epochs": 452, "xtilde": 0.755267, "s_T": 0.998277, "s_E1": 0.490365, "s_E2": 0.575209, "s_Q": 0.957217, "omega_e1": 0.3742, "omega_e2": 0.2587, "e1_ack": 1705, "e2_ack": 2005, "q_ans": 11008, "q_rej": 492, "q_late_exec": 0, "q_p50_ms": 8.361681415929203, "q_p99_ms": 14.928070796460178, "t_drops": 0, "wal_bytes": 4655632, "temp_c": 34.0, "max_wq_err": 0.0398}
+[03:04:46] rep=10 arm=eevdf_clamp starting...
+{"cell": "s2_q0.40", "arm": "eevdf_clamp", "rep": 10, "epochs": 457, "xtilde": 0.76023, "s_T": 0.998576, "s_E1": 0.498574, "s_E2": 0.585853, "s_Q": 0.957919, "omega_e1": 0.3693, "omega_e2": 0.2561, "e1_ack": 1749, "e2_ack": 2059, "q_ans": 11086, "q_rej": 486, "q_late_exec": 1, "q_p50_ms": 8.384733041575492, "q_p99_ms": 15.65653829321663, "t_drops": 0, "wal_bytes": 4330152, "temp_c": 34.0, "max_wq_err": 0.0403}
+[03:09:43] rep=10 arm=fair starting...
+{"cell": "s2_q0.40", "arm": "fair", "rep": 10, "epochs": 447, "xtilde": 0.749488, "s_T": 0.998296, "s_E1": 0.514651, "s_E2": 0.654623, "s_Q": 0.830382, "omega_e1": 0.375, "omega_e2": 0.2557, "e1_ack": 1811, "e2_ack": 2306, "q_ans": 9659, "q_rej": 1973, "q_late_exec": 0, "q_p50_ms": 8.347290827740492, "q_p99_ms": 14.833284116331097, "t_drops": 0, "wal_bytes": 4486712, "temp_c": 34.0, "max_wq_err": 0.0729}
+[03:14:39] rep=10 arm=wf2q_clamp starting...
+{"cell": "s2_q0.40", "arm": "wf2q_clamp", "rep": 10, "epochs": 464, "xtilde": 0.760025, "s_T": 0.998265, "s_E1": 0.501882, "s_E2": 0.579786, "s_Q": 0.960165, "omega_e1": 0.3735, "omega_e2": 0.2629, "e1_ack": 1734, "e2_ack": 2007, "q_ans": 11184, "q_rej": 464, "q_late_exec": 0, "q_p50_ms": 8.429924568965518, "q_p99_ms": 15.187560344827586, "t_drops": 0, "wal_bytes": 4474352, "temp_c": 34.0, "max_wq_err": 0.0447}
+[03:19:36] rep=10 arm=equal_cb starting...
+=== [RESUME 2/6] Primary HIL Confirmation (C_cpu=1, resuming remaining 18/96 runs) ===
+=== Direction-2 Day-2 Pilot S2 (CCPU=1, q=0.40, reps=12, run=300s) ===
+--- Block rep=1 order=(fair static_tuned fixed_prio yield equal_cb offered_rate wf2q_clamp eevdf_clamp) ---
+[03:23:51] rep=1 arm=fair already done, skipping.
+[03:23:51] rep=1 arm=static_tuned already done, skipping.
+[03:23:51] rep=1 arm=fixed_prio already done, skipping.
+[03:23:51] rep=1 arm=yield already done, skipping.
+[03:23:51] rep=1 arm=equal_cb already done, skipping.
+[03:23:51] rep=1 arm=offered_rate already done, skipping.
+[03:23:51] rep=1 arm=wf2q_clamp already done, skipping.
+[03:23:51] rep=1 arm=eevdf_clamp already done, skipping.
+--- Block rep=2 order=(eevdf_clamp yield static_tuned fair equal_cb wf2q_clamp fixed_prio offered_rate) ---
+[03:23:51] rep=2 arm=eevdf_clamp already done, skipping.
+[03:23:51] rep=2 arm=yield already done, skipping.
+[03:23:52] rep=2 arm=static_tuned already done, skipping.
+[03:23:52] rep=2 arm=fair already done, skipping.
+[03:23:52] rep=2 arm=equal_cb already done, skipping.
+[03:23:52] rep=2 arm=wf2q_clamp already done, skipping.
+[03:23:52] rep=2 arm=fixed_prio already done, skipping.
+[03:23:52] rep=2 arm=offered_rate already done, skipping.
+--- Block rep=3 order=(wf2q_clamp eevdf_clamp offered_rate yield fair static_tuned fixed_prio equal_cb) ---
+[03:23:52] rep=3 arm=wf2q_clamp already done, skipping.
+[03:23:52] rep=3 arm=eevdf_clamp already done, skipping.
+[03:23:52] rep=3 arm=offered_rate already done, skipping.
+[03:23:52] rep=3 arm=yield already done, skipping.
+[03:23:52] rep=3 arm=fair already done, skipping.
+[03:23:52] rep=3 arm=static_tuned already done, skipping.
+[03:23:52] rep=3 arm=fixed_prio already done, skipping.
+[03:23:52] rep=3 arm=equal_cb already done, skipping.
+--- Block rep=4 order=(offered_rate equal_cb wf2q_clamp eevdf_clamp fixed_prio fair static_tuned yield) ---
+[03:23:52] rep=4 arm=offered_rate already done, skipping.
+[03:23:52] rep=4 arm=equal_cb already done, skipping.
+[03:23:52] rep=4 arm=wf2q_clamp already done, skipping.
+[03:23:52] rep=4 arm=eevdf_clamp already done, skipping.
+[03:23:52] rep=4 arm=fixed_prio already done, skipping.
+[03:23:52] rep=4 arm=fair already done, skipping.
+[03:23:52] rep=4 arm=static_tuned already done, skipping.
+[03:23:52] rep=4 arm=yield already done, skipping.
+--- Block rep=5 order=(static_tuned fair eevdf_clamp offered_rate equal_cb yield wf2q_clamp fixed_prio) ---
+[03:23:52] rep=5 arm=static_tuned already done, skipping.
+[03:23:52] rep=5 arm=fair already done, skipping.
+[03:23:52] rep=5 arm=eevdf_clamp already done, skipping.
+[03:23:52] rep=5 arm=offered_rate already done, skipping.
+[03:23:52] rep=5 arm=equal_cb already done, skipping.
+[03:23:52] rep=5 arm=yield already done, skipping.
+[03:23:52] rep=5 arm=wf2q_clamp already done, skipping.
+[03:23:52] rep=5 arm=fixed_prio already done, skipping.
+--- Block rep=6 order=(offered_rate fair static_tuned eevdf_clamp fixed_prio wf2q_clamp yield equal_cb) ---
+[03:23:52] rep=6 arm=offered_rate already done, skipping.
+[03:23:52] rep=6 arm=fair already done, skipping.
+[03:23:52] rep=6 arm=static_tuned already done, skipping.
+[03:23:52] rep=6 arm=eevdf_clamp already done, skipping.
+[03:23:52] rep=6 arm=fixed_prio already done, skipping.
+[03:23:52] rep=6 arm=wf2q_clamp already done, skipping.
+[03:23:52] rep=6 arm=yield already done, skipping.
+[03:23:52] rep=6 arm=equal_cb already done, skipping.
+--- Block rep=7 order=(offered_rate yield fair fixed_prio equal_cb static_tuned wf2q_clamp eevdf_clamp) ---
+[03:23:52] rep=7 arm=offered_rate already done, skipping.
+[03:23:52] rep=7 arm=yield already done, skipping.
+[03:23:52] rep=7 arm=fair already done, skipping.
+[03:23:52] rep=7 arm=fixed_prio already done, skipping.
+[03:23:52] rep=7 arm=equal_cb already done, skipping.
+[03:23:53] rep=7 arm=static_tuned already done, skipping.
+[03:23:53] rep=7 arm=wf2q_clamp already done, skipping.
+[03:23:53] rep=7 arm=eevdf_clamp already done, skipping.
+--- Block rep=8 order=(wf2q_clamp static_tuned fair equal_cb eevdf_clamp yield fixed_prio offered_rate) ---
+[03:23:53] rep=8 arm=wf2q_clamp already done, skipping.
+[03:23:53] rep=8 arm=static_tuned already done, skipping.
+[03:23:53] rep=8 arm=fair already done, skipping.
+[03:23:53] rep=8 arm=equal_cb already done, skipping.
+[03:23:53] rep=8 arm=eevdf_clamp already done, skipping.
+[03:23:53] rep=8 arm=yield already done, skipping.
+[03:23:53] rep=8 arm=fixed_prio already done, skipping.
+[03:23:53] rep=8 arm=offered_rate already done, skipping.
+--- Block rep=9 order=(static_tuned offered_rate equal_cb yield fixed_prio eevdf_clamp fair wf2q_clamp) ---
+[03:23:53] rep=9 arm=static_tuned already done, skipping.
+[03:23:53] rep=9 arm=offered_rate already done, skipping.
+[03:23:53] rep=9 arm=equal_cb already done, skipping.
+[03:23:53] rep=9 arm=yield already done, skipping.
+[03:23:53] rep=9 arm=fixed_prio already done, skipping.
+[03:23:53] rep=9 arm=eevdf_clamp already done, skipping.
+[03:23:53] rep=9 arm=fair already done, skipping.
+[03:23:53] rep=9 arm=wf2q_clamp already done, skipping.
+--- Block rep=10 order=(yield offered_rate fixed_prio eevdf_clamp fair wf2q_clamp equal_cb static_tuned) ---
+[03:23:53] rep=10 arm=yield already done, skipping.
+[03:23:53] rep=10 arm=offered_rate already done, skipping.
+[03:23:53] rep=10 arm=fixed_prio already done, skipping.
+[03:23:53] rep=10 arm=eevdf_clamp already done, skipping.
+[03:23:53] rep=10 arm=fair already done, skipping.
+[03:23:53] rep=10 arm=wf2q_clamp already done, skipping.
+[03:23:53] rep=10 arm=equal_cb starting...
+{"cell": "s2_q0.40", "arm": "equal_cb", "rep": 10, "epochs": 462, "xtilde": 0.699144, "s_T": 1.0, "s_E1": 0.379594, "s_E2": 0.467047, "s_Q": 0.949936, "omega_e1": 0.1128, "omega_e2": 0.0706, "e1_ack": 1198, "e2_ack": 1474, "q_ans": 11081, "q_rej": 584, "q_late_exec": 0, "q_p50_ms": 8.408616883116883, "q_p99_ms": 10.505818181818182, "t_drops": 0, "wal_bytes": 4301312, "temp_c": 32.5, "max_wq_err": 0.0368}
+[03:28:51] rep=10 arm=static_tuned starting...
+{"cell": "s2_q0.40", "arm": "static_tuned", "rep": 10, "epochs": 461, "xtilde": 0.756872, "s_T": 0.99826, "s_E1": 0.499564, "s_E2": 0.584665, "s_Q": 0.944998, "omega_e1": 0.3759, "omega_e2": 0.261, "e1_ack": 1720, "e2_ack": 2017, "q_ans": 10996, "q_rej": 640, "q_late_exec": 0, "q_p50_ms": 8.444668112798265, "q_p99_ms": 13.497366594360086, "t_drops": 0, "wal_bytes": 4626792, "temp_c": 33.5, "max_wq_err": 0.0381}
+--- Block rep=11 order=(static_tuned yield wf2q_clamp fixed_prio fair equal_cb offered_rate eevdf_clamp) ---
+[03:33:48] rep=11 arm=static_tuned starting...
+{"cell": "s2_q0.40", "arm": "static_tuned", "rep": 11, "epochs": 457, "xtilde": 0.763911, "s_T": 0.998221, "s_E1": 0.524503, "s_E2": 0.583012, "s_Q": 0.949909, "omega_e1": 0.369, "omega_e2": 0.2719, "e1_ack": 1769, "e2_ack": 1968, "q_ans": 10923, "q_rej": 576, "q_late_exec": 0, "q_p50_ms": 8.457575492341357, "q_p99_ms": 15.431455142231949, "t_drops": 0, "wal_bytes": 4309552, "temp_c": 34.0, "max_wq_err": 0.0382}
+[03:38:45] rep=11 arm=yield starting...
+{"cell": "s2_q0.40", "arm": "yield", "rep": 11, "epochs": 455, "xtilde": 0.786951, "s_T": 0.998296, "s_E1": 0.549929, "s_E2": 0.657468, "s_Q": 0.942111, "omega_e1": 0.2779, "omega_e2": 0.1846, "e1_ack": 1935, "e2_ack": 2317, "q_ans": 10969, "q_rej": 674, "q_late_exec": 0, "q_p50_ms": 8.446973626373627, "q_p99_ms": 14.857010989010988, "t_drops": 0, "wal_bytes": 4297192, "temp_c": 34.0, "max_wq_err": 0.0385}
+[03:43:41] rep=11 arm=wf2q_clamp starting...
+{"cell": "s2_q0.40", "arm": "wf2q_clamp", "rep": 11, "epochs": 464, "xtilde": 0.753708, "s_T": 0.998297, "s_E1": 0.485073, "s_E2": 0.568951, "s_Q": 0.962513, "omega_e1": 0.3768, "omega_e2": 0.269, "e1_ack": 1709, "e2_ack": 2005, "q_ans": 11169, "q_rej": 435, "q_late_exec": 0, "q_p50_ms": 8.415903017241378, "q_p99_ms": 16.092991379310345, "t_drops": 0, "wal_bytes": 4597952, "temp_c": 34.0, "max_wq_err": 0.0448}
+[03:48:38] rep=11 arm=fixed_prio starting...
+{"cell": "s2_q0.40", "arm": "fixed_prio", "rep": 11, "epochs": 460, "xtilde": 0.757977, "s_T": 0.998573, "s_E1": 0.499428, "s_E2": 0.572041, "s_Q": 0.961864, "omega_e1": 0.3676, "omega_e2": 0.2674, "e1_ack": 1748, "e2_ack": 2006, "q_ans": 11123, "q_rej": 441, "q_late_exec": 0, "q_p50_ms": 8.357034782608695, "q_p99_ms": 14.63081739130435, "t_drops": 0, "wal_bytes": 4396072, "temp_c": 34.5, "max_wq_err": 0.0439}
+[03:53:36] rep=11 arm=fair starting...
+{"cell": "s2_q0.40", "arm": "fair", "rep": 11, "epochs": 445, "xtilde": 0.746794, "s_T": 0.998295, "s_E1": 0.525192, "s_E2": 0.636493, "s_Q": 0.827194, "omega_e1": 0.3622, "omega_e2": 0.266, "e1_ack": 1848, "e2_ack": 2241, "q_ans": 9612, "q_rej": 2008, "q_late_exec": 0, "q_p50_ms": 8.400283146067416, "q_p99_ms": 14.257696629213484, "t_drops": 0, "wal_bytes": 4321912, "temp_c": 34.0, "max_wq_err": 0.0685}
+[03:58:33] rep=11 arm=equal_cb starting...
+{"cell": "s2_q0.40", "arm": "equal_cb", "rep": 11, "epochs": 466, "xtilde": 0.647879, "s_T": 0.998295, "s_E1": 0.426416, "s_E2": 0.223171, "s_Q": 0.943634, "omega_e1": 0.1587, "omega_e2": 0.1783, "e1_ack": 1501, "e2_ack": 784, "q_ans": 11066, "q_rej": 661, "q_late_exec": 0, "q_p50_ms": 8.294128755364806, "q_p99_ms": 10.459289699570816, "t_drops": 0, "wal_bytes": 4268352, "temp_c": 34.0, "max_wq_err": 0.0375}
+[04:03:30] rep=11 arm=offered_rate starting...
+{"cell": "s2_q0.40", "arm": "offered_rate", "rep": 11, "epochs": 446, "xtilde": 0.746683, "s_T": 0.998014, "s_E1": 0.547626, "s_E2": 0.628376, "s_Q": 0.812715, "omega_e1": 0.3684, "omega_e2": 0.2646, "e1_ack": 1927, "e2_ack": 2215, "q_ans": 9460, "q_rej": 2180, "q_late_exec": 0, "q_p50_ms": 8.438699551569506, "q_p99_ms": 15.025912556053811, "t_drops": 0, "wal_bytes": 4457872, "temp_c": 34.0, "max_wq_err": 0.0528}
+[04:08:26] rep=11 arm=eevdf_clamp starting...
+{"cell": "s2_q0.40", "arm": "eevdf_clamp", "rep": 11, "epochs": 456, "xtilde": 0.754837, "s_T": 0.998285, "s_E1": 0.496421, "s_E2": 0.566848, "s_Q": 0.957793, "omega_e1": 0.3668, "omega_e2": 0.2699, "e1_ack": 1735, "e2_ack": 1985, "q_ans": 11074, "q_rej": 488, "q_late_exec": 0, "q_p50_ms": 8.428370614035087, "q_p99_ms": 14.451620614035088, "t_drops": 0, "wal_bytes": 4346632, "temp_c": 34.0, "max_wq_err": 0.041}
+--- Block rep=12 order=(yield fair eevdf_clamp offered_rate wf2q_clamp fixed_prio static_tuned equal_cb) ---
+[04:13:23] rep=12 arm=yield starting...
+{"cell": "s2_q0.40", "arm": "yield", "rep": 12, "epochs": 460, "xtilde": 0.79254, "s_T": 0.998297, "s_E1": 0.543076, "s_E2": 0.68638, "s_Q": 0.942408, "omega_e1": 0.2798, "omega_e2": 0.1745, "e1_ack": 1911, "e2_ack": 2420, "q_ans": 11029, "q_rej": 674, "q_late_exec": 0, "q_p50_ms": 8.403597826086957, "q_p99_ms": 12.984739130434782, "t_drops": 0, "wal_bytes": 4614432, "temp_c": 34.0, "max_wq_err": 0.039}
+[04:18:20] rep=12 arm=fair starting...
+{"cell": "s2_q0.40", "arm": "fair", "rep": 12, "epochs": 451, "xtilde": 0.754014, "s_T": 0.99801, "s_E1": 0.515238, "s_E2": 0.661065, "s_Q": 0.841743, "omega_e1": 0.3672, "omega_e2": 0.2545, "e1_ack": 1812, "e2_ack": 2327, "q_ans": 9776, "q_rej": 1838, "q_late_exec": 0, "q_p50_ms": 8.284886917960089, "q_p99_ms": 13.863439024390244, "t_drops": 0, "wal_bytes": 4338392, "temp_c": 34.0, "max_wq_err": 0.0777}
+[04:23:18] rep=12 arm=eevdf_clamp starting...
+{"cell": "s2_q0.40", "arm": "eevdf_clamp", "rep": 12, "epochs": 460, "xtilde": 0.76064, "s_T": 0.998294, "s_E1": 0.505979, "s_E2": 0.582859, "s_Q": 0.955427, "omega_e1": 0.3596, "omega_e2": 0.2566, "e1_ack": 1781, "e2_ack": 2052, "q_ans": 11082, "q_rej": 517, "q_late_exec": 0, "q_p50_ms": 8.413913043478262, "q_p99_ms": 15.415667391304348, "t_drops": 0, "wal_bytes": 4367232, "temp_c": 34.5, "max_wq_err": 0.045}
+[04:28:14] rep=12 arm=offered_rate starting...
+{"cell": "s2_q0.40", "arm": "offered_rate", "rep": 12, "epochs": 440, "xtilde": 0.744132, "s_T": 0.998575, "s_E1": 0.530537, "s_E2": 0.635845, "s_Q": 0.811572, "omega_e1": 0.366, "omega_e2": 0.2599, "e1_ack": 1860, "e2_ack": 2233, "q_ans": 9398, "q_rej": 2182, "q_late_exec": 0, "q_p50_ms": 8.418334090909092, "q_p99_ms": 13.716524999999999, "t_drops": 0, "wal_bytes": 4573232, "temp_c": 34.0, "max_wq_err": 0.0542}
+[04:33:11] rep=12 arm=wf2q_clamp starting...
+{"cell": "s2_q0.40", "arm": "wf2q_clamp", "rep": 12, "epochs": 463, "xtilde": 0.757803, "s_T": 0.998011, "s_E1": 0.501993, "s_E2": 0.568907, "s_Q": 0.962302, "omega_e1": 0.3634, "omega_e2": 0.2644, "e1_ack": 1766, "e2_ack": 2002, "q_ans": 11155, "q_rej": 437, "q_late_exec": 0, "q_p50_ms": 8.330879049676026, "q_p99_ms": 15.23224190064795, "t_drops": 0, "wal_bytes": 4474352, "temp_c": 34.0, "max_wq_err": 0.0453}
+[04:38:09] rep=12 arm=fixed_prio starting...
+{"cell": "s2_q0.40", "arm": "fixed_prio", "rep": 12, "epochs": 467, "xtilde": 0.76407, "s_T": 0.998137, "s_E1": 0.523024, "s_E2": 0.571251, "s_Q": 0.96387, "omega_e1": 0.3566, "omega_e2": 0.2792, "e1_ack": 1683, "e2_ack": 1841, "q_ans": 11258, "q_rej": 422, "q_late_exec": 0, "q_p50_ms": 8.387593147751605, "q_p99_ms": 14.748216274089936, "t_drops": 0, "wal_bytes": 4400192, "temp_c": 34.0, "max_wq_err": 0.0425}
+[04:43:06] rep=12 arm=static_tuned starting...
+{"cell": "s2_q0.40", "arm": "static_tuned", "rep": 12, "epochs": 463, "xtilde": 0.758051, "s_T": 0.998297, "s_E1": 0.506397, "s_E2": 0.578618, "s_Q": 0.948891, "omega_e1": 0.3611, "omega_e2": 0.2584, "e1_ack": 1781, "e2_ack": 2040, "q_ans": 10991, "q_rej": 592, "q_late_exec": 0, "q_p50_ms": 8.400853131749459, "q_p99_ms": 16.348978401727862, "t_drops": 0, "wal_bytes": 4391952, "temp_c": 34.0, "max_wq_err": 0.0415}
+[04:48:02] rep=12 arm=equal_cb starting...
+{"cell": "s2_q0.40", "arm": "equal_cb", "rep": 12, "epochs": 467, "xtilde": 0.611103, "s_T": 0.998866, "s_E1": 0.290378, "s_E2": 0.218564, "s_Q": 0.936607, "omega_e1": 0.2769, "omega_e2": 0.171, "e1_ack": 1023, "e2_ack": 770, "q_ans": 11007, "q_rej": 745, "q_late_exec": 0, "q_p50_ms": 8.203152034261242, "q_p99_ms": 9.917721627408994, "t_drops": 0, "wal_bytes": 4243632, "temp_c": 33.5, "max_wq_err": 0.0363}
+=== Running Go/No-Go Statistical Gate ===
+=== UNIFIED HIL METRICS ===
+Arm             n  X_tilde    s_T   s_E1   s_E2    s_Q   omE1   omE2  Qmiss%  Qrej%  Qlat%  p99ms  wqMax    tail>5%
+yield          12   0.7907  0.998  0.548  0.671  0.945  0.284  0.180    5.46   5.46   0.00   13.3  0.040  0/12
+fair           12   0.7512  0.998  0.521  0.655  0.832  0.371  0.258   16.84  16.84   0.00   14.3  0.085  0/12
+offered_rate   12   0.7455  0.998  0.536  0.634  0.814  0.375  0.261   18.64  18.64   0.00   14.7  0.064  0/12
+eevdf_clamp    12   0.7571  0.998  0.493  0.577  0.960  0.372  0.262    4.02   4.01   0.00   15.3  0.047  0/12
+wf2q_clamp     12   0.7567  0.998  0.493  0.575  0.961  0.374  0.262    3.94   3.94   0.00   15.3  0.045  0/12
+fixed_prio     12   0.7575  0.998  0.494  0.575  0.962  0.372  0.263    3.76   3.75   0.00   15.1  0.047  0/12
+static_tuned   12   0.7546  0.998  0.494  0.576  0.950  0.373  0.263    5.03   5.03   0.00   14.8  0.042  0/12
+equal_cb       12   0.6940  0.998  0.360  0.473  0.944  0.232  0.137    5.61   5.61   0.00   10.6  0.984  0/12
+
+=== PAIRED COMPARISONS (EFF vs BASELINES) ===
+EFF vs fair        :  +5.26% [95% boot +4.95%, +5.60%] | pos=12/12 | sd=0.60% -> n_est=4 | p_perm=0.0005 (p_Holm=0.0034; note min p at n=5 is 0.0625)
+EFF vs offered_rate:  +6.07% [95% boot +5.69%, +6.43%] | pos=12/12 | sd=0.68% -> n_est=4 | p_perm=0.0005 (p_Holm=0.0034; note min p at n=5 is 0.0625)
+EFF vs eevdf_clamp :  +4.45% [95% boot +4.19%, +4.76%] | pos=12/12 | sd=0.52% -> n_est=5 | p_perm=0.0005 (p_Holm=0.0034; note min p at n=5 is 0.0625)
+EFF vs wf2q_clamp  :  +4.50% [95% boot +4.23%, +4.77%] | pos=12/12 | sd=0.50% -> n_est=10 | p_perm=0.0005 (p_Holm=0.0034; note min p at n=5 is 0.0625)
+EFF vs fixed_prio  :  +4.38% [95% boot +4.15%, +4.62%] | pos=12/12 | sd=0.43% -> n_est=4 | p_perm=0.0005 (p_Holm=0.0034; note min p at n=5 is 0.0625)
+EFF vs static_tuned:  +4.79% [95% boot +4.38%, +5.13%] | pos=12/12 | sd=0.69% -> n_est=5 | p_perm=0.0005 (p_Holm=0.0034; note min p at n=5 is 0.0625)
+EFF vs equal_cb    : +14.67% [95% boot +9.42%, +19.84%] | pos=12/12 | sd=9.66% -> n_est=11 | p_perm=0.0005 (p_Holm=0.0034; note min p at n=5 is 0.0625)
+
+=== GO / NO-GO GATE VERDICT ===
+G1 (omega_E >= 25% under B1): PASS (max omega_E=0.371)
+G2 (EFF >= +5% vs best baseline, 5/5 pos, n_est<=27): FAIL (worst=fixed_prio: +4.38%, pos=True, max_n_est=11)
+G3 (Q non-inferiority): PASS (EFF qmiss=5.46% vs B1=16.84%, p99=13.3 vs 14.3ms)
+G4 (Batsim cross-check): FAIL (Batsim vs fair=+47.24%, HIL vs fair=+5.26%, ratio=8.98x)
+G5 (Quota fidelity & pred): FAIL (max |work/quota-1|=0.984, HIL/pred=0.94x (pred=+5.59%))
+
+>>> VERDICT: NO-GO — Pivot immediately to Direction 1 (Systems-Design & Measurement Paper) <<<
+DAY2_PILOT_DONE
+=== [3/6] Multi-Core Sensitivity (C_cpu=2, 4 arms x 4 blocks x 300s) ===
+=== Direction-2 Day-2 Pilot S2 (CCPU=2, q=0.40, reps=4, run=300s) ===
+--- Block rep=1 order=(yield equal_cb offered_rate fair) ---
+[04:53:01] rep=1 arm=yield starting...
+{"cell": "s2_q0.40", "arm": "yield", "rep": 1, "epochs": 321, "xtilde": 0.889272, "s_T": 0.997722, "s_E1": 0.897831, "s_E2": 0.916667, "s_Q": 0.74487, "omega_e1": 0.4763, "omega_e2": 0.375, "e1_ack": 3151, "e2_ack": 3221, "q_ans": 8566, "q_rej": 2934, "q_late_exec": 0, "q_p50_ms": 8.939520249221182, "q_p99_ms": 35.47489408099689, "t_drops": 0, "wal_bytes": 4284832, "temp_c": 35.0, "max_wq_err": 0.0327}
+[04:57:58] rep=1 arm=equal_cb starting...
+{"cell": "s2_q0.40", "arm": "equal_cb", "rep": 1, "epochs": 427, "xtilde": 0.797781, "s_T": 0.998582, "s_E1": 0.514764, "s_E2": 0.803237, "s_Q": 0.874542, "omega_e1": 0.2754, "omega_e2": 0.2593, "e1_ack": 1813, "e2_ack": 2831, "q_ans": 10268, "q_rej": 1473, "q_late_exec": 0, "q_p50_ms": 8.65557142857143, "q_p99_ms": 17.961763466042154, "t_drops": 0, "wal_bytes": 4326032, "temp_c": 34.5, "max_wq_err": 0.0656}
+[05:02:55] rep=1 arm=offered_rate starting...
+{"cell": "s2_q0.40", "arm": "offered_rate", "rep": 1, "epochs": 328, "xtilde": 0.882447, "s_T": 0.997714, "s_E1": 0.881123, "s_E2": 0.895159, "s_Q": 0.755792, "omega_e1": 0.48, "omega_e2": 0.3787, "e1_ack": 3084, "e2_ack": 3130, "q_ans": 8678, "q_rej": 2802, "q_late_exec": 2, "q_p50_ms": 8.846859756097562, "q_p99_ms": 34.31305487804878, "t_drops": 0, "wal_bytes": 4523792, "temp_c": 35.5, "max_wq_err": 0.0301}
+[05:07:52] rep=1 arm=fair starting...
+{"cell": "s2_q0.40", "arm": "fair", "rep": 1, "epochs": 332, "xtilde": 0.879864, "s_T": 0.997722, "s_E1": 0.864441, "s_E2": 0.893836, "s_Q": 0.763456, "omega_e1": 0.4777, "omega_e2": 0.3697, "e1_ack": 3037, "e2_ack": 3140, "q_ans": 8695, "q_rej": 2690, "q_late_exec": 4, "q_p50_ms": 8.917623493975903, "q_p99_ms": 35.07318975903615, "t_drops": 0, "wal_bytes": 4330152, "temp_c": 35.5, "max_wq_err": 0.033}
+--- Block rep=2 order=(yield equal_cb offered_rate fair) ---
+[05:12:49] rep=2 arm=yield starting...
+{"cell": "s2_q0.40", "arm": "yield", "rep": 2, "epochs": 337, "xtilde": 0.872804, "s_T": 0.99754, "s_E1": 0.852651, "s_E2": 0.869605, "s_Q": 0.771421, "omega_e1": 0.5038, "omega_e2": 0.3628, "e1_ack": 2771, "e2_ack": 2829, "q_ans": 8805, "q_rej": 2607, "q_late_exec": 2, "q_p50_ms": 8.872454005934717, "q_p99_ms": 31.013768545994065, "t_drops": 0, "wal_bytes": 4461992, "temp_c": 36.0, "max_wq_err": 0.0363}
+[05:17:46] rep=2 arm=equal_cb starting...
+{"cell": "s2_q0.40", "arm": "equal_cb", "rep": 2, "epochs": 442, "xtilde": 0.654103, "s_T": 0.99857, "s_E1": 0.507159, "s_E2": 0.187285, "s_Q": 0.923395, "omega_e1": 0.2419, "omega_e2": 0.1257, "e1_ack": 1771, "e2_ack": 654, "q_ans": 10704, "q_rej": 887, "q_late_exec": 1, "q_p50_ms": 8.253160633484162, "q_p99_ms": 10.028414027149323, "t_drops": 0, "wal_bytes": 4383712, "temp_c": 35.0, "max_wq_err": 0.8333}
+[05:22:43] rep=2 arm=offered_rate starting...
+{"cell": "s2_q0.40", "arm": "offered_rate", "rep": 2, "epochs": 323, "xtilde": 0.882863, "s_T": 0.997728, "s_E1": 0.884429, "s_E2": 0.903217, "s_Q": 0.74608, "omega_e1": 0.4789, "omega_e2": 0.3871, "e1_ack": 3115, "e2_ack": 3182, "q_ans": 8612, "q_rej": 2931, "q_late_exec": 0, "q_p50_ms": 8.846148606811145, "q_p99_ms": 34.819517027863775, "t_drops": 0, "wal_bytes": 4400192, "temp_c": 35.0, "max_wq_err": 0.027}
+[05:27:40] rep=2 arm=fair starting...
+{"cell": "s2_q0.40", "arm": "fair", "rep": 2, "epochs": 333, "xtilde": 0.881925, "s_T": 0.997727, "s_E1": 0.882655, "s_E2": 0.888351, "s_Q": 0.758969, "omega_e1": 0.4737, "omega_e2": 0.3882, "e1_ack": 3104, "e2_ack": 3127, "q_ans": 8779, "q_rej": 2788, "q_late_exec": 0, "q_p50_ms": 8.96166066066066, "q_p99_ms": 34.42801801801802, "t_drops": 0, "wal_bytes": 4614432, "temp_c": 35.5, "max_wq_err": 0.028}
+--- Block rep=3 order=(fair yield offered_rate equal_cb) ---
+[05:32:37] rep=3 arm=fair starting...
+{"cell": "s2_q0.40", "arm": "fair", "rep": 3, "epochs": 315, "xtilde": 0.86891, "s_T": 0.99744, "s_E1": 0.844552, "s_E2": 0.890188, "s_Q": 0.743461, "omega_e1": 0.4933, "omega_e2": 0.3889, "e1_ack": 2972, "e2_ack": 3127, "q_ans": 8442, "q_rej": 2908, "q_late_exec": 5, "q_p50_ms": 8.845574603174605, "q_p99_ms": 35.027634920634924, "t_drops": 0, "wal_bytes": 4350752, "temp_c": 36.0, "max_wq_err": 0.0334}
+[05:37:34] rep=3 arm=yield starting...
+{"cell": "s2_q0.40", "arm": "yield", "rep": 3, "epochs": 328, "xtilde": 0.868335, "s_T": 0.997445, "s_E1": 0.855964, "s_E2": 0.871335, "s_Q": 0.748599, "omega_e1": 0.4845, "omega_e2": 0.3957, "e1_ack": 3013, "e2_ack": 3066, "q_ans": 8680, "q_rej": 2915, "q_late_exec": 0, "q_p50_ms": 8.897926829268293, "q_p99_ms": 34.59544817073171, "t_drops": 0, "wal_bytes": 4371352, "temp_c": 35.5, "max_wq_err": 0.0339}
+[05:42:31] rep=3 arm=offered_rate starting...
+{"cell": "s2_q0.40", "arm": "offered_rate", "rep": 3, "epochs": 328, "xtilde": 0.877383, "s_T": 0.99744, "s_E1": 0.87336, "s_E2": 0.884484, "s_Q": 0.754247, "omega_e1": 0.4792, "omega_e2": 0.3903, "e1_ack": 3068, "e2_ack": 3109, "q_ans": 8658, "q_rej": 2820, "q_late_exec": 1, "q_p50_ms": 8.921560975609756, "q_p99_ms": 35.11949085365853, "t_drops": 0, "wal_bytes": 4379592, "temp_c": 36.0, "max_wq_err": 0.034}
+[05:47:28] rep=3 arm=equal_cb starting...
+{"cell": "s2_q0.40", "arm": "equal_cb", "rep": 3, "epochs": 444, "xtilde": 0.752649, "s_T": 0.998296, "s_E1": 0.439704, "s_E2": 0.653584, "s_Q": 0.919011, "omega_e1": 0.1089, "omega_e2": 0.096, "e1_ack": 1546, "e2_ack": 2302, "q_ans": 10746, "q_rej": 947, "q_late_exec": 0, "q_p50_ms": 8.460243243243243, "q_p99_ms": 13.313772522522521, "t_drops": 0, "wal_bytes": 4251872, "temp_c": 35.0, "max_wq_err": 0.0412}
+--- Block rep=4 order=(fair offered_rate equal_cb yield) ---
+[05:52:25] rep=4 arm=fair starting...
+{"cell": "s2_q0.40", "arm": "fair", "rep": 4, "epochs": 317, "xtilde": 0.879884, "s_T": 0.997727, "s_E1": 0.874146, "s_E2": 0.910308, "s_Q": 0.737356, "omega_e1": 0.4825, "omega_e2": 0.3764, "e1_ack": 3080, "e2_ack": 3206, "q_ans": 8456, "q_rej": 3006, "q_late_exec": 6, "q_p50_ms": 8.798605678233438, "q_p99_ms": 36.79685173501578, "t_drops": 0, "wal_bytes": 4412552, "temp_c": 35.5, "max_wq_err": 0.0333}
+[05:57:22] rep=4 arm=offered_rate starting...
+{"cell": "s2_q0.40", "arm": "offered_rate", "rep": 4, "epochs": 335, "xtilde": 0.87242, "s_T": 0.997725, "s_E1": 0.850342, "s_E2": 0.878848, "s_Q": 0.762766, "omega_e1": 0.4897, "omega_e2": 0.3826, "e1_ack": 2991, "e2_ack": 3090, "q_ans": 8813, "q_rej": 2741, "q_late_exec": 0, "q_p50_ms": 8.812608955223881, "q_p99_ms": 33.53855522388059, "t_drops": 0, "wal_bytes": 4358992, "temp_c": 35.5, "max_wq_err": 0.0378}
+[06:02:19] rep=4 arm=equal_cb starting...
+{"cell": "s2_q0.40", "arm": "equal_cb", "rep": 4, "epochs": 440, "xtilde": 0.714738, "s_T": 0.998291, "s_E1": 0.284817, "s_E2": 0.668664, "s_Q": 0.90718, "omega_e1": 0.2542, "omega_e2": 0.1071, "e1_ack": 998, "e2_ack": 2345, "q_ans": 10575, "q_rej": 1082, "q_late_exec": 0, "q_p50_ms": 8.470115909090909, "q_p99_ms": 11.934513636363636, "t_drops": 0, "wal_bytes": 4317792, "temp_c": 34.5, "max_wq_err": 0.0449}
+[06:07:16] rep=4 arm=yield starting...
+{"cell": "s2_q0.40", "arm": "yield", "rep": 4, "epochs": 315, "xtilde": 0.877609, "s_T": 0.99772, "s_E1": 0.868895, "s_E2": 0.901742, "s_Q": 0.742077, "omega_e1": 0.4829, "omega_e2": 0.3832, "e1_ack": 3049, "e2_ack": 3166, "q_ans": 8453, "q_rej": 2932, "q_late_exec": 6, "q_p50_ms": 8.92382857142857, "q_p99_ms": 36.37851746031746, "t_drops": 0, "wal_bytes": 4400192, "temp_c": 35.0, "max_wq_err": 0.0315}
+=== Running Go/No-Go Statistical Gate ===
+=== UNIFIED HIL METRICS ===
+Arm             n  X_tilde    s_T   s_E1   s_E2    s_Q   omE1   omE2  Qmiss%  Qrej%  Qlat%  p99ms  wqMax    tail>5%
+yield           4   0.8770  0.998  0.869  0.890  0.752  0.487  0.379   24.83  24.81   0.02   34.4  0.036  0/ 4
+fair            4   0.8776  0.998  0.866  0.896  0.751  0.482  0.381   24.92  24.89   0.03   35.3  0.033  0/ 4
+offered_rate    4   0.8788  0.998  0.872  0.890  0.755  0.482  0.385   24.53  24.52   0.01   34.4  0.038  0/ 4
+equal_cb        4   0.7298  0.998  0.437  0.578  0.906  0.220  0.147    9.40   9.39   0.00   13.3  0.833  0/ 4
+
+=== PAIRED COMPARISONS (EFF vs BASELINES) ===
+EFF vs fair        :  -0.07% [95% boot -0.79%, +0.74%] | pos=1/4 | sd=0.87% -> n_est=999 | p_perm=0.7500 (p_Holm=1.0000; note min p at n=5 is 0.0625)
+EFF vs offered_rate:  -0.20% [95% boot -1.09%, +0.68%] | pos=2/4 | sd=1.03% -> n_est=999 | p_perm=0.7500 (p_Holm=1.0000; note min p at n=5 is 0.0625)
+EFF vs equal_cb    : +20.77% [95% boot +13.42%, +28.92%] | pos=4/4 | sd=9.66% -> n_est=8 | p_perm=0.1250 (p_Holm=0.3750; note min p at n=5 is 0.0625)
+
+=== GO / NO-GO GATE VERDICT ===
+G1 (omega_E >= 25% under B1): PASS (max omega_E=0.482)
+G2 (EFF >= +5% vs best baseline, 5/5 pos, n_est<=27): FAIL (worst=offered_rate: -0.20%, pos=False, max_n_est=999)
+G3 (Q non-inferiority): PASS (EFF qmiss=24.83% vs B1=24.92%, p99=34.4 vs 35.3ms)
+G4 (Batsim cross-check): FAIL (Batsim vs fair=+47.24%, HIL vs fair=-0.07%, ratio=-652.24x)
+G5 (Quota fidelity & pred): FAIL (max |work/quota-1|=0.833, HIL/pred=-0.01x (pred=+5.59%))
+
+>>> VERDICT: NO-GO — Pivot immediately to Direction 1 (Systems-Design & Measurement Paper) <<<
+DAY2_PILOT_DONE
+=== [4/6] Endurance Check (yield 45m + fair 45m) ===
+=== Direction-2 Day-2 Pilot S2 (CCPU=1, q=0.40, reps=1, run=2700s) ===
+--- Block rep=1 order=(fair yield) ---
+[06:12:14] rep=1 arm=fair starting...
+{"cell": "s2_q0.40", "arm": "fair", "rep": 1, "epochs": 4983, "xtilde": 0.74364, "s_T": 0.999814, "s_E1": 0.542315, "s_E2": 0.580685, "s_Q": 0.851745, "omega_e1": 0.3276, "omega_e2": 0.3117, "e1_ack": 17527, "e2_ack": 18769, "q_ans": 90865, "q_rej": 15816, "q_late_exec": 0, "q_p50_ms": 8.099793899257476, "q_p99_ms": 14.431772225566926, "t_drops": 0, "wal_bytes": 4713312, "temp_c": 35.0, "max_wq_err": 0.0667}
+[06:57:12] rep=1 arm=yield starting...
+{"cell": "s2_q0.40", "arm": "yield", "rep": 1, "epochs": 5066, "xtilde": 0.784348, "s_T": 0.999474, "s_E1": 0.596333, "s_E2": 0.609559, "s_Q": 0.932025, "omega_e1": 0.2366, "omega_e2": 0.227, "e1_ack": 19253, "e2_ack": 19683, "q_ans": 99572, "q_rej": 7260, "q_late_exec": 2, "q_p50_ms": 8.092972562179234, "q_p99_ms": 13.65976806158705, "t_drops": 0, "wal_bytes": 4956392, "temp_c": 34.5, "max_wq_err": 0.0369}
+=== Running Go/No-Go Statistical Gate ===
+=== UNIFIED HIL METRICS ===
+Arm             n  X_tilde    s_T   s_E1   s_E2    s_Q   omE1   omE2  Qmiss%  Qrej%  Qlat%  p99ms  wqMax    tail>5%
+yield           1   0.7843  0.999  0.596  0.610  0.932  0.237  0.227    6.80   6.80   0.00   13.7  0.037  0/ 1
+fair            1   0.7436  1.000  0.542  0.581  0.852  0.328  0.312   14.83  14.83   0.00   14.4  0.067  0/ 1
+
+=== PAIRED COMPARISONS (EFF vs BASELINES) ===
+EFF vs fair        :  +5.47% [95% boot +5.47%, +5.47%] | pos=1/1 | sd=0.00% -> n_est=3 | p_perm=1.0000 (p_Holm=1.0000; note min p at n=5 is 0.0625)
+
+=== GO / NO-GO GATE VERDICT ===
+G1 (omega_E >= 25% under B1): PASS (max omega_E=0.328)
+G2 (EFF >= +5% vs best baseline, 5/5 pos, n_est<=27): PASS (worst=fair: +5.47%, pos=True, max_n_est=3)
+G3 (Q non-inferiority): PASS (EFF qmiss=6.80% vs B1=14.83%, p99=13.7 vs 14.4ms)
+G4 (Batsim cross-check): FAIL (Batsim vs fair=+47.24%, HIL vs fair=+5.47%, ratio=8.63x)
+G5 (Quota fidelity & pred): FAIL (max |work/quota-1|=0.067, HIL/pred=0.98x (pred=+5.59%))
+
+>>> VERDICT: NO-GO — Pivot immediately to Direction 1 (Systems-Design & Measurement Paper) <<<
+DAY2_PILOT_DONE
+=== [6/6] Reset Backend, Analyze, Emit LaTeX Tables & Plot ===
+  File "<string>", line 1
+    import urllib.request; req=urllib.request.Request(\x27http://100.72.161.110:18081/internal/fault-reset?enabled=false&seed=1&q=1.0\x27, method=\x27POST\x27); print(urllib.request.urlopen(req, timeout=10).read().decode())
+                                                                                                                                                                                                                              ^
+SyntaxError: unexpected character after line continuation character
+=== UNIFIED HIL METRICS ===
+Arm             n  X_tilde    s_T   s_E1   s_E2    s_Q   omE1   omE2  Qmiss%  Qrej%  Qlat%  p99ms  wqMax    tail>5%
+yield          12   0.7907  0.998  0.548  0.671  0.945  0.284  0.180    5.46   5.46   0.00   13.3  0.040  0/12
+fair           12   0.7512  0.998  0.521  0.655  0.832  0.371  0.258   16.84  16.84   0.00   14.3  0.085  0/12
+offered_rate   12   0.7455  0.998  0.536  0.634  0.814  0.375  0.261   18.64  18.64   0.00   14.7  0.064  0/12
+eevdf_clamp    12   0.7571  0.998  0.493  0.577  0.960  0.372  0.262    4.02   4.01   0.00   15.3  0.047  0/12
+wf2q_clamp     12   0.7567  0.998  0.493  0.575  0.961  0.374  0.262    3.94   3.94   0.00   15.3  0.045  0/12
+fixed_prio     12   0.7575  0.998  0.494  0.575  0.962  0.372  0.263    3.76   3.75   0.00   15.1  0.047  0/12
+static_tuned   12   0.7546  0.998  0.494  0.576  0.950  0.373  0.263    5.03   5.03   0.00   14.8  0.042  0/12
+equal_cb       12   0.6940  0.998  0.360  0.473  0.944  0.232  0.137    5.61   5.61   0.00   10.6  0.984  0/12
+
+=== PAIRED COMPARISONS (EFF vs BASELINES) ===
+EFF vs fair        :  +5.26% [95% boot +4.95%, +5.60%] | pos=12/12 | sd=0.60% -> n_est=4 | p_perm=0.0005 (p_Holm=0.0034; note min p at n=5 is 0.0625)
+EFF vs offered_rate:  +6.07% [95% boot +5.69%, +6.43%] | pos=12/12 | sd=0.68% -> n_est=4 | p_perm=0.0005 (p_Holm=0.0034; note min p at n=5 is 0.0625)
+EFF vs eevdf_clamp :  +4.45% [95% boot +4.19%, +4.76%] | pos=12/12 | sd=0.52% -> n_est=5 | p_perm=0.0005 (p_Holm=0.0034; note min p at n=5 is 0.0625)
+EFF vs wf2q_clamp  :  +4.50% [95% boot +4.23%, +4.77%] | pos=12/12 | sd=0.50% -> n_est=10 | p_perm=0.0005 (p_Holm=0.0034; note min p at n=5 is 0.0625)
+EFF vs fixed_prio  :  +4.38% [95% boot +4.15%, +4.62%] | pos=12/12 | sd=0.43% -> n_est=4 | p_perm=0.0005 (p_Holm=0.0034; note min p at n=5 is 0.0625)
+EFF vs static_tuned:  +4.79% [95% boot +4.38%, +5.13%] | pos=12/12 | sd=0.69% -> n_est=5 | p_perm=0.0005 (p_Holm=0.0034; note min p at n=5 is 0.0625)
+EFF vs equal_cb    : +14.67% [95% boot +9.42%, +19.84%] | pos=12/12 | sd=9.66% -> n_est=11 | p_perm=0.0005 (p_Holm=0.0034; note min p at n=5 is 0.0625)
+
+=== GO / NO-GO GATE VERDICT ===
+G1 (omega_E >= 25% under B1): PASS (max omega_E=0.371)
+G2 (EFF >= +5% vs best baseline, 5/5 pos, n_est<=27): FAIL (worst=fixed_prio: +4.38%, pos=True, max_n_est=11)
+G3 (Q non-inferiority): PASS (EFF qmiss=5.46% vs B1=16.84%, p99=13.3 vs 14.3ms)
+G4 (Batsim cross-check): FAIL (Batsim vs fair=+47.26%, HIL vs fair=+5.26%, ratio=8.99x)
+G5 (Quota fidelity & pred): FAIL (max |work/quota-1|=0.984, HIL/pred=0.94x (pred=+5.59%))
+
+>>> VERDICT: NO-GO — Pivot immediately to Direction 1 (Systems-Design & Measurement Paper) <<<
+Emitted LaTeX rows -> /home/namkhanh/VirtualBox VMs/CLOUD-3/paper/generated/table_d2_hil_rows.tex
+=== UNIFIED HIL METRICS ===
+Arm             n  X_tilde    s_T   s_E1   s_E2    s_Q   omE1   omE2  Qmiss%  Qrej%  Qlat%  p99ms  wqMax    tail>5%
+yield           4   0.8770  0.998  0.869  0.890  0.752  0.487  0.379   24.83  24.81   0.02   34.4  0.036  0/ 4
+fair            4   0.8776  0.998  0.866  0.896  0.751  0.482  0.381   24.92  24.89   0.03   35.3  0.033  0/ 4
+offered_rate    4   0.8788  0.998  0.872  0.890  0.755  0.482  0.385   24.53  24.52   0.01   34.4  0.038  0/ 4
+equal_cb        4   0.7298  0.998  0.437  0.578  0.906  0.220  0.147    9.40   9.39   0.00   13.3  0.833  0/ 4
+
+=== PAIRED COMPARISONS (EFF vs BASELINES) ===
+EFF vs fair        :  -0.07% [95% boot -0.79%, +0.74%] | pos=1/4 | sd=0.87% -> n_est=999 | p_perm=0.7500 (p_Holm=1.0000; note min p at n=5 is 0.0625)
+EFF vs offered_rate:  -0.20% [95% boot -1.09%, +0.68%] | pos=2/4 | sd=1.03% -> n_est=999 | p_perm=0.7500 (p_Holm=1.0000; note min p at n=5 is 0.0625)
+EFF vs equal_cb    : +20.77% [95% boot +13.42%, +28.92%] | pos=4/4 | sd=9.66% -> n_est=8 | p_perm=0.1250 (p_Holm=0.3750; note min p at n=5 is 0.0625)
+
+=== GO / NO-GO GATE VERDICT ===
+G1 (omega_E >= 25% under B1): PASS (max omega_E=0.482)
+G2 (EFF >= +5% vs best baseline, 5/5 pos, n_est<=27): FAIL (worst=offered_rate: -0.20%, pos=False, max_n_est=999)
+G3 (Q non-inferiority): PASS (EFF qmiss=24.83% vs B1=24.92%, p99=34.4 vs 35.3ms)
+G4 (Batsim cross-check): PASS (no batsim file)
+G5 (Quota fidelity & pred): FAIL (max |work/quota-1|=0.833, HIL/pred=-0.01x (pred=+5.59%))
+
+>>> VERDICT: NO-GO — Pivot immediately to Direction 1 (Systems-Design & Measurement Paper) <<<
+Saved /home/namkhanh/VirtualBox VMs/CLOUD-3/paper/figures/f_d2_paired_ci.pdf
+=== RESUMED OVERNIGHT CONFIRMATION PIPELINE COMPLETE ===

@@ -74,6 +74,8 @@ policies = ["yield_windowed", "fair", "offered_rate", "eevdf_clamp", "wf2q_clamp
 port = 37100
 with open(out_path, "w") as f:
     for seed in range(1, 31):
+        env = dict(os.environ, C3_SEED=str(seed))
+        subprocess.check_call([sys.executable, os.path.join(bat_dir, "gen.py")], cwd=bat_dir, env=env, stdout=subprocess.DEVNULL)
         for pol in policies:
             port += 1
             out = subprocess.check_output(
