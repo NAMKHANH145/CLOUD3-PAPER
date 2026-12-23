@@ -1,10 +1,12 @@
 \documentclass[journal]{IEEEtran}
 \usepackage{amsmath,amssymb}
 \usepackage{mathptmx}
+\usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{array}
 \usepackage{url}
 \renewcommand{\thetable}{S-\Roman{table}}
+\renewcommand{\thefigure}{S-\arabic{figure}}
 \begin{document}
 
 \title{Supplementary Material: Effective-Return CPU Scheduling and Its Measured Operating Envelope for IoT Gateways}
@@ -12,10 +14,17 @@
 \maketitle
 
 This supplementary document provides the three auxiliary single-sink negative-control
-tables referenced in Section~V-D of the main manuscript (x86 real gzip-9, Jetson Nano
-multi-regime strict-gate, and work-conserving three-tier drainage). Note that in
-Table~\ref{tab:s_e4}, zero-width confidence intervals ($\pm 0.0$) reflect identical
-late-query percentages across all 10 deterministic quota-gated runs.
+tables (Tables~\ref{tab:s_e4}--\ref{tab:s_drain}) and the scarce-CPU water-filling
+weight trace (Fig.~\ref{fig:s_weights}) referenced in Section~V-D of the main manuscript.
+Note that in Table~\ref{tab:s_e4}, zero-width confidence intervals ($\pm 0.0$) reflect
+identical late-query percentages across all 10 deterministic quota-gated runs.
+
+\begin{figure}[!h]
+\centering
+\includegraphics[width=0.72\columnwidth]{figures/f4-weights.pdf}
+\caption{Effective-return weights $w_k$ (a) and CPU shares $f_k$ (b) on Jetson Nano scarce CPU (moved from main text to avoid float crowding).}
+\label{fig:s_weights}
+\end{figure}
 
 \begin{table}[!h]
 \centering
