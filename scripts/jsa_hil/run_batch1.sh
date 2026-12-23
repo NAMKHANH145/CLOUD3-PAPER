@@ -8,6 +8,8 @@ set -euo pipefail
 JETSON="${JETSON:-root@100.80.1.14}"
 GW_BIN="${GW_BIN:-/usr/local/bin/gatewayingest-jsa}"
 CA_CRT="${CA_CRT:-/home/long/c3-hil/certs/ca.crt}"
+MQTT_USER="${MQTT_USER:-gateway}"
+MQTT_PASS="${MQTT_PASS:-gateway}"
 BROKER_IN="${BROKER_IN:-ssl://127.0.0.1:8883}"
 BROKER_OUT="${BROKER_OUT:-ssl://100.72.161.110:18883}"
 OUT_BASE="${OUT_BASE:-results_jsa_2026_12/hil}"
@@ -62,7 +64,7 @@ run_one() {
   fi
 
   local total_s=$(( WARMUP_S + DUR_S + 15 ))
-  local cmd="taskset -c ${cpuset} ${GW_BIN} -d2-mode -sinks 2 -policy ${arm} -sign-alg ${sign_alg} -phase-align-s ${PHASE_ALIGN_S} -ewma-bias-correct -epoch 500ms -duration ${total_s}s -ca ${CA_CRT} -broker-in ${BROKER_IN} -broker-out ${BROKER_OUT} -d2-out ${rcsv} -db /tmp/${exp_id}-${arm}-r${rep}.db ${extra_flags}"
+  local cmd="taskset -c ${cpuset} ${GW_BIN} -d2-mode -sinks 2 -policy ${arm} -sign-alg ${sign_alg} -phase-align-s ${PHASE_ALIGN_S} -ewma-bias-correct -epoch 500ms -duration ${total_s}s -ca ${CA_CRT} -user ${MQTT_USER} -pass ${MQTT_PASS} -broker-in ${BROKER_IN} -broker-out ${BROKER_OUT} -d2-out ${rcsv} -db /tmp/${exp_id}-${arm}-r${rep}.db ${extra_flags}"
 
   echo "[RUN ] $exp_id $arm r$rep (cpuset=$cpuset sign=$sign_alg dur=${WARMUP_S}+${DUR_S}s)"
   if [[ "$DRY_RUN" == "1" ]]; then
