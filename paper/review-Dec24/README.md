@@ -1,0 +1,1 @@
+Mục tiêu: nhắm Journal of Systems Architecture (JSA) trước, và dùng Internet of Things (Elsevier) làm phương án hai. Cả hai đều Q1. Cần nhiều kết quả minh chứng thực nghiệm testbed.

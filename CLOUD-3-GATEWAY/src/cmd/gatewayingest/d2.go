@@ -6,6 +6,9 @@ import (
 	"crypto"
 	"crypto/aes"
 	"crypto/cipher"
+	"crypto/ecdsa"
+	"crypto/ed25519"
+	"crypto/elliptic"
 	"crypto/hmac"
 	crand "crypto/rand"
 	"crypto/rsa"
@@ -64,9 +67,16 @@ type d2Config struct {
 	floors       bool
 	eGzip        int
 	eSign        bool
-	eRSA         bool
-	eRSABits     int
-	inflightMax  int
+	eRSA            bool
+	eRSABits        int
+	signAlg         string
+	aimdNackThresh  string
+	aimdMinCap      int
+	expBackoffBase  time.Duration
+	expBackoffMax   time.Duration
+	ewmaBiasCorrect bool
+	phaseAlignS     int
+	inflightMax     int
 	sinks        int
 	creditTWAL   bool
 	ackTimeout   time.Duration
@@ -265,6 +275,21 @@ func runD2(cfg d2Config) {
 		fmt.Fprintf(os.Stderr, "d2: -sinks must be 1 or 2, got %d\n", cfg.sinks)
 		os.Exit(2)
 	}
+	if cfg.phaseAlignS > 0 && cfg.duration > 0 {
+		align := time.Duration(cfg.phaseAlignS) * time.Second
+		if rem := cfg.duration % align; rem != 0 {
+			cfg.duration += (align - rem)
+		}
+	}
+	if cfg.aimdMinCap < 1 {
+		cfg.aimdMinCap = 1
+	}
+	if cfg.expBackoffBase <= 0 {
+		cfg.expBackoffBase = 250 * time.Millisecond
+	}
+	if cfg.expBackoffMax <= cfg.expBackoffBase {
+		cfg.expBackoffMax = 4 * time.Second
+	}
 	K := 2 + cfg.sinks // K=3 for 1 sink (T,E,Q), K=4 for 2 sinks (T,E1,E2,Q)
 	qIdx := K - 1
 
@@ -399,7 +424,7 @@ func runD2(cfg d2Config) {
 		defer f.Close()
 		eo = f
 	}
-	fmt.Fprintln(eo, "epoch,t_s,k_classes,s_T,s_E1,s_E2,s_Q,xtilde,f_T,f_E1,f_E2,f_Q,w_T,w_E1,w_E2,w_Q,work_T,work_E1,work_E2,work_Q,quota_T,quota_E1,quota_E2,quota_Q,e1_att,e1_ack,e1_nack,e1_to,e1_ttl,e1_w_ack,e1_w_waste,omega_e1,q_ack1,e2_att,e2_ack,e2_nack,e2_to,e2_ttl,e2_w_ack,e2_w_waste,omega_e2,q_ack2,q_ans,q_rej,q_late_exec,q_p50_ms,q_p99_ms,t_admitted,t_drops,wal_bytes,temp_c,cpu_khz")
+	fmt.Fprintln(eo, "epoch,t_s,k_classes,s_T,s_E1,s_E2,s_Q,xtilde,f_T,f_E1,f_E2,f_Q,w_T,w_E1,w_E2,w_Q,work_T,work_E1,work_E2,work_Q,quota_T,quota_E1,quota_E2,quota_Q,e1_att,e1_ack,e1_nack,e1_to,e1_ttl,e1_w_ack,e1_w_waste,omega_e1,q_ack1,e2_att,e2_ack,e2_nack,e2_to,e2_ttl,e2_w_ack,e2_w_waste,omega_e2,q_ack2,q_ans,q_rej,q_late_exec,q_p50_ms,q_p99_ms,t_admitted,t_drops,wal_bytes,temp_c,cpu_khz,e1_crt,e2_crt,sqlite_rem")
 
 	prior3, wMin, cQDefault := schedsim.YieldDefaults()
 	prior := make([]float64, K)
@@ -411,16 +436,39 @@ func runD2(cfg d2Config) {
 
 	signKey := []byte("cloud3-egress-integrity-key-0000") // 32 bytes (AES-256)
 	var rsaPriv *rsa.PrivateKey
+	var ecdsaPriv *ecdsa.PrivateKey
+	var edPriv ed25519.PrivateKey
+	signAlg := strings.ToLower(strings.TrimSpace(cfg.signAlg))
+	if signAlg == "" {
+		signAlg = "rsa3072"
+	}
 	if cfg.eRSA {
-		bits := cfg.eRSABits
-		if bits < 2048 {
-			bits = 2048
-		}
-		var rerr error
-		rsaPriv, rerr = rsa.GenerateKey(crand.Reader, bits)
-		if rerr != nil {
-			fmt.Fprintln(os.Stderr, "rsa keygen:", rerr)
-			os.Exit(1)
+		switch signAlg {
+		case "ed25519":
+			_, priv, eerr := ed25519.GenerateKey(crand.Reader)
+			if eerr != nil {
+				fmt.Fprintln(os.Stderr, "ed25519 keygen:", eerr)
+				os.Exit(1)
+			}
+			edPriv = priv
+		case "ecdsa-p256", "ecdsa":
+			priv, eerr := ecdsa.GenerateKey(elliptic.P256(), crand.Reader)
+			if eerr != nil {
+				fmt.Fprintln(os.Stderr, "ecdsa keygen:", eerr)
+				os.Exit(1)
+			}
+			ecdsaPriv = priv
+		default:
+			bits := cfg.eRSABits
+			if bits < 2048 {
+				bits = 2048
+			}
+			var rerr error
+			rsaPriv, rerr = rsa.GenerateKey(crand.Reader, bits)
+			if rerr != nil {
+				fmt.Fprintln(os.Stderr, "rsa keygen:", rerr)
+				os.Exit(1)
+			}
 		}
 	}
 
@@ -468,6 +516,7 @@ func runD2(cfg d2Config) {
 	ownPublished := make([]map[string]struct{}, cfg.sinks)
 	breakers := make([]*sinkCircuitBreaker, cfg.sinks)
 	eCost := make([]float64, cfg.sinks)
+	eCreated := make([]int64, cfg.sinks)
 	eAttempts := make([]int64, cfg.sinks)
 	eAcks := make([]int64, cfg.sinks)
 	eNacks := make([]int64, cfg.sinks)
@@ -475,15 +524,21 @@ func runD2(cfg d2Config) {
 	eTTLDrops := make([]int64, cfg.sinks)
 	eWorkAcked := make([]float64, cfg.sinks)
 	eWorkWasted := make([]float64, cfg.sinks)
+	ewQHat := make([]float64, cfg.sinks)
+	for s := 0; s < cfg.sinks; s++ {
+		ewQHat[s] = 1.0
+	}
 	acksEpoch := make([]atomic.Int64, cfg.sinks)
 	backoffRNG := mrand.New(mrand.NewSource(42))
 	retryBackoffDur := func(attempts int) time.Duration {
 		if attempts < 1 {
 			attempts = 1
 		}
-		sec := 0.5 * math.Pow(2.0, float64(attempts-1))
-		if sec > 8.0 {
-			sec = 8.0
+		baseSec := cfg.expBackoffBase.Seconds()
+		maxSec := cfg.expBackoffMax.Seconds()
+		sec := baseSec * math.Pow(2.0, float64(attempts-1))
+		if sec > maxSec {
+			sec = maxSec
 		}
 		jitter := 0.5 + backoffRNG.Float64() // U[0.5, 1.5]
 		return time.Duration(sec * jitter * float64(time.Second))
@@ -651,7 +706,7 @@ func runD2(cfg d2Config) {
 					eTTLDrops[sinkIdx]++
 				} else {
 					ir.Row.Attempts++
-					if cfg.policyName == "retry_backoff" {
+					if cfg.policyName == "retry_backoff" || cfg.policyName == "exp_backoff" {
 						ir.Row.NextRetryAt = now.Add(retryBackoffDur(ir.Row.Attempts))
 					}
 					pending[sinkIdx][id] = ir.Row
@@ -801,6 +856,7 @@ func runD2(cfg d2Config) {
 						for _, r := range flush {
 							for s := 0; s < cfg.sinks; s++ {
 								_, _ = stL.Exec(s, r.id, r.payload, r.samples, len(r.payload), "pending", r.at)
+								eCreated[s]++
 							}
 							_, _ = stR.Exec(r.sensor, r.samples, len(r.payload), r.at)
 							committedSamples += int64(r.samples)
@@ -854,7 +910,7 @@ func runD2(cfg d2Config) {
 						eTTLDrops[s]++
 					} else {
 						ir.Row.Attempts++
-						if cfg.policyName == "retry_backoff" {
+						if cfg.policyName == "retry_backoff" || cfg.policyName == "exp_backoff" {
 							ir.Row.NextRetryAt = now.Add(retryBackoffDur(ir.Row.Attempts))
 						}
 						pending[s][id] = ir.Row
@@ -897,7 +953,7 @@ func runD2(cfg d2Config) {
 			for s := 0; s < cfg.sinks; s++ {
 				rowsPerSink[s] = make([]d2PendingRow, 0, len(pending[s]))
 				for _, r := range pending[s] {
-					if cfg.policyName == "retry_backoff" && !r.NextRetryAt.IsZero() && now.Before(r.NextRetryAt) {
+					if (cfg.policyName == "retry_backoff" || cfg.policyName == "exp_backoff") && !r.NextRetryAt.IsZero() && now.Before(r.NextRetryAt) {
 						continue
 					}
 					rowsPerSink[s] = append(rowsPerSink[s], r)
@@ -912,10 +968,17 @@ func runD2(cfg d2Config) {
 						nDem = cbCaps[s]
 					}
 				} else if cfg.policyName == "aimd_static" {
-					if aimdEpNacks[s] > 0 {
+					trig := aimdEpNacks[s] > 0
+					if cfg.aimdNackThresh != "" && cfg.aimdNackThresh != "any-1" {
+						if th, perr := strconv.ParseFloat(cfg.aimdNackThresh, 64); perr == nil && th > 0 {
+							totResp := aimdEpAcks[s] + aimdEpNacks[s]
+							trig = totResp > 0 && float64(aimdEpNacks[s])/float64(totResp) >= th
+						}
+					}
+					if trig {
 						aimdCap[s] = aimdCap[s] / 2
-						if aimdCap[s] < 1 {
-							aimdCap[s] = 1
+						if aimdCap[s] < cfg.aimdMinCap {
+							aimdCap[s] = cfg.aimdMinCap
 						}
 					} else if aimdEpAcks[s] > 0 && aimdCap[s] < aimdMaxCap {
 						aimdCap[s]++
@@ -959,30 +1022,66 @@ func runD2(cfg d2Config) {
 			prevWork = wrkSnap
 			lastOffered, lastEarned, lastAttempted, lastWork = offSnap, earSnap, attSnap, wrkSnap
 
-			// 5. Compute weights per policy.
+			// 5. Compute weights per policy (with optional Adam-style EWMA bias correction).
+			ewOffIn := ewOffered
+			ewEarIn := ewEarned
+			ewAttIn := ewAttempted
+			ewWrkIn := ewWork
+			qSlowIn := qRateSlow
+			if cfg.ewmaBiasCorrect && epochN >= 1 {
+				ewOffIn = make([]float64, K)
+				ewEarIn = make([]float64, K)
+				ewAttIn = make([]float64, K)
+				ewWrkIn = make([]float64, K)
+				for k := 0; k < K; k++ {
+					ewOffIn[k] = schedsim.BiasCorrectEWMA(ewOffered[k], gamma, epochN)
+					ewEarIn[k] = schedsim.BiasCorrectEWMA(ewEarned[k], gamma, epochN)
+					ewAttIn[k] = schedsim.BiasCorrectEWMA(ewAttempted[k], gamma, epochN)
+					ewWrkIn[k] = schedsim.BiasCorrectEWMA(ewWork[k], gamma, epochN)
+				}
+				qSlowIn = schedsim.BiasCorrectEWMA(qRateSlow, 0.025, epochN)
+			}
 			var qFloorW float64
-			if cfg.qFloor && qRateSlow > 1e-12 {
+			if cfg.qFloor && qSlowIn > 1e-12 {
 				mu.Lock()
 				qc := qCost
 				mu.Unlock()
-				qFloorW = prior[qIdx] / (qc * qRateSlow)
+				qFloorW = prior[qIdx] / (qc * qSlowIn)
 			}
 
 			var weights []float64
 			switch cfg.policyName {
 			case "yield":
 				weights = schedsim.WeightsFromWindowedYieldN(schedsim.YieldInputN{
-					Offered: ewOffered, Earned: ewEarned, Work: ewWork,
+					Offered: ewOffIn, Earned: ewEarIn, Work: ewWrkIn,
 					Prior: prior, WMin: wMin, QIndex: qIdx, QFloor: qFloorW,
 				})
 			case "offered_rate":
 				weights = schedsim.WeightsFromAttemptedYieldN(schedsim.YieldInputN{
-					Offered: ewOffered, Earned: ewAttempted, Work: ewWork,
+					Offered: ewOffIn, Earned: ewAttIn, Work: ewWrkIn,
+					Prior: prior, WMin: wMin, QIndex: qIdx, QFloor: qFloorW,
+				})
+			case "b2_qhat":
+				// B10: offered-rate-only (B2) augmented with online EWMA q_hat per sink
+				// so effective egress cost per successful batch is c_hat_E / q_hat.
+				adjAtt := append([]float64(nil), ewAttIn...)
+				mu.Lock()
+				for s := 0; s < cfg.sinks; s++ {
+					tot := eAcks[s] + eNacks[s] + eTimeouts[s]
+					if tot > 0 {
+						qInst := float64(eAcks[s]) / float64(tot)
+						ewQHat[s] = (1-gamma)*ewQHat[s] + gamma*qInst
+					}
+					adjAtt[1+s] = ewAttIn[1+s] * math.Max(0.01, ewQHat[s])
+				}
+				mu.Unlock()
+				weights = schedsim.WeightsFromAttemptedYieldN(schedsim.YieldInputN{
+					Offered: ewOffIn, Earned: adjAtt, Work: ewWrkIn,
 					Prior: prior, WMin: wMin, QIndex: qIdx, QFloor: qFloorW,
 				})
 			case "static_tuned", "aimd_static":
 				weights = append([]float64(nil), staticW...)
-			default: // "fair", "equal_cb", "eevdf_clamp", "wf2q_clamp", "fixed_prio"
+			default: // "fair", "equal_cb", "exp_backoff", "eevdf_clamp", "wf2q_clamp", "fixed_prio"
 				weights = make([]float64, K)
 				for k := 0; k < K; k++ {
 					weights[k] = 1.0 / float64(K)
@@ -1168,11 +1267,19 @@ func runD2(cfg d2Config) {
 									}
 								}
 							}
-							if cfg.eRSA && rsaPriv != nil {
+							if cfg.eRSA {
 								h := sha256.New()
 								h.Write([]byte(nonce))
 								h.Write(workBuf)
-								_, _ = rsa.SignPSS(crand.Reader, rsaPriv, crypto.SHA256, h.Sum(nil), nil)
+								digest := h.Sum(nil)
+								switch {
+								case edPriv != nil:
+									_ = ed25519.Sign(edPriv, digest)
+								case ecdsaPriv != nil:
+									_, _, _ = ecdsa.Sign(crand.Reader, ecdsaPriv, digest)
+								case rsaPriv != nil:
+									_, _ = rsa.SignPSS(crand.Reader, rsaPriv, crypto.SHA256, digest, nil)
+								}
 							}
 							tok = clientsOut[sinkIdx].Publish(topic, 1, false, wirePayload)
 						})
@@ -1249,9 +1356,16 @@ func runD2(cfg d2Config) {
 			if e1Ack+e1Nack+e1To > 0 {
 				qAck1 = float64(e1Ack) / float64(e1Ack+e1Nack+e1To)
 			}
+			e1Crt := eCreated[0]
+			var e2Crt int64
+			if cfg.sinks == 2 {
+				e2Crt = eCreated[1]
+			}
 			mu.Unlock()
+			var sqliteRem int64
+			_ = db.QueryRow(`SELECT count(*) FROM ledger_d2`).Scan(&sqliteRem)
 
-			fmt.Fprintf(eo, "%d,%.3f,%d,%.6f,%.6f,%.6f,%.6f,%.6f,%.4f,%.4f,%.4f,%.4f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%d,%d,%d,%d,%d,%.6f,%.6f,%.4f,%.4f,%d,%d,%d,%d,%d,%.6f,%.6f,%.4f,%.4f,%d,%d,%d,%.3f,%.3f,%d,%d,%d,%.2f,%d\n",
+			fmt.Fprintf(eo, "%d,%.3f,%d,%.6f,%.6f,%.6f,%.6f,%.6f,%.4f,%.4f,%.4f,%.4f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%d,%d,%d,%d,%d,%.6f,%.6f,%.4f,%.4f,%d,%d,%d,%d,%d,%.6f,%.6f,%.4f,%.4f,%d,%d,%d,%.3f,%.3f,%d,%d,%d,%.2f,%d,%d,%d,%d\n",
 				epochN, time.Since(start).Seconds(), K,
 				sh[0], sh[1], sE2, sh[qIdx], xtilde,
 				alloc.F[0], alloc.F[1], fE2, alloc.F[qIdx],
@@ -1262,7 +1376,8 @@ func runD2(cfg d2Config) {
 				e2Att, e2Ack, e2Nack, e2To, e2TTL, e2WAck, e2WWaste, omE2, qAck2,
 				qaSnap, qrSnap, qleSnap,
 				percentileMs(latSnap, 0.50), percentileMs(latSnap, 0.99),
-				admitted, tDrops.Load(), walBytes, readThermalC(), readCPUKHz())
+				admitted, tDrops.Load(), walBytes, readThermalC(), readCPUKHz(),
+				e1Crt, e2Crt, sqliteRem)
 		}
 	}
 }

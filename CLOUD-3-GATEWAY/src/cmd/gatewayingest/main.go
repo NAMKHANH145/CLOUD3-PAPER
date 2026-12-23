@@ -296,6 +296,13 @@ func main() {
 	eSign := flag.Bool("esign", false, "real egress work: HMAC-SHA256 and AES-GCM over the compressed payload, as a gateway that must deliver authenticated, confidential batches")
 	eRSA := flag.Bool("ersa", false, "real egress work in -d2-mode: per-attempt RSA-PSS non-repudiation signature over SHA-256(nonce||payload)")
 	eRSABits := flag.Int("ersa-bits", 2048, "RSA key size in bits when -ersa is enabled (e.g. 2048 or 3072 for NIST 128-bit security)")
+	signAlg := flag.String("sign-alg", "rsa3072", "per-attempt egress attestation algorithm in -d2-mode: rsa3072|ecdsa-p256|ed25519")
+	aimdNackThresh := flag.String("aimd-nack-thresh", "any-1", "B8 AIMD NACK trigger per epoch: any-1 or float rate threshold (e.g. 0.15, 0.30, 0.50)")
+	aimdMinCap := flag.Int("aimd-min-cap", 1, "B8 AIMD minimum inflight cap per sink (1, 2, 4)")
+	expBackoffBase := flag.Duration("exp-backoff-base", 250*time.Millisecond, "B9 exp_backoff base retry delay")
+	expBackoffMax := flag.Duration("exp-backoff-max", 4*time.Second, "B9 exp_backoff max retry delay")
+	ewmaBiasCorrect := flag.Bool("ewma-bias-correct", false, "enable Adam-style EWMA initialization bias correction in -d2-mode")
+	phaseAlignS := flag.Int("phase-align-s", 0, "round post-warmup duration up/to an integer multiple of this period (e.g. 120) when > 0")
 	eSpool := flag.String("spool", "", "store-and-forward egress: write each batch to this directory and complete it locally, so the acknowledgement round trip is not on the critical path")
 	inflightMax := flag.Int("inflight-max", 0, "credit window: cap on outstanding unacknowledged batches; 0 = unbounded. With a cap, unacknowledged work throttles admission instead of growing an unbounded map")
 	ePasses := flag.Int("epasses", 0, "synthetic E-class transforms per egress batch (0 = off); a real numeric pass over the samples, used to put the device under CPU pressure")
@@ -327,7 +334,11 @@ func main() {
 			yieldGamma: *yieldGamma, qFloor: *qFloor, fromBackend: *fromBackendTopic,
 			qRate: *qRate, qDeadline: *qDeadline, qMode: *qMode, qWindow: *qWindow,
 			qRingMax: *qRingMax, wc: *wc, floors: *floors, eGzip: *eGzip, eSign: *eSign,
-			eRSA: *eRSA, eRSABits: *eRSABits, inflightMax: *inflightMax, sinks: *sinks, creditTWAL: *creditTWAL,
+			eRSA: *eRSA, eRSABits: *eRSABits, signAlg: *signAlg,
+			aimdNackThresh: *aimdNackThresh, aimdMinCap: *aimdMinCap,
+			expBackoffBase: *expBackoffBase, expBackoffMax: *expBackoffMax,
+			ewmaBiasCorrect: *ewmaBiasCorrect, phaseAlignS: *phaseAlignS,
+			inflightMax: *inflightMax, sinks: *sinks, creditTWAL: *creditTWAL,
 			ackTimeout: *ackTimeout, eTTL: *eTTL, cbFailThresh: *cbFailThresh,
 			cbOpenMs: *cbOpenMs, cbMaxOpenMs: *cbMaxOpenMs,
 		})

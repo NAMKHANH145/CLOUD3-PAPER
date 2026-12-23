@@ -80,8 +80,8 @@ func TestK4MultiSinkWeightsAndWaterFill(t *testing.T) {
 	}
 	// Golden vectors sanity check
 	vecs := GenerateGoldenVectors()
-	if len(vecs) != 60 {
-		t.Fatalf("expected 60 golden vectors, got %d", len(vecs))
+	if len(vecs) < 80 {
+		t.Fatalf("expected >= 80 golden vectors, got %d", len(vecs))
 	}
 	for _, v := range vecs {
 		var wsum, fsum float64

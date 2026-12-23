@@ -4,6 +4,16 @@ Verified to < 1e-12 against Go golden_vectors.json by test_parity.py.
 """
 
 
+def bias_correct_ewma(val, gamma, t):
+    """Adam-style initialization bias correction for EWMA initialized at 0."""
+    if t <= 0 or gamma <= 0.0 or gamma >= 1.0:
+        return val
+    denom = 1.0 - (1.0 - gamma) ** t
+    if denom <= 1e-15:
+        return val
+    return val / denom
+
+
 def weights_from_windowed_yield(offered, earned, work, prior, w_min=0.02, q_index=-1, q_floor=0.0):
     K = len(offered)
     if K == 0:
@@ -13,7 +23,9 @@ def weights_from_windowed_yield(offered, earned, work, prior, w_min=0.02, q_inde
         if offered[k] <= 1e-12:
             continue
         y = prior[k] if k < len(prior) else 0.0
-        if k < len(earned) and k < len(work) and earned[k] > 0.0 and work[k] > 1e-12:
+        # D1 fix: only fall back to prior when no work has been measured yet;
+        # if work > eps_work and earned == 0 (dead sink from t=0), y = 0 -> w_min.
+        if k < len(earned) and k < len(work) and work[k] > 1e-12:
             y = earned[k] / work[k]
         val = y / offered[k]
         if val < w_min:

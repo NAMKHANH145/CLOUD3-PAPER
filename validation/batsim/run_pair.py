@@ -30,7 +30,7 @@ def main():
     wl = os.path.join(HERE, "gen", f"{a.workload}.json")
     plat = os.path.join(HERE, "gen", "platform_d2.xml" if a.workload.startswith(("s1_", "s2_")) else "platform.xml")
     env = dict(os.environ, LD_LIBRARY_PATH=LD, PYTHONPATH=HERE)
-    res = f"/tmp/c3res-{a.workload}-{a.policy}.json"
+    res = f"/tmp/c3res-{a.workload}-{a.policy}-{a.port}.json"
 
     sched = subprocess.Popen(
         [sys.executable, os.path.join(HERE, "sched.py"), "--workload", wl,

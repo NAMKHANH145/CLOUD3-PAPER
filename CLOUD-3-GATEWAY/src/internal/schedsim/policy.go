@@ -1247,6 +1247,19 @@ func WeightsFromYield(in YieldInput) [3]float64 {
 // with a closed gap keeps its natural density weight instead of being zeroed:
 // new arrivals reopen the gap every epoch, and zeroing caused the Q deadline
 // oscillation measured on hardware.
+// BiasCorrectEWMA applies Adam-style initialization bias correction to an EWMA
+// value initialized at 0 with smoothing factor gamma after t >= 1 epochs.
+func BiasCorrectEWMA(val, gamma float64, t int) float64 {
+	if t <= 0 || gamma <= 0 || gamma >= 1 {
+		return val
+	}
+	denom := 1.0 - math.Pow(1.0-gamma, float64(t))
+	if denom <= 1e-15 {
+		return val
+	}
+	return val / denom
+}
+
 func WeightsFromWindowedYield(in YieldInput) [3]float64 {
 	var w [3]float64
 	for k := 0; k < 3; k++ {
@@ -1254,7 +1267,9 @@ func WeightsFromWindowedYield(in YieldInput) [3]float64 {
 			continue
 		}
 		y := in.Prior[k]
-		if in.Earned[k] > 0 && in.Work[k] > 1e-12 {
+		// D1 fix: only fall back to prior when no work has been measured yet;
+		// if work > eps_work and earned == 0 (e.g., dead sink from t=0), y = 0 -> WMin.
+		if in.Work[k] > 1e-12 {
 			y = in.Earned[k] / in.Work[k]
 		}
 		w[k] = y / in.Offered[k]
@@ -1306,7 +1321,9 @@ func WeightsFromWindowedYieldN(in YieldInputN) []float64 {
 		if k < len(in.Prior) {
 			y = in.Prior[k]
 		}
-		if k < len(in.Earned) && k < len(in.Work) && in.Earned[k] > 0 && in.Work[k] > 1e-12 {
+		// D1 fix: only use prior when W_dot <= eps_work (no work measured yet).
+		// When work > eps_work and earned == 0 (dead sink from t=0), y = 0 -> WMin.
+		if k < len(in.Earned) && k < len(in.Work) && in.Work[k] > 1e-12 {
 			y = in.Earned[k] / in.Work[k]
 		}
 		w[k] = y / in.Offered[k]
@@ -1464,6 +1481,41 @@ func GenerateGoldenVectors() []GoldenVector {
 		addCase(fmt.Sprintf("k4_rand_%02d", i),
 			YieldInputN{Offered: off, Earned: ear, Work: wrk, Prior: prior4, WMin: wMin, QIndex: 3, QFloor: qfl},
 			dem, pOpt, 0.5, nil, nil)
+	}
+
+	// 5. Phase 1 JSA expansion: 24 extra vectors (grand total 84) covering D1 dead-from-start
+	// sinks (Earned=0, Work>0 -> drops to WMin), cold-start zero work (uses Prior),
+	// zero-demand, and multi-sink saturation.
+	addCase("k3_dead_from_start_t0",
+		YieldInputN{Offered: []float64{1000, 1000, 1000}, Earned: []float64{1000, 0, 1000}, Work: []float64{0.1, 0.25, 0.1}, Prior: prior3[:], WMin: wMin, QIndex: 2, QFloor: 0},
+		[]float64{0.1, 0.4, 0.2}, 0.90, 0.5, nil, nil)
+	addCase("k4_dead_sink1_from_start_t0",
+		YieldInputN{Offered: []float64{1e5, 2e5, 2e5, 1e5}, Earned: []float64{1e5, 0, 2e5, 1e5}, Work: []float64{0.015, 0.33, 0.33, 0.33}, Prior: prior4, WMin: wMin, QIndex: 3, QFloor: 0},
+		[]float64{0.015, 0.3336, 0.3336, 0.332}, 0.90, 0.5, nil, nil)
+	addCase("k4_dead_both_sinks_t0",
+		YieldInputN{Offered: []float64{1e5, 2e5, 2e5, 1e5}, Earned: []float64{1e5, 0, 0, 1e5}, Work: []float64{0.015, 0.33, 0.33, 0.33}, Prior: prior4, WMin: wMin, QIndex: 3, QFloor: 1.5},
+		[]float64{0.015, 0.3336, 0.3336, 0.332}, 0.90, 0.5, nil, nil)
+	addCase("k3_cold_start_zero_work",
+		YieldInputN{Offered: []float64{500, 500, 500}, Earned: []float64{0, 0, 0}, Work: []float64{0, 0, 0}, Prior: prior3[:], WMin: wMin, QIndex: 2, QFloor: 0},
+		[]float64{0.2, 0.3, 0.3}, 0.90, 0.5, nil, nil)
+	for i := 0; i < 20; i++ {
+		off := []float64{200 + u01()*4000, 200 + u01()*4000, 200 + u01()*4000, 200 + u01()*4000}
+		ear := []float64{off[0], 0.0, off[2] * (0.3 + 0.7*u01()), off[3]}
+		if i%3 == 0 {
+			ear[2] = 0.0
+		}
+		if i%5 == 0 {
+			off[3] = 0.0
+			ear[3] = 0.0
+		}
+		wrk := []float64{0.01 + u01()*0.2, 0.05 + u01()*0.4, 0.05 + u01()*0.4, 0.02 + u01()*0.3}
+		if i%7 == 0 {
+			wrk[1] = 0.0 // verify zero-work prior fallback still triggers
+		}
+		dem := []float64{0.02 + u01()*0.2, 0.1 + u01()*0.5, 0.1 + u01()*0.5, 0.1 + u01()*0.4}
+		addCase(fmt.Sprintf("k4_dead_sat_%02d", i),
+			YieldInputN{Offered: off, Earned: ear, Work: wrk, Prior: prior4, WMin: wMin, QIndex: 3, QFloor: float64(i%4) * 0.5},
+			dem, 0.90, 0.5, nil, nil)
 	}
 	return out
 }

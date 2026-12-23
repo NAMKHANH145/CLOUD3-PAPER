@@ -1,0 +1,18 @@
+item,commit_hash,raw_log_path,command,status
+Table I (Related work),1459c3e,paper/CLOUD-3-CPU.tex,"pdflatex paper/CLOUD-3-CPU.tex",VERIFIED
+Table II (Notation),1459c3e,paper/CLOUD-3-CPU.tex,"pdflatex paper/CLOUD-3-CPU.tex",VERIFIED
+Table III (Testbed),1459c3e,validation/hil/SETUP.md,"See C1/C2 in README.md",VERIFIED
+Table IV (Baselines B1-B8),1459c3e,CLOUD-3-GATEWAY/src/cmd/gatewayingest/d2.go,"go build ./cmd/gatewayingest",VERIFIED
+Table V (Python decoupled),8bf6902 / 1459c3e,B3_python_tableV/ (batsim-matrix.jsonl; seeds-matrix.jsonl; windowed-seeds.jsonl),"python3 validation/batsim/run_matrix.py; run_seeds.py; run_windowed_seeds.py",ARCHIVED_IN_COMMIT
+Table VI (Batsim 30-seed),68f92c7,B1_batsim/d2-confirm-s2-q40-30seed*.jsonl,"python3 validation/batsim/run_pair.py (30 seeds)",VERIFIED
+Table VII Group A (HIL 8-arm n=12),68f92c7,A3_groupA/d2-confirm-s2-q40-c1.jsonl,"bash validation/hil/run_d2_confirmation_overnight.sh",VERIFIED
+Table VII Group B (HIL 3-arm n=7),68f92c7,A3_groupB/d2-pha2-3arm-aimd-c1.jsonl,"bash validation/hil/run_d2_pha2_3arm_aimd.sh",VERIFIED
+Table VIII (x86 real gzip-9 n=10),8bf6902,validation/hil/data/revised-e4.jsonl,"bash validation/hil/b2_campaign.sh (x86)",VERIFIED
+Table IX (Jetson Nano multi-regime n=10),8bf6902,validation/hil/data/revised-fsm-sat-n10.jsonl; revised-fsm-spool-sat-n10.jsonl; revised-fsm-ack-n10.jsonl,"bash validation/hil/a3_reps.sh / a5_e1.sh",VERIFIED
+Table X (3-tier backlog n=10),8bf6902,validation/hil/data/revised-3tier-backlog-n10.jsonl,"bash validation/hil/run_hil.py (3-tier)",VERIFIED
+Table XI (Operating envelope n=10),68f92c7,B1_batsim/d2-envelope-sweep-n10.json,"python3 validation/batsim/run_envelope_sweep_n10.py",VERIFIED
+Fig. 1 (Architecture),1459c3e,E1_latex/figures/f1-architecture.pdf,"Single-sink diagram (to be redrawn for 2-sink in JSA revision)",VERIFIED_LEGACY_FIG
+Fig. 2 (D2 Mechanism),68f92c7,A3_groupA/epochs-c1/yield-r1.csv,"python3 validation/hil/plot_d2_mechanism.py",VERIFIED
+Fig. 3 (Single-sink HIL),1459c3e,E1_latex/figures/f8-hil.pdf,"python3 paper/make_figures.py",VERIFIED
+Fig. 4 (Weights),1459c3e,E1_latex/figures/f4-weights.pdf,"python3 paper/make_figures.py",VERIFIED
+Fig. 5 (150s durability weight),8bf6902,validation/hil/data/revised-durability-n5.jsonl; E1_latex/figures/f16-durability-w.pdf,"python3 paper/make_figures.py",VERIFIED

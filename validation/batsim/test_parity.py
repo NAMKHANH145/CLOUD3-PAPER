@@ -3,7 +3,7 @@
 import json
 import os
 
-from d2_engine import allocate_cpu, weights_from_windowed_yield
+from d2_engine import allocate_cpu, bias_correct_ewma, weights_from_windowed_yield
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 GOLDEN = os.path.join(HERE, "golden_vectors.json")
@@ -12,7 +12,7 @@ GOLDEN = os.path.join(HERE, "golden_vectors.json")
 def test_go_python_parity():
     with open(GOLDEN) as f:
         vecs = json.load(f)
-    assert len(vecs) == 60, f"expected 60 golden vectors, got {len(vecs)}"
+    assert len(vecs) >= 80, f"expected >= 80 golden vectors, got {len(vecs)}"
     max_w_err = 0.0
     max_f_err = 0.0
     for v in vecs:
@@ -51,5 +51,15 @@ def test_go_python_parity():
     print(f"PARITY OK across {len(vecs)} vectors: max_w_err={max_w_err:.3e} max_f_err={max_f_err:.3e}")
 
 
+def test_python_bias_correct_ewma():
+    for g in (0.125, 0.025):
+        ew = 0.0
+        for t in range(1, 41):
+            ew = (1.0 - g) * ew + g * 20.0
+            assert abs(bias_correct_ewma(ew, g, t) - 20.0) < 1e-11
+    print("BIAS CORRECT EWMA OK (gamma=0.125, 0.025; t=1..40)")
+
+
 if __name__ == "__main__":
     test_go_python_parity()
+    test_python_bias_correct_ewma()

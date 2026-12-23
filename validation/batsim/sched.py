@@ -18,7 +18,7 @@ import zmq
 
 from d2_engine import (
     EEVDFClamp, SinkCircuitBreaker, WF2QClamp, allocate_cpu,
-    allocate_fixed_prio, weights_from_windowed_yield,
+    allocate_fixed_prio, bias_correct_ewma, weights_from_windowed_yield,
 )
 
 SLOT_CORE = 0.001      # core-seconds per resource per epoch
@@ -360,6 +360,9 @@ class D2Scheduler:
 
         self.ew_gamma = 0.125
         self.ew_gamma_q = 0.025
+        self.ew_epoch_t = 0
+        self.ewma_bias_correct = bool(os.environ.get("EWMA_BIAS_CORRECT", "1") != "0")
+        self.ew_qhat = {c: 1.0 for c in self.e_classes}
         self.prev_off = {c: 0.0 for c in self.classes}
         self.prev_ear = {c: 0.0 for c in self.classes}
         self.prev_att = {c: 0.0 for c in self.classes}
@@ -380,6 +383,9 @@ class D2Scheduler:
                          for c in self.e_classes}
         self.aimd_cap = {c: 16 for c in self.e_classes}
         self.aimd_max_cap = 16
+        self.aimd_nack_thresh = os.environ.get("AIMD_NACK_THRESH", "any-1")
+        self.aimd_min_cap = max(1, int(os.environ.get("AIMD_MIN_CAP", "1")))
+        self.aimd_inc_step = max(1, int(os.environ.get("AIMD_INC_STEP", "1")))
         self.aimd_ep_acks = {c: 0 for c in self.e_classes}
         self.aimd_ep_nacks = {c: 0 for c in self.e_classes}
         # Static tuned weights (B6): optimal symmetric simplex weights from fluid model
@@ -406,6 +412,7 @@ class D2Scheduler:
         return 1.0, tau
 
     def _update_ewma(self):
+        self.ew_epoch_t += 1
         g = self.ew_gamma
         for c in self.classes:
             do = max(0.0, self.offered[c] - self.prev_off[c])
@@ -420,32 +427,71 @@ class D2Scheduler:
             self.ew_ear[c] = (1.0 - g) * self.ew_ear[c] + g * de
             self.ew_att[c] = (1.0 - g) * self.ew_att[c] + g * da
             self.ew_wrk[c] = (1.0 - g) * self.ew_wrk[c] + g * dw
+            if c in self.e_classes:
+                tot = self.e_acks[c] + self.e_nacks[c]
+                if tot > 0:
+                    q_inst = self.e_acks[c] / float(tot)
+                    self.ew_qhat[c] = (1.0 - g) * self.ew_qhat[c] + g * q_inst
             if c == "Q" and do > 0:
                 if self.ew_off_q_slow <= 0:
                     self.ew_off_q_slow = do
                 else:
                     self.ew_off_q_slow = (1.0 - self.ew_gamma_q) * self.ew_off_q_slow + self.ew_gamma_q * do
 
+    def _weights_old_d1_bug(self, offered, earned, work):
+        """Pre-fix Alg. 1 (kept solely for SIM-2 dead-from-start comparison)."""
+        K = len(offered)
+        w = [0.0] * K
+        for k in range(K):
+            if offered[k] <= 1e-12:
+                continue
+            y = self.prior[k]
+            if earned[k] > 0.0 and work[k] > 1e-12:
+                y = earned[k] / work[k]
+            w[k] = max(self.w_min, y / offered[k])
+        s = sum(w)
+        return [x / s for x in w] if s > 0 else [1.0 / K] * K
+
     def _weights(self):
         self._update_ewma()
+        t = self.ew_epoch_t
+        if self.ewma_bias_correct and t >= 1:
+            off_v = [bias_correct_ewma(self.ew_off[c], self.ew_gamma, t) for c in self.classes]
+            ear_v = [bias_correct_ewma(self.ew_ear[c], self.ew_gamma, t) for c in self.classes]
+            att_v = [bias_correct_ewma(self.ew_att[c], self.ew_gamma, t) for c in self.classes]
+            wrk_v = [bias_correct_ewma(self.ew_wrk[c], self.ew_gamma, t) for c in self.classes]
+            q_slow = bias_correct_ewma(self.ew_off_q_slow, self.ew_gamma_q, t)
+        else:
+            off_v = [self.ew_off[c] for c in self.classes]
+            ear_v = [self.ew_ear[c] for c in self.classes]
+            att_v = [self.ew_att[c] for c in self.classes]
+            wrk_v = [self.ew_wrk[c] for c in self.classes]
+            q_slow = self.ew_off_q_slow
         q_floor = 0.0
-        if self.q_idx >= 0 and self.ew_off_q_slow > 1e-12:
-            q_floor = self.prior[self.q_idx] / self.ew_off_q_slow
+        if self.q_idx >= 0 and q_slow > 1e-12:
+            q_floor = self.prior[self.q_idx] / q_slow
         if self.policy == "yield_windowed":
             return weights_from_windowed_yield(
-                offered=[self.ew_off[c] for c in self.classes],
-                earned=[self.ew_ear[c] for c in self.classes],
-                work=[self.ew_wrk[c] for c in self.classes],
+                offered=off_v, earned=ear_v, work=wrk_v,
                 prior=self.prior, w_min=self.w_min, q_index=self.q_idx, q_floor=q_floor,
             )
+        if self.policy == "yield_old":
+            return self._weights_old_d1_bug(off_v, ear_v, wrk_v)
         if self.policy == "offered_rate":
             return weights_from_windowed_yield(
-                offered=[self.ew_off[c] for c in self.classes],
-                earned=[self.ew_att[c] for c in self.classes],
-                work=[self.ew_wrk[c] for c in self.classes],
+                offered=off_v, earned=att_v, work=wrk_v,
                 prior=self.prior, w_min=self.w_min, q_index=self.q_idx, q_floor=q_floor,
             )
-        if self.policy in ("static_tuned", "aimd_static"):
+        if self.policy == "b2_qhat":
+            adj_att = list(att_v)
+            for i, c in enumerate(self.classes):
+                if c in self.e_classes:
+                    adj_att[i] = att_v[i] * max(0.01, self.ew_qhat[c])
+            return weights_from_windowed_yield(
+                offered=off_v, earned=adj_att, work=wrk_v,
+                prior=self.prior, w_min=self.w_min, q_index=self.q_idx, q_floor=q_floor,
+            )
+        if self.policy in ("static_tuned", "aimd_static", "aimd_rate", "exp_backoff_b6"):
             return list(self.static_w)
         return [1.0 / self.K] * self.K
 
@@ -493,12 +539,24 @@ class D2Scheduler:
             self.pending[c] = keep
 
         # 3. Compute weights & continuous water-filling CPU budgets (core·s/epoch)
-        if self.policy in ("aimd_equal", "aimd_static"):
+        if self.policy in ("aimd_equal", "aimd_static", "aimd_rate"):
             for c in self.e_classes:
-                if self.aimd_ep_nacks[c] > 0:
-                    self.aimd_cap[c] = max(1, self.aimd_cap[c] // 2)
-                elif self.aimd_ep_acks[c] > 0:
-                    self.aimd_cap[c] = min(self.aimd_max_cap, self.aimd_cap[c] + 1)
+                nacks = self.aimd_ep_nacks[c]
+                acks = self.aimd_ep_acks[c]
+                if self.policy == "aimd_rate" and self.aimd_nack_thresh != "any-1":
+                    th = float(self.aimd_nack_thresh)
+                    tot = acks + nacks
+                    trig = (tot > 0) and (nacks / float(tot) >= th)
+                    min_c = self.aimd_min_cap
+                    inc = self.aimd_inc_step
+                else:
+                    trig = nacks > 0
+                    min_c = self.aimd_min_cap if self.policy == "aimd_rate" else 1
+                    inc = self.aimd_inc_step if self.policy == "aimd_rate" else 1
+                if trig:
+                    self.aimd_cap[c] = max(min_c, self.aimd_cap[c] // 2)
+                elif acks > 0:
+                    self.aimd_cap[c] = min(self.aimd_max_cap, self.aimd_cap[c] + inc)
                 self.aimd_ep_acks[c] = 0
                 self.aimd_ep_nacks[c] = 0
         w = self._weights()
@@ -509,10 +567,10 @@ class D2Scheduler:
             cap = -1
             if self.policy == "equal_cb" and c in self.e_classes:
                 cap = self.breakers[c].demand_cap(now)
-            elif self.policy in ("aimd_equal", "aimd_static") and c in self.e_classes:
+            elif self.policy in ("aimd_equal", "aimd_static", "aimd_rate") and c in self.e_classes:
                 cap = self.aimd_cap[c]
             cb_caps[c] = cap
-            if self.policy == "retry_backoff" and c in self.e_classes:
+            if self.policy in ("retry_backoff", "exp_backoff_b1", "exp_backoff_b6") and c in self.e_classes:
                 ready = [j for j in self.pending[c] if self.jobs[j].get("ready_at", 0.0) <= now + 1e-9]
             else:
                 ready = self.pending[c]
@@ -627,7 +685,7 @@ class D2Scheduler:
                     full_rjid = f"{wl}!{rjid}"
                     attempts = int(j.get("attempts", 0)) + 1
                     ready_at = now
-                    if self.policy == "retry_backoff":
+                    if self.policy in ("retry_backoff", "exp_backoff_b1", "exp_backoff_b6"):
                         # 0.5s = 1 epoch, max 8s = 16 epochs, jitter U[0.5, 1.5]
                         base_ep = min(16.0, 1.0 * (2.0 ** (attempts - 1)))
                         ready_at = now + base_ep * (0.5 + self.rng.random())
