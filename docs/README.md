@@ -14,7 +14,7 @@ allocator. Kết quả chính: thắng rõ trong mô phỏng khi ACK nằm trong
 và tải E độc lập; trên hardware thật thì **hoà** với các baseline mạnh
 (EEVDF/WF²Q/fair) — vùng thắng/thua đó là *operating envelope* đã đo, và
 paper trình bày cả ba vùng, không claim vô địch. Manuscript hiện tại:
-16 trang (`paper/CLOUD-3-CPU.tex`, 6 hình, 12 bảng, 43 tài liệu tham khảo).
+12 trang (`paper/CLOUD-3-CPU.tex`, 5 hình, 11 bảng, 54 tài liệu tham khảo).
 
 **Hệ thống thật gồm 3 tầng.** Node (ESP32 thật hoặc `loadgen` trên laptop)
 —MQTT/TLS→ gateway trên **Jetson Nano** (policy `yield`, 1 core thật)
@@ -58,7 +58,7 @@ bên dưới). Khi sửa `paper/CLOUD-3-CPU.tex`, giữ nguyên **5 điểm neo*
 (không sửa số đóng băng `4fcf644` và R1–R4/B6/H1/Q1; không claim thắng
 EEVDF/WF²Q/fair trên hardware; giữ nguyên bác bỏ selector `ρ > 3`; giữ
 spool caveat/kết quả âm; giữ Limitations/Threats) và quy tắc văn phong
-(giữ nguyên số liệu đã xác minh, American English, đủ 43/43 bib, 16 trang; kiểm tra lại bằng `cd paper && ./reproduce.sh`).
+(giữ nguyên số liệu đã xác minh, American English, đủ 54/54 bib, 12 trang; kiểm tra lại bằng `cd paper && ./reproduce.sh`).
 Mật khẩu/thông tin truy cập máy thật hỏi Khánh qua kênh riêng, **không ghi vào git/docs**.
 
 | Cần | Đọc |
@@ -75,7 +75,7 @@ envelope đã đo. Selector `ρ > 3` là **variant bị bác bỏ** (−22% spoo
 −15% ACK pilot). Điều kiện envelope là thực nghiệm — acknowledgement in
 the loop — và đã qua blind test đăng ký trước (B6: sign 3/4, rank 4/4;
 spool cells hoà). Hai chân fluid balance/headroom chỉ còn là diagnostic
-hồi cứu (Gate 1 audit). Manuscript: `paper/CLOUD-3-CPU.tex` (16 pp., 6 figs, 12 tables, 43 refs).
+hồi cứu (Gate 1 audit). Manuscript: `paper/CLOUD-3-CPU.tex` (12 pp., 5 figs, 11 tables, 54 refs).
 
 Bằng chứng một dòng mỗi câu hỏi:
 

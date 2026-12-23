@@ -16,7 +16,7 @@ Tài liệu: [`docs/README.md`](docs/README.md) — người mới vào dự án
 | `CLOUD-3-GATEWAY/src/cmd/backendstub/` | Backend stand-in commit-before-ACK (SQLite durable) cho đường đo cục bộ. |
 | `CLOUD-3-GATEWAY/src/cmd/{acksvc,eval,schedsim}/` | ACK stand-in cho HIL cũ; eval/simulator CLI. |
 | `backend/` | Paper fork đã cắt: MQTT ingress → Postgres → ACK (`cmd/cloud3`). |
-| `paper/` | IEEE manuscript (12 trang) + 10 figures + repro manifest (`./reproduce.sh`). |
+| `paper/` | IEEE manuscript (12 trang, 5 hình, 11 bảng, 54 refs) + repro manifest (`./reproduce.sh`). |
 | `validation/hil/data/` | Bằng chứng đóng băng (`4fcf644`) — chỉ đọc. |
 
 Các probe/variant đã bác bỏ (MPC, LSBS, chain, selector ρ>3, weight variants…)

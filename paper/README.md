@@ -1,19 +1,19 @@
-# Paper — IEEE journal draft (16 pages)
+# Paper — IEEE journal draft (12 pages)
 
 Nguồn LaTeX IEEEtran cho bản thảo journal (mục tiêu IEEE IoT-J, fallback IEEE Access).
 
-- `CLOUD-3-CPU.tex` / `CLOUD-3-CPU.pdf` — nguồn bài và PDF đã biên dịch (16 trang).
-- `ccloud3.bib` — 43 mục, tất cả đều được trích dẫn; DOI các mục chính đã đối chiếu
+- `CLOUD-3-CPU.tex` / `CLOUD-3-CPU.pdf` — nguồn bài và PDF đã biên dịch (12 trang).
+- `ccloud3.bib` — 54 mục, tất cả đều được trích dẫn; DOI các mục chính đã đối chiếu
   Crossref (xem `../docs/README.md`, mục Kiểm chứng trích dẫn).
-- `figures/*.pdf` — hình do `make_figures.py` sinh từ số đo trong repo (6 hình chính trong bài).
+- `figures/*.pdf` — hình do `make_figures.py` sinh từ số đo trong repo (5 hình chính trong bài).
 - `make_figures.py` + `reproduce.sh` — build lại toàn bộ: sinh hình + bibtex + pdflatex.
 
 ```bash
-cd paper && ./reproduce.sh   # → PDF 16 trang
+cd paper && ./reproduce.sh   # → PDF 12 trang
 ```
 
-Hiện trạng: 16 trang, 6 hình, 12 bảng, 43 tài liệu tham khảo, 0 overfull,
-0 undefined. American English theo chuẩn IEEE IoT-J.
+Hiện trạng: 12 trang, 5 hình, 11 bảng, 54 tài liệu tham khảo, 0 undefined
+(log còn 1 overfull 3,6pt ở Bảng I). American English theo chuẩn IEEE IoT-J.
 
 - `REPRO-MANIFEST.md` — bản kê tái lập từng bảng/số.
 - `ALGORITHM-SPEC.md` — đặc tả thuật toán (mô hình, estimator, pseudocode,
@@ -26,7 +26,7 @@ Mọi kết quả âm nằm trong Limitations. `measurements/` chỉ còn input 
 `make_figures.py` + trace corpus (archive đầy đủ tại `4fcf644` trong Git history).
 
 Verify (Go 1.27.4): `go build/vet/test ./...` xanh ở `CLOUD-3-GATEWAY/src`;
-`paper/reproduce.sh` -> PDF 16 trang, 0 overfull, không undefined.
+`paper/reproduce.sh` -> PDF 12 trang, không undefined (log còn 1 overfull 3,6pt ở Bảng I).
 
 ## Submission
 

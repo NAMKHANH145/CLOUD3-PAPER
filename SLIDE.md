@@ -60,7 +60,7 @@ B6 đã đăng ký dự đoán trước: đúng dấu 3/4 cells và đúng hạn
 - Cơ chế bảo vệ thời hạn/chống đói tài nguyên: binary gateway hiện tại đã nối dây; đo đối chứng on/off (`n=6`) và starvation cell chưa cho thấy lợi ích đo được nên không claim.
 - Cả 3 board ESP32 thật đã phát qua gateway vào backend giấy và persist đủ (S3: 176, ESP32D: 96, CAM: 94 batch trong lượt kiểm chứng).
 - Backend trên HomeServer đã rút gọn còn một dịch vụ duy nhất `cloud3-paper` (:18081) ghi vào `iot_paper`; đường truyền E2E laptop → Jetson → HomeServer đã xác minh sạch.
-- Bản thảo paper `paper/CLOUD-3-CPU.pdf` đã hoàn thiện ở **12 trang** chuẩn IEEE journal (10 hình vẽ lại, 9 bảng, 42 trích dẫn, 0 overfull, 0 undefined, `reproduce.sh` chạy xanh).
+- Bản thảo paper `paper/CLOUD-3-CPU.pdf` đã hoàn thiện ở **12 trang** chuẩn IEEE journal (5 hình, 11 bảng, 54 trích dẫn, 0 undefined, `reproduce.sh` chạy xanh).
 
 ---
 
