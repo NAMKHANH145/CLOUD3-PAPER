@@ -72,6 +72,7 @@ type d2Config struct {
 	signAlg         string
 	aimdNackThresh  string
 	aimdMinCap      int
+	aimdIncStep     int
 	expBackoffBase  time.Duration
 	expBackoffMax   time.Duration
 	ewmaBiasCorrect bool
@@ -283,6 +284,9 @@ func runD2(cfg d2Config) {
 	}
 	if cfg.aimdMinCap < 1 {
 		cfg.aimdMinCap = 1
+	}
+	if cfg.aimdIncStep < 1 {
+		cfg.aimdIncStep = 1
 	}
 	if cfg.expBackoffBase <= 0 {
 		cfg.expBackoffBase = 250 * time.Millisecond
@@ -525,6 +529,9 @@ func runD2(cfg d2Config) {
 	eWorkAcked := make([]float64, cfg.sinks)
 	eWorkWasted := make([]float64, cfg.sinks)
 	ewQHat := make([]float64, cfg.sinks)
+	prevEAcksQ := make([]int64, cfg.sinks)
+	prevENacksQ := make([]int64, cfg.sinks)
+	prevETimeoutsQ := make([]int64, cfg.sinks)
 	for s := 0; s < cfg.sinks; s++ {
 		ewQHat[s] = 1.0
 	}
@@ -981,7 +988,10 @@ func runD2(cfg d2Config) {
 							aimdCap[s] = cfg.aimdMinCap
 						}
 					} else if aimdEpAcks[s] > 0 && aimdCap[s] < aimdMaxCap {
-						aimdCap[s]++
+						aimdCap[s] += cfg.aimdIncStep
+						if aimdCap[s] > aimdMaxCap {
+							aimdCap[s] = aimdMaxCap
+						}
 					}
 					aimdEpAcks[s] = 0
 					aimdEpNacks[s] = 0
@@ -1056,6 +1066,12 @@ func runD2(cfg d2Config) {
 					Offered: ewOffIn, Earned: ewEarIn, Work: ewWrkIn,
 					Prior: prior, WMin: wMin, QIndex: qIdx, QFloor: qFloorW,
 				})
+			case "yield_old":
+				// Pre-fix D1 behavior (regression control for HIL-4 dead-sink-from-start).
+				weights = schedsim.WeightsFromWindowedYieldNOld(schedsim.YieldInputN{
+					Offered: ewOffIn, Earned: ewEarIn, Work: ewWrkIn,
+					Prior: prior, WMin: wMin, QIndex: qIdx, QFloor: qFloorW,
+				})
 			case "offered_rate":
 				weights = schedsim.WeightsFromAttemptedYieldN(schedsim.YieldInputN{
 					Offered: ewOffIn, Earned: ewAttIn, Work: ewWrkIn,
@@ -1067,9 +1083,15 @@ func runD2(cfg d2Config) {
 				adjAtt := append([]float64(nil), ewAttIn...)
 				mu.Lock()
 				for s := 0; s < cfg.sinks; s++ {
-					tot := eAcks[s] + eNacks[s] + eTimeouts[s]
+					da := eAcks[s] - prevEAcksQ[s]
+					dn := eNacks[s] - prevENacksQ[s]
+					dt := eTimeouts[s] - prevETimeoutsQ[s]
+					prevEAcksQ[s] = eAcks[s]
+					prevENacksQ[s] = eNacks[s]
+					prevETimeoutsQ[s] = eTimeouts[s]
+					tot := da + dn + dt
 					if tot > 0 {
-						qInst := float64(eAcks[s]) / float64(tot)
+						qInst := float64(da) / float64(tot)
 						ewQHat[s] = (1-gamma)*ewQHat[s] + gamma*qInst
 					}
 					adjAtt[1+s] = ewAttIn[1+s] * math.Max(0.01, ewQHat[s])

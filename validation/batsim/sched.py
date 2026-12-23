@@ -363,6 +363,8 @@ class D2Scheduler:
         self.ew_epoch_t = 0
         self.ewma_bias_correct = bool(os.environ.get("EWMA_BIAS_CORRECT", "1") != "0")
         self.ew_qhat = {c: 1.0 for c in self.e_classes}
+        self.prev_e_acks = {c: 0 for c in self.e_classes}
+        self.prev_e_nacks = {c: 0 for c in self.e_classes}
         self.prev_off = {c: 0.0 for c in self.classes}
         self.prev_ear = {c: 0.0 for c in self.classes}
         self.prev_att = {c: 0.0 for c in self.classes}
@@ -428,9 +430,13 @@ class D2Scheduler:
             self.ew_att[c] = (1.0 - g) * self.ew_att[c] + g * da
             self.ew_wrk[c] = (1.0 - g) * self.ew_wrk[c] + g * dw
             if c in self.e_classes:
-                tot = self.e_acks[c] + self.e_nacks[c]
+                da = max(0, self.e_acks[c] - self.prev_e_acks[c])
+                dn = max(0, self.e_nacks[c] - self.prev_e_nacks[c])
+                self.prev_e_acks[c] = self.e_acks[c]
+                self.prev_e_nacks[c] = self.e_nacks[c]
+                tot = da + dn
                 if tot > 0:
-                    q_inst = self.e_acks[c] / float(tot)
+                    q_inst = da / float(tot)
                     self.ew_qhat[c] = (1.0 - g) * self.ew_qhat[c] + g * q_inst
             if c == "Q" and do > 0:
                 if self.ew_off_q_slow <= 0:

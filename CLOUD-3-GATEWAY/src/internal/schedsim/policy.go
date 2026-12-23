@@ -1357,6 +1357,50 @@ func WeightsFromAttemptedYieldN(in YieldInputN) []float64 {
 	return WeightsFromWindowedYieldN(in)
 }
 
+// WeightsFromWindowedYieldNOld reproduces the pre-fix D1 behavior (solely for
+// HIL-4 dead-sink-from-start regression comparison against yield): it only
+// leaves Prior when BOTH Earned > 0 and Work > 1e-12.
+func WeightsFromWindowedYieldNOld(in YieldInputN) []float64 {
+	K := len(in.Offered)
+	w := make([]float64, K)
+	if K == 0 {
+		return w
+	}
+	for k := 0; k < K; k++ {
+		if in.Offered[k] <= 1e-12 {
+			continue
+		}
+		y := 0.0
+		if k < len(in.Prior) {
+			y = in.Prior[k]
+		}
+		if k < len(in.Earned) && k < len(in.Work) && in.Earned[k] > 0 && in.Work[k] > 1e-12 {
+			y = in.Earned[k] / in.Work[k]
+		}
+		w[k] = y / in.Offered[k]
+		if w[k] < in.WMin {
+			w[k] = in.WMin
+		}
+	}
+	if in.QIndex >= 0 && in.QIndex < K && in.QFloor > 0 && in.Offered[in.QIndex] > 1e-12 && w[in.QIndex] < in.QFloor {
+		w[in.QIndex] = in.QFloor
+	}
+	var sum float64
+	for _, x := range w {
+		sum += x
+	}
+	if sum <= 0 {
+		for k := range w {
+			w[k] = 1.0 / float64(K)
+		}
+		return w
+	}
+	for k := range w {
+		w[k] /= sum
+	}
+	return w
+}
+
 // GoldenVector captures one deterministic (YieldInputN, AllocInputN) -> (Weights, F)
 // test case used to verify 1e-12 cross-language parity with Batsim/SimGrid sched.py.
 type GoldenVector struct {

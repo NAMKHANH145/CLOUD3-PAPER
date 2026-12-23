@@ -299,6 +299,7 @@ func main() {
 	signAlg := flag.String("sign-alg", "rsa3072", "per-attempt egress attestation algorithm in -d2-mode: rsa3072|ecdsa-p256|ed25519")
 	aimdNackThresh := flag.String("aimd-nack-thresh", "any-1", "B8 AIMD NACK trigger per epoch: any-1 or float rate threshold (e.g. 0.15, 0.30, 0.50)")
 	aimdMinCap := flag.Int("aimd-min-cap", 1, "B8 AIMD minimum inflight cap per sink (1, 2, 4)")
+	aimdIncStep := flag.Int("aimd-inc-step", 1, "B8 AIMD additive increase step per clean ACK epoch (1, 2, 4)")
 	expBackoffBase := flag.Duration("exp-backoff-base", 250*time.Millisecond, "B9 exp_backoff base retry delay")
 	expBackoffMax := flag.Duration("exp-backoff-max", 4*time.Second, "B9 exp_backoff max retry delay")
 	ewmaBiasCorrect := flag.Bool("ewma-bias-correct", false, "enable Adam-style EWMA initialization bias correction in -d2-mode")
@@ -335,7 +336,7 @@ func main() {
 			qRate: *qRate, qDeadline: *qDeadline, qMode: *qMode, qWindow: *qWindow,
 			qRingMax: *qRingMax, wc: *wc, floors: *floors, eGzip: *eGzip, eSign: *eSign,
 			eRSA: *eRSA, eRSABits: *eRSABits, signAlg: *signAlg,
-			aimdNackThresh: *aimdNackThresh, aimdMinCap: *aimdMinCap,
+			aimdNackThresh: *aimdNackThresh, aimdMinCap: *aimdMinCap, aimdIncStep: *aimdIncStep,
 			expBackoffBase: *expBackoffBase, expBackoffMax: *expBackoffMax,
 			ewmaBiasCorrect: *ewmaBiasCorrect, phaseAlignS: *phaseAlignS,
 			inflightMax: *inflightMax, sinks: *sinks, creditTWAL: *creditTWAL,
