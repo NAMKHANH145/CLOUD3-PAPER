@@ -3,14 +3,14 @@
 # Uses the exact calibrated flags from pilot_d2_day2_run.sh + backend fault_reset + -backend-topic.
 set -euo pipefail
 
-JETSON="${JETSON:-root@100.80.1.14}"
+JETSON="${JETSON:-root@<JETSON_IP>}"
 GW_BIN="${GW_BIN:-/usr/local/bin/gatewayingest-jsa}"
-BACKEND_HTTP="${BACKEND_HTTP:-http://100.72.161.110:18081}"
-CA_CRT="${CA_CRT:-/home/long/c3-hil/certs/ca.crt}"
+BACKEND_HTTP="${BACKEND_HTTP:-http://<HOMESERVER_IP>:18081}"
+CA_CRT="${CA_CRT:-<CA_CRT_PATH>}"
 MQTT_USER="${MQTT_USER:-gateway}"
-MQTT_PASS="${MQTT_PASS:-gateway}"
+MQTT_PASS="${MQTT_PASS:-<SET_MQTT_PASS>}"
 BROKER_IN="${BROKER_IN:-ssl://127.0.0.1:8883}"
-BROKER_OUT="${BROKER_OUT:-ssl://100.72.161.110:18883}"
+BROKER_OUT="${BROKER_OUT:-ssl://<HOMESERVER_IP>:18883}"
 OUT_DIR="${OUT_DIR:-results_jsa_2026_12/hil/hil6_esp32}"
 WARMUP_S="${WARMUP_S:-60}"
 DUR_S="${DUR_S:-240}"

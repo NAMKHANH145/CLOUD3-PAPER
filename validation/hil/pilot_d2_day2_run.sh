@@ -78,7 +78,7 @@ for rep in $(seq 1 "$REPS"); do
       rm -f /tmp/d2_run.db* /tmp/d2_run.csv
       $PIN /tmp/gw-arm64 -d2-mode -sinks 2 -credit-t-wal -wc \
         -broker-in ssl://127.0.0.1:8883 -broker-out ssl://100.72.161.110:18883 \
-        -ca /home/long/c3-hil/certs/ca.crt -user gateway -pass gateway -gateway gw-test \
+        -ca /home/long/c3-hil/certs/ca.crt -user gateway -pass \"${MQTT_PASS:-<SET_MQTT_PASS>}\" -gateway gw-test \
         -policy $arm -q-mode analytics -q-window $Q_WINDOW -q-rate $Q_RATE -q-deadline $Q_DEADLINE \
         -ccpu $CCPU -rcmd 0.05 -cct 0.05 -egzip $EGZIP -esign -ersa -ersa-bits $ERSA_BITS \
         -ack-timeout $ACK_TIMEOUT -e-ttl $E_TTL -inflight-max 0 \

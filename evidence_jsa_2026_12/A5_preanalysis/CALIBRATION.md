@@ -45,8 +45,8 @@ The model had been using **c_E = 0.5 ms/batch**. The measured value is **2.73 ms
 the scheduler believed egress was 5.5x cheaper than it is. That is a real calibration
 result, not a tuning choice.
 
-> Note: the boards are configured for `mqtt://192.168.1.2:1886`, which is this laptop,
-> not the Jetson (`192.168.1.5`). A plain-text listener on 1886 plus a bridge to the
+> Note: the boards are configured for `mqtt://<LAN_HOST_IP>:1886`, which is this laptop,
+> not the Jetson (`<JETSON_IP>`). A plain-text listener on 1886 plus a bridge to the
 > Jetson broker (`/tmp/c3broker/bridge.conf`) is what makes the HIL loop work. The
 > broker on the Jetson gained a `listener 1886` for the same reason.
 

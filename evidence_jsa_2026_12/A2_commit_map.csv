@@ -1,25 +1,25 @@
 item,code_commit,data_commit,raw_log_path,command,status
-Table I (Related work),main@1459c3e,jsa-major-revision@HEAD,E1_latex/CLOUD-3-CPU.tex,pdflatex paper/CLOUD-3-CPU.tex,VERIFIED
-Table II (Notation),ead0cb7,jsa-major-revision@HEAD,E1_latex/CLOUD-3-CPU.tex,pdflatex paper/CLOUD-3-CPU.tex,VERIFIED
+Table I (Related work),main@1459c3e,96cf499,E1_latex/CLOUD-3-CPU.tex,pdflatex paper/CLOUD-3-CPU.tex,VERIFIED
+Table II (Notation),ead0cb7,96cf499,E1_latex/CLOUD-3-CPU.tex,pdflatex paper/CLOUD-3-CPU.tex,VERIFIED
 Table III (Testbed),ead0cb7,9f91288,C1_testbed_photo.jpg; C5_tegrastats/tegrastats_summary.csv,See Nhóm C in README.md,VERIFIED
-"Table IV (Baselines B1-B10, B8-rate)",ead0cb7,jsa-major-revision@HEAD,CLOUD-3-GATEWAY/src/cmd/gatewayingest/d2.go; validation/batsim/sched.py,go test ./...; python3 test_parity.py,VERIFIED
-Table V (Batsim SIM-1 30-seed),ead0cb7,9f91288,B1_batsim/sim1_30seed.json; B1_batsim/sim1_30seed_perseed.json,python3 results_jsa_2026_12/sim/run_phase2_sim.py --sim 1,VERIFIED
-"Table VI Panel A (HIL-1 n=8, 2.00 cycles)",ead0cb7,9f91288,A3_phase3_hil/hil1_core/*.csv,bash scripts/jsa_hil/run_batch1.sh (hil1),VERIFIED_NOTE_SQLITE_GAP
+"Table IV (Baselines B1-B10, B8-rate)",ead0cb7,96cf499,CLOUD-3-GATEWAY/src/cmd/gatewayingest/d2.go; validation/batsim/sched.py,go test ./...; python3 validation/batsim/test_parity.py,VERIFIED
+Table V (Batsim SIM-1 30-seed),ead0cb7,9f91288,B1_batsim/sim1_30seed.json; B1_batsim/sim1_30seed_perseed.json,python3 results_jsa_2026_12/sim/run_phase2_sim.py,VERIFIED
+"Table VI Panel A (HIL-1 n=8, 2.00 cycles)",ead0cb7,9f91288,A3_phase3_hil/hil1_core/*.csv,bash scripts/jsa_hil/run_batch2.sh (hil1),VERIFIED_NOTE_SQLITE_GAP
 Table VI Panel B (Legacy Group A n=12),68f92c7,1459c3e,A3_legacy_groupAB/A3_groupA/d2-confirm-s2-q40-c1.jsonl,bash validation/hil/run_d2_confirmation_overnight.sh,VERIFIED_LEGACY
-Table VII (Phase-3 HIL-2..HIL-7),ead0cb7,9f91288,A3_phase3_hil/hil{2..7}_*/*.csv,bash scripts/jsa_hil/run_batch1.sh; run_batch2.sh; run_hil6_esp32.sh,VERIFIED_NOTE_SQLITE_GAP
-"Table A-I (Legacy Go schedsim, 5 suites)",8bf6902 / 1459c3e,1459c3e,B3_schedsim_tableV/,python3 validation/batsim/run_matrix.py; run_seeds.py; run_windowed_seeds.py,ARCHIVED_LEGACY
-"Table A-II (SIM-2 D1 proof & SIM-3 AIMD sweep)",ead0cb7,9f91288,B1_batsim/sim2_dead_from_start.json; sim3_b8_sweep.json,python3 results_jsa_2026_12/sim/run_phase2_sim.py --sim 2; --sim 3,VERIFIED
+Table VII (Phase-3 HIL-2..HIL-7),ead0cb7,9f91288,A3_phase3_hil/hil{2..7}_*/*.csv,bash scripts/jsa_hil/run_batch1.sh; scripts/jsa_hil/run_batch2.sh; scripts/jsa_hil/run_hil6_esp32.sh,VERIFIED_NOTE_SQLITE_GAP
+"Table A-I (Legacy Go schedsim, 5 suites)",8bf6902 / 1459c3e,1459c3e,B3_schedsim_tableV/,cd CLOUD-3-GATEWAY/src && go run ./cmd/eval,ARCHIVED_LEGACY
+"Table A-II (SIM-2 D1 proof & SIM-3 AIMD sweep)",ead0cb7,9f91288,B1_batsim/sim2_dead_from_start.json; sim3_b8_sweep.json,python3 results_jsa_2026_12/sim/run_phase2_sim.py,VERIFIED
 "Table A-III (SIM-4 & SIM-6 20 degraded cells)",ead0cb7,9f91288,B1_batsim/sim4_envelope_30cell.json; sim6_prop1_verify.json,python3 results_jsa_2026_12/sim/recompute_sim6.py,VERIFIED
-Table A-IV (TTL/WAL/ledger-gap audit),ead0cb7 / HEAD,9f91288,A4_ttl_ledger_audit.csv,Recomputed from raw CSVs in A3_phase3_hil/ and A3_legacy_groupAB/,VERIFIED
+Table A-IV (TTL/WAL/ledger-gap audit),ead0cb7 / 86a39a2,9f91288 / 96cf499,A4_ttl_ledger_audit.csv,Recomputed from raw CSVs in A3_phase3_hil/ and A3_legacy_groupAB/,VERIFIED
 "Table A-V (4-weight, Sigma E_k, HIL-1 9-arm, Group B)",ead0cb7,9f91288 / 1459c3e,B1_batsim/sim5_weight_sensitivity.json; A3_phase3_hil/hil1_core/; A3_legacy_groupAB/A3_groupB/,python3 scripts/jsa_hil/build_master_numbers.py,VERIFIED
 Table A-VI (x86 gzip-9 n=10 2-dec CIs),8bf6902,1459c3e,validation/hil/data/revised-e4.jsonl,bash validation/hil/b2_campaign.sh (x86),VERIFIED_LEGACY
 Table A-VII (Jetson multi-regime n=10),8bf6902,1459c3e,validation/hil/data/revised-fsm-*.jsonl; revised-jetson.jsonl,bash validation/hil/a3_reps.sh / a5_e1.sh,VERIFIED_LEGACY
 Table A-VIII (3-tier drainage n=10 Wilcoxon p_W),8bf6902,1459c3e,validation/hil/data/revised-3tier-backlog-n10.jsonl,python3 validation/hil/run_hil.py (3-tier),VERIFIED_LEGACY
-Fig. 1 (3-tier testbed architecture),jsa-major-revision@HEAD,jsa-major-revision@HEAD,E1_latex/figures/f1-architecture.pdf,python3 paper/make_figures.py,VERIFIED
+Fig. 1 (3-tier testbed architecture),ad38c40,96cf499,E1_latex/figures/f1-architecture.pdf,python3 paper/make_figures.py,VERIFIED
 Fig. 2 (Phase-3 HIL-1 dynamics),ead0cb7,9f91288,A3_phase3_hil/hil1_core/yield-r1.csv; E1_latex/figures/f_d2_mechanism.pdf,python3 validation/hil/plot_d2_mechanism.py,VERIFIED
 Fig. 3 (30-cell operating envelope heatmap),ead0cb7,9f91288,B1_batsim/sim4_envelope_30cell.json; E1_latex/figures/f_envelope_heatmap.pdf,python3 results_jsa_2026_12/sim/plot_envelope_heatmap.py,VERIFIED
 Fig. 4 (Single-sink coupled controls),1459c3e,1459c3e,E1_latex/figures/f8-hil.pdf,python3 paper/make_figures.py,VERIFIED_LEGACY
 Fig. 5 (150s durability weight),8bf6902,1459c3e,validation/hil/data/revised-durability-n5.jsonl; E1_latex/figures/f16-durability-w.pdf,python3 paper/make_figures.py,VERIFIED_LEGACY
-Algs. 1-4 (Scheduler & ACK handler),ead0cb7 / HEAD,jsa-major-revision@HEAD,CLOUD-3-GATEWAY/src/internal/schedsim/policy.go; cmd/gatewayingest/d2.go,go test ./...; python3 test_parity.py (84/84 0 ULP),VERIFIED
-IEEE IoT-J Appendices PDF (Tables A-I..A-VIII),jsa-major-revision@HEAD,9f91288 / 1459c3e,E1_latex/APPENDIX.pdf,pdflatex paper/APPENDIX.tex (2 passes),VERIFIED
-"HIL-8 (Hardware AIMD sweep, 42 runs)",jsa-major-revision@HEAD,jsa-major-revision@HEAD,A3_phase3_hil/hil8_b8_sweep/ (42 CSVs + 42 lg logs + 42 tegrastats),scripts/jsa_hil/run_hil8_b8_sweep.sh (gatewayingest-jsa-head),DONE_42_RUNS_GAP_ZERO
+Algs. 1-4 (Scheduler & ACK handler),ead0cb7 / 86a39a2,96cf499,CLOUD-3-GATEWAY/src/internal/schedsim/policy.go; CLOUD-3-GATEWAY/src/cmd/gatewayingest/d2.go,go test ./...; python3 validation/batsim/test_parity.py (84/84 <= 1 ULP, 1.11e-16),VERIFIED
+IEEE IoT-J Appendices PDF (Tables A-I..A-VIII),96cf499,9f91288 / 1459c3e / 96cf499,E1_latex/APPENDIX.pdf,pdflatex paper/APPENDIX.tex (2 passes),VERIFIED
+"HIL-8 (Hardware AIMD sweep, 42 runs)",86a39a2 / ad38c40,96cf499,A3_phase3_hil/hil8_b8_sweep/ (42 CSVs + 42 lg logs + 42 tegrastats),scripts/jsa_hil/run_hil8_b8_sweep.sh (gatewayingest-jsa-head),DONE_42_RUNS_GAP_ZERO

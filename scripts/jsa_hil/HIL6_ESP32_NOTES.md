@@ -1,15 +1,15 @@
 # HIL-6 Wiring Notes — 3 Real ESP32 Boards into 2-Sink Pipeline (No Firmware Changes)
 
-**Status:** Verified against `CLOUD-3-GATEWAY/src/cmd/gatewayingest/{main.go,d2.go}` on branch `jsa-major-revision` and live Mosquitto traffic on Jetson Nano (`root@100.80.1.14`, 2026-12-24).
+**Status:** Verified against `CLOUD-3-GATEWAY/src/cmd/gatewayingest/{main.go,d2.go}` on branch `jsa-major-revision` and live Mosquitto traffic on Jetson Nano (`root@<JETSON_IP>`, 2026-12-24).
 
 ## 1. Zero-Firmware-Change Ingress Path
 
-1. All 3 physical ESP32 boards already stream v1 JSON `telemetry_batch` payloads (`sample_count=40`, `sample_interval_us=2500`, ~4.6–4.8 msg/s each, ~14.1 msg/s total) over Wi-Fi to the Mosquitto broker on Jetson Nano (`pid=26404`, `/home/long/c3-hil/mosquitto.conf`, TCP listener **`192.168.1.5:1886`**):
-   - `gateways/gw-test/telemetry/esp32cam-01` (`192.168.1.2`, MAC `80:f3:da:aa:dc:78`, `history`, ~4.60 msg/s, 618.6 B)
-   - `gateways/gw-test/telemetry/esp32d-01` (`192.168.1.10`, MAC `30:c9:22:e2:62:c4`, `history`, ~4.73 msg/s, 617.7 B)
-   - `gateways/gw-test/telemetry/esp32s3-01` (`192.168.1.6`, MAC `9c:13:9e:f2:9b:bc`, `latest`, ~4.80 msg/s, 615.8 B)
-2. The **same** Mosquitto process (`pid=26404`) serves TLS listener **`:8883`** with CA `/home/long/c3-hil/certs/ca.crt`.
-3. `gatewayingest` always connects with TLS v1.2+ (`d2.go:316`), so pass `-broker-in ssl://127.0.0.1:8883 -ca /home/long/c3-hil/certs/ca.crt`.
+1. All 3 physical ESP32 boards already stream v1 JSON `telemetry_batch` payloads (`sample_count=40`, `sample_interval_us=2500`, ~4.6–4.8 msg/s each, ~14.1 msg/s total) over Wi-Fi to the Mosquitto broker on Jetson Nano (`pid=26404`, `<MOSQUITTO_CONF_PATH>`, TCP listener **`<JETSON_LAN_IP>:1886`**):
+   - `gateways/gw-test/telemetry/esp32cam-01` (`<ESP32CAM_LAN_IP>`, MAC `80:f3:da:aa:dc:78`, `history`, ~4.60 msg/s, 618.6 B)
+   - `gateways/gw-test/telemetry/esp32d-01` (`<ESP32D_LAN_IP>`, MAC `30:c9:22:e2:62:c4`, `history`, ~4.73 msg/s, 617.7 B)
+   - `gateways/gw-test/telemetry/esp32s3-01` (`<ESP32S3_LAN_IP>`, MAC `9c:13:9e:f2:9b:bc`, `latest`, ~4.80 msg/s, 615.8 B)
+2. The **same** Mosquitto process (`pid=26404`) serves TLS listener **`:8883`** with CA `<CA_CRT_PATH>`.
+3. `gatewayingest` always connects with TLS v1.2+ (`d2.go:316`), so pass `-broker-in ssl://127.0.0.1:8883 -ca <CA_CRT_PATH>`.
 4. Pass **`-backend-topic`** (`main.go:288` → `cfg.fromBackend` at `main.go:334`) and **`-gateway gw-test`**:
    - `d2.go:668-671` switches `nodeTopic` from `gateways/<gw>/node/+` to **`gateways/gw-test/telemetry/+`**, matching all 3 live ESP32 topics verbatim.
 5. Pass **`-sinks 2`** (`main.go:312`, `d2.go:274-293`):
@@ -29,7 +29,7 @@
   -broker-in ssl://127.0.0.1:8883 \
   -broker-out ssl://<ACK_HOST_OR_LOCAL>:8883 \
   -broker-out2 ssl://<ACK_HOST_OR_LOCAL>:8883 \
-  -ca /home/long/c3-hil/certs/ca.crt \
+  -ca <CA_CRT_PATH> \
   -ewma-bias-correct \
   -phase-align-s 120 \
   -sign-alg rsa3072 \

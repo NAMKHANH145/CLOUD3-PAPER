@@ -550,8 +550,8 @@ in \eqref{eq:bridge}), with $w_{\min}=0.02$\,epoch/core$\cdot$s and baseline $H=
 \label{sec:engine}
 Both simulation and the Go gateway invoke one stateless, deterministic engine verified
 across 84 golden vectors (including dead-from-start sink, cold-start
-$\hat{\dot W}_k=0$, and saturation cases) with zero discrepancy ($0.0$, strictly
-$\le 1$\,ULP / $1.11\times 10^{-16}$). Algorithm~\ref{alg:weights} implements
+$\hat{\dot W}_k=0$, and saturation cases) to within $\le 1$\,ULP
+($1.11\times 10^{-16}$). Algorithm~\ref{alg:weights} implements
 \eqref{eq:rk}--\eqref{eq:wnorm} using code guard $\epsilon_{\rm work}=10^{-12}$ for
 offered, work, and slow-query thresholds (callers pass $w_Q^{\rm fl}=0$ when
 $\hat{\dot V}_Q^{\rm off,slow}\le\epsilon_{\rm work}$). Algorithm~\ref{alg:alloc}
@@ -1020,7 +1020,9 @@ Figure~\ref{fig:heatmap} maps the 30-cell Batsim/SimGrid operating envelope
 (per-cell audit in Appendix Table~A-III), demonstrating smooth adaptation without
 the dwell-time late-query spikes of discrete FSM switching. Against B2, the fluid
 model \eqref{eq:fluid-gain} serves mainly as a directional bound (overall
-MAE $=1.12$\,pp; $1.75$\,pp on non-zero cells): it consistently \emph{over-predicts}
+MAE $=1.12$\,pp; $1.75$\,pp on non-zero cells; by load: $0.48P$: $0.02$, $0.65P$:
+$1.24$, $0.80P$: $0.53$, $0.92P$: $1.74$, $1.05P$: $2.08$\,pp): it consistently
+\emph{over-predicts}
 saturated loss cells (roughly doubling realized gain at $1.05P$),
 \emph{under-predicts} mild overload due to inter-phase carry-over, and breaks down
 against B1 ($27.7$\,pp MAE) because it omits hard-deadline query starvation.

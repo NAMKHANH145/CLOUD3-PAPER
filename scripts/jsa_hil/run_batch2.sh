@@ -11,19 +11,19 @@
 #   - Automatic RESUME (skips completed valid CSVs containing >= MIN_EPOCHS rows & e1_crt)
 set -euo pipefail
 
-JETSON="${JETSON:-root@100.80.1.14}"
-JETSON_IP="${JETSON_IP:-100.80.1.14}"
-HOMESERVER="${HOMESERVER:-root@100.72.161.110}"
-BACKEND_HTTP="${BACKEND_HTTP:-http://100.72.161.110:18081}"
+JETSON="${JETSON:-root@<JETSON_IP>}"
+JETSON_IP="${JETSON_IP:-<JETSON_IP>}"
+HOMESERVER="${HOMESERVER:-root@<HOMESERVER_IP>}"
+BACKEND_HTTP="${BACKEND_HTTP:-http://<HOMESERVER_IP>:18081}"
 HS_IFACE="${HS_IFACE:-tailscale0}"
 GW_BIN="${GW_BIN:-/usr/local/bin/gatewayingest-jsa}"
 LG_BIN="${LG_BIN:-/tmp/lg-x86}"
 LG_CA="${LG_CA:-/tmp/jetson-ca.crt}"
-CA_CRT="${CA_CRT:-/home/long/c3-hil/certs/ca.crt}"
+CA_CRT="${CA_CRT:-<CA_CRT_PATH>}"
 MQTT_USER="${MQTT_USER:-gateway}"
-MQTT_PASS="${MQTT_PASS:-gateway}"
+MQTT_PASS="${MQTT_PASS:-<SET_MQTT_PASS>}"
 BROKER_IN="${BROKER_IN:-ssl://127.0.0.1:8883}"
-BROKER_OUT="${BROKER_OUT:-ssl://100.72.161.110:18883}"
+BROKER_OUT="${BROKER_OUT:-ssl://<HOMESERVER_IP>:18883}"
 OUT_BASE="${OUT_BASE:-results_jsa_2026_12/hil}"
 
 WARMUP_S="${WARMUP_S:-60}"

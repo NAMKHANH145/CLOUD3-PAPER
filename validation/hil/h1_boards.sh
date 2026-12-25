@@ -12,7 +12,7 @@ dbcount() {
 run_one () {  # cell window arm rep
   local cell=$1 win=$2 arm=$3 rep=$4
   local before=$(dbcount)
-  $JT "rm -f /tmp/h1.csv /tmp/h1.db*; nohup /usr/local/bin/gatewayingest.fix -backend-topic -broker-out ssl://100.72.161.110:18883 -ca /home/long/c3-hil/certs/ca.crt -user gateway -pass gateway -gateway gw-test -policy $arm -q-rate 20 -ccpu 1 -ce 0.0004 -egzip 9 -esign -broker-in ssl://127.0.0.1:8883 -duration 30s -inflight-max $win -epoch-out /tmp/h1.csv -db /tmp/h1.db -fsync=false >/tmp/h1-$cell-$arm-$rep.log 2>&1 & echo up" >/dev/null
+  $JT "rm -f /tmp/h1.csv /tmp/h1.db*; nohup /usr/local/bin/gatewayingest.fix -backend-topic -broker-out ssl://100.72.161.110:18883 -ca /home/long/c3-hil/certs/ca.crt -user gateway -pass \"${MQTT_PASS:-<SET_MQTT_PASS>}\" -gateway gw-test -policy $arm -q-rate 20 -ccpu 1 -ce 0.0004 -egzip 9 -esign -broker-in ssl://127.0.0.1:8883 -duration 30s -inflight-max $win -epoch-out /tmp/h1.csv -db /tmp/h1.db -fsync=false >/tmp/h1-$cell-$arm-$rep.log 2>&1 & echo up" >/dev/null
   sleep 34
   $JT 'pkill -f "[g]atewayingest[.]fix" || true' >/dev/null 2>&1
   sleep 2

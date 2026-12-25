@@ -6,7 +6,7 @@ The pins and settings used for the measurements reported in the paper are:
 
 | board | image | sample rate | batch |
 |---|---|---|---|
-| esp32s3-01 | `c3-node-s3` (ESP-IDF 5.x) | 5 batches/s | 40 samples |
+| esp32s3-01 | `c3-node-s3` (ESP-IDF 6.1.1) | 5 batches/s | 40 samples |
 | esp32d-01 | `c3-node-esp32d` | 5 batches/s | 40 samples |
 | esp32cam-01 | `c3-node-esp32cam` | 5 batches/s | 40 samples |
 

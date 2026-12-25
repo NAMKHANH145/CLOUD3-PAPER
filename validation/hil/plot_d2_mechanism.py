@@ -41,14 +41,18 @@ def oxy_axes(ax, xlabel=None, ylabel=None, x_pad=-0.20, y_pad=1.03, fontsize=8.5
 
 
 def main():
+    repo_root = os.environ.get(
+        "CLOUD3_ROOT",
+        os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")),
+    )
     ap = argparse.ArgumentParser()
     ap.add_argument(
         "--csv",
-        default="/home/namkhanh/VirtualBox VMs/CLOUD-3/results_jsa_2026_12/hil/hil1_core/yield-r1.csv",
+        default=os.path.join(repo_root, "results_jsa_2026_12", "hil", "hil1_core", "yield-r1.csv"),
     )
     ap.add_argument(
         "--out",
-        default="/home/namkhanh/VirtualBox VMs/CLOUD-3/paper/figures/f_d2_mechanism.pdf",
+        default=os.path.join(repo_root, "paper", "figures", "f_d2_mechanism.pdf"),
     )
     ap.add_argument("--t-start", type=float, default=60.0)
     ap.add_argument("--t-end", type=float, default=300.0)

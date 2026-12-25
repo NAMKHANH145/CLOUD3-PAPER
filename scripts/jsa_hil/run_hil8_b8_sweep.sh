@@ -6,17 +6,17 @@
 # Total: 42 runs x ~5.1 min ~= 3.6 h unattended in tmux on HomeServer.
 set -euo pipefail
 
-JETSON="${JETSON:-root@100.80.1.14}"
-JETSON_IP="${JETSON_IP:-100.80.1.14}"
+JETSON="${JETSON:-root@<JETSON_IP>}"
+JETSON_IP="${JETSON_IP:-<JETSON_IP>}"
 BACKEND_HTTP="${BACKEND_HTTP:-http://127.0.0.1:18081}"
 GW_BIN="${GW_BIN:-/usr/local/bin/gatewayingest-jsa-head}"
 LG_BIN="${LG_BIN:-/root/cloud3-hil/lg-x86}"
 LG_CA="${LG_CA:-/root/cloud3-hil/jetson-ca.crt}"
-CA_CRT="${CA_CRT:-/home/long/c3-hil/certs/ca.crt}"
+CA_CRT="${CA_CRT:-<CA_CRT_PATH>}"
 MQTT_USER="${MQTT_USER:-gateway}"
-MQTT_PASS="${MQTT_PASS:-gateway}"
+MQTT_PASS="${MQTT_PASS:-<SET_MQTT_PASS>}"
 BROKER_IN="${BROKER_IN:-ssl://127.0.0.1:8883}"
-BROKER_OUT="${BROKER_OUT:-ssl://100.72.161.110:18883}"
+BROKER_OUT="${BROKER_OUT:-ssl://<HOMESERVER_IP>:18883}"
 OUT_BASE="${OUT_BASE:-/root/cloud3-hil/results_jsa_2026_12/hil}"
 
 WARMUP_S="${WARMUP_S:-60}"

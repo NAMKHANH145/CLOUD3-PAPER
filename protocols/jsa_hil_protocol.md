@@ -1,7 +1,7 @@
 # Pre-Registered Protocol — Phase 3 Hardware-in-the-Loop (HIL-1..HIL-7)
 
 - **Branch:** `jsa-major-revision` (all historical `main @ 1459c3e` logs untouched).
-- **Target hardware:** NVIDIA Jetson Nano (`4.9.337-tegra`, L4T `R32.7.6`, `aarch64`, `root@100.80.1.14`), Mosquitto `pid=26404` (`:1886` TCP, `:8883` TLS), HomeServer (`100.72.161.110`, Fedora Linux 44, kernel `7.2.9-200.fc44.x86_64`, `c3pg` PostgreSQL `16.16` / TimescaleDB `2.32.1`, Mosquitto `2.1.4`), 3 live ESP32 boards (`esp32cam-01`, `esp32d-01`, `esp32s3-01` — only needed for `HIL-6`).
+- **Target hardware:** NVIDIA Jetson Nano (`4.9.337-tegra`, L4T `R32.7.6`, `aarch64`, `root@<JETSON_IP>`), Mosquitto `pid=26404` (`:1886` TCP, `:8883` TLS), HomeServer (`<HOMESERVER_IP>`, Fedora Linux 44, kernel `7.2.9-200.fc44.x86_64`, `c3pg` PostgreSQL `16.16` / TimescaleDB `2.32.1`, Mosquitto `2.1.4`), 3 live ESP32 boards (`esp32cam-01`, `esp32d-01`, `esp32s3-01` — only needed for `HIL-6`).
 - **Status:** **LOCKED** — verified on commit `dee6892` (plus final protocol & `B10`/`SIM-5` fix commit); ready to run.
 
 ## Global Fixed Rules (Apply to ALL HIL Runs)
@@ -43,7 +43,7 @@
 | :--- | :--- | :--- | :--- | ---: | ---: | ---: |
 | **HIL-1** | Core multi-sink comparison (120 s aligned + D1 fix + bias-correct + fixed B10) | `yield`, `fair`, `offered_rate`, `b2_qhat` (B10 fixed), `static_tuned` (B6), `equal_cb_fixed` (B7-WC), `aimd_static` (B8 orig), `aimd_rate` (B8-rate `any1_c1_i2`), `exp_backoff` (B9) | `C_cpu=1`, `K=4`, `q=0.40`, `rsa3072`, `lg-x86` | `8` (`10` if overnight) | `72` | ~6.0 h |
 | **HIL-2** | Operating-envelope HIL sweep (both **`q ≠ 0.40`** and **2nd load level**) | `yield`, `equal_cb_fixed`, `aimd_static` (B8 orig), `fair` | **(2a)** `0.80P, q=0.70` · **(2b)** light load `0.50P, q=0.50` (EFF vs B8 false-throttle) · **(2c)** `0.80P, q=0.20` (or `1.05P, q=0.90`) | `6` | `72` | ~6.0 h |
-| **HIL-5** | Real Linux `tc netem` packet loss / delay impairment | `yield`, `equal_cb_fixed`, `aimd_static` (B8 orig), `exp_backoff` (B9) | Applied on **HomeServer** (`7.2.9`) filtering `dst 100.80.1.14/32` (Jetson IP) — see safety section below | `6` | `24` | ~2.0 h |
+| **HIL-5** | Real Linux `tc netem` packet loss / delay impairment | `yield`, `equal_cb_fixed`, `aimd_static` (B8 orig), `exp_backoff` (B9) | Applied on **HomeServer** (`7.2.9`) filtering `dst <JETSON_IP>/32` (Jetson IP) — see safety section below | `6` | `24` | ~2.0 h |
 
 ### Final Hardware Run (plug 3 ESP32 boards back in, ~1.5 h)
 | ID | Goal | Arms | Workload / Fault | `n` (blocks) | Runs | Duration |
@@ -54,12 +54,12 @@
 
 ## `tc netem` Commands for HIL-5 (SAFE — Run on **HomeServer**, NOT Jetson!)
 > **Critical kernel finding (verified 2026-12-24):** Jetson Nano kernel `4.9.337-tegra` has `CONFIG_NET_SCH_HTB=y` and `CONFIG_NET_CLS_U32=y`, but **`CONFIG_NET_SCH_NETEM` and `CONFIG_NET_SCH_PRIO` are NOT compiled in**. HomeServer (`Fedora 44`, `7.2.9-200.fc44.x86_64`) supports `sch_netem`, `sch_prio`, and `cls_u32` (install `iproute-tc` before running if `tc` is missing).
-> **SSH safety rule:** NEVER attach `netem` directly to `root` of `tailscale0` on Jetson (would impair your active SSH session). Apply `prio` + `u32` filter on **HomeServer** targeting ONLY traffic to/from Jetson's IP `100.80.1.14/32` (or specific MQTT port `:18883`), with a mandatory `trap` cleanup:
+> **SSH safety rule:** NEVER attach `netem` directly to `root` of `tailscale0` on Jetson (would impair your active SSH session). Apply `prio` + `u32` filter on **HomeServer** targeting ONLY traffic to/from Jetson's IP `<JETSON_IP>/32` (or specific MQTT port `:18883`), with a mandatory `trap` cleanup:
 
 ```bash
-# On HomeServer (root@100.72.161.110), after ensuring `iproute-tc` is installed:
+# On HomeServer (root@<HOMESERVER_IP>), after ensuring `iproute-tc` is installed:
 IFACE=tailscale0
-JETSON_IP=100.80.1.14
+JETSON_IP=<JETSON_IP>
 cleanup_tc() { tc qdisc del dev "$IFACE" root 2>/dev/null || true; }
 trap cleanup_tc EXIT INT TERM
 

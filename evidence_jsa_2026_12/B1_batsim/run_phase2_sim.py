@@ -13,7 +13,10 @@ import statistics
 import subprocess
 import sys
 
-ROOT = "/home/namkhanh/VirtualBox VMs/CLOUD-3"
+ROOT = os.environ.get(
+    "CLOUD3_ROOT",
+    os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")),
+)
 BAT_DIR = os.path.join(ROOT, "validation", "batsim")
 OUT_DIR = os.path.join(ROOT, "results_jsa_2026_12", "sim")
 FIG_DIR = os.path.join(OUT_DIR, "figures")

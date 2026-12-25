@@ -78,7 +78,7 @@ for ccpu in 2 1; do
     rm -f /tmp/d2_calib.db* /tmp/d2_calib.csv
     $pin /tmp/gw-arm64 -d2-mode -sinks 2 -credit-t-wal -wc \
       -broker-in ssl://127.0.0.1:8883 -broker-out ssl://100.72.161.110:18883 \
-      -ca /home/long/c3-hil/certs/ca.crt -user gateway -pass gateway -gateway gw-test \
+      -ca /home/long/c3-hil/certs/ca.crt -user gateway -pass \"${MQTT_PASS:-<SET_MQTT_PASS>}\" -gateway gw-test \
       -policy fair -q-mode analytics -q-window 500 -q-rate $((35 * ccpu)) -q-deadline 200ms \
       -ccpu $ccpu -rcmd 0.05 -cct 0.05 -egzip 4 -esign -ack-timeout 2s -inflight-max 0 \
       -duration 60s -d2-out /tmp/d2_calib.csv -db /tmp/d2_calib.db -fsync=false >/tmp/d2_calib.log 2>&1 &

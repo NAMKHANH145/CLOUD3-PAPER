@@ -16,7 +16,7 @@ for rep in $(seq 1 10); do
       cp /tmp/bk2_seed.db /tmp/bk2_qrun.db
       rm -f /tmp/bk2_qrun.db-shm /tmp/bk2_qrun.db-wal /tmp/bk2_qrun.csv
       taskset -c 0 /tmp/gw-arm64 -broker-in ssl://127.0.0.1:8883 -broker-out ssl://100.72.161.110:18883 \
-        -ca /home/long/c3-hil/certs/ca.crt -user gateway -pass gateway -gateway gw-test \
+        -ca /home/long/c3-hil/certs/ca.crt -user gateway -pass \"${MQTT_PASS:-<SET_MQTT_PASS>}\" -gateway gw-test \
         -policy $arm $extra -q-rate 380 -ccpu 1 -ce 0.0004 -egzip 9 -esign -inflight-max 64 \
         -duration 16s -epoch-out /tmp/bk2_qrun.csv -db /tmp/bk2_qrun.db -fsync=false >/tmp/bk2_qrun.log 2>&1 &
       GP=\$!
