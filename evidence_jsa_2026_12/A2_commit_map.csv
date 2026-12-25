@@ -22,4 +22,4 @@ Fig. 4 (Single-sink coupled controls),1459c3e,1459c3e,E1_latex/figures/f8-hil.pd
 Fig. 5 (150s durability weight),8bf6902,1459c3e,validation/hil/data/revised-durability-n5.jsonl; E1_latex/figures/f16-durability-w.pdf,python3 paper/make_figures.py,VERIFIED_LEGACY
 Algs. 1-4 (Scheduler & ACK handler),ead0cb7 / HEAD,jsa-major-revision@HEAD,CLOUD-3-GATEWAY/src/internal/schedsim/policy.go; cmd/gatewayingest/d2.go,go test ./...; python3 test_parity.py (84/84 0 ULP),VERIFIED
 IEEE IoT-J Appendices PDF (Tables A-I..A-VIII),jsa-major-revision@HEAD,9f91288 / 1459c3e,E1_latex/APPENDIX.pdf,pdflatex paper/APPENDIX.tex (2 passes),VERIFIED
-"HIL-8 (Hardware AIMD sweep, 42 runs)",jsa-major-revision@HEAD,pending,scripts/jsa_hil/run_hil8_b8_sweep.sh,tmux hil8_hs on HomeServer (gatewayingest-jsa-head),RUNNING_HOMESERVER
+"HIL-8 (Hardware AIMD sweep, 42 runs)",jsa-major-revision@HEAD,jsa-major-revision@HEAD,A3_phase3_hil/hil8_b8_sweep/ (42 CSVs + 42 lg logs + 42 tegrastats),scripts/jsa_hil/run_hil8_b8_sweep.sh (gatewayingest-jsa-head),DONE_42_RUNS_GAP_ZERO

@@ -175,8 +175,8 @@ $n=10$ seeds, $E_1$ fails from $t=0$) and the 8-configuration Batsim AIMD sweep
 rule (\texttt{earned > 0}) keeps dead $E_1$ at its healthy prior and collapses EFF to
 $\tilde X=0.2628$ ($Q_{\rm rej}=99.45\%$); gating solely on measured work fixes EFF to
 $0.7499$, essentially equal to B8 ($0.7500$) and B10 ($0.7499$). In SIM-3, note that
-$\theta_{\rm NACK}$ and $c_{\min}$ were swept in Batsim; a follow-on hardware AIMD
-sweep (HIL-8) is noted in Appendix~\ref{app:sens}. Raising $c_{\min}$ from 1 to 4 drops
+$\theta_{\rm NACK}$ and $c_{\min}$ were swept in Batsim; the completed 42-run hardware
+AIMD sweep (HIL-8) is reported in Appendix~\ref{app:sens}. Raising $c_{\min}$ from 1 to 4 drops
 the 11-cell mean from $0.7936$ to $0.7607$, exposing the retry-pinning mechanism
 behind AIMD's advantage under heavy loss. Meanwhile, B8-rate ($+2$/clean epoch) peaks
 overall ($0.7956$) but falls to $0.5045$ vs.\ $0.5687$ original at $(1.05P, q=0.90)$.
@@ -235,10 +235,14 @@ Group~A B7 init.\ buggy (12) & 3,525.3/3,525.3$^\dagger$ & 1,247.1/1,642.9 & 1,9
 Group~B EFF (7) & 3,518.5/3,518.5$^\dagger$ & 1,915.7/2,318.6 & 1,306.1/1,004.6 & 37.1/28.6 & 39.83\% & n/a & n/a \\
 Group~B B8 orig.\ (7) & 3,523.8/3,523.8$^\dagger$ & 1,671.9/2,236.4 & 1,557.1/1,129.1 & 44.2/32.0 & 44.54\% & n/a & n/a \\
 Group~B B7-WC (7) & 3,527.2/3,527.2$^\dagger$ & 1,625.9/2,048.3 & 1,450.6/1,176.0 & 41.1/33.3 & 47.92\% & n/a & n/a \\
+\midrule
+\multicolumn{8}{@{}l}{\emph{Completed HIL-8 Sweep (\texttt{HEAD} binary with SQLite fix, 42 runs total; exact $\mathrm{gap}=0$ across all 42 CSVs)}}\\
+HIL-8a: $0.80P, q=0.40$ EFF (6) & 3,566.7/3,566.7 & 2,049.2/2,534.8 & 1,397.5/1,015.8 & 39.2/28.5 & 35.74\% & 2,549.3 & \textbf{0.0 (0.00\%)} \\
+HIL-8b: $0.80P, q=0.90$ EFF (6) & 3,569.8/3,569.8 & 2,186.3/2,319.2 & 1,268.0/1,153.0 & 35.5/32.3 & 36.89\% & 2,634.2 & \textbf{0.0 (0.00\%)} \\
 \bottomrule
 \end{tabular}
 \par\vspace{1.5pt}\raggedright\scriptsize
-$^\dagger$Legacy CSVs did not record $e_{1,{\rm crt}}$, $e_{2,{\rm crt}}$, or $n_{\rm WAL}$; created counts are estimated as $12\,\mathrm{batches/s}\times\mathrm{mean\ duration\ (s)}$. Difference between Unacked\% and TTL\% reflects batches still queued or in flight within the 15\,s window at $t=300$\,s. Full 61-row audit CSV is archived in the repository evidence package.
+$^\dagger$Legacy CSVs did not record $e_{1,{\rm crt}}$, $e_{2,{\rm crt}}$, or $n_{\rm WAL}$; created counts are estimated as $12\,\mathrm{batches/s}\times\mathrm{mean\ duration\ (s)}$. Difference between Unacked\% and TTL\% reflects batches still queued or in flight within the 15\,s window at $t=300$\,s. Full 76-row audit CSV is archived in the repository evidence package.
 \end{table*}
 
 \section{Per-Sink TTL 15\,s, SQLite WAL, and Ledger-Gap Audit}
@@ -254,11 +258,10 @@ sensor FIFO drops). Batches remained queued in RAM for egress retries, yet
 $2.4\%$--$6.5\%$ of durable SQLite ledger rows across Phase~3 arms/campaigns were
 silently omitted under busy-lock contention. Repository \texttt{HEAD} fixes both
 defects via DSN connection pragmas across all pooled connections, checked
-insert/ring-trim/commit handling, rollback, and flush-batch re-queuing on error; both
-a live 45\,s Jetson Nano smoke test ($e_{1,{\rm crt}}=e_{2,{\rm crt}}=512$,
-$e_{1,{\rm ack}}=49$, $e_{2,{\rm ack}}=510$, $n_{\rm WAL}=465$) and the initial full
-300\,s runs of the follow-on HIL-8 sweep ($e_{1,{\rm crt}}=e_{2,{\rm crt}}=3{,}551$
-and $3{,}575$) recorded exact $\mathrm{gap}=0$. Historical Phase~3 CSVs are kept
+insert/ring-trim/commit handling, rollback, and flush-batch re-queuing on error; both a live 45\,s Jetson Nano smoke test ($e_{1,{\rm crt}}=e_{2,{\rm crt}}=512$,
+$e_{1,{\rm ack}}=49$, $e_{2,{\rm ack}}=510$, $n_{\rm WAL}=465$) and all 42 full
+300\,s runs of the completed HIL-8 sweep ($e_{1,{\rm crt}}=e_{2,{\rm crt}}=
+3{,}551$--$3{,}575$) recorded exact $\mathrm{gap}=0$ across every arm and replicate. Historical Phase~3 CSVs are kept
 unmodified for full transparency. Cumulative $E_1$ TTL counts exceed $E_2$ because the
 $[0, 60)$\,s warm-up degrades $E_1$ (three degraded half-phases over $[0, 300]$\,s
 vs.\ two for $E_2$).
@@ -274,10 +277,18 @@ from raw post-warmup epoch CSV deltas as $(T_{\rm samp}\cdot 1 + E_{\rm ack}\cdo
 $\approx 67\%$ of $\Sigma E_k$ (egress $\approx 5\%$), $\Sigma E_k$ is not
 independent of query-SLA weighting. In Group~B, AIMD (B8 orig.) beats EFF on all four
 secondary metrics: waste $\omega_E$, $Q_{\rm rej}\%$, p99 latency, and $\Sigma E_k$.
-A follow-on hardware AIMD parameter sweep (HIL-8, running on the \texttt{HEAD} binary
-with the SQLite fix: $\theta_{\rm NACK}\in\{0.15, 0.30\}$, $c_{\min}=4$ at
-$0.80P, q=0.40$, plus $q=0.90$ false-throttle check, 42 runs) extends SIM-3 directly
-to Jetson Nano.
+The completed 42-run hardware AIMD parameter sweep (HIL-8, Table~\ref{tab:a_sens}(c),
+run on the patched \texttt{HEAD} binary with exact $\mathrm{gap}=0$) directly
+verifies both SIM-3 mechanisms on Jetson Nano: (i)~at $0.80P, q=0.40$ (HIL-8a, $n=6$,
+all clean), raising $c_{\min}$ from 1 to 4 recovers roughly half of AIMD's $\tilde X$
+gap ($0.7945$ vs.\ $0.7862$--$0.7877$; EFF leads by $+1.23\%$ vs.\ $+2.10\%$--$+2.30\%$)
+at the cost of doubled retry waste ($\omega_E\approx 0.24$ vs.\ $0.11$--$0.12$),
+confirming that $c_{\min}=1$ pinning---not additive recovery lag---drives the
+hardware trade-off; and (ii)~at $0.80P, q=0.90$ (HIL-8b, $n=6$), rate-threshold
+halving ($\theta_{\rm NACK}=0.15$) eliminates false-throttling vs.\ any-1 AIMD
+($+2.06\%$ all 6 blocks; $+1.43\%$, $4/4$ clean blocks) and outperforms EFF
+($0.8676$ vs.\ $0.8570$ on the 4 timeout-free blocks; $0.8384$ vs.\ $0.7770$ across
+all 6 blocks including a transient Tailscale WAN timeout burst in blocks 3--4).
 
 \begin{table*}[!t]
 \centering
@@ -316,10 +327,22 @@ HIL-1 B7-WC (breaker) & 0.7550 & 0.164/0.160 & 8.19\% & 12.4 & 13.16 & 21,749.0 
 HIL-1 B9-B1 (ExpBackoff) & 0.7456 & 0.323/0.322 & 15.46\% & 15.8 & 13.61 & 20,522.5 & \multicolumn{3}{r}{$+7.91\%$} \\
 HIL-1 B1 (equal split) & 0.7451 & 0.325/0.322 & 15.47\% & 15.1 & 13.56 & 20,508.3 & \multicolumn{3}{r}{$+7.99\%$} \\
 HIL-1 B2 (offered-rate) & 0.7427 & 0.327/0.327 & 16.12\% & 16.5 & 13.48 & 20,355.9 & \multicolumn{3}{r}{$+8.80\%$} \\
+\midrule
+\multicolumn{10}{@{}l}{\emph{(c) Completed Hardware AIMD Parameter Sweep --- HIL-8 (\texttt{HEAD} Binary, $n=6$/Arm, 42 Runs, Exact $\mathrm{gap}=0$)}} \\
+HIL-8 Cell / Arm & $\tilde X$ & $\omega_{E_1}/\omega_{E_2}$ & Qrej\% & p99 & $E_{\rm ack}$/s & $\Sigma E_k$ & \multicolumn{3}{r}{EFF vs.\ arm ($\tilde X$ [95\% CI], W/$n$, $p_{\rm raw}$)} \\
+\midrule
+8a ($q=.40$) EFF (yield) & \textbf{0.8042} & .221/.210 & 8.39\% & 14.2 & \textbf{15.53} & 21,829.6 & \multicolumn{3}{r}{--- ($s_E=.650/.651, s_Q=.916$)} \\
+8a any-1, $c_{\min}=4$ & 0.7945 & .242/.238 & 8.34\% & 15.7 & 14.95 & 21,716.0 & \multicolumn{3}{r}{$+1.23\%$ [$+0.38, +2.03$], 5/6, .063} \\
+8a $\theta=.15, c_{\min}=1$ & 0.7877 & \textbf{.112/.120} & \textbf{5.52\%} & 12.3 & 14.34 & \textbf{22,254.2} & \multicolumn{3}{r}{$+2.10\%$ [$+1.58, +2.57$], 6/6, .031} \\
+8a $\theta=.30, c_{\min}=1$ & 0.7862 & .114/.115 & 6.16\% & \textbf{12.1} & 14.39 & 22,161.8 & \multicolumn{3}{r}{$+2.30\%$ [$+1.54, +2.91$], 6/6, .031} \\
+\addlinespace[1.5pt]
+8b ($q=.90$, 6) $\theta=.15$ & \textbf{0.8384} & \textbf{.078/.081} & \textbf{8.16\%} & 14.5 & \textbf{17.13} & \textbf{21,992.8} & \multicolumn{3}{r}{$-7.81\%$ [$-15.3, -1.03$], 1/6, .063} \\
+8b ($q=.90$, 6) any-1 & 0.8240 & .084/.103 & 8.27\% & \textbf{14.3} & 16.43 & 21,905.6 & \multicolumn{3}{r}{$-6.04\%$ [$-13.7, +0.44$], 1/6, .281} \\
+8b ($q=.90$, 6) EFF & 0.7770 & .260/.258 & 13.22\% & 15.8 & 14.84 & 20,958.8 & \multicolumn{3}{r}{--- (r3--r4 WAN timeout$^\ddagger$)} \\
 \bottomrule
 \end{tabular}
 \par\vspace{1.5pt}\raggedright\scriptsize
-Weights $(T, E_1, E_2, Q)$: Equal $(0.25, 0.25, 0.25, 0.25)$; Grouped $(0.333, 0.167, 0.167, 0.333)$; $Q$-heavy $(0.15, 0.175, 0.175, 0.50)$; $E$-heavy $(0.10, 0.35, 0.35, 0.20)$. Earlier draft reported nominal $s_T$-scaled Group~B $\Sigma E_k$ as $22{,}288.7$ vs.\ $22{,}553.5$ ($-1.17\%$); raw CSV deltas give $22{,}286.8$ vs.\ $22{,}531.3$ ($-1.09\%$). HIL-1 $\Sigma E_k$ uses post-warmup $[60, 300.5]$\,s raw CSV deltas (recomputing each arm individually).
+Weights $(T, E_1, E_2, Q)$: Equal $(0.25, 0.25, 0.25, 0.25)$; Grouped $(0.333, 0.167, 0.167, 0.333)$; $Q$-heavy $(0.15, 0.175, 0.175, 0.50)$; $E$-heavy $(0.10, 0.35, 0.35, 0.20)$. Earlier draft reported nominal $s_T$-scaled Group~B $\Sigma E_k$ as $22{,}288.7$ vs.\ $22{,}553.5$ ($-1.17\%$); raw CSV deltas give $22{,}286.8$ vs.\ $22{,}531.3$ ($-1.09\%$). HIL-1 and HIL-8 $\Sigma E_k$ use post-warmup $[60, 300]$\,s raw CSV deltas. In HIL-8a, $p_{\rm Holm}=0.094$ across 3 arms. $^\ddagger$Excluding blocks r3--r4 (transient Tailscale WAN timeout burst, $01{:}14$--$01{:}40$, 406--4,080 timeouts across all 3 arms), clean $n=4$ means are $\tilde X=0.8676$ ($\theta=.15$, $Q_{\rm rej}=8.59\%$), $0.8555$ (any-1, $8.90\%$), and $0.8570$ (EFF, $15.97\%$): $\theta=.15$ beats any-1 by $+1.43\%$ (4/4) and EFF by $+1.22\%$ (EFF $-1.22\%$, 1/4).
 \end{table*}
 
 \section{Single-Sink Coupled Controls and Guard Ablations}
@@ -418,10 +441,12 @@ $\rho_0=3$ trails EFF by $22\%$, $3{,}980$ vs.\ $0$ drops).
 
 \section{Hardware Integrity, Power Envelope, and Voided-Run Audit}
 \label{app:integrity}
-Across all 264 Phase~3 HIL CSVs and 264 paired \texttt{tegrastats} logs (HIL-1: 72,
-HIL-2: 72, HIL-3: 36, HIL-4: 18, HIL-5: 24, HIL-6: 18, HIL-7: 24), every run records
-zero sensor FIFO drops, locked CPU clock at $1{,}479$\,MHz (zero thermal throttling),
-and die temperature within $30.0$--$35.5^\circ$C. Mean board input power
+Across all 264 Phase~3 HIL CSVs (HIL-1: 72, HIL-2: 72, HIL-3: 36, HIL-4: 18, HIL-5:
+24, HIL-6: 18, HIL-7: 24) plus all 42 follow-on HIL-8 CSVs (306 hardware CSVs and
+306 paired \texttt{tegrastats} logs total), every run records zero sensor FIFO drops,
+locked CPU clock at $1{,}479$\,MHz (zero thermal throttling), and die temperature
+within $30.0$--$35.5^\circ$C ($\le 34.5^\circ$C across HIL-8, with exact
+$\mathrm{gap}=0$ on all 42 \texttt{HEAD}-binary runs). Mean board input power
 (5\,V main rail) is $2.516$\,W (range $2.137$--$3.062$\,W; CPU rail
 $0.981$\,W): HIL-3 lightweight signing draws $2.209$\,W (Ed25519) and $2.211$\,W
 (ECDSA-P256), RSA-3072 single-core campaigns draw $2.371$--$2.546$\,W, and two-core

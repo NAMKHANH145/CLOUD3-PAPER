@@ -786,7 +786,7 @@ Fixed priority (B5) & $Q \succ T \succ E_j$; $f_Q^{\rm res}=0.45P$, equal across
 Static-tuned (B6) & Frozen weights $(0.10, 0.25, 0.25, 0.40)$ for $(T, E_1, E_2, Q)$ \\
 Breaker (B7-WC) & Equal split + per-sink breaker (3 fails; 2\,s--16\,s backoff) reallocating tripped budget \\
 AIMD pacing (B8) & B6 weights + per-sink cap $[1, 16]$ (halve on any-1 NACK, min~1; $+1$/clean ep) \\
-AIMD-rate (B8-rate) & B8 with $+2$/clean epoch, any-1 halving (best SIM-3 mean; $\theta_{\rm NACK}$ and $c_{\min}$ swept in Batsim only) \\
+AIMD-rate (B8-rate) & B8 with $+2$/clean epoch, any-1 halving (best SIM-3 mean; $\theta_{\rm NACK}$ and $c_{\min}$ swept in Batsim and HIL-8) \\
 Exp.\ backoff (B9) & Per-batch $\min(8\,\text{s}, 0.5\,\text{s}\cdot 2^{a-1})\cdot U[0.5, 1.5]$ over B1 (HIL-1) or B1/B6 (SIM-1 only) \\
 B2-$\hat q$ (B10) & B2 scaled by per-epoch delta EWMA $\hat q_j$ ($\gamma=0.125$, init $1.0$, floor $0.01$) \\
 \midrule
@@ -899,9 +899,9 @@ All 264 Phase~3 CSVs exhibit zero sensor FIFO drops, locked peak CPU clock, and
 stable thermals (Appendix~F). Forensically, however, the unpatched Phase~3 binary
 silently omitted a small fraction ($2.4\%$--$6.5\%$ across Phase~3 campaigns) of
 durable SQLite ledger rows under busy-lock contention (Section~\ref{sec:objective};
-Appendix~C, Table~A-IV). Live Jetson tests of the patched \texttt{HEAD} binary---both
-a short smoke run and the initial full 300\,s runs of the follow-on HIL-8
-sweep---recorded exact zero gap. Substantial cumulative unacknowledged fractions
+Appendix~C, Table~A-IV). All 42 full 300\,s Jetson runs of the follow-on HIL-8 sweep on the patched
+\texttt{HEAD} binary (plus a 45\,s smoke run) recorded exact zero gap. Substantial
+cumulative unacknowledged fractions
 (Table~A-IV) reinforce that ``non-shedding'' applies strictly to durable ingress
 persistence, not guaranteed retry completion during sustained outages.
 
@@ -1028,9 +1028,11 @@ Comparing against original AIMD (Fig.~\ref{fig:heatmap}(b)) delineates three cle
 deployment regimes: EFF eliminates rigid B6 starvation on lossless links ($q=1.00$)
 and avoids severe false-throttling under light load or mild loss, whereas AIMD leads
 across \textbf{13/15 moderate-to-high-load loss cells} (dashed borders; up to
-$4.1\%$) via $c_{\min}=1$ pinning (Appendix~B, Table~A-II). HIL-2 reproduces these
-regimes on hardware, and an ongoing hardware sweep (HIL-8) examines AIMD parameter
-sensitivity directly.
+$4.1\%$) via $c_{\min}=1$ pinning (Appendix~B, Table~A-II). HIL-2 and the 42-run hardware AIMD sweep (HIL-8, Appendix~D, Table~A-V) confirm
+these mechanisms directly on Jetson Nano: raising $c_{\min}$ from 1 to 4 recovers
+half of AIMD's $\tilde X$ gap at $q=0.40$ while raising waste, whereas rate-threshold
+halving ($\theta_{\rm NACK}=0.15$) eliminates false-throttling at $q=0.90$ and
+outperforms EFF there.
 
 \begin{figure*}[!t]
 \centering
