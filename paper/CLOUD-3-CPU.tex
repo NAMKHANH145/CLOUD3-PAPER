@@ -100,8 +100,9 @@ water-filling. When wide-area network (WAN) faults or backend negative acknowled
 shifting compute to productive sinks and queries.
 
 Across a three-tier Jetson Nano hardware-in-the-loop (HIL) testbed (one pinned core of
-four) and Batsim/SimGrid simulation against ten baselines (fair-queueing, priority,
-static, backoff, delivery-adjusted offered-rate B2-$\hat q$, and per-sink AIMD),
+four) and Batsim/SimGrid simulation against ten baselines (where static-symmetric
+B3--B6 cluster closely; fair-queueing, priority, static, backoff, delivery-adjusted
+offered-rate B2-$\hat q$, and per-sink AIMD),
 effective return approaches the fluid optimum under partial multi-sink degradation
 (trading modestly higher query rejection $Q_{\rm rej}$ against static-symmetric
 schedulers for higher egress) and avoids AIMD false-throttling. Equally importantly,
@@ -181,7 +182,7 @@ pausing rather than ingest-non-shedding intra-gateway reweighting, and (3) to ou
 knowledge, no study validates a measured operating envelope separating ACK-gain from
 equal-split regimes across HIL and simulation (Table~\ref{tab:related}).
 
-\begin{table}[!t]
+\begin{table}[!b]
 \centering
 \scriptsize
 \renewcommand{\arraystretch}{0.98}
@@ -506,8 +507,8 @@ the greedy optimum $\tilde X^\star$.\hfill$\square$
 During pure idle stalls ($\Delta E_k=\Delta W_k=0$), both $\dot E_k$ and $\dot W_k$
 decay by $(1-\gamma)$, keeping $r_k$ bounded until $\hat{\dot W}_k\le\epsilon_{\rm
 work}$ reverts to $\pi_k$. Under active retry waste ($\Delta E_k=0, \Delta W_k>0$),
-$\tilde w_k$ drops smoothly to $w_{\min}=0.02$, detecting recovery within
-$O(1/\gamma)=8$ epochs.
+$\tilde w_k$ drops immediately at epoch~1 if never ACKed---or decays smoothly if
+previously ACKed---to $w_{\min}=0.02$, detecting recovery within $O(1/\gamma)=8$ epochs.
 
 \subsection{Coupled single-sink boundary and calibrated constants}
 \label{sec:pipeline}
@@ -706,7 +707,7 @@ ablations, and sim-to-hardware reconciliation.
 \begin{figure*}[!t]
 \centering
 \includegraphics[width=\textwidth]{figures/f1-architecture.pdf}
-\caption{Three-tier IIoT testbed separating synthetic load generation (\texttt{lg-x86}, HIL-1--5, 7), three live ESP32 boards (HIL-6), and recorded ESP32-S3 trace replay (Section~\ref{sec:sim}), feeding two independent WAN egress sinks with closed-loop terminal ACKs, backend NACKs ($q$), or kernel \texttt{tc netem}.}
+\caption{Three-tier IIoT testbed separating synthetic load generation (\texttt{lg-x86}, HIL-1--5, 7), three live ESP32 boards (HIL-6), and recorded ESP32-S3 trace replay (Section~\ref{sec:sim}), feeding two independent WAN egress sinks with closed-loop terminal ACKs, backend rejection (Bernoulli NACKs, $q$), or kernel \texttt{tc netem}.}
 \label{fig:arch}
 \end{figure*}
 
@@ -865,9 +866,9 @@ arrivals inside the 15\,s TTL survive the phase flip to $q=1.00$ and drain at sp
 healthy-phase capacity ($0.195P$), raising the exact FIFO-pipelined upper bound to
 $0.8395$ (average $(s_{E_1}+s_{E_2})/2$ lifts from $0.6040$ fluid to $0.6238$ EFF).
 Across auxiliary Phase~2 checks (full sweeps in Supplementary Material
-Table~S-V): \emph{SIM-2} (dead $E_1$ from $t=0$, $n=10$) confirms the D1 fix lifts EFF
-from $0.2628$ ($Q_{\rm rej}=99.45\%$) to $0.7499\pm 0.0001$ (matching B8 $0.7500$ and
-B10 $0.7499$; vs.\ B2 $0.6921$, B9-B6 $0.6050$, B1 $0.4654$); \emph{SIM-3} (8 AIMD
+Table~S-V): \emph{SIM-2} (dead $E_1$ from $t=0$, $n=10$) shows the D1 fix lifting EFF
+from $0.2628$ ($Q_{\rm rej}=99.45\%$) to $0.7499\pm 0.0001$ (essentially equal to B8
+$0.7500$ and B10 $0.7499$; vs.\ B2 $0.6921$, B9-B6 $0.6050$, B1 $0.4654$); \emph{SIM-3} (8 AIMD
 configs $\times$ 11 cells, 880 runs, Batsim only) peaks at B8-rate ($0.7956$ vs.\
 $0.7936$ orig., dropping to $0.7607$ at $c_{\min}=4$ pinning and $0.5045$ vs.\ $0.5687$
 at $1.05P, q=0.90$); \emph{SIM-5} preserves $\text{B8r}>\text{B8}>\text{EFF}>\text{B10}$
@@ -914,8 +915,8 @@ The primary multi-sink HIL workload runs on Jetson Nano ($C_{\rm cpu}=1$,
 $T_{\rm epoch}=500$\,ms) with fsynced SQLite WAL, 12\,batches/s float64 telemetry
 (512 samples, 3,848\,B/batch), 40\,queries/s SQLite analytics, gzip-6 with per-attempt
 RSA-3072-PSS signing~\cite{rfc8017,fips186_5} (mirroring non-repudiation where static
-pre-signed buffers cannot be replayed), and alternating 60\,s $q=0.40$ NACK phases
-($E_1$ offset 0\,s, $E_2$ offset 60\,s).
+pre-signed buffers cannot be replayed), and alternating 60\,s $q=0.40$ backend
+rejection (Bernoulli NACK) phases ($E_1$ offset 0\,s, $E_2$ offset 60\,s).
 
 \begin{figure*}[!t]
 \centering
@@ -959,16 +960,17 @@ half-phases over $[0, 300]$\,s vs.\ two for $E_2$).
 
 Relative to static-symmetric baselines (B6 in HIL-1; B3--B6 in Group~A), EFF trades
 $0.4$--$1.7$\,pp higher query rejection ($5.85\%$ vs.\ $4.94\%$ HIL-1; $5.46\%$ vs.\
-$3.75\%$--$5.03\%$ Group~A) for $+16.4\%$ higher egress ($14.21$ vs.\ $12.22$\,ACK/s
-vs.\ B6) and lower p99 query latency ($13.9$ vs.\ $16.4$\,ms). Across all four weight
+$3.75\%$--$5.03\%$ Group~A) for $+7.9$--$8.5$\,pp higher egress on HIL-1 ($+16.4\%$,
+$14.21$ vs.\ $12.22$\,ACK/s vs.\ B6) and $+5.4$--$9.6$\,pp on Group~A vs.\ B3--B6,
+and lower p99 query latency ($13.9$ vs.\ $16.4$\,ms). Across all four weight
 vectors (Table~S-V), the HIL-1 ranking $\text{B10}>\text{EFF}>\text{B8-rate}>\text{B8}$
 remains invariant (EFF leads B8-rate by $+0.07\%$ query-heavy to $+1.76\%$
 egress-heavy). Because $u_T:u_{E_j}:u_Q=1:0.02:400$ makes queries $\approx 67\%$ of
 $\Sigma E_k$ (egress $\approx 5\%$), $\Sigma E_k$ is not an independent metric; using
 raw post-warmup CSV deltas (Table~S-V), EFF reaches $22{,}145.8$\,u/s on HIL-1
 (beating B10 $22{,}126.5$, B6 $22{,}037.8$, B7-WC $21{,}746.7$, B9--B2, while trailing
-B8-rate $22{,}366.5$ and B8 $22{,}429.6$), matches B3--B5 within $-0.08\%$ to $+0.14\%$
-on Group~A ($22{,}336.9$ vs.\ $22{,}304.7$--$22{,}355.0$), and in \emph{post-hoc}
+B8-rate $22{,}366.5$ and B8 $22{,}429.6$), stays within $-0.08\%$ to $+0.14\%$ of
+B3--B5 on Group~A ($22{,}336.9$ vs.\ $22{,}304.7$--$22{,}355.0$), and in \emph{post-hoc}
 Group~B ($n=7$, locked after observing Group~A and diagnosing B7 bugs; EFF $0.7878$
 vs.\ B8 $0.7703$, $+2.28\%$, and B7-WC $0.7584$, $+3.88\%$, $p_{\rm Holm}=0.0312$)
 trails B8 on all four secondary metrics: waste $\omega_E$ ($0.283/0.184$ vs.\
@@ -1089,7 +1091,7 @@ HIL-7: $C_{\rm cpu}=2$ (12) & 0.8693 & 0.853/0.853 & 22.84 & 32.7 & 170/695 & B1
 B7 = B7-WC; TTL/WAL = cumulative $[0, 300]$\,s 15\,s RAM expirations / retained WAL rows for EFF ($^*$1 batch expired in 1/6 Ed25519 runs); p99 in ms. Exact two-sided sign-flip floors limit $n=6$ to $p_{\rm raw}=0.031$ ($p_{\rm Holm}=m\cdot 0.031\ge 0.063$ for $m\ge 2$), corroborated by Group~A ($n=12, p_{\rm Holm}=0.0034$) and Batsim ($n=30, p_{\rm Holm}=0.0012$). HIL-5 injects $120\pm 30$\,ms delay, 20\% loss, and 5\% reordering with backend NACKs disabled.
 \end{table*}
 
-Jetson microbenchmarks confirm negligible overhead: Alg.~\ref{alg:weights}--\ref{alg:alloc}
+Jetson microbenchmarks measure negligible overhead: Alg.~\ref{alg:weights}--\ref{alg:alloc}
 take $1.228\,\mu$s/epoch ($0.00025\%$ CPU), thread pinning/timing $3.296\,\mu$s/call
 ($0.021\%$), and shared SQLite deletes $434.6\,\mu$s/ACK ($0.634\%$). A 44.9\,min
 endurance run (5,066 epochs) sustains EFF $0.7843$ vs.\ B1 $0.7436$ ($+5.47\%$, zero
@@ -1179,8 +1181,8 @@ additive $+1$/epoch recovery under live WAN RTT jitter, and HIL-1 B2 query rejec
 ($16.12\%$).
 
 Five scope limits bound deployment claims: (1) EFF targets 1-vCPU regulated gateways
-running heavy per-attempt attestation or compression under application-layer overload
-NACKs (e.g., HTTP~429 / MQTT server-busy); gains over equal split vanish under
+running heavy per-attempt attestation or compression under backend rejection
+(Bernoulli NACKs modeling application-layer overload, e.g., HTTP~429 / MQTT server-busy); gains over equal split vanish under
 lightweight Ed25519/ECDSA signing (HIL-3), kernel TCP loss (HIL-5), or surplus cores
 (HIL-7), though EFF avoids $+15.8\%$--$21.0\%$ AIMD false-throttling and
 $+10.9\%$--$36.8\%$ static-base starvation without threshold tuning; (2) the unpatched Phase~3 Go binary suffered silent SQLite busy-lock ledger omissions

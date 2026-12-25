@@ -83,7 +83,7 @@
 ## Nhóm E - Bản thảo & tài liệu tham khảo
 
 - **E1 - LaTeX, PDF & hình cuối — `E1_latex/`:** Gồm `CLOUD-3-CPU.tex/.pdf` (**12 trang**, 0 lỗi, 0 warning, 0 Overfull, 0 Underfull 10000, Abstract 160 từ / 4 con số, `Table I–VIII`, `Fig. 1–5`, `Alg. 1–4`), `CLOUD-3-CPU-SUPP.tex/.pdf` (**2 trang**, `Tables S-I–S-V`, 0 warning), `ccloud3.bib`, 5 hình PDF vector cuối, và script sinh hình (`make_figures.py`, `plot_envelope_heatmap.py`, `plot_d2_mechanism.py`, `plot_d2_figures.py`).
-- **E2 - Kiểm toán 59/59 mục `.bib` — `E2_bib_doi_audit.csv`:** 49 mục có DOI (45 `HTTP_200_FOUND` + 4 `VERIFIED_DOI_WEB`), 10 mục chỉ có URL được gắn rõ trạng thái `URL_PRESENT_NOT_POLLED` (`0` mục thiếu cả DOI lẫn URL). Đã thay `nist80057` bằng `rfc8017` và `fips186_5`, thêm `steere1999symbiotic`, `huang2022metastable`, `kelly1998pf`, `jalali2000pf`.
+- **E2 - Kiểm toán 59/59 mục `.bib` — `E2_bib_doi_audit.csv`:** Đã sắp xếp lại cả `paper/ccloud3.bib` lẫn `E2_bib_doi_audit.csv` khớp **1:1 đúng thứ tự xuất hiện `[1]..[59]`** trong `CLOUD-3-CPU.bbl` / PDF. Gồm 49 mục có DOI (45 `HTTP_200_FOUND` + 4 `VERIFIED_DOI_WEB`), 1 mục `VERIFIED_WEB_USENIX` (`[10] xing2025`, đã sửa tên tác giả `Qiu, H.` → `Qiu, J.`), và 9 mục `URL_PRESENT_NOT_POLLED` (`0` mục thiếu cả DOI lẫn URL). Đã xác minh trực tuyến cả **`[11] wang2026drl`** (`10.1109/JIOT.2026.3704359`), **`[20] dongare2026`** (`10.1109/JIOT.2026.3703076`), **`[38] mei2026lyap`** (`10.1109/JIOT.2026.3702628`, IEEE IoT-J/dblp/ORCID) và sửa dấu hai chấm tiêu đề **`[44] jalali2000pf`**. Đã thay `nist80057` bằng `rfc8017` và `fips186_5`, thêm `steere1999symbiotic`, `huang2022metastable`, `kelly1998pf`, `jalali2000pf`.
 - **E3 - Tình trạng công bố:** Chưa từng nộp hội nghị/tạp chí nào, chưa từng đăng arXiv.
 
 ---
