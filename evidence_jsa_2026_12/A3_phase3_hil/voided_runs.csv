@@ -1,0 +1,5 @@
+batch,date,run_ids,count,reason,resolution
+HIL-6 Attempt 1,2026-12-24,fair-r1; aimd_static-r1; yield-r1; aimd_static-r2(aborted),3 completed + 1 aborted,"Missing sensor/twin registrations under gw-test-s1/s2 (e1_ack=0, e2_ack=0)",Registered 6 sensor/twin pairs; 30s smoke test passed 4/4
+HIL-1 Disk-Full,2026-12-25,hil1_core/b2_qhat-r7; hil1_core/aimd_rate-r8; hil2_envelope/080P_q70-r5(aborted),2 completed + 1 aborted,HomeServer root disk 100% full from overnight uncompressed TimescaleDB chunks,Dropped 3 overnight synthetic chunks (freed 79 GB); cleanly re-ran replicates
+Legacy Preliminary,pre-2026-12-22,3 provisioning; 5 expired TLS; 15 unbound-deadline,23 runs,Pre-confirmation infrastructure/config failures,Excluded pre-analysis per commit-tagged protocol
+Legacy Pilot Block,pre-2026-12-22,1 multi-sink pilot block,1 block,Host CPU 0 IRQ interference prior to core isolation,Re-run pinned to isolated cores

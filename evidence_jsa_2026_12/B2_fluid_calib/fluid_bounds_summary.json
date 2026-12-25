@@ -1,0 +1,43 @@
+{
+  "sim1_stationary_fluid_X_star_0805P_q40": 0.802,
+  "sim1_fifo_pipelined_upper_bound": 0.8395,
+  "hil1_prior_calibrated_X_star_0708P_q40": 0.8077,
+  "legacy_groupA_measured_X_star": 0.8158,
+  "hil1_yield_measured_X_star": 0.8214,
+  "hil1_all72_measured_X_star": 0.8226,
+  "sim4_mae_vs_B2_all_pp": 1.12,
+  "sim4_mae_vs_B2_nonzero_pp": 1.75,
+  "sim4_mae_vs_B1_all_pp": 27.65,
+  "sim4_105P_fluid_overprediction_ratios": {
+    "q0.90": {
+      "fluid_pct": 0.13,
+      "batsim_pct": 0.06,
+      "ratio": 2.17
+    },
+    "q0.70": {
+      "fluid_pct": 1.5,
+      "batsim_pct": 0.69,
+      "ratio": 2.17
+    },
+    "q0.50": {
+      "fluid_pct": 4.85,
+      "batsim_pct": 2.3,
+      "ratio": 2.11
+    },
+    "q0.40": {
+      "fluid_pct": 7.52,
+      "batsim_pct": 3.76,
+      "ratio": 2.0
+    },
+    "q0.30": {
+      "fluid_pct": 11.02,
+      "batsim_pct": 5.74,
+      "ratio": 1.92
+    }
+  },
+  "sim4_080P_q40_fluid_vs_B1": {
+    "fluid_pct": 6.39,
+    "batsim_pct": 47.2,
+    "sim1_pct": 47.33
+  }
+}

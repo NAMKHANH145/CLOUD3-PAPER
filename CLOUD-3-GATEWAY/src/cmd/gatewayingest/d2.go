@@ -356,22 +356,25 @@ func runD2(cfg d2Config) {
 		clientsOut[s] = c
 	}
 
-	db, err := sql.Open("sqlite", cfg.dbPath)
+	syncMode := "NORMAL"
+	if cfg.fSync {
+		syncMode = "FULL"
+	}
+	sep := "?"
+	if strings.Contains(cfg.dbPath, "?") {
+		sep = "&"
+	}
+	// Apply WAL/synchronous/busy_timeout via DSN _pragma so EVERY pooled connection
+	// inherits them (fixing the Phase-3 SQLITE_BUSY gap where PRAGMA ran on 1 conn).
+	dsn := fmt.Sprintf("%s%s_pragma=journal_mode(WAL)&_pragma=synchronous(%s)&_pragma=busy_timeout(5000)&_pragma=wal_autocheckpoint(1000)", cfg.dbPath, sep, syncMode)
+	db, err := sql.Open("sqlite", dsn)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
 	defer db.Close()
 	db.SetMaxOpenConns(4)
-	syncMode := "NORMAL"
-	if cfg.fSync {
-		syncMode = "FULL"
-	}
 	for _, stmt := range []string{
-		`PRAGMA journal_mode=WAL`,
-		`PRAGMA synchronous=` + syncMode,
-		`PRAGMA wal_autocheckpoint=1000`,
-		`PRAGMA busy_timeout=5000`,
 		`CREATE TABLE IF NOT EXISTS ledger_d2 (
 			sink_id INTEGER NOT NULL,
 			message_id TEXT NOT NULL,
@@ -609,7 +612,7 @@ func runD2(cfg d2Config) {
 			id: uid, sensor: b.SensorID, payload: append([]byte(nil), payload...),
 			samples: int(b.SampleCount), at: arrived.UTC().Format(time.RFC3339Nano),
 		})
-		// Note on unit scaling (d2.go:613, 650, 782 and corresponding earned/attempted updates):
+		// Note on unit scaling (d2.go:628, 665, 797 and corresponding earned/attempted updates):
 		// In the Jetson gateway binary, offered[k] (and earned[k]/attempted[k]) accumulate
 		// raw work units multiplied by prior[k] rather than raw value units u_k. Whenever
 		// yield r_k = ewEarned[k]/ewWork[k] is measured (the normal case for every active
@@ -864,31 +867,63 @@ func runD2(cfg d2Config) {
 			if len(flush) > 0 {
 				var committedSamples int64
 				var commitOK bool
+				// HEAD fix: check every stL/stR/trim error and apply _pragma=busy_timeout(5000)
+				// to all pooled connections before incrementing eCreated[s] or committedSamples.
+				// (The pre-fix Phase-3 binary discarded stL.Exec errors, leaving 2.6-5.5% missing
+				// ledger_d2 rows despite t_drops=0; historical Phase-3 CSVs remain unmodified.)
 				dtFlush := measure(0, func() {
 					tx, terr := db.Begin()
 					if terr != nil {
+						fmt.Fprintf(os.Stderr, "ledger flush begin err: %v\n", terr)
 						return
 					}
 					stL, err1 := tx.Prepare(`INSERT OR IGNORE INTO ledger_d2(sink_id,message_id,payload,samples,nbytes,state,arrived_at) VALUES(?,?,?,?,?,?,?)`)
 					stR, err2 := tx.Prepare(`INSERT INTO analytics_ring(sensor_id,samples,nbytes,arrived_at) VALUES(?,?,?,?)`)
 					if err1 == nil && err2 == nil {
+						createdDelta := make([]int64, cfg.sinks)
+						var sampDelta int64
+						var flushErr error
 						for _, r := range flush {
 							for s := 0; s < cfg.sinks; s++ {
-								_, _ = stL.Exec(s, r.id, r.payload, r.samples, len(r.payload), "pending", r.at)
-								eCreated[s]++
+								if _, err := stL.Exec(s, r.id, r.payload, r.samples, len(r.payload), "pending", r.at); err != nil {
+									flushErr = err
+									break
+								}
+								createdDelta[s]++
 							}
-							_, _ = stR.Exec(r.sensor, r.samples, len(r.payload), r.at)
-							committedSamples += int64(r.samples)
+							if flushErr != nil {
+								break
+							}
+							if _, err := stR.Exec(r.sensor, r.samples, len(r.payload), r.at); err != nil {
+								flushErr = err
+								break
+							}
+							sampDelta += int64(r.samples)
 						}
 						stL.Close()
 						stR.Close()
-						if cfg.qRingMax > 0 {
-							_, _ = tx.Exec(`DELETE FROM analytics_ring WHERE seq <= (SELECT max(seq) - ? FROM analytics_ring)`, cfg.qRingMax)
+						if flushErr == nil && cfg.qRingMax > 0 {
+							if _, err := tx.Exec(`DELETE FROM analytics_ring WHERE seq <= (SELECT max(seq) - ? FROM analytics_ring)`, cfg.qRingMax); err != nil {
+								flushErr = err
+							}
 						}
-						if tx.Commit() == nil {
-							commitOK = true
+						if flushErr == nil {
+							if cerr := tx.Commit(); cerr == nil {
+								for s := 0; s < cfg.sinks; s++ {
+									eCreated[s] += createdDelta[s]
+								}
+								committedSamples = sampDelta
+								commitOK = true
+							} else {
+								fmt.Fprintf(os.Stderr, "ledger flush commit err: %v\n", cerr)
+								_ = tx.Rollback()
+							}
+						} else {
+							fmt.Fprintf(os.Stderr, "ledger flush exec err: %v\n", flushErr)
+							_ = tx.Rollback()
 						}
 					} else {
+						fmt.Fprintf(os.Stderr, "ledger flush prepare err: stL=%v stR=%v\n", err1, err2)
 						if stL != nil {
 							stL.Close()
 						}
@@ -908,6 +943,9 @@ func runD2(cfg d2Config) {
 					u := float64(committedSamples) * prior[0]
 					earned[0] += u
 					attempted[0] += u
+				} else if !commitOK {
+					// Re-prepend failed flush batch so transient lock errors never lose durable rows.
+					lbuf = append(flush, lbuf...)
 				}
 				mu.Unlock()
 			}

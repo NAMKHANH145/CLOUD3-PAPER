@@ -1,0 +1,119 @@
+# Minh chứng - Project CLOUD-3 (Bản sửa đổi lớn JSA / IEEE IoT-J)
+
+- **Repository công khai:** `https://github.com/NAMKHANH145/CLOUD3-PAPER`.
+- **Nhánh gốc (đóng băng đối chiếu gói cũ):** `main` @ `1459c3e` (`2026-12-23T18:01:43+07:00`) — giữ nguyên tuyệt đối, không chỉnh sửa.
+- **Nhánh sửa đổi (gói minh chứng này):** `jsa-major-revision` (mã nguồn Phase 3 tại commit `ead0cb7`, dữ liệu tổng hợp tại `9f91288`, bản vá SQLite `d2.go` & bản thảo cuối tại `HEAD` — chưa `git push`).
+- **Bảo mật & Tình trạng công bố (E3):** Đã quét 0 mật khẩu / khóa TLS / token; toàn bộ IP phòng thí nghiệm và đường dẫn cục bộ trong tài liệu giao thức đã được ẩn danh (`<HOMESERVER_IP>`, `<JETSON_IP>`). Bài báo và mọi phần nội dung liên quan **chưa từng nộp tại bất kỳ hội nghị/tạp chí nào và chưa từng đăng lên arXiv**.
+
+---
+
+## Nhóm A - A1 đến A6
+
+- **A1–A2 - Mã nguồn và đối chiếu commit:** Toàn bộ mã nguồn Go (`CLOUD-3-GATEWAY/`), engine Python/Batsim (`validation/batsim/`), script HIL Phase 3 (`scripts/jsa_hil/`), và bài báo IEEE (`paper/`) nằm trên nhánh `jsa-major-revision`. Bảng ánh xạ chi tiết từng bảng (`Table I–VIII`, `S-I–S-V`), hình (`Fig. 1–5`), thuật toán (`Alg. 1–4`) sang `code_commit`, `data_commit`, đường dẫn log và lệnh chạy nằm tại `A2_commit_map.csv`.
+- **A3 - Log Phase 3 (`HIL-1..HIL-7`) và Legacy (`Group A/B`, `initial B7`):**
+  - `A3_phase3_hil/`: đủ **264/264 CSV** (`hil1_core:72`, `hil2_envelope:72`, `hil3_crypto:36`, `hil4_dead_sink:18`, `hil5_netem:24`, `hil6_esp32:18`, `hil7_c2_tost:24`), **246 file `lg-*.log`**, và `MASTER_NUMBERS.json`. Căn chỉnh đúng **2.00 chu kỳ nguyên 120 s hậu-warmup** `[60 s, 300 s]` nên khôi phục hoàn toàn tính đối xứng `E1/E2` (HIL-1 EFF: `s_E1 = 0.597`, `s_E2 = 0.592`; B6: `0.512 / 0.513`).
+  - `A3_legacy_groupAB/`: lưu nguyên trạng `A3_groupA/` (`n=12`, 8 arm, `~293–294 s = 2.45` chu kỳ gây lệch `s_E1 = 0.548 < s_E2 = 0.671`), `A3_groupA_initial_B7/` (B7 lỗi `X̃ = 0.6940`, `max_wq_err = 0.9835`), và `A3_groupB/` (*post-hoc*, `n=7`, 3 arm, giữ nguyên 2 file phụ `d2-pha2-3arm-c1.jsonl` và `school-wan-rep8-12.bak.jsonl` để minh bạch).
+- **A4 - Kiểm toán TTL 15 s, SQLite WAL & LỖI MẤT DÒNG `ledger_d2` Ở BẢN BINARY PHASE 3 — `A4_ttl_ledger_audit.csv` (61 dòng):**
+  - **Cấu trúc file 61 dòng:** 22 dòng legacy (Group A + Group B, `sqlite_rem` không ghi trong CSV cũ) + 18 dòng HIL-1 (đủ 9 arm × 2 sink) + 18 dòng HIL-2..7 EFF (9 kịch bản × 2 sink) + 3 dòng tổng hợp toàn bộ 264 CSV Phase 3.
+  - **Phát hiện kiểm toán quan trọng (đã công bố trung thực trong bài báo Mục III-B, V-D, V-G & Bảng S-IV):** Ở bản binary Go Phase 3 (`ead0cb7`, `d2.go:365,370-374,877`), `PRAGMA busy_timeout=5000` chỉ áp dụng cho **1 kết nối** trong pool `SetMaxOpenConns(4)`, và lệnh `_, _ = stL.Exec(...)` **bỏ qua lỗi `SQLITE_BUSY`** nhưng vẫn tăng `eCreated[s]++`, `committedSamples`, và trả `s_T = 1.000` với `t_drops = 0`. Các dòng đó vẫn vào hàng đợi RAM (`pending[s]`) để gửi lại, **nhưng bị thiếu khỏi bảng bền vững `ledger_d2` trên đĩa**: trung bình `4.51%` (`321.9` dòng, max `528`) ở HIL-1, `4.20%` HIL-2, `2.88%` HIL-3, `2.69%` HIL-4, `5.53%` HIL-5, `2.59%` HIL-6, và `5.39%` HIL-7 (`yield-r1.csv`: tổng delta đúng `296` dòng). **Đã vá dứt điểm tại `HEAD`** (`d2.go:369,376,888,946`: truyền `_pragma=journal_mode(WAL)&_pragma=synchronous(...)&_pragma=busy_timeout(5000)&_pragma=wal_autocheckpoint(1000)` trên DSN cho mọi kết nối, kiểm tra đủ lỗi `stL`/`stR`/`trim`/`Commit`, rollback và đẩy lại `flush` vào đầu `lbuf` khi lỗi). Toàn bộ 264 CSV Phase 3 lịch sử được **giữ nguyên bản** để minh bạch.
+  - **Làm rõ `wal_bytes`:** Tệp `-wal` chạm ngưỡng `wal_autocheckpoint=1000` (`4.2–4.7 MB`) ngay trong warm-up rồi đi ngang (`0.0–0.9 KiB/s` hậu-warmup; `yield-r1.csv` giữ phẳng `4,437,272 B` từ `t = 60.0 s` đến `300.1 s`), không phải tăng liên tục `14.5 KB/s`. Payload chưa ACK ở 40% (12 batch/s × 2 sink × 3,848 B) tích tụ ở tốc độ `~36.9 KB/s ≈ 133.0 MB/h` (`126.8 MiB/h`).
+  - Trong `HIL-1 EFF`, tổng hết hạn TTL 15 s trên `[0, 300] s` là `1,391.8 / 1,002.5` (`39.0% / 28.1%`, unacked `41.18%`, `sqlite_rem = 2,651.0`, gap `290.9` / `4.07%`). `E1` cao hơn `E2` vì `[0, 60) s` warm-up làm suy giảm `E1` (3 pha xấu vs. 2 pha xấu).
+- **A5 - Giao thức khóa trước — `A5_preanalysis/`:** Gồm 4 file legacy (`CALIBRATION.md`, `CANONICAL-TESTS.md`, `EVIDENCE.md`, `SETUP.md`), `PROTOCOL_SIM.md` (Phase 2), và `jsa_hil_protocol.md` (đã ẩn danh IP/đường dẫn lab). Group A commit `15f3f13`, Group B commit `68f92c7` (post-hoc sau khi vá B7).
+- **A6 - Danh sách lượt chạy bị loại — `A3_phase3_hil/voided_runs.csv`:** Toàn bộ đều bị loại **trước phân tích** do lỗi hạ tầng/cấu hình: `23` run sơ bộ + `1` pilot block legacy; `3` run + `1` aborted ở HIL-6 lần 1 (thiếu đăng ký sensor/twin dưới `gw-test-s1`/`s2`, `e1_ack=e2_ack=0`); `2` replicate HIL-1 (`b2_qhat-r7`, `aimd_rate-r8`) + `1` aborted HIL-2 (`080P_q70-r5`) do đầy đĩa `/` trên HomeServer từ các chunk TimescaleDB chưa nén (đã dọn 79 GB và chạy lại sạch). **0 run hợp lệ bị loại sau phân tích.**
+
+---
+
+## Nhóm B - Mô phỏng và mô hình
+
+- **B1 - Batsim/SimGrid Phase 2 & Legacy — `B1_batsim/`:** Lưu toàn bộ log legacy và kết quả Phase 2 (`sim1_30seed.json`, `sim1_30seed_perseed.json`, `sim2_dead_from_start.json`, `sim3_b8_sweep.json`, `sim4_envelope_30cell.json`, `sim5_weight_sensitivity.json`, `sim6_prop1_verify.json`, `qrateslow_invariance_check.json`, `run_phase2_sim.py`, `plot_envelope_heatmap.py`).
+  - **SIM-1 (30 seed, `0.80P, q=0.40`):** `B8-rate 0.8218`, `B8 orig. 0.8147`, `EFF 0.8118`, `B10 0.8111` (EFF thắng `26/30`, `+0.08%`, `p_Holm = 0.0012`), thắng `30/30` với 9 baseline còn lại. Bản vá `qRateSlow` chỉ làm lệch tối đa `0.000145 <= 0.0005`.
+  - **SIM-2 (sink chết từ `t=0`):** Bản vá D1 nâng EFF từ `0.2628` (`Qrej = 99.45%`) lên `0.7499` (bằng B10 `0.7499`, ngang B8 `0.7500`).
+  - **SIM-3 (8 cấu hình AIMD × 11 ô, 880 run, chỉ Batsim):** `B8-rate (+2/ep)` đạt `0.7956` vs. `0.7936` gốc; `c_min=4` tụt xuống `0.7607` do pinning.
+  - **SIM-4 (30 ô, 10 seed/ô):** Fluid MAE vs. B2 = `1.12 pp` (`1.75 pp` trên 19 ô khác 0), **dự đoán cao hơn** Batsim trên `15/15` ô bão hòa `q<1` (`1.92×–2.17×` ở `1.05P`) và **thấp hơn** ở `0.65P` (`0.02–0.06% vs. 1.20–2.35%`). Ở `(0.80P, q=0.40)` vs. B1: fluid `+6.39%` vs. Batsim `+47.20%` (sụp `s_Q→0.003`). AIMD (B8 gốc) thắng EFF ở **`13/15` ô mất gói (`13/18` tổng) vùng `0.80P–1.05P`** (`-0.16%` đến `-4.05%`).
+  - **SIM-6 (LP knapsack thực):** `min(X_EFF / X*) = 0.9499`, `min(X_wf / X*) = 0.9341 >= 2/(1+√4) = 0.6667`, Prop. 1(c) đúng trên `8/30` ô bão hòa (`wf/X* = 1.0000`).
+- **B2 - Hiệu chuẩn mô hình fluid — `B2_fluid_calib/`:** Lưu log legacy + `recompute_sim6.py` + `fluid_bounds_summary.json`: `SIM-1` fluid tĩnh `0.8020`, cận trên FIFO-pipelined `0.8395` (giải thích EFF/B8/B8r vượt `0.8020` do *backlog carry-over*), `HIL-1` prior `0.8077`, đo thực Group A `0.8158`, `HIL-1` yield-measured `0.8214`, all-72-run `0.8226`.
+- **B3 - Python / Go `schedsim` Table V & định nghĩa node — `B3_schedsim_tableV/`:** Lưu log `batsim-matrix.jsonl`, `seeds-matrix.jsonl`, `windowed-seeds.jsonl` cùng `measurements/`. Trong dải `1,200–3,200 nodes`, mỗi "node" là **nguồn sinh tải ảo** tham số hóa từ phân bố inter-arrival/kích thước gói đo trên `esp32s3-01` dồn vào 1 gateway.
+
+---
+
+## Nhóm C - Testbed và dữ liệu thực tế
+
+- **C1 - Ảnh & sơ đồ kết nối (đã ẩn danh):** `C1_testbed_photo.jpg` chụp đủ Jetson Nano + 3 bo ESP32 (ESP32-CAM, ESP32 DevKit, ESP32-S3 SuperMini).
+
+```text
+[3 ESP32 thật: cam-01 / d-01 / s3-01]          (HIL-6 live)
+   └─ Wi-Fi LAN TCP :1886 ──► [Jetson Nano: Mosquitto 1.4.15
+                                 + gatewayingest (Go, taskset -c 0 / -c 2,3 cho C=2)
+                                 + SQLite WAL ledger_d2]
+[lg-x86 load generator]                        (HIL-1..5, 7 & legacy Group A/B)
+   └─ TLS :8883 ────────────►    ▲
+                                 │  WAN / Tailscale MQTT TLS :18883 (ack/nack / tc netem)
+                                 ▼
+              [HomeServer <HOMESERVER_IP>: MQTT :18883 / HTTP :18081
+               + PostgreSQL 16.16 / TimescaleDB 2.32.1]
+```
+
+- **C2 - Phiên bản phần cứng / phần mềm:**
+
+| Thành phần | Phiên bản / cấu hình thực tế |
+| :--- | :--- |
+| Jetson Nano | Kernel `4.9.337-tegra`, L4T `R32.7.6` (`t210ref`, `aarch64`), `tegrastats`, xung khóa cứng `1,479 MHz` |
+| Ghim nhân CPU | `taskset -c 0` cho `C_cpu=1` (`P=0.90`); `taskset -c 2,3` cho HIL-7 `C_cpu=2` (`P=1.90`) |
+| Go | `go.mod`: `go 1.27.2`; SDK build: `go1.27.4 linux/amd64` (cross-compile `arm64` cho Jetson) |
+| Mosquitto Jetson / HomeServer | `1.4.15` (Jetson LAN `:1886` / TLS `:8883`); `2.1.4` (HomeServer container `:18883`) |
+| Firmware ESP32 | ESP-IDF `6.1.1` (`esp32cam-01`, `esp32d-01`, `esp32s3-01`) |
+| HomeServer DB | Fedora 44 (`7.2.9-200.fc44.x86_64`, i5-9400F, 7.7 GiB RAM); PostgreSQL `16.16`, TimescaleDB `2.32.1` |
+| Mô phỏng | Batsim `4.2.1` / SimGrid `3.35`, Go `schedsim`, Python discrete-event |
+
+- **C3 - Trace ESP32 gốc — `C3_esp32_traces/`:** Giữ nguyên bản 11/11 trace gốc từ `esp32s3-01` (Hà Nội, 26/11/2026) và 3 file CSV tóm tắt.
+- **C4 - Nguồn tải:** `HIL-1..5, 7` và legacy Group A/B dùng `lg-x86` tất định qua TLS `:8883`; **`HIL-6` dùng 3 bo ESP32 vật lý phát đồng thời (`~14.13 msg/s`, 40 mẫu/batch) qua LAN `:1886`**.
+- **C5 - `tegrastats` & toàn vẹn phần cứng — `C5_tegrastats/`:** Đủ **264/264 file `tegrastats-*.log` gốc** kèm bảng tổng hợp `tegrastats_summary.csv`. Toàn bộ 264 run: `t_drops = 0`, `cpu_khz = 1,479,000` (0 lần giảm xung), `temp_c ∈ [30.0, 35.5] °C`, công suất `POM_5V_IN` trung bình `2,515.9 mW` (`2.516 W`).
+
+---
+
+## Nhóm D - Trả lời 4 câu hỏi cài đặt (kèm `file:line`)
+
+1. **D1 - Lỗi khởi động `E_k == 0` giữ prior `π_k`:** **Đã vá** ở `internal/schedsim/policy.go` (nhánh `jsa-major-revision`): đổi điều kiện sang `in.Work[k] > epsWork` (Algorithm 1). **Lưu ý `HIL-4`:** trong `d2.go:628,665,797`, `offered[k]` được nhân với `prior[k]`, khiến nhánh cũ `yield_old` vô tình kẹp về `w_min` trên phần cứng thật; do đó **`SIM-2` (`0.2628 → 0.7499`) là bằng chứng hồi quy chính cho D1**.
+2. **D2 - `inflight` khi NACK/timeout:** Giảm đúng trong `d2.go` (khi NACK và khi timeout reap) và đã bổ sung vào pseudocode `Algorithm 4`.
+3. **D3 - B8 AIMD & tham số hóa:** `aimdCap[s]` giảm một nửa (min `1`) khi có NACK và tăng `+1` (`B8 orig.`) hoặc `+2` (`B8-rate`) mỗi epoch ACK sạch; đã tham số hóa ngưỡng/min-cap/inc-step trong Phase 1–2 (quét `θ_NACK`, `c_min` chỉ chạy trên Batsim `SIM-3`).
+4. **D4 - Backoff & lỗi SQLite `ledger_d2`:** `retryBackoffDur` được gắn cho baseline `B9 (ExpBackoff)` trên cả SIM-1 và HIL-1. **Bổ sung mới:** Đã vá lỗi bỏ qua lỗi `stL.Exec` và `busy_timeout` chỉ áp 1 connection ở `d2.go:369,376,888,946` (`HEAD`).
+
+---
+
+## Nhóm E - Bản thảo & tài liệu tham khảo
+
+- **E1 - LaTeX, PDF & hình cuối — `E1_latex/`:** Gồm `CLOUD-3-CPU.tex/.pdf` (**12 trang**, 0 lỗi, 0 warning, 0 Overfull, 0 Underfull 10000, Abstract 160 từ / 4 con số, `Table I–VIII`, `Fig. 1–5`, `Alg. 1–4`), `CLOUD-3-CPU-SUPP.tex/.pdf` (**2 trang**, `Tables S-I–S-V`, 0 warning), `ccloud3.bib`, 5 hình PDF vector cuối, và script sinh hình (`make_figures.py`, `plot_envelope_heatmap.py`, `plot_d2_mechanism.py`, `plot_d2_figures.py`).
+- **E2 - Kiểm toán 59/59 mục `.bib` — `E2_bib_doi_audit.csv`:** 49 mục có DOI (45 `HTTP_200_FOUND` + 4 `VERIFIED_DOI_WEB`), 10 mục chỉ có URL được gắn rõ trạng thái `URL_PRESENT_NOT_POLLED` (`0` mục thiếu cả DOI lẫn URL). Đã thay `nist80057` bằng `rfc8017` và `fips186_5`, thêm `steere1999symbiotic`, `huang2022metastable`, `kelly1998pf`, `jalali2000pf`.
+- **E3 - Tình trạng công bố:** Chưa từng nộp hội nghị/tạp chí nào, chưa từng đăng arXiv.
+
+---
+
+## Nhóm F - Tiến độ yêu cầu thực nghiệm bổ sung (F1–F5 — ĐÃ HOÀN TẤT)
+
+| Mục | Nội dung yêu cầu của thầy Vinh | Trạng thái | Minh chứng & kết quả chính |
+| :--- | :--- | :--- | :--- |
+| **F1** | Vá D1, bias-correct EWMA, `B9`, `B10`, 84 vector 1-ULP, Batsim `SIM-1..6` | **ĐÃ XONG** | `B1_batsim/` (`SIM-1..6`, `qRateSlow` invariance `<=0.00015`, 84/84 parity `0.0`) |
+| **F2** | HIL mở rộng các điểm `q ≠ 0.40` & tải nhẹ (`HIL-2`) | **ĐÃ XONG** | `A3_phase3_hil/hil2_envelope/` (72 CSV): `0.80P q=0.70/0.20` EFF thắng `+1.10%–7.31%`; `0.50P` tránh `+15.83%` false-throttle |
+| **F3** | Quét chữ ký nhẹ Ed25519 / ECDSA-P256 (`HIL-3`) | **ĐÃ XONG** | `A3_phase3_hil/hil3_crypto/` (36 CSV): `1.73 / 1.83 ms/att` (vs. RSA-3072 `25.4 ms`), hòa B1, tránh `+20.8%–21.0%` AIMD |
+| **F4** | End-to-end 3 bo ESP32 thật + 2 sink (`HIL-6`) | **ĐÃ XONG** | `A3_phase3_hil/hil6_esp32/` (18 CSV): `s_E1=s_E2=0.548`, thắng B1 `+8.10%`, thua B8 `-0.83%` |
+| **F5** | Tiêm lỗi mạng thực `tc netem` (`HIL-5`) + `HIL-4` dead sink + `HIL-7` `C_cpu=2` | **ĐÃ XONG** | `hil5_netem/` (24 CSV, hòa trong `0.9%`), `hil4_dead_sink/` (18 CSV, thua B8 `-1.34%`), `hil7_c2_tost/` (24 CSV, TOST `[-1.47%, +1.08%]`) |
+
+---
+
+## Phụ lục - Hướng dẫn thư mục, cột và đơn vị trong gói
+
+| Đường dẫn | Nội dung chính | Cột / trường tiêu biểu & đơn vị |
+| :--- | :--- | :--- |
+| `A2_commit_map.csv` | Ánh xạ Bảng I–VIII, S-I–S-V, Hình 1–5, Alg. 1–4 | `item`, `code_commit`, `data_commit`, `raw_log_path`, `command`, `status` |
+| `A3_phase3_hil/` | 264 CSV Phase 3 + 246 `lg-*.log` + `MASTER_NUMBERS.json` + `voided_runs.csv` | `xtilde`, `s_T..s_Q`, `f_*`, `w_*`, `e1_crt`, `e2_crt`, `e{1,2}_{att,ack,nack,to,ttl}`, `sqlite_rem`, `t_drops`, `wal_bytes` (`B`), `temp_c` (`°C`), `cpu_khz` (`kHz`) |
+| `A3_legacy_groupAB/` | Log gốc Group A (`n=12`), Group B (`n=7`), initial B7 | Như `CLOUD3_Evidence_20261224/` |
+| `A4_ttl_ledger_audit.csv` | Kiểm toán 61 dòng (22 legacy + 39 Phase 3) | `batches_created`, `created_source` (`EXACT_CSV`/`EST_12BPS`), `unacked_pct` (`%`), `sqlite_rem_mean`, `ledger_gap_rows`, `ledger_gap_pct` (`%`) |
+| `A5_preanalysis/` | 4 file `.md` legacy + `PROTOCOL_SIM.md` + `jsa_hil_protocol.md` (đã ẩn danh) | Giao thức khóa trước |
+| `B1_batsim/` | Log Batsim legacy & Phase 2 (`SIM-1..6`) + script | `X`, `s{T,E1,E2,Q}`, `omega_e`, `gain_vs_*_pct`, `fluid_vs_*_pct`, `wf_over_xstar` |
+| `B2_fluid_calib/` | Hiệu chuẩn Day-1, `recompute_sim6.py`, `fluid_bounds_summary.json` | Cận `X̃*` & tỷ lệ fluid vs. Batsim |
+| `B3_schedsim_tableV/` | Log Python/Go `schedsim` Bảng V + `measurements/` | JSONL / CSV gốc |
+| `C1_testbed_photo.jpg` | Ảnh thật Jetson Nano + 3 bo ESP32 | JPEG |
+| `C3_esp32_traces/` | 11 trace gốc `esp32s3-01` + 3 CSV tóm tắt | Nguyên bản không chỉnh sửa |
+| `C5_tegrastats/` | 264 file `tegrastats-*.log` + `tegrastats_summary.csv` | `pom_5v_in_mean_mW` (`mW`), `temp_c_{min,max}` (`°C`), `cpu_khz_{min,max}` (`kHz`) |
+| `E1_latex/` | Bản cuối `CLOUD-3-CPU.{tex,pdf}`, `CLOUD-3-CPU-SUPP.{tex,pdf}`, `ccloud3.bib`, hình & script | LaTeX / BibTeX / PDF / Python |
+| `E2_bib_doi_audit.csv` | Kiểm toán 59/59 mục `.bib` | `idx`, `key`, `type`, `year`, `doi`, `url`, `flag`, `title`, `crossref_status`, `crossref_title` |

@@ -8,6 +8,7 @@ matplotlib.use("Agg")
 matplotlib.rcParams["pdf.fonttype"] = 42
 matplotlib.rcParams["ps.fonttype"] = 42
 import matplotlib.pyplot as plt
+from matplotlib.patches import Rectangle
 import numpy as np
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -80,6 +81,13 @@ def main():
             axes[1].text(j, i, txt, ha="center", va="center", fontsize=8.5,
                          fontweight="bold" if abs(v) >= 6.0 or v < -0.05 else "normal",
                          color="white" if abs(v) > vlim * 0.55 else "#111111")
+            # Highlight all 13 AIMD-win cells with a crisp dashed border so pale cells stand out
+            if v < -0.05:
+                axes[1].add_patch(Rectangle(
+                    (j - 0.46, i - 0.46), 0.92, 0.92,
+                    fill=False, edgecolor="#8B0000", linewidth=1.05,
+                    linestyle=(0, (3, 1.5)), zorder=4
+                ))
     cb1 = fig.colorbar(im1, ax=axes[1], shrink=0.90, pad=0.03)
     cb1.ax.tick_params(labelsize=8.5)
 

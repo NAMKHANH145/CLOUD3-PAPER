@@ -1,0 +1,4 @@
+trace,connected_tx,beta,bytes_mean,pub_us_mean,pub_us_median,pub_us_p95,pub_us_p99,rssi_mean,heap_min,dt_ms_mean,dt_ms_p95,encode_100_us
+trace2-rate1000-int25.txt,438,100,930.5,5647.6,2126.5,3038,86494,-63.5,176644,115.5,114.11404609680176,
+trace2-rate1000-int500.txt,86,100,931.2,2395.2,2222.0,2913,3703,-64.5,186628,587.0,588.5729789733887,
+trace2-rate2000-int100.txt,334,100,930.3,2301.1,2114.5,3055,3537,-67.8,178732,187.5,188.79294395446777,

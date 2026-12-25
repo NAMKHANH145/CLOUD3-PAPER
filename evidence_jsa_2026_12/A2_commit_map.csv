@@ -1,0 +1,22 @@
+item,code_commit,data_commit,raw_log_path,command,status
+Table I (Related work),main@1459c3e,jsa-major-revision@HEAD,E1_latex/CLOUD-3-CPU.tex,pdflatex paper/CLOUD-3-CPU.tex,VERIFIED
+Table II (Notation),ead0cb7,jsa-major-revision@HEAD,E1_latex/CLOUD-3-CPU.tex,pdflatex paper/CLOUD-3-CPU.tex,VERIFIED
+Table III (Testbed),ead0cb7,9f91288,C1_testbed_photo.jpg; C5_tegrastats/tegrastats_summary.csv,See Nhóm C in README.md,VERIFIED
+"Table IV (Baselines B1-B10, B8-rate)",ead0cb7,jsa-major-revision@HEAD,CLOUD-3-GATEWAY/src/cmd/gatewayingest/d2.go; validation/batsim/sched.py,go test ./...; python3 test_parity.py,VERIFIED
+Table V (Python decoupled / Table V),8bf6902 / 1459c3e,1459c3e,B3_schedsim_tableV/,python3 validation/batsim/run_matrix.py; run_seeds.py; run_windowed_seeds.py,ARCHIVED_LEGACY
+Table VI (Batsim SIM-1 30-seed),ead0cb7,9f91288,B1_batsim/sim1_30seed.json; B1_batsim/sim1_30seed_perseed.json,python3 results_jsa_2026_12/sim/run_phase2_sim.py --sim 1,VERIFIED
+"Table VII Panel A (HIL-1 n=8, 2.00 cycles)",ead0cb7,9f91288,A3_phase3_hil/hil1_core/*.csv,bash scripts/jsa_hil/run_batch1.sh (hil1),VERIFIED_NOTE_SQLITE_GAP
+Table VII Panel B (Legacy Group A n=12),68f92c7,1459c3e,A3_legacy_groupAB/A3_groupA/d2-confirm-s2-q40-c1.jsonl,bash validation/hil/run_d2_confirmation_overnight.sh,VERIFIED_LEGACY
+Table VIII (Phase-3 HIL-2..HIL-7),ead0cb7,9f91288,A3_phase3_hil/hil{2..7}_*/*.csv,bash scripts/jsa_hil/run_batch1.sh; run_batch2.sh; run_hil6_esp32.sh,VERIFIED_NOTE_SQLITE_GAP
+Table S-I (x86 gzip-9 n=10),8bf6902,1459c3e,validation/hil/data/revised-e4.jsonl,bash validation/hil/b2_campaign.sh (x86),VERIFIED_LEGACY
+Table S-II (Jetson multi-regime n=10),8bf6902,1459c3e,validation/hil/data/revised-fsm-*.jsonl; revised-jetson.jsonl,bash validation/hil/a3_reps.sh / a5_e1.sh,VERIFIED_LEGACY
+Table S-III (3-tier drainage n=10),8bf6902,1459c3e,validation/hil/data/revised-3tier-backlog-n10.jsonl,python3 validation/hil/run_hil.py (3-tier),VERIFIED_LEGACY
+Table S-IV (TTL/WAL/ledger-gap audit),ead0cb7 / HEAD,9f91288,A4_ttl_ledger_audit.csv,Recomputed from raw CSVs in A3_phase3_hil/ and A3_legacy_groupAB/,VERIFIED
+"Table S-V (4-weight, SIM-3, Group B)",ead0cb7,9f91288 / 1459c3e,B1_batsim/sim3_b8_sweep.json; sim5_weight_sensitivity.json; A3_legacy_groupAB/A3_groupB/,python3 scripts/jsa_hil/build_master_numbers.py,VERIFIED
+Fig. 1 (3-tier testbed architecture),jsa-major-revision@HEAD,jsa-major-revision@HEAD,E1_latex/figures/f1-architecture.pdf,python3 paper/make_figures.py,VERIFIED
+Fig. 2 (Phase-3 HIL-1 dynamics),ead0cb7,9f91288,A3_phase3_hil/hil1_core/yield-r1.csv; E1_latex/figures/f_d2_mechanism.pdf,python3 validation/hil/plot_d2_mechanism.py,VERIFIED
+Fig. 3 (30-cell operating envelope heatmap),ead0cb7,9f91288,B1_batsim/sim4_envelope_30cell.json; E1_latex/figures/f_envelope_heatmap.pdf,python3 results_jsa_2026_12/sim/plot_envelope_heatmap.py,VERIFIED
+Fig. 4 (Single-sink coupled controls),1459c3e,1459c3e,E1_latex/figures/f8-hil.pdf,python3 paper/make_figures.py,VERIFIED_LEGACY
+Fig. 5 (150s durability weight),8bf6902,1459c3e,validation/hil/data/revised-durability-n5.jsonl; E1_latex/figures/f16-durability-w.pdf,python3 paper/make_figures.py,VERIFIED_LEGACY
+Algs. 1-4 (Scheduler & ACK handler),ead0cb7 / HEAD,jsa-major-revision@HEAD,CLOUD-3-GATEWAY/src/internal/schedsim/policy.go; cmd/gatewayingest/d2.go,go test ./...; python3 test_parity.py (84/84 0 ULP),VERIFIED
+Supplementary PDF (Tables S-I..S-V),jsa-major-revision@HEAD,9f91288,E1_latex/CLOUD-3-CPU-SUPP.pdf,pdflatex paper/CLOUD-3-CPU-SUPP.tex (2 passes),VERIFIED

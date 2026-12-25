@@ -128,9 +128,9 @@ left_lines = [
     ("   — HIL-1..5, 7",                 1.48, "#333333"),
     ("• 3× Live ESP32 (LAN :1886)",      1.26, "#1A1A1A"),
     ("   — HIL-6",                       1.08, "#333333"),
-    ("• 1× ESP32-S3 — Table V replay",   0.86, "#1A1A1A"),
+    ("• 1× ESP32-S3 recorded trace",     0.86, "#1A1A1A"),
     ("• Local queries Q (40 Hz,",        0.66, "#005A8D"),
-    ("   200 ms SLA)",                   0.50, "#005A8D"),
+    ("   200 ms SLA, multi-sink)",       0.50, "#005A8D"),
 ]
 for txt, y_pos, col in left_lines:
     ax.text(0.11, y_pos, txt, ha="left", va="center",
