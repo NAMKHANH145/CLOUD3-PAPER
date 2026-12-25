@@ -135,6 +135,27 @@ def fluid_opt_s2(dT, dE, dQ, q):
     return pred.predict_scenario(d_cores, phases, P_OPT)
 
 
+def lp_opt_s2(dT, dE, dQ, q, p_opt=P_OPT):
+    """True fractional-knapsack LP optimum X_tilde* (Eqs. 11-12), duty-averaged over the 2 symmetric phases."""
+    d_cores = [dT * p_opt, dE * p_opt, dE * p_opt, dQ * p_opt]
+    phases = [(0.5, [1.0, q, 1.0, 1.0]), (0.5, [1.0, 1.0, q, 1.0])]
+    K = 4
+    x_tot = 0.0
+    for phi, q_vec in phases:
+        dem = [d_cores[k] / max(q_vec[k], 1e-12) for k in range(K)]
+        delta = [q_vec[k] / max(d_cores[k], 1e-12) for k in range(K)]
+        order = sorted(range(K), key=lambda k: -delta[k])
+        rem = p_opt
+        f = [0.0] * K
+        for k in order:
+            alloc = min(dem[k], rem)
+            f[k] = alloc
+            rem -= alloc
+        s = [min(1.0, f[k] / dem[k]) for k in range(K)]
+        x_tot += phi * (sum(s) / K)
+    return x_tot
+
+
 def main():
     port_ctr = 47000
     def next_port():
@@ -358,11 +379,13 @@ def main():
     sim4_cells = []
     errs_b2_all, errs_b2_nz, errs_b1_all = [], [], []
     prop1_a_min = 999.0
+    prop1_a_min_wf = 999.0
     prop1_c_checks = []
     for rlab, dT, dE, dQ in loads:
         for q in qs:
             fl = fluid_opt_s2(dT, dE, dQ, q)
-            x_star = fl["policies"]["yield"]["X"]
+            x_wf = fl["policies"]["yield"]["X"]
+            x_star = lp_opt_s2(dT, dE, dQ, q)
             eff_recs = [res4[f"{rlab}|q={q:.2f}|EFF"][s] for s in sim4_seeds]
             b1_recs = [res4[f"{rlab}|q={q:.2f}|B1"][s] for s in sim4_seeds]
             b2_recs = [res4[f"{rlab}|q={q:.2f}|B2"][s] for s in sim4_seeds]
@@ -386,23 +409,34 @@ def main():
                 errs_b2_nz.append(abs(g_b2 - fl_b2))
             errs_b1_all.append(abs(g_b1 - fl_b1))
             ratio = eff_m / x_star
+            ratio_wf = x_wf / x_star
             prop1_a_min = min(prop1_a_min, ratio)
-            # Prop 1(c) check: max_{k != E_deg} (d_k / delta_k) <= (P - sum_{i != E_deg} d_i) / delta_{E_deg}
-            d_vec = [dT * P_OPT, dE * P_OPT, dE * P_OPT, dQ * P_OPT]
-            delta_vec = [1.0 / d_vec[0], 1.0 / d_vec[1], q / d_vec[2], 1.0 / d_vec[3]]
-            lhs = max(d_vec[i] / delta_vec[i] for i in (0, 1, 3))
-            rhs = (P_OPT - (d_vec[0] + d_vec[1] + d_vec[3])) / delta_vec[2]
-            c_holds = lhs <= rhs + 1e-12
-            prop1_c_checks.append({"regime": rlab, "q": q, "lhs": round(lhs, 5), "rhs": round(rhs, 5), "holds": c_holds, "eff_over_xstar": round(ratio, 4)})
+            prop1_a_min_wf = min(prop1_a_min_wf, ratio_wf)
+            # Prop 1(c) check: saturated AND strict dominance AND Eq. (16)
+            d_cores = [dT * P_OPT, dE * P_OPT, dE * P_OPT, dQ * P_OPT]
+            q_vec = [1.0, 1.0, q, 1.0]
+            dem_vec = [d_cores[i] / max(q_vec[i], 1e-12) for i in range(4)]
+            delta_vec = [q_vec[i] / max(d_cores[i], 1e-12) for i in range(4)]
+            saturated = sum(dem_vec) > P_OPT + 1e-12
+            strict_dom = min(delta_vec[i] for i in (0, 1, 3)) > delta_vec[2] + 1e-12
+            lhs = max(dem_vec[i] / delta_vec[i] for i in (0, 1, 3))
+            rhs = (P_OPT - (dem_vec[0] + dem_vec[1] + dem_vec[3])) / delta_vec[2]
+            c_holds = bool(saturated and strict_dom and (lhs <= rhs + 1e-12))
+            prop1_c_checks.append({
+                "regime": rlab, "q": q, "saturated": saturated, "strict_dom": strict_dom,
+                "lhs": round(lhs, 5), "rhs": round(rhs, 5), "holds": c_holds,
+                "X_star": round(x_star, 5), "X_wf": round(x_wf, 5),
+                "eff_over_xstar": round(ratio, 4), "wf_over_xstar": round(ratio_wf, 4),
+            })
             sim4_cells.append({
                 "regime": rlab, "q": q, "healthy_frac": round(dT + dE + dQ, 3),
                 "omega_e_mean": round(om_m, 4),
-                "X_star": round(x_star, 4), "EFF": round(eff_m, 4),
+                "X_star": round(x_star, 5), "X_wf": round(x_wf, 5), "EFF": round(eff_m, 4),
                 "B1": round(b1_m, 4), "B2": round(b2_m, 4), "B8": round(b8_m, 4), "B8r": round(b8r_m, 4),
                 "gain_vs_B2_pct": round(g_b2, 2), "fluid_vs_B2_pct": round(fl_b2, 2),
                 "gain_vs_B1_pct": round(g_b1, 2), "fluid_vs_B1_pct": round(fl_b1, 2),
                 "gain_vs_B8_pct": round(g_b8, 2), "gain_vs_B8r_pct": round(g_b8r, 2),
-                "eff_over_xstar": round(ratio, 4),
+                "eff_over_xstar": round(ratio, 4), "wf_over_xstar": round(ratio_wf, 4),
             })
     mae_b2_all = statistics.fmean(errs_b2_all)
     mae_b2_nz = statistics.fmean(errs_b2_nz) if errs_b2_nz else 0.0
@@ -448,7 +482,8 @@ def main():
     sim6 = {
         "prop1a_theoretical_lower_bound": round(bound_a, 4),
         "prop1a_min_observed_ratio": round(prop1_a_min, 4),
-        "prop1a_all_hold": prop1_a_min >= bound_a,
+        "prop1a_min_wf_ratio": round(prop1_a_min_wf, 4),
+        "prop1a_all_hold": (prop1_a_min >= bound_a) and (prop1_a_min_wf >= bound_a),
         "prop1c_checks": prop1_c_checks,
     }
     json.dump(sim6, open(os.path.join(OUT_DIR, "sim6_prop1_verify.json"), "w"), indent=2)
@@ -483,6 +518,8 @@ def main():
     for i in range(len(rlabs)):
         for j in range(len(qs)):
             v = mat_eff_b2[i, j]
+            if abs(v) < 0.05:
+                v = 0.0
             axes[0].text(j, i, f"{v:+.1f}", ha="center", va="center", fontsize=6.5,
                          color="white" if v > float(mat_eff_b2.max()) * 0.55 else "black")
     fig.colorbar(im0, ax=axes[0], shrink=0.88, pad=0.03)
@@ -496,6 +533,8 @@ def main():
     for i in range(len(rlabs)):
         for j in range(len(qs)):
             v = mat_eff_b8[i, j]
+            if abs(v) < 0.05:
+                v = 0.0
             axes[1].text(j, i, f"{v:+.1f}", ha="center", va="center", fontsize=6.5,
                          color="white" if abs(v) > vlim * 0.55 else "black")
     fig.colorbar(im1, ax=axes[1], shrink=0.88, pad=0.03)
@@ -513,7 +552,7 @@ def main():
         f"- **Best B8-rate config (from SIM-3):** `{best_b8_name}` ({best_b8_env}), mean `X̃` across 11 cells = `{cfg_scores[best_b8_name]:.4f}`",
         f"- **SIM-1 fluid upper bound:** `X̃* = {x_star_sim1:.4f}` (Batsim EFF = `{sim1_rows['EFF']['X_mean']:.4f}` = `{sim1_rows['EFF']['pct_of_Xstar']:.2f}%` of `X̃*`)",
         f"- **SIM-4 MAE vs. B2:** overall = `{mae_b2_all:.2f} pp`, non-zero cells (`n={len(errs_b2_nz)}`) = `{mae_b2_nz:.2f} pp`, vs. B1 = `{mae_b1_all:.2f} pp`",
-        f"- **SIM-6 Prop. 1(a):** min `X̃_EFF / X̃* = {prop1_a_min:.4f}` >= `2/(1+sqrt(4)) = 0.6667` (`all_hold={prop1_a_min >= bound_a}`)",
+        f"- **SIM-6 Prop. 1(a):** min `X̃_EFF / X̃* = {prop1_a_min:.4f}`, min `X̃_wf / X̃* = {prop1_a_min_wf:.4f}` >= `2/(1+sqrt(4)) = 0.6667` (`all_hold={(prop1_a_min >= bound_a) and (prop1_a_min_wf >= bound_a)}`)",
         "",
         "## SIM-1 — Primary Batsim Benchmark (`K=4, q=0.40, n=30` seeds, bias-corrected + D1 fix)",
         "| Policy | X̃ (mean ± SD) | % of X̃* | s_T | s_E1 | s_E2 | s_Q | ω_E1 | ω_E2 | Qrej% | Rel vs EFF | Wins | p_Holm |",

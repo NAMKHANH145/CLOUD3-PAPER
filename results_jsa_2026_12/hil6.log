@@ -1,0 +1,47 @@
+=== HIL-6 PRE-CHECK: verifying 3 live ESP32 topics on root@100.80.1.14:1886 ===
+Detected topics: gateways/gw-test/telemetry/esp32cam-01 gateways/gw-test/telemetry/esp32d-01 gateways/gw-test/telemetry/esp32s3-01 
+[OK] All 3 ESP32 boards live.
+=== HIL-6 START: 2026-12-24T04:53:43+07:00 (N_HIL6=6, q=0.40, dur=60+240s) ===
+--- Block rep=1 order=(fair aimd_static yield) ---
+[04:53:43] [RUN ] hil6 fair r1
+[04:59:45] [DONE] hil6 fair r1 -> results_jsa_2026_12/hil/hil6_esp32/fair-r1.csv (704 lines)
+[04:59:45] [RUN ] hil6 aimd_static r1
+[05:05:47] [DONE] hil6 aimd_static r1 -> results_jsa_2026_12/hil/hil6_esp32/aimd_static-r1.csv (717 lines)
+[05:05:47] [RUN ] hil6 yield r1
+[05:11:51] [DONE] hil6 yield r1 -> results_jsa_2026_12/hil/hil6_esp32/yield-r1.csv (719 lines)
+--- Block rep=2 order=(aimd_static yield fair) ---
+[05:11:51] [RUN ] hil6 aimd_static r2
+[05:17:53] [DONE] hil6 aimd_static r2 -> results_jsa_2026_12/hil/hil6_esp32/aimd_static-r2.csv (719 lines)
+[05:17:53] [RUN ] hil6 yield r2
+[05:23:57] [DONE] hil6 yield r2 -> results_jsa_2026_12/hil/hil6_esp32/yield-r2.csv (713 lines)
+[05:23:57] [RUN ] hil6 fair r2
+[05:30:01] [DONE] hil6 fair r2 -> results_jsa_2026_12/hil/hil6_esp32/fair-r2.csv (704 lines)
+--- Block rep=3 order=(aimd_static fair yield) ---
+[05:30:01] [RUN ] hil6 aimd_static r3
+[05:36:04] [DONE] hil6 aimd_static r3 -> results_jsa_2026_12/hil/hil6_esp32/aimd_static-r3.csv (719 lines)
+[05:36:04] [RUN ] hil6 fair r3
+[05:42:08] [DONE] hil6 fair r3 -> results_jsa_2026_12/hil/hil6_esp32/fair-r3.csv (709 lines)
+[05:42:08] [RUN ] hil6 yield r3
+[05:48:10] [DONE] hil6 yield r3 -> results_jsa_2026_12/hil/hil6_esp32/yield-r3.csv (717 lines)
+--- Block rep=4 order=(fair aimd_static yield) ---
+[05:48:10] [RUN ] hil6 fair r4
+[05:54:15] [DONE] hil6 fair r4 -> results_jsa_2026_12/hil/hil6_esp32/fair-r4.csv (707 lines)
+[05:54:15] [RUN ] hil6 aimd_static r4
+[06:00:18] [DONE] hil6 aimd_static r4 -> results_jsa_2026_12/hil/hil6_esp32/aimd_static-r4.csv (716 lines)
+[06:00:18] [RUN ] hil6 yield r4
+[06:06:24] [DONE] hil6 yield r4 -> results_jsa_2026_12/hil/hil6_esp32/yield-r4.csv (713 lines)
+--- Block rep=5 order=(aimd_static fair yield) ---
+[06:06:24] [RUN ] hil6 aimd_static r5
+[06:12:28] [DONE] hil6 aimd_static r5 -> results_jsa_2026_12/hil/hil6_esp32/aimd_static-r5.csv (718 lines)
+[06:12:28] [RUN ] hil6 fair r5
+[06:18:33] [DONE] hil6 fair r5 -> results_jsa_2026_12/hil/hil6_esp32/fair-r5.csv (707 lines)
+[06:18:33] [RUN ] hil6 yield r5
+[06:24:36] [DONE] hil6 yield r5 -> results_jsa_2026_12/hil/hil6_esp32/yield-r5.csv (716 lines)
+--- Block rep=6 order=(fair yield aimd_static) ---
+[06:24:36] [RUN ] hil6 fair r6
+[06:30:44] [DONE] hil6 fair r6 -> results_jsa_2026_12/hil/hil6_esp32/fair-r6.csv (707 lines)
+[06:30:44] [RUN ] hil6 yield r6
+[06:36:46] [DONE] hil6 yield r6 -> results_jsa_2026_12/hil/hil6_esp32/yield-r6.csv (717 lines)
+[06:36:46] [RUN ] hil6 aimd_static r6
+[06:42:51] [DONE] hil6 aimd_static r6 -> results_jsa_2026_12/hil/hil6_esp32/aimd_static-r6.csv (713 lines)
+=== HIL-6 DONE: 2026-12-24T06:42:51+07:00 ===

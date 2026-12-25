@@ -3,7 +3,7 @@
 - **Best B8-rate config (from SIM-3):** `any1_c1_i2` ({'AIMD_NACK_THRESH': 'any-1', 'AIMD_MIN_CAP': '1', 'AIMD_INC_STEP': '2'}), mean `X̃` across 11 cells = `0.7956`
 - **SIM-1 fluid upper bound:** `X̃* = 0.8020` (Batsim EFF = `0.8118` = `101.22%` of `X̃*`)
 - **SIM-4 MAE vs. B2:** overall = `1.12 pp`, non-zero cells (`n=19`) = `1.75 pp`, vs. B1 = `27.65 pp`
-- **SIM-6 Prop. 1(a):** min `X̃_EFF / X̃* = 0.9993` >= `2/(1+sqrt(4)) = 0.6667` (`all_hold=True`)
+- **SIM-6 Prop. 1(a):** min `X̃_EFF / X̃* = 0.9499`, min `X̃_wf / X̃* = 0.9341` >= `2/(1+sqrt(4)) = 0.6667` (`all_hold=True`, Prop. 1(c) exact cells = `8/30`)
 
 ## SIM-1 — Primary Batsim Benchmark (`K=4, q=0.40, n=30` seeds, bias-corrected + D1 fix)
 | Policy | X̃ (mean ± SD) | % of X̃* | s_T | s_E1 | s_E2 | s_Q | ω_E1 | ω_E2 | Qrej% | Rel vs EFF | Wins | p_Holm |

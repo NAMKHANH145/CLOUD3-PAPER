@@ -70,12 +70,26 @@ def holm_adjust(pvals):
     return adj
 
 
-def parse_csv(path, warmup_epochs=120):
+def parse_csv(path, warmup_epochs=120, warmup_s=60.0, dur_s=240.0):
     with open(path, newline="") as f:
         rows = list(csv.DictReader(f))
     if not rows:
         return None
-    post = rows[warmup_epochs:] if len(rows) > warmup_epochs else rows
+    # Exact wall-clock post-warmup cohort [warmup_s, warmup_s + dur_s]
+    # (e.g., [60s, 300s] = 2.00 exact 120s cycles) matching Eq. (2) so neither
+    # epoch jitter nor the [0, 60s) warmup phase biases E1 vs E2 symmetry.
+    if "t_s" in rows[0] and rows[-1].get("t_s", "") != "":
+        max_ts = float(rows[-1]["t_s"])
+        t1 = warmup_s + dur_s if max_ts >= warmup_s + dur_s - 5.0 else max_ts
+        post = [r for r in rows if r.get("t_s", "") != "" and warmup_s <= float(r["t_s"]) <= t1]
+        if not post:
+            post = rows[warmup_epochs:] if len(rows) > warmup_epochs else rows
+        r0 = min(rows, key=lambda r: abs(float(r["t_s"]) - warmup_s))
+        r1 = min(rows, key=lambda r: abs(float(r["t_s"]) - t1))
+    else:
+        post = rows[warmup_epochs:] if len(rows) > warmup_epochs else rows
+        r0 = rows[min(warmup_epochs, len(rows) - 1)]
+        r1 = rows[-1]
     last = rows[-1]
 
     def fmean(col):
@@ -93,28 +107,67 @@ def parse_csv(path, warmup_epochs=120):
     def ilast(col):
         return int(float(last[col])) if col in last and last[col] != "" else -1
 
+    def delta(col):
+        if col in r0 and col in r1 and r0[col] != "" and r1[col] != "":
+            return float(r1[col]) - float(r0[col])
+        return None
+
     cpu_min = fmin("cpu_khz") if "cpu_khz" in last else -1.0
+    # Match Table VII / pilot_d2_day2_run.sh definition:
+    # max_{k in {E1, E2, Q}} |sum(work_k)/sum(quota_k) - 1| over post-warmup epochs (qsum > 0.05).
     wq_err = 0.0
-    for cls in ("T", "E1", "E2", "Q"):
+    for cls in ("E1", "E2", "Q"):
         wk = f"work_{cls}"
         qk = f"quota_{cls}"
         if wk in last and qk in last:
             qsum = sum(float(r[qk]) for r in post if r[qk] != "")
             wsum = sum(float(r[wk]) for r in post if r[wk] != "")
-            if qsum > 1e-6:
+            if qsum > 0.05:
                 wq_err = max(wq_err, abs(wsum - qsum) / qsum)
+
+    # Exact post-warmup cohort service ratios (Eq. 2) when cumulative counters exist
+    t_drops = ilast("t_drops")
+    de1_crt = delta("e1_crt")
+    de2_crt = delta("e2_crt")
+    de1_ack = delta("e1_ack")
+    de2_ack = delta("e2_ack")
+    dqa = delta("q_ans")
+    dqr = delta("q_rej")
+    dql = delta("q_late_exec")
+    if de1_crt and de1_crt > 0 and de2_crt and de2_crt > 0 and dqa is not None:
+        s_T = 1.0 if t_drops == 0 else fmean("s_T")
+        s_E1 = min(1.0, max(0.0, de1_ack / de1_crt))
+        s_E2 = min(1.0, max(0.0, de2_ack / de2_crt))
+        q_tot = max(1.0, dqa + dqr + dql)
+        s_Q = dqa / q_tot
+        q_rej_pct = 100.0 * dqr / q_tot
+        q_lat_pct = 100.0 * dql / q_tot
+        xtilde = 0.25 * (s_T + s_E1 + s_E2 + s_Q)
+        w1a, w1w = delta("e1_w_ack") or 0.0, delta("e1_w_waste") or 0.0
+        w2a, w2w = delta("e2_w_ack") or 0.0, delta("e2_w_waste") or 0.0
+        om1 = w1w / (w1a + w1w) if (w1a + w1w) > 0 else 0.0
+        om2 = w2w / (w2a + w2w) if (w2a + w2w) > 0 else 0.0
+    else:
+        s_T, s_E1, s_E2, s_Q = fmean("s_T"), fmean("s_E1"), fmean("s_E2"), fmean("s_Q")
+        xtilde = fmean("xtilde")
+        om1, om2 = fmean("omega_e1"), fmean("omega_e2")
+        q_rej_pct, q_lat_pct = 0.0, 0.0
 
     return {
         "n_rows": len(rows),
         "n_post": len(post),
-        "xtilde": fmean("xtilde"),
-        "s_T": fmean("s_T"),
-        "s_E1": fmean("s_E1"),
-        "s_E2": fmean("s_E2"),
-        "s_Q": fmean("s_Q"),
-        "omega_E1": fmean("omega_e1"),
-        "omega_E2": fmean("omega_e2"),
-        "t_drops": ilast("t_drops"),
+        "xtilde": xtilde,
+        "xtilde_cum": fmean("xtilde"),
+        "s_T": s_T,
+        "s_E1": s_E1,
+        "s_E2": s_E2,
+        "s_Q": s_Q,
+        "omega_E1": om1,
+        "omega_E2": om2,
+        "q_rej_pct": q_rej_pct,
+        "q_lat_pct": q_lat_pct,
+        "q_p99_ms": fmean("q_p99_ms"),
+        "t_drops": t_drops,
         "e1_ttl": ilast("e1_ttl"),
         "e2_ttl": ilast("e2_ttl"),
         "sqlite_rem": ilast("sqlite_rem"),
@@ -138,20 +191,24 @@ def analyze_dir(dpath, warmup_epochs=120, is_tost=False, tost_margin=0.01):
     if not data:
         return
     print(f"\n=== {dpath} ===")
-    print(f"{'Arm':<16} {'n':>3} {'X̃':>8} {'s_E1':>6} {'s_E2':>6} {'s_Q':>6} {'t_drop':>6} {'wq_err':>7} {'cpu_min':>8} {'ttl':>8} {'sql_rem':>8}")
-    for arm in sorted(data):
+    print(f"{'Arm':<16} {'n':>3} {'X̃':>8} {'s_E1':>6} {'s_E2':>6} {'s_Q':>6} {'om1/om2':>11} {'Qrej%':>6} {'p99':>5} {'t_dr':>4} {'wq_err':>7} {'cpu_min':>8} {'ttl':>7} {'sql_rem':>7}")
+    for arm in sorted(data, key=lambda a: -sum(r["xtilde"] for r in data[a].values()) / len(data[a])):
         recs = list(data[arm].values())
         n = len(recs)
         mx = sum(r["xtilde"] for r in recs) / n
         me1 = sum(r["s_E1"] for r in recs) / n
         me2 = sum(r["s_E2"] for r in recs) / n
         mq = sum(r["s_Q"] for r in recs) / n
+        o1 = sum(r["omega_E1"] for r in recs) / n
+        o2 = sum(r["omega_E2"] for r in recs) / n
+        qr = sum(r["q_rej_pct"] for r in recs) / n
+        p99 = sum(r["q_p99_ms"] for r in recs) / n
         td = max(r["t_drops"] for r in recs)
         wq = max(r["max_wq_err"] for r in recs)
         cm = min(r["cpu_khz_min"] for r in recs)
         ttl = sum(max(0, r["e1_ttl"]) + max(0, r["e2_ttl"]) for r in recs) / n
         sr = sum(max(0, r["sqlite_rem"]) for r in recs) / n
-        print(f"{arm:<16} {n:>3} {mx:>8.4f} {me1:>6.3f} {me2:>6.3f} {mq:>6.3f} {td:>6d} {wq:>7.4f} {cm:>8.0f} {ttl:>8.1f} {sr:>8.1f}")
+        print(f"{arm:<16} {n:>3} {mx:>8.4f} {me1:>6.3f} {me2:>6.3f} {mq:>6.3f} {o1:>5.3f}/{o2:<5.3f} {qr:>5.2f}% {p99:>5.1f} {td:>4d} {wq:>7.4f} {cm:>8.0f} {ttl:>7.1f} {sr:>7.1f}")
 
     if "yield" in data:
         others = [a for a in sorted(data) if a != "yield"]
@@ -163,17 +220,18 @@ def analyze_dir(dpath, warmup_epochs=120, is_tost=False, tost_margin=0.01):
                 continue
             diffs = [data["yield"][r]["xtilde"] - data[a][r]["xtilde"] for r in common]
             rel_pct = [100.0 * (data["yield"][r]["xtilde"] - data[a][r]["xtilde"]) / max(1e-9, data[a][r]["xtilde"]) for r in common]
+            wins = sum(1 for d in diffs if d > 0)
             md = sum(diffs) / len(diffs)
             mr = sum(rel_pct) / len(rel_pct)
             lo, hi = bootstrap_ci(rel_pct, alpha=0.05)
             p = sign_flip_p(diffs)
             p_raws.append(p)
-            summaries.append((a, len(common), md, mr, lo, hi, p, rel_pct))
+            summaries.append((a, len(common), md, mr, lo, hi, wins, p, rel_pct))
         if p_raws:
             p_adj = holm_adjust(p_raws)
             print("Paired comparisons (yield - base):")
-            for (a, n, md, mr, lo, hi, pr, rel_pct), ph in zip(summaries, p_adj):
-                print(f"  vs {a:<15} n={n:2d}  diff={md:+.4f} ({mr:+.2f}%, 95% CI [{lo:+.2f}%, {hi:+.2f}%])  p={pr:.5f}  p_holm={ph:.5f}")
+            for (a, n, md, mr, lo, hi, wins, pr, rel_pct), ph in zip(summaries, p_adj):
+                print(f"  vs {a:<15} n={n:2d}  W={wins:2d}/{n:<2d}  diff={md:+.4f} ({mr:+.2f}%, 95% CI [{lo:+.2f}%, {hi:+.2f}%])  p={pr:.5f}  p_holm={ph:.5f}")
                 if is_tost and a == "fair" and n >= 2:
                     lo90, hi90 = bootstrap_ci(rel_pct, alpha=0.10)
                     bound = tost_margin * 100.0

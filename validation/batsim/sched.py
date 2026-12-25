@@ -438,11 +438,8 @@ class D2Scheduler:
                 if tot > 0:
                     q_inst = da / float(tot)
                     self.ew_qhat[c] = (1.0 - g) * self.ew_qhat[c] + g * q_inst
-            if c == "Q" and do > 0:
-                if self.ew_off_q_slow <= 0:
-                    self.ew_off_q_slow = do
-                else:
-                    self.ew_off_q_slow = (1.0 - self.ew_gamma_q) * self.ew_off_q_slow + self.ew_gamma_q * do
+            if c == "Q":
+                self.ew_off_q_slow = (1.0 - self.ew_gamma_q) * self.ew_off_q_slow + self.ew_gamma_q * do
 
     def _weights_old_d1_bug(self, offered, earned, work):
         """Pre-fix Alg. 1 (kept solely for SIM-2 dead-from-start comparison)."""

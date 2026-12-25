@@ -609,6 +609,18 @@ func runD2(cfg d2Config) {
 			id: uid, sensor: b.SensorID, payload: append([]byte(nil), payload...),
 			samples: int(b.SampleCount), at: arrived.UTC().Format(time.RFC3339Nano),
 		})
+		// Note on unit scaling (d2.go:613, 650, 782 and corresponding earned/attempted updates):
+		// In the Jetson gateway binary, offered[k] (and earned[k]/attempted[k]) accumulate
+		// raw work units multiplied by prior[k] rather than raw value units u_k. Whenever
+		// yield r_k = ewEarned[k]/ewWork[k] is measured (the normal case for every active
+		// class), the constant factor prior[k] cancels identically in r_k / ewOffered[k].
+		// However, for a dead-from-start sink under the pre-fix regression control
+		// (yield_old / WeightsFromWindowedYieldNOld), the fallback prior[k] / ewOffered[k]
+		// evaluates to prior[k] / (B_epoch * prior[k]) = 1 / B_epoch, which inadvertently
+		// clamps to w_min on Jetson (B_epoch >> 1) in HIL-4; consequently, SIM-2 (where
+		// offered[] tracks unscaled value units matching Algorithm 1) serves as the primary
+		// D1 regression proof. Kept unchanged here to preserve 100% bit-level reproducibility
+		// of the 264 Phase-3 HIL CSV traces.
 		for s := 0; s < cfg.sinks; s++ {
 			offered[1+s] += float64(len(payload)) * prior[1+s]
 			pending[s][uid] = d2PendingRow{
@@ -1021,12 +1033,8 @@ func runD2(cfg d2Config) {
 				ewEarned[k] = (1-gamma)*ewEarned[k] + gamma*dE
 				ewAttempted[k] = (1-gamma)*ewAttempted[k] + gamma*dA
 				ewWork[k] = (1-gamma)*ewWork[k] + gamma*dW
-				if k == qIdx && dO > 0 {
-					if qRateSlow <= 0 {
-						qRateSlow = dO
-					} else {
-						qRateSlow = 0.975*qRateSlow + 0.025*dO
-					}
+				if k == qIdx {
+					qRateSlow = 0.975*qRateSlow + 0.025*dO
 				}
 			}
 			prevWork = wrkSnap

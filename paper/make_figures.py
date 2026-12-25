@@ -93,67 +93,107 @@ def save(fig, name, tight=True):
 
 # ---------------------------------------------------------------------------
 # F1 - Clean 3-Tier Multi-Sink Architecture + LAN/WAN Separation + ACK/NACK Loop
+# Exact 1:1 IEEE two-column width: figsize=(7.16, 2.20), all text >= 8.5 pt
 # ---------------------------------------------------------------------------
-fig, ax = plt.subplots(figsize=(8.4, 2.55))
+fig, ax = plt.subplots(figsize=(7.16, 2.20))
+fig.subplots_adjust(left=0.0, right=1.0, bottom=0.0, top=1.0)
+ax.set_xlim(0.0, 7.16)
+ax.set_ylim(0.0, 2.20)
 ax.axis("off")
 
-nodes = [
-    (0.00, 0.22, 0.265, 0.56, "#EDF4FA", "#0072B2",
-     "Telemetry Sources", "Load gen. (TLS :8883)\n-- Table VII multi-sink\n3x ESP32 (LAN :1886)\n-- replay & HIL-6"),
-    (0.325, 0.20, 0.305, 0.60, "#EBF7F2", "#009E73",
-     "Edge Gateway (Jetson Nano)", "Mosquitto 1.4.15 | SQLite WAL\nEff.-Return Scheduler (500 ms)\nShares CPU across T, E1, E2, Q"),
-    (0.710, 0.53, 0.295, 0.27, "#FDF3E7", "#D55E00",
-     "Egress Sink E1 (WAN)", "PG 16.16 / TSDB 2.32.1\nTLS :18883 | ACK/NACK"),
-    (0.710, 0.20, 0.295, 0.27, "#FDF3E7", "#D55E00",
-     "Egress Sink E2 (WAN)", "PG 16.16 / TSDB 2.32.1\nTLS :18883 | ACK/NACK"),
-]
+# Box coordinates in exact inches:
+#   Left box  : x=[0.04, 2.52] (w=2.48), y=[0.42, 2.12] (h=1.70)
+#   Gap 1     : x=[2.52, 3.12] (w=0.60)  -> "Ingest\n(T)" width ~0.42 in
+#   Center box: x=[3.12, 4.82] (w=1.70), y=[0.42, 2.12] (h=1.70)
+#   Gap 2     : x=[4.82, 5.80] (w=0.98)  -> "E1\n(TLS :18883)" width ~0.86 in
+#   Right E1  : x=[5.80, 7.12] (w=1.32), y=[1.34, 2.12] (h=0.78)
+#   Right E2  : x=[5.80, 7.12] (w=1.32), y=[0.42, 1.20] (h=0.78)
+#   Feedback  : y=[0.04, 0.42] (h=0.38)  -> clean bottom ACK/NACK return arrow
 
-for x, y, w, h, fc, ec, title, body in nodes:
+def _add_box(x, y, w, h, fc, ec, lw=1.35):
     box = FancyBboxPatch(
         (x, y), w, h,
-        boxstyle="round,pad=0.008,rounding_size=0.022",
-        facecolor=fc, edgecolor=ec, linewidth=1.45
+        boxstyle="round,pad=0.0,rounding_size=0.07",
+        facecolor=fc, edgecolor=ec, linewidth=lw, zorder=2
     )
     ax.add_patch(box)
-    ax.text(x + w / 2, y + h - 0.036, title, ha="center", va="top",
-            fontsize=7.1, fontweight="bold", color="#111111")
-    ax.text(x + w / 2, y + h * 0.36, body, ha="center", va="center",
-            fontsize=5.8, color="#222222", linespacing=1.34)
 
-# Ingest arrow (Sources -> Gateway)
-ax.annotate("", xy=(0.313, 0.50), xytext=(0.275, 0.50),
-            arrowprops=dict(arrowstyle="-|>,head_width=0.25,head_length=0.40",
-                            lw=1.6, color="#222222"))
-ax.text(0.294, 0.56, "Ingest\n(T)", ha="center", va="bottom",
-        fontsize=6.4, fontweight="bold", color="#222222")
+# Left box: Telemetry & Query Sources
+_add_box(0.04, 0.42, 2.48, 1.70, "#EDF4FA", "#0072B2")
+ax.text(1.28, 2.02, "Telemetry & Query Sources", ha="center", va="top",
+        fontsize=9.0, fontweight="bold", color="#111111", zorder=3)
+ax.plot([0.14, 2.42], [1.80, 1.80], color="#0072B2", alpha=0.30, lw=0.8, zorder=3)
+left_lines = [
+    ("• lg-x86 synth. load (TLS :8883)", 1.66, "#1A1A1A"),
+    ("   — HIL-1..5, 7",                 1.48, "#333333"),
+    ("• 3× Live ESP32 (LAN :1886)",      1.26, "#1A1A1A"),
+    ("   — HIL-6",                       1.08, "#333333"),
+    ("• 1× ESP32-S3 — Table V replay",   0.86, "#1A1A1A"),
+    ("• Local queries Q (40 Hz,",        0.66, "#005A8D"),
+    ("   200 ms SLA)",                   0.50, "#005A8D"),
+]
+for txt, y_pos, col in left_lines:
+    ax.text(0.11, y_pos, txt, ha="left", va="center",
+            fontsize=8.5, color=col, zorder=3)
 
-# Dual Egress arrows (Gateway -> E1, E2)
-for y_dst, lbl, y_lbl in [(0.66, "E1 (TLS)", 0.705), (0.34, "E2 (TLS)", 0.385)]:
-    ax.annotate("", xy=(0.698, y_dst), xytext=(0.642, y_dst),
-                arrowprops=dict(arrowstyle="-|>,head_width=0.24,head_length=0.38",
-                                lw=1.55, color="#222222"))
-    ax.text(0.670, y_lbl, lbl, ha="center", va="bottom",
-            fontsize=6.1, fontweight="bold", color="#222222")
+# Center box: Edge Gateway
+_add_box(3.12, 0.42, 1.70, 1.70, "#EBF7F2", "#009E73")
+ax.text(3.97, 2.03, "Edge Gateway", ha="center", va="top",
+        fontsize=9.0, fontweight="bold", color="#111111", zorder=3)
+ax.text(3.97, 1.83, "Jetson Nano, 1.479 GHz", ha="center", va="top",
+        fontsize=8.5, fontweight="bold", color="#006B4F", zorder=3)
+ax.plot([3.22, 4.72], [1.62, 1.62], color="#009E73", alpha=0.32, lw=0.8, zorder=3)
+center_lines = [
+    ("Mosquitto 1.4.15",        1.45),
+    ("SQLite WAL Ledger",       1.21),
+    ("500 ms EFF CPU",          0.95),
+    ("Scheduler",               0.77),
+    ("(T, E1, E2, Q)",          0.56),
+]
+for txt, y_pos in center_lines:
+    ax.text(3.97, y_pos, txt, ha="center", va="center",
+            fontsize=8.5, color="#1A1A1A", zorder=3)
 
-# Self-loop curved arrow for Local Queries (Q)
-ax.annotate("", xy=(0.565, 0.815), xytext=(0.420, 0.815),
-            arrowprops=dict(arrowstyle="-|>,head_width=0.24,head_length=0.38",
-                            lw=1.45, color="#0072B2",
-                            connectionstyle="arc3,rad=-0.46"))
-ax.text(0.492, 0.945, "Local deadline queries (Q)", ha="center", va="center",
-        fontsize=7.6, color="#0072B2", fontweight="bold")
+# Right boxes: Egress Sink E1 & Egress Sink E2
+for y0, title in [(1.34, "Egress Sink E1"), (0.42, "Egress Sink E2")]:
+    _add_box(5.80, y0, 1.32, 0.78, "#FDF3E7", "#D55E00")
+    ax.text(6.46, y0 + 0.70, title, ha="center", va="top",
+            fontsize=9.0, fontweight="bold", color="#111111", zorder=3)
+    ax.plot([5.88, 7.04], [y0 + 0.50, y0 + 0.50], color="#D55E00", alpha=0.30, lw=0.8, zorder=3)
+    ax.text(6.46, y0 + 0.36, "PostgreSQL 16.16 /", ha="center", va="center",
+            fontsize=8.5, color="#222222", zorder=3)
+    ax.text(6.46, y0 + 0.16, "TimescaleDB 2.32.1", ha="center", va="center",
+            fontsize=8.5, color="#222222", zorder=3)
 
-# Closed-loop Terminal ACK / Backend NACK arrow (Sinks -> Gateway)
-ax.annotate("", xy=(0.492, 0.175), xytext=(0.885, 0.185),
-            arrowprops=dict(arrowstyle="-|>,head_width=0.25,head_length=0.40",
-                            lw=1.5, ls="--", color="#D55E00",
-                            connectionstyle="arc3,rad=-0.16"))
-ax.text(0.690, 0.045, "Terminal ACK / Backend NACK",
-        ha="center", va="center", fontsize=7.2, color="#D55E00", fontweight="bold")
+# Arrow 1: Sources -> Gateway (Ingest (T))
+ax.annotate("", xy=(3.10, 1.27), xytext=(2.54, 1.27),
+            arrowprops=dict(arrowstyle="-|>,head_width=0.22,head_length=0.36",
+                            lw=1.55, color="#222222"), zorder=4)
+ax.text(2.82, 1.35, "Ingest\n(T)", ha="center", va="bottom",
+        fontsize=8.5, fontweight="bold", color="#111111", linespacing=1.12, zorder=4)
 
-ax.set_xlim(-0.02, 1.02)
-ax.set_ylim(0, 1)
-save(fig, "f1-architecture.pdf", tight=False)
+# Dual Egress Arrows: Gateway -> E1 and E2
+for y_arr, lbl in [(1.70, "E1\n(TLS :18883)"), (0.78, "E2\n(TLS :18883)")]:
+    ax.annotate("", xy=(5.78, y_arr), xytext=(4.84, y_arr),
+                arrowprops=dict(arrowstyle="-|>,head_width=0.22,head_length=0.36",
+                                lw=1.55, color="#222222"), zorder=4)
+    ax.text(5.31, y_arr + 0.06, lbl, ha="center", va="bottom",
+            fontsize=8.5, fontweight="bold", color="#111111", linespacing=1.10, zorder=4)
+
+# Bottom return feedback arrow: Sinks (E1 & E2) -> Edge Gateway
+# Connect right-side bus down from E1 & E2 into clean orthogonal dashed return path
+ax.plot([6.46, 6.46], [1.34, 1.20], color="#D55E00", lw=1.35, ls="--", zorder=1)
+ax.plot([6.46, 6.46], [0.42, 0.23], color="#D55E00", lw=1.45, ls="--", zorder=3)
+ax.plot([6.46, 3.97], [0.23, 0.23], color="#D55E00", lw=1.45, ls="--", zorder=3)
+ax.annotate("", xy=(3.97, 0.41), xytext=(3.97, 0.22),
+            arrowprops=dict(arrowstyle="-|>,head_width=0.22,head_length=0.36",
+                            lw=1.45, ls="--", color="#D55E00"), zorder=4)
+ax.text(5.22, 0.04, "Terminal ACK / Backend NACK ($q$) / tc netem",
+        ha="center", va="bottom", fontsize=8.5, fontweight="bold",
+        color="#B84B00", zorder=4)
+
+fig.savefig(os.path.join(OUT, "f1-architecture.pdf"), dpi=300)
+plt.close(fig)
 
 
 # ---------------------------------------------------------------------------
@@ -446,6 +486,7 @@ save(fig, "f7-ci.pdf")
 
 # ---------------------------------------------------------------------------
 # F8 - Revised hardware campaigns (n=10): x86 gzip, Jetson scarce, nominal Q
+# Exact 1:1 IEEE two-column width: figsize=(7.16, 2.30), all text >= 8.5 pt
 # ---------------------------------------------------------------------------
 def _load_rev(name):
     path = os.path.join(HILDATA, name)
@@ -454,9 +495,9 @@ def _load_rev(name):
 e4 = _load_rev("revised-e4.jsonl")
 jt = _load_rev("revised-jetson.jsonl")
 
-fig, (ax_l, ax_m, ax_r) = plt.subplots(1, 3, figsize=(7.16, 2.35),
-                                        gridspec_kw={"width_ratios": [1.18, 0.96, 1.18],
-                                                     "wspace": 0.36})
+fig, (ax_l, ax_m, ax_r) = plt.subplots(1, 3, figsize=(7.16, 2.30),
+                                        gridspec_kw={"width_ratios": [1.44, 0.94, 1.44],
+                                                     "wspace": 0.25})
 T975 = {2: 12.71, 3: 4.303, 4: 3.182, 5: 2.776, 6: 2.571, 7: 2.447,
         8: 2.365, 9: 2.306, 10: 2.262}
 e4_arms = [("fair", "Equal", "#B0B0B0"), ("yield", "Eff. ret.", OKABE[1]),
@@ -477,16 +518,18 @@ for key, lab, c in e4_arms:
     errs.append((T975.get(len(v), 1.96) * st.stdev(v) / (len(v) ** 0.5) / 1000.0) if len(v) > 1 else 0.0)
     cols.append(c)
 x = np.arange(len(labs))
-ax_l.bar(x, means, yerr=errs, color=cols, edgecolor="#222222", linewidth=0.5,
-         error_kw={"elinewidth": 0.9, "capsize": 2.2})
+ax_l.bar(x, means, width=0.62, yerr=errs, color=cols, edgecolor="#222222", linewidth=0.5,
+         error_kw={"elinewidth": 0.9, "capsize": 2.0})
 for i, m in enumerate(means):
     ax_l.text(i, m + (errs[i] if errs[i] else 0) + 0.05, f"{m:.2f}",
-              ha="center", va="bottom", fontsize=7.4, fontweight="bold")
+              ha="center", va="bottom", fontsize=8.5, color="#111111")
 ax_l.set_xticks(x)
-ax_l.set_xticklabels(labs, rotation=24, ha="right", fontsize=8.0)
-ax_l.set_ylim(0, max(means + errs) * 1.32)
-ax_l.set_title("(a) x86 gzip-9 (n=10)", fontsize=8.8, pad=16)
-oxy_axes(ax_l, ylabel=r"Batches ($\times 10^3$)", y_pad=1.02, fontsize=8.2)
+ax_l.set_xticklabels(labs, rotation=28, ha="right", fontsize=8.5)
+ax_l.set_xlim(-0.55, len(labs) - 0.45)
+ax_l.set_ylim(0, max(means + errs) * 1.28)
+ax_l.tick_params(axis="y", labelsize=8.5)
+ax_l.set_title("(a) x86 gzip-9 ($n=10$)", fontsize=9.0, fontweight="bold", pad=16)
+oxy_axes(ax_l, ylabel=r"Batches ($\times 10^3$)", y_pad=1.02, fontsize=8.5)
 
 jscar = [r for r in jt if r.get("cell") == "scarce" and "acked" in r]
 by_j = collections.defaultdict(list)
@@ -505,16 +548,18 @@ for key, lab, c in j_arms:
     errs2.append((T975.get(len(v), 1.96) * st.stdev(v) / (len(v) ** 0.5)) if len(v) > 1 else 0.0)
     cols2.append(c)
 x2 = np.arange(len(labs2))
-ax_m.bar(x2, means2, yerr=errs2, color=cols2, edgecolor="#222222", linewidth=0.5,
-         error_kw={"elinewidth": 0.9, "capsize": 2.2})
+ax_m.bar(x2, means2, width=0.62, yerr=errs2, color=cols2, edgecolor="#222222", linewidth=0.5,
+         error_kw={"elinewidth": 0.9, "capsize": 2.0})
 for i, m in enumerate(means2):
-    ax_m.text(i, m + (errs2[i] if errs2[i] else 0) + 5, f"{m:.0f}",
-              ha="center", va="bottom", fontsize=7.4, fontweight="bold")
+    ax_m.text(i, m + (errs2[i] if errs2[i] else 0) + 6, f"{m:.0f}",
+              ha="center", va="bottom", fontsize=8.5, color="#111111")
 ax_m.set_xticks(x2)
-ax_m.set_xticklabels(labs2, rotation=24, ha="right", fontsize=8.0)
-ax_m.set_ylim(0, max(means2 + errs2) * 1.32)
-ax_m.set_title("(b) Jetson scarce (n=10)", fontsize=8.8, pad=16)
-oxy_axes(ax_m, ylabel="Committed batches", y_pad=1.02, fontsize=8.2)
+ax_m.set_xticklabels(labs2, rotation=28, ha="right", fontsize=8.5)
+ax_m.set_xlim(-0.55, len(labs2) - 0.45)
+ax_m.set_ylim(0, max(means2 + errs2) * 1.28)
+ax_m.tick_params(axis="y", labelsize=8.5)
+ax_m.set_title("(b) Jetson scarce ($n=10$)", fontsize=9.0, fontweight="bold", pad=16)
+oxy_axes(ax_m, ylabel="Committed batches", y_pad=1.02, fontsize=8.5)
 
 # (c) x86 gzip-9 late-query rate (%) across all 7 arms (n=10)
 by_e4_late = collections.defaultdict(list)
@@ -532,26 +577,28 @@ for key, lab, c in e4_arms:
     errs3.append((T975.get(len(v), 1.96) * st.stdev(v) / (len(v) ** 0.5)) if len(v) > 1 else 0.0)
     cols3.append(c)
 x3 = np.arange(len(labs3))
-ax_r.bar(x3, means3, yerr=errs3, color=cols3, edgecolor="#222222", linewidth=0.5,
-         error_kw={"elinewidth": 0.9, "capsize": 2.2})
+ax_r.bar(x3, means3, width=0.62, yerr=errs3, color=cols3, edgecolor="#222222", linewidth=0.5,
+         error_kw={"elinewidth": 0.9, "capsize": 2.0})
 for i, m in enumerate(means3):
-    ax_r.text(i, m + (errs3[i] if errs3[i] else 0) + 1.8, f"{m:.1f}",
-              ha="center", va="bottom", fontsize=7.4, fontweight="bold")
+    ax_r.text(i, m + (errs3[i] if errs3[i] else 0) + 2.0, f"{m:.1f}",
+              ha="center", va="bottom", fontsize=8.5, color="#111111")
 ax_r.set_xticks(x3)
-ax_r.set_xticklabels(labs3, rotation=24, ha="right", fontsize=8.0)
-ax_r.set_ylim(0, 98)
-ax_r.set_title("(c) x86 late queries (n=10)", fontsize=8.8, pad=16)
-oxy_axes(ax_r, ylabel="Late queries (%)", y_pad=1.02, fontsize=8.2)
+ax_r.set_xticklabels(labs3, rotation=28, ha="right", fontsize=8.5)
+ax_r.set_xlim(-0.55, len(labs3) - 0.45)
+ax_r.set_ylim(0, 100)
+ax_r.set_yticks([0, 25, 50, 75, 100])
+ax_r.tick_params(axis="y", labelsize=8.5)
+ax_r.set_title("(c) x86 late queries ($n=10$)", fontsize=9.0, fontweight="bold", pad=16)
+oxy_axes(ax_r, ylabel="Late queries (%)", y_pad=1.02, fontsize=8.5)
 
 for ax in (ax_l, ax_m, ax_r):
     for sp in ("top", "right"):
         ax.spines[sp].set_visible(False)
     ax.tick_params(direction="out", length=2.8, width=0.7)
 
-fig.subplots_adjust(left=0.06, right=0.985, bottom=0.22, top=0.80)
+fig.subplots_adjust(left=0.055, right=0.992, bottom=0.24, top=0.80)
 png_path = os.path.join(OUT, "f8-hil.png")
-fig.savefig(png_path, dpi=600, facecolor="white", transparent=False,
-            bbox_inches="tight", pad_inches=0.06)
+fig.savefig(png_path, dpi=600, facecolor="white", transparent=False)
 try:
     from PIL import Image
     im = Image.open(png_path)
@@ -561,7 +608,7 @@ try:
         bg.save(png_path, format="PNG", optimize=True)
 except Exception:
     pass
-fig.savefig(os.path.join(OUT, "f8-hil.pdf"), bbox_inches="tight", pad_inches=0.06)
+fig.savefig(os.path.join(OUT, "f8-hil.pdf"), dpi=300)
 plt.close(fig)
 
 
@@ -779,6 +826,7 @@ if os.path.exists(fsm_csv):
 
 # ---------------------------------------------------------------------------
 # F16 - 150s Durability weight evolution (2 stacked panels: w_Q and w_E)
+# Exact 1:1 IEEE single-column width: figsize=(3.45, 2.55), all text >= 8.5 pt
 # ---------------------------------------------------------------------------
 dur_w = os.path.join(HILDATA, "durability-epoch", "yield-r1.csv")
 dur_l = os.path.join(HILDATA, "durability-epoch", "yield_legacy-r1.csv")
@@ -788,36 +836,47 @@ if os.path.exists(dur_w) and os.path.exists(dur_l):
     n_d = min(len(rw), len(rl))
     start_ep = 60  # trim cold-start transient (t < 30 s, including t=25 s legacy step)
     tx = np.arange(start_ep + 1, n_d + 1) * 0.5
-    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(3.50, 3.05), sharex=True,
-                                   gridspec_kw={"hspace": 0.58})
+    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(3.45, 2.55), sharex=True,
+                                   gridspec_kw={"hspace": 0.42})
     for ax in (ax1, ax2):
         ax.axvspan(100, 115, color="#FDEBD0", alpha=0.85, lw=0, zorder=0)
-        ax.axvline(100, color="#D55E00", ls=":", lw=0.8, zorder=1)
-        ax.axvline(115, color="#D55E00", ls=":", lw=0.8, zorder=1)
+        ax.axvline(100, color="#D55E00", ls=":", lw=0.85, zorder=1)
+        ax.axvline(115, color="#D55E00", ls=":", lw=0.85, zorder=1)
         ax.set_xlim(30, 150)
+        ax.set_xticks([30, 60, 90, 120, 150])
+        ax.tick_params(labelsize=8.5, direction="out", length=2.8, width=0.7)
+        for sp in ("top", "right"):
+            ax.spines[sp].set_visible(False)
 
     wq_win = [float(rw[i]["w_Q"]) for i in range(start_ep, n_d)]
     wq_leg = [float(rl[i]["w_Q"]) for i in range(start_ep, n_d)]
-    ax1.plot(tx, wq_win, "-", color="#009E73", lw=1.45, label="Windowed (EWMA)")
-    ax1.plot(tx, wq_leg, "--", color="#0072B2", lw=1.30, label="Cumulative")
-    ax1.text(107.5, 0.26, "15 s\nstall", ha="center", va="center", fontsize=7.2, fontweight="bold", color="#A04000")
-    ax1.set_ylim(-0.02, 1.06)
+    l_win, = ax1.plot(tx, wq_win, "-", color="#009E73", lw=1.55, label="Windowed (EWMA)")
+    l_leg, = ax1.plot(tx, wq_leg, "--", color="#D55E00", lw=1.40, label="Cumulative")
+    ax1.text(107.5, 0.25, "15 s\nstall", ha="center", va="center",
+             fontsize=8.5, fontweight="bold", color="#A04000", linespacing=1.05)
+    ax1.set_ylim(0.0, 1.02)
     ax1.set_yticks([0.0, 0.5, 1.0])
-    oxy_axes(ax1, ylabel=None)
-    ax1.set_ylabel(r"$w_Q$", fontsize=8.5, fontweight="bold")
-    ax1.set_title("(a) Query weight $w_Q$", fontsize=9.0, pad=19)
-    ax1.legend(loc="lower center", bbox_to_anchor=(0.50, 1.00), ncol=2, frameon=False, fontsize=7.8, handlelength=1.4)
+    ax1.plot(1, 0, ">k", transform=ax1.transAxes, clip_on=False, ms=3.5)
+    ax1.plot(0, 1, "^k", transform=ax1.transAxes, clip_on=False, ms=3.5)
+    ax1.set_ylabel(r"$w_Q$", fontsize=9.0, fontweight="bold")
+    ax1.set_title("(a) Query weight $w_Q$", fontsize=9.0, fontweight="bold", pad=5)
 
     we_win = [float(rw[i]["w_E"]) for i in range(start_ep, n_d)]
     we_leg = [float(rl[i]["w_E"]) for i in range(start_ep, n_d)]
-    ax2.plot(tx, we_win, "-", color="#E69F00", lw=1.45, label="Windowed (EWMA)")
-    ax2.plot(tx, we_leg, "--", color="#D55E00", lw=1.30, label="Cumulative")
-    ax2.set_ylim(-0.02, 0.72)
-    ax2.set_yticks([0.0, 0.3, 0.6])
-    oxy_axes(ax2, xlabel="Time (s)", ylabel=None, x_pad=-0.24, fontsize=8.5)
-    ax2.set_ylabel(r"$w_E$", fontsize=8.5, fontweight="bold")
-    ax2.set_title("(b) Egress weight $w_E$", fontsize=9.0, pad=19)
-    ax2.legend(loc="lower center", bbox_to_anchor=(0.50, 1.00), ncol=2, frameon=False, fontsize=7.6, handlelength=1.4)
-    save(fig, "f16-durability-w.pdf", tight=False)
+    ax2.plot(tx, we_win, "-", color="#009E73", lw=1.55)
+    ax2.plot(tx, we_leg, "--", color="#D55E00", lw=1.40)
+    ax2.set_ylim(0.0, 0.50)
+    ax2.set_yticks([0.0, 0.25, 0.50])
+    ax2.plot(1, 0, ">k", transform=ax2.transAxes, clip_on=False, ms=3.5)
+    ax2.plot(0, 1, "^k", transform=ax2.transAxes, clip_on=False, ms=3.5)
+    ax2.set_ylabel(r"$w_E$", fontsize=9.0, fontweight="bold")
+    ax2.set_xlabel("Time (s)", fontsize=9.0, fontweight="bold", labelpad=3)
+    ax2.set_title("(b) Egress weight $w_E$", fontsize=9.0, fontweight="bold", pad=5)
+
+    fig.legend(handles=[l_win, l_leg], loc="upper center", bbox_to_anchor=(0.54, 1.005),
+               ncol=2, frameon=False, fontsize=8.5, handlelength=1.6, columnspacing=1.0)
+    fig.subplots_adjust(left=0.19, right=0.97, bottom=0.16, top=0.83)
+    fig.savefig(os.path.join(OUT, "f16-durability-w.pdf"), dpi=300)
+    plt.close(fig)
 
 print("figures:", sorted(os.listdir(OUT)))

@@ -1,8 +1,8 @@
-% JSA Major Revision bibliography (paper_jsa/refs_jsa.bib)
-% - Keeps all 46/46 Crossref-verified DOIs (HTTP 200)
-% - Replaces nist80057 with rfc8017 and fips186_5
-% - Adds DOI/URLs for the 6 previously-missing entries
-% - Adds 3 foundational works: steere1999symbiotic, huang2022metastable, jalali2000pf + kelly1998pf
+% IEEEtran bibliography (paper/ccloud3.bib)
+% - 59 entries synced 1:1 with citations in paper/CLOUD-3-CPU.tex
+% - Keeps all Crossref-verified DOIs and synced authoritative URLs (0 missing both DOI and URL)
+% - Standard IEEE venue abbreviations (IEEEabrv-compliant)
+% - Replaces nist80057 with rfc8017 and fips186_5; includes steere1999symbiotic, huang2022metastable, jalali2000pf, kelly1998pf
 
 @article{luo2021,
   author={Luo, Q. and Hu, S. and Li, C. and Li, G. and Shi, W.},
@@ -32,7 +32,8 @@
   author={Xing, J. and Giannoukos, A. and Loh, P. and Wang, S. and Qiu, H. and Demoulin, H. M. and Kallas, K. and Lee, B. C.},
   title={Rajomon: Decentralized and coordinated overload control for latency-sensitive microservices},
   booktitle={Proc. USENIX NSDI},
-  pages={21--36}, year={2025}
+  pages={21--36}, year={2025},
+  url={https://www.usenix.org/conference/nsdi25/presentation/xing}
 }
 
 @inproceedings{park2024,
@@ -128,7 +129,7 @@
 @article{deadline2024,
   author={Sun, Y. and Zhang, C. and Huang, T.},
   title={Joint task dispatching and bandwidth allocation with hard deadlines in distributed serverless edge computing systems},
-  journal={J. Grid Comput.}, volume={22}, number={2}, year={2024},
+  journal={J. Grid Comput.}, volume={22}, number={2}, pages={51}, year={2024},
   doi={10.1007/s10723-024-09770-6}
 }
 
@@ -142,7 +143,7 @@
 @article{mqttedge2025,
   author={Tseng, Y.-H. and Wang, C. and Wei, Y.-T. and Chiang, Y.-T.},
   title={Cloud-edge {MQTT} messaging for latency mitigation and broker memory footprint reduction},
-  journal={PeerJ Comput. Sci.}, volume={11}, year={2025},
+  journal={PeerJ Comput. Sci.}, volume={11}, pages={e2741}, year={2025},
   doi={10.7717/peerj-cs.2741}
 }
 
@@ -205,7 +206,7 @@
 @article{rlqueue2025,
   author={Kovtun, V.},
   title={Decentralized queue control with delay shifting in edge-{IoT} using reinforcement learning},
-  journal={Sci. Rep.}, volume={15}, year={2025},
+  journal={Sci. Rep.}, volume={15}, number={1}, pages={30845}, year={2025},
   doi={10.1038/s41598-025-13983-4}
 }
 
@@ -289,6 +290,7 @@
   journal={Sci. Rep.},
   volume={14},
   number={1},
+  pages={30201},
   year={2024},
   doi={10.1038/s41598-024-77166-3}
 }
@@ -316,6 +318,7 @@
   author={{The Linux Kernel Developers}},
   title={{EEVDF} Scheduler},
   howpublished={Linux kernel documentation},
+  year={2026},
   url={https://docs.kernel.org/scheduler/sched-eevdf.html},
   note={Accessed Dec. 2026}
 }
@@ -323,7 +326,7 @@
 @inproceedings{stoica1995eevdf,
   author={Stoica, I. and Abdel-Wahab, H. and Jeffay, K. and Baruah, S. K. and Gehrke, J. E. and Plaxton, C. G.},
   title={A proportional share resource allocation algorithm for real-time, time-shared systems},
-  booktitle={Proc. 17th IEEE Real-Time Syst. Symposium (RTSS)},
+  booktitle={Proc. IEEE RTSS},
   pages={288--299}, year={1996},
   doi={10.1109/REAL.1996.563725}
 }
@@ -332,7 +335,8 @@
   author={Ghodsi, A. and Zaharia, M. and Hindman, B. and Konwinski, A. and Shenker, S. and Stoica, I.},
   title={Dominant resource fairness: Fair allocation of multiple resource types},
   booktitle={Proc. USENIX NSDI},
-  pages={323--336}, year={2011}
+  pages={323--336}, year={2011},
+  url={https://www.usenix.org/conference/nsdi11/dominant-resource-fairness-fair-allocation-multiple-resource-types}
 }
 
 @article{tassiulas1992backpressure,
@@ -348,7 +352,8 @@
   title={Stride scheduling: Deterministic proportional-share resource management},
   institution={MIT Lab. for Computer Science},
   number={MIT/LCS/TM-528},
-  year={1995}
+  year={1995},
+  url={https://dspace.mit.edu/handle/1721.1/149257}
 }
 
 @article{lu2002feedback,
@@ -371,14 +376,16 @@
   author={Ousterhout, A. and Fried, J. and Behrens, J. and Belay, A. and Balakrishnan, H.},
   title={Shenango: Achieving high {CPU} efficiency for latency-sensitive datacenter workloads},
   booktitle={Proc. USENIX NSDI},
-  pages={361--378}, year={2019}
+  pages={361--378}, year={2019},
+  url={https://www.usenix.org/conference/nsdi19/presentation/ousterhout}
 }
 
 @inproceedings{fried2020caladan,
   author={Fried, J. and Ruan, Z. and Ousterhout, A. and Belay, A.},
   title={Caladan: Mitigating interference at microsecond timescales},
   booktitle={Proc. USENIX OSDI},
-  pages={281--297}, year={2020}
+  pages={281--297}, year={2020},
+  url={https://www.usenix.org/conference/osdi20/presentation/fried}
 }
 
 @inproceedings{humphries2021ghost,
@@ -428,7 +435,8 @@
   title={A feedback-driven proportion allocator for real-rate scheduling},
   booktitle={Proc. USENIX OSDI},
   pages={145--158},
-  year={1999}
+  year={1999},
+  url={https://www.usenix.org/conference/osdi-99/feedback-driven-proportion-allocator-real-rate-scheduling}
 }
 
 @inproceedings{huang2022metastable,
@@ -436,7 +444,8 @@
   title={Metastable failures in the wild},
   booktitle={Proc. USENIX OSDI},
   pages={73--90},
-  year={2022}
+  year={2022},
+  url={https://www.usenix.org/conference/osdi22/presentation/huang-lexiang}
 }
 
 @inproceedings{jalali2000pf,

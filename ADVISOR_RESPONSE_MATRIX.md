@@ -1,41 +1,29 @@
-# Advisor Response Matrix — Prof. Vinh Tran-Quang (Dec 24, 2026)
+# Advisor Response Matrix (`ADVISOR_RESPONSE_MATRIX.md`)
 
-- **Branch:** `jsa-major-revision` (keeping `main @ 1459c3e` completely untouched)
-- **Target journal:** Elsevier *Journal of Systems Architecture* (Q1) (secondary: *Internet of Things*, Elsevier Q1)
-- **Template status:** Retained `IEEEtran` in `paper/CLOUD-3-CPU.tex` for clean `git diff main..jsa-major-revision` audit; `elsarticle` skeleton ready in `paper_jsa/`.
+**Target:** IEEEtran manuscript `paper/CLOUD-3-CPU.tex` / `paper/CLOUD-3-CPU.pdf` (12 pages, clean) + standalone supplement `paper/CLOUD-3-CPU-SUPP.tex` / `paper/CLOUD-3-CPU-SUPP.pdf` (1 page, `Tables S-I–S-III`) + Evidence Package V2 (`evidence_jsa_2026_12/`) + `results_jsa_2026_12/MASTER_NUMBERS.json`.
+*(Note: `paper_jsa/` `elsarticle` migration `P0-9` is intentionally held untouched per IEEE-only scope instruction.)*
+**Branch:** `jsa-major-revision` (`main @ 1459c3e` untouched).
 
-## 1. Four Mandatory Fixes
-
-| # | Advisor Finding | Action Taken | Location | Status |
-| :--- | :--- | :--- | :--- | :--- |
-| M1 | AIMD (B8) claim contradicted tables & Batsim results | Removed "outperforms all eight baselines"; explicitly reported B8/B8-rate leading `-0.2%` to `-4.0%` under sustained high-load loss (`q<=0.70`), while EFF avoids false-throttling (`+6.0%..+27.3%`) and beats B8's static base weights B6 at `q=1.00` (`+10.9%..+36.8%`). | Abstract, Sec. V-C (Table VI), Sec. V-E (Fig. heatmap), Sec. VI | `DONE_IN_TEX` + `DONE_IN_SIM` |
-| M2 | "Non-shedding telemetry" contradicted 15 s TTL | Scoped strictly to *ingest-non-shedding (zero durable telemetry loss)*: SQLite WAL rows persist until committed terminal ACK (`DELETE` only on ACK); 15 s TTL only stops in-memory RAM retries. | Abstract, Sec. I, Table I, Sec. III-B, Alg. 4, Sec. VI | `DONE_IN_TEX` |
-| M3 | 11 ESP32 traces came from 1 board (`esp32s3-01`), not 3 | Corrected Sec. V-A and Table III: 11 archived traces collected in Hanoi from `esp32s3-01`; `HIL-6` runs end-to-end across all 3 live boards (`esp32s3-01`, `esp32d-01`, `esp32cam-01`). | Sec. V-A, Table III, `HIL-6` | `DONE_IN_TEX` + `HIL-6 RUNNING` |
-| M4 | `[54] nist80057` wrong scope for RSA-PSS | Replaced with `rfc8017` (PKCS #1 v2.2) and `fips186_5` (NIST FIPS 186-5); verified 46/46 DOIs HTTP 200. | `paper/ccloud3.bib`, Sec. V-D | `DONE_IN_TEX` |
-
-## 2. Six Major Technical Issues
-
-| # | Advisor Finding | Action Taken | Location | Status |
-| :--- | :--- | :--- | :--- | :--- |
-| J1 | Title "Predictive" vs. "Measured"; Abstract too dense & missing negative/2-core limit | Changed title to *Measured Operating Envelope*; trimmed Abstract to key metrics + B8 trade-off + `C_cpu=2` boundary; removed "zero late queries" boast and "starvation-free" claim (changed to "query-floor-protected"). | Title, Abstract, Sec. VI | `DONE_IN_TEX` |
-| J2 | Missing foundational refs & "no prior study" too strong | Added Steere et al. (OSDI 1999), Huang et al. (OSDI 2022 metastable failures), Kelly 1998 / Jalali 2000 (Proportional Fair); softened to *"to our knowledge"*. | Sec. II-B, II-D, `paper/ccloud3.bib` | `DONE_IN_TEX` |
-| J3 | Eq. (6) D1 bug, EWMA startup bias, Prop. 1(a)-(c) gaps | Fixed D1 in Go/Python/Eq. (6)/Alg. 1; added Adam-style bias correction; proved tight `2/(1+sqrt(K))` bound in Prop. 1(a), separated necessary/sufficient in 1(b), replaced circular 1(c) with explicit density-cap inequality. | Sec. III-D, III-E, Alg. 1, 3, `SIM-2`, `SIM-6` | `DONE_IN_TEX` + `DONE_IN_SIM` |
-| J4 | Alg. 4 missing NACK/timeout `inflight` decrement; 60 vectors | Added NACK/timeout branch decrementing `inflight_j` & handling 15 s TTL (retaining WAL row); updated parity to 84 vectors (`1 ULP`). | Sec. IV-A, IV-C, Alg. 4 | `DONE_IN_TEX` |
-| J5 | Missing baselines B9 (ExpBackoff), B10 (B2-qhat), B8-rate; Batsim > `X̃*`; missing weight sensitivity & heatmap | Implemented B8-rate (`any1_c1_i2`), B9, B10 (fixed cumulative->delta bug so B10 tracks EFF within `0.08%`); explained inter-phase backlog carry-over (`0.8118 > 0.8020`); ran `SIM-1..SIM-6`; added 30-cell 2D heatmap with overall MAE `1.12 pp`, non-zero `1.75 pp`, vs. B1 `27.65 pp`. | Sec. V-A (Table IV), V-C (Table VI), V-E (`f_envelope_heatmap.pdf`) | `DONE_IN_TEX` + `DONE_IN_SIM` |
-| J6 | Hardware gaps: 120 s phase alignment, `C_cpu=2` (`n=4` underpowered), crypto cost sweep, dead-sink, `tc netem`, live 3 ESP32s | Pre-registered locked protocol `protocols/jsa_hil_protocol.md` (`ead0cb7`) with 60 s warmup + 240 s post-warmup, `n=6` for HIL-4/2/5, `n=12` TOST (`±1.0%`) for HIL-7, HomeServer `tc prio+u32+netem` (since Jetson 4.9 lacks `sch_netem`). `HIL-6` currently running live! | Sec. V-D (`[PENDING_HIL-1..7]`), `protocols/jsa_hil_protocol.md` | `PENDING_HIL-1..7` (`HIL-6` running) |
-
-## 3. Presentation & Structure Fixes
-
-| # | Item | Action Taken | Status |
-| :--- | :--- | :--- | :--- |
-| P1 | LAN `:1886` vs. WAN TLS `:8883` separation + exact versions | Documented clearly in Sec. V-A and Table III (Jetson L4T R32.7.6, Mosquitto 1.4.15 & 2.1.4, PostgreSQL 16.16 / TimescaleDB 2.32.1, ESP-IDF 6.1.1). | `DONE_IN_TEX` |
-| P2 | Warm-up "three epochs" vs. real 60 s | Fixed to `60 s (120-epoch) warm-up`. | `DONE_IN_TEX` |
-| P3 | Fig. 5 overstated ("react sharply") | Rewritten honestly to distinguish idle stall (frozen `r_E`, mild dip ~0.20->0.14) from active-retry degradation. | `DONE_IN_TEX` |
-| P4 | "fault injector" vs. "backend rejection" | Renamed to `backend rejection (Bernoulli NACK)` distinct from `tc netem` (`HIL-5`). | `DONE_IN_TEX` |
-| P5 | Dense Section V / Tables VIII-X | Moved Tables VIII, IX, X to Appendix A (`\appendices`); explained Table VIII zero-width CI (`±0.0`). | `DONE_IN_TEX` |
-| P6 | Define "node" at 1.2k–3.2k & history-only `+0.0000` | Added explicit definitions in Sec. V-B. | `DONE_IN_TEX` |
-| P7 | Standalone dashes `" - "` | Replaced key prose dashes with `---`. | `DONE_IN_TEX` |
-| P8 | Consistent statistical tests | Unified around Holm-corrected paired sign-flip + 10k bootstrap 95% CI, Wilcoxon for legacy single-sink, TOST `±1.0%` for HIL-7. | `DONE_IN_TEX` |
-| P9 | Full `.bib` DOI/URL audit | Synced `paper_jsa/refs_jsa.bib` -> `paper/ccloud3.bib` (59 entries, 49 DOIs, 0 missing both DOI & URL). | `DONE_IN_TEX` |
-| P10 | Separate Fig. 1 two-sink diagram & Fig. 2(a) panel title polish | Text/captions synced; visual redraw of `f1-architecture.pdf` queued for final `elsarticle` polish. | `QUEUED_FOR_JSA_FIG` |
-| P11 | Replace `[PENDING_HIL-1..7]` placeholders with Phase 3 data | Will fill sequentially starting with `HIL-6` (~1.5 h) then Batch 1 & Batch 2. | `PENDING_HIL-1..7` |
+| ID | Prof. Vinh Review Item | Status | Exact Verified Location & Evidence |
+| :--- | :--- | :---: | :--- |
+| **M1** | AIMD (B8 / B8-rate) honest claims vs. data (wins 13/15 loss cells, HIL-4, HIL-6, 4 secondary HIL-1 metrics) | **FIXED & VERIFIED** | `CLOUD-3-CPU.tex` Abstract (p. 1), Sec. I (p. 1), Table VI (p. 8), Table VII & prose (pp. 7–8), Fig. 3(b) & Sec. V-E (pp. 9–10), Conclusion (p. 9). |
+| **M2** | Scope "non-shedding" vs. 15 s retry TTL & SQLite WAL persistence + disk growth | **FIXED & VERIFIED** | Scoped to *ingest-non-shedding (zero durable telemetry loss)*; `DELETE` only on committed ACK (`d2.go:745`); WAL growth `~37.1 KB/s (~130.5 MB/h)` payload / `14.5 KB/s` WAL file + cold-backlog reconciliation documented in Sec. III-B (p. 3) & V-G (p. 9); `evidence_jsa_2026_12/TTL_AND_WAL_LEDGER_AUDIT.csv`. |
+| **M3** | Clear separation of `lg-x86`, 3× live ESP32 (HIL-6), and 1× ESP32-S3 trace replay | **FIXED & VERIFIED** | Fig. 1 (p. 6, full-width `figure*`, 0 border overlap), Table III (p. 5), Sec. V-A (p. 5), HIL-6 complete (`n=6`, Table VIII p. 10). |
+| **M4** | Query SLA framing (`Qlat <= 0.01%` is gating artifact; report `Qrej%` trade-off vs. B3–B6 & B8) | **FIXED & VERIFIED** | `"zero late queries"` removed (0 hits); Table VII footnote (p. 8) explains Alg. 3 pre-execution gating; `Qrej%` trade-off (`0.4–1.7 pp` vs. B3–B6; `3.83–4.49%` vs. `5.85%` vs. AIMD) reported in Sec. V-D (p. 7) & Conclusion (p. 9). |
+| **J1** | Title `"Measured Operating Envelope"` & crisp Abstract (~160 words, 4 anchors incl. unfavorable) | **FIXED & VERIFIED** | Title updated (p. 1); Abstract trimmed to **164 words** covering all 4 headline anchors incl. AIMD losses, B10, and zero-gain boundaries (p. 1). |
+| **J2** | Objective $\tilde X$ & $\sum E_k$ dependency disclosure + 4-vector weight sensitivity | **FIXED & VERIFIED** | `"metric-independent"` removed (0 hits); $u_Q=400$ ($\approx 67\%$ of $\sum E_k$) stated in Sec. V-D (p. 7); exact numerical 4-vector results for both `SIM-5` (p. 7) and `HIL-1` (p. 7, noting `+0.07%` vs. B8-rate on `query-heavy`). |
+| **J3** | Strengthen baselines (B8-rate sweep, B9 ExpBackoff, B10 `B2-qhat`) + honest B10 positioning | **FIXED & VERIFIED** | Table IV (p. 6), Table VI (p. 8), Table VII (p. 8), SIM-3 (p. 7), B10 positioned as mechanistic ablation (p. 7, p. 9). |
+| **J4** | Phase-aligned `2.00`-cycle HIL (`[60, 300] s`) eliminating `E1/E2` asymmetry | **FIXED & VERIFIED** | `HIL-1..HIL-7` (264/264 CSVs): `s_E1=0.597, s_E2=0.592` (`HIL-1`), `0.548/0.548` (`HIL-6`), `0.853/0.853` (`HIL-7`). Cumulative `[0, 300] s` `1,392/1,002` TTL asymmetry explained (p. 7). |
+| **J5** | Remove `"starvation-free"` and absolute `"no prior study"` claims; add Steere/Huang/PF | **FIXED & VERIFIED** | 0 hits for `"starvation-free"`, 0 unhedged `"None provide"`; Table I fixed (Steere dedicated row, Huang moved to prose, Lyapunov DPP & PF added, p. 2). |
+| **J6** | Complete Phase 3 HIL sweeps (`HIL-1..HIL-7`) with full integrity audit | **FIXED & VERIFIED** | All **264/264** CSVs complete (incl. `HIL-5 n=6`: `0.8344`, `t_drops=0`, `1,479 MHz`, `<= 35.5°C`), `evidence_jsa_2026_12/HIL_INTEGRITY_AND_TEGRASTATS_REPORT.md`, `MASTER_NUMBERS.json`. |
+| **P1** | Proposition 1(a) explicit $2/(1+\sqrt{K})$ bound & unclamped hypothesis | **FIXED & VERIFIED** | Prop. 1(a) & proof (pp. 3–4); SIM-6 recomputed vs. true greedy LP $\tilde X^\star$: `min(X_EFF/X*) = 0.9499`, `min(X_wf/X*) = 0.9341 >= 0.6667` (p. 7). |
+| **P2** | Proposition 1(b) clean separation of necessary vs. sufficient conditions (fixed for $K \ge 3$) | **FIXED & VERIFIED** | Added missing sufficient condition hypothesis + proof rewrite (p. 4); stress-tested across **200,000 random trials (`0` violations)**! |
+| **P3** | Proposition 1(c) non-circular testable optimality condition + $\theta=S\theta^\star$ rescaling | **FIXED & VERIFIED** | Eq. (16) & proof (p. 4); verified in `8/30` saturated SIM-6 cells (`wf/X* = 1.0000` in all 8). |
+| **P4** | Code-to-algorithm parity (`Alg. 1–4`, `84` golden vectors, `inflight` decrement, guards, floors) | **FIXED & VERIFIED** | `84/84` vectors (`max_err=0.0`), guards synced (`10^{-12}` / `10^{-15}`), HIL runtime floors (`WUrgent`, `Starv`) documented (pp. 4–5), `Alg. 3` `t<-0`, `n_WAL`, `Alg. 4` NACK/timeout decrement. |
+| **P5** | D1 dead-from-start fix + Adam-style EWMA bias correction (`qRateSlow` cold-seed removed) | **FIXED & VERIFIED** | Fixed in `d2.go` & `sched.py` (`HEAD`), `SIM-1` invariance `max_shift = 0.000145 <= 0.0005`, `ead0cb7` HIL residual documented (p. 5), `d2.go:613` `prior[k]` scaling honestly disclosed for `HIL-4` (p. 8) with `SIM-2` as primary D1 proof. |
+| **P6** | Statistical rigor (`p_Holm`, 95% bootstrap CIs, TOST wording, no unbacked `"matches/confirming"`) | **FIXED & VERIFIED** | 95% bootstrap CIs added to Table VI (p. 8) & Table VIII (p. 10); exact `p_raw/p_Holm` + discrete floor explanation in Tables VII–VIII; `HIL-7` late queries (`28/48`) & `~635 ms` stretched-epoch root cause reported (p. 9); `"confirming"`/`"matches"`/`"tying"` swept. |
+| **P7** | Kendall's $\tau$, contended $Q$ share, and measured $\tilde X^\star$ updated to Phase 3 `HIL-1` | **FIXED & VERIFIED** | Both $\tau=0.44$ (Phase-3 `HIL-1` 9-arm) & $\tau=0.78$ (legacy Group A+B) reported (pp. 7, 9); $Q$ share `45.0%` (`w_E_bad=0.0086`, p. 7); `X*_meas=0.8214` (`95.3%`) / `0.8226` (`95.1%`) reported (pp. 7–8). |
+| **P8** | Replace NIST SP 800-57 with RFC 8017 & FIPS 186-5 | **FIXED & VERIFIED** | `rfc8017` `[58]` and `fips186_5` `[59]` cited in Sec. V-D (p. 7); `nist80057` removed. |
+| **P9** | Complete BibTeX audit (0 entries missing both DOI & URL, year & pages complete) | **FIXED & VERIFIED** | `paper/ccloud3.bib`: 59/59 entries, 49 DOIs + 10 URLs, `0` missing both, `0` missing year/pages, `0` BibTeX warnings; `evidence_jsa_2026_12/E2_bib_doi_audit.csv`. |
+| **P10** | Large crisp publication-grade figures (full-width `figure*`, >= 8.5 pt, 0 overlaps, 0 `-0.0`) | **FIXED & VERIFIED** | Regenerated at native 1:1 size and verified at 200 DPI: `Fig. 1` (p. 6), `Fig. 2` (Phase 3 HIL-1, `Contended share`, p. 8), `Fig. 3` (`0.0`, no `-0.0`, p. 10), `Fig. 4` (spaced `1.33`, p. 10), `Fig. 5` (neutral titles, 1-col, p. 11). |
+| **P11** | Clean `<= 12`-page IEEE layout + standalone supplement + zero hygiene leaks | **FIXED & VERIFIED** | `CLOUD-3-CPU.pdf`: **12 pages**, `CLOUD-3-CPU-SUPP.pdf`: **1 page** (`Tables S-I–S-III`, `±` = 95% $t$-CI), standard `\footnotesize` References & Algs, strict ascending float order, `0` `snake_case`, `0` WIP tags, `0` errors/undefined/overfull. |
