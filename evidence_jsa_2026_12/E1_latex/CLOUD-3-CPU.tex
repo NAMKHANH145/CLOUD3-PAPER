@@ -53,21 +53,27 @@
 \maketitle
 
 \begin{abstract}
-Industrial IoT gateways share modest compute across telemetry ingestion, cloud egress,
-and local analytics as bottlenecks shift among CPU, storage, and uplinks. Under
-partial degradation, retries waste CPU under queue- and offered-rate schedulers. We co-design effective-return CPU scheduling---an ingest-non-shedding design retaining
-expired batches in SQLite WAL---and a measured operating envelope over egress waste
-and unmet demand. Bias-corrected
-eight-epoch EWMAs credit terminal acknowledgments, a slow-EWMA floor protects sparse
-queries, and weighted max-min water-filling allocates shared cores. On one pinned core
-of a four-core Jetson Nano, effective return beats non-ACK, backoff, and breaker
-baselines by $+3.7\%$--$5.4\%$ (trading modestly higher query rejection for egress),
-trails delivery-adjusted B2-$\hat q$ by $0.54\%$, and avoids original AIMD
-false-throttling. Conversely, AIMD leads across $13/15$ moderate-to-high-load
-simulation loss cells (up to $4.1\%$) and on dead-sink and live ESP32 runs,
-rate-threshold AIMD ($\theta_{\rm NACK}=0.15$) eliminates mild-loss false-throttling
-at $q=0.90$, and gains over equal split vanish under lightweight signing, symmetric
-tc netem, two cores, or single-sink coupling.
+Industrial Internet of Things gateways share limited compute across telemetry
+ingestion, cloud egress, and local analytics as bottlenecks shift among CPU,
+storage, and wide-area links. Under partial backend degradation, repeated
+transmission retries consume CPU cycles under conventional queue-based and
+offered-rate schedulers. We co-design effective-return CPU scheduling, an
+ingest-non-shedding allocator that retains expired batches in write-ahead storage,
+together with a measured operating envelope over egress waste and unmet demand.
+Each epoch, the scheduler weights classes by confirmed return per unit of CPU
+time---durable storage commits, terminal cloud acknowledgments, and on-time local
+queries---normalized by bias-corrected offered rates, while a slow moving-average
+floor protects sparse queries and weighted max-min water-filling distributes shared
+cores. Across Batsim/SimGrid simulations and a Jetson Nano hardware testbed on a
+single pinned core, effective return outperforms non-acknowledgment,
+exponential-backoff, and circuit-breaker baselines by 3.7\% to 5.4\% while avoiding
+the false throttling of standard additive-increase multiplicative-decrease pacing.
+At the same time, our evaluation charts clear deployment boundaries:
+delivery-adjusted offered-rate scheduling slightly edges effective return by 0.54\%,
+per-sink pacing leads across most moderate-to-high-load simulation loss cells by up
+to 4.1\% as well as on dead-sink and live ESP32 runs, rate-threshold pacing removes
+mild-loss false throttling, and gains over equal sharing vanish under lightweight
+signatures, symmetric network packet loss, surplus cores, or single-sink coupling.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -99,12 +105,10 @@ water-filling. When wide-area network (WAN) faults or backend negative acknowled
 shifting compute to productive sinks and queries.
 
 Across a three-tier Jetson Nano hardware-in-the-loop (HIL) testbed (one pinned core of
-four) and Batsim/SimGrid simulation against ten baselines (where static-symmetric
-B3--B6 cluster closely; fair-queueing, priority, static, backoff, delivery-adjusted
-offered-rate B2-$\hat q$, and per-sink AIMD),
+four) and Batsim/SimGrid simulation against ten baselines (fair-queueing, priority,
+static, backoff, delivery-adjusted B2-$\hat q$, and per-sink AIMD),
 effective return approaches the fluid optimum under partial multi-sink degradation
-(trading modestly higher query rejection $Q_{\rm rej}$ against static-symmetric
-schedulers for higher egress) and avoids AIMD false-throttling. Equally importantly,
+and avoids original AIMD false-throttling. Equally importantly,
 our evaluation maps its honest limits: delivery-adjusted B2-$\hat q$ slightly edges
 effective return on HIL-1 ($-0.54\%$, $p=0.133$), per-sink AIMD outperforms it across
 $13/15$ moderate-to-high-load simulation loss cells ($-0.2\%$ to $-4.1\%$), on
@@ -708,7 +712,7 @@ ablations, and sim-to-hardware reconciliation.
 \begin{figure*}[!t]
 \centering
 \includegraphics[width=\textwidth]{figures/f1-architecture.pdf}
-\caption{Three-tier IIoT testbed separating synthetic load generation (lg-x86, HIL-1--5, 7), three live ESP32 boards (HIL-6), and recorded ESP32-S3 trace replay (Section~\ref{sec:sim}), feeding two independent WAN egress sinks with closed-loop terminal ACKs, backend rejection (Bernoulli NACKs, $q$), or kernel tc netem.}
+\caption{Three-tier IIoT testbed separating synthetic load generation (lg-x86, HIL-1--5, 7, 8), three live ESP32 boards (HIL-6), and recorded ESP32-S3 trace replay (Section~\ref{sec:sim}), feeding two independent WAN egress sinks with closed-loop terminal ACKs, backend rejection (Bernoulli NACKs, $q$), or kernel tc netem.}
 \label{fig:arch}
 \end{figure*}
 
@@ -902,11 +906,14 @@ stable thermals (Appendix~F). Forensically, however, the unpatched Phase~3 binar
 silently omitted a small fraction ($2.4\%$--$6.5\%$ across Phase~3 campaigns) of
 durable SQLite ledger rows under busy-lock contention (Section~\ref{sec:objective};
 Appendix~C, Table~A-IV). All 42 full 300\,s runs of the follow-on HIL-8 sweep on patched HEAD (plus a 45\,s
-smoke run) recorded exact zero gap. At the matched $0.80P, q=0.40$ point (HIL-8a,
-$n=6$), EFF on patched HEAD shifts from $\tilde X=0.7825$ ($Q_{\rm rej}=5.85\%$)
-to $0.8042$ ($8.39\%$) under zero-gap accounting and cold-seed removal, while
-preserving its $+2.10\%$--$2.30\%$ lead over $c_{\min}=1$ AIMD-rate ($6/6$,
-$p_{\rm raw}=0.031$; Table~A-V(c)). Substantial cumulative unacknowledged fractions
+smoke run) recorded exact zero gap. At $0.80P, q=0.40$ (HIL-8a, $n=6$), EFF shifts
+from HIL-1's $\tilde X=0.7825$ ($Q_{\rm rej}=5.85\%$) to $0.8042$ ($8.39\%$):
+zero-gap SQLite commits recover $\approx 316$ ACKs previously uncredited when
+missing rows returned $n_{\rm del}=0$ ($3{,}403\to 3{,}719$ ACKs, lifting $s_E$),
+while lock-retry commits stretch mean epochs from $511.6$ to $524.3$\,ms ($-2.4\%$
+query replenishments), explaining $+2.54$\,pp $Q_{\rm rej}$ while preserving EFF's
+$+2.10\%$--$2.30\%$ lead over $c_{\min}=1$ AIMD-rate ($6/6$, Table~A-V(c)).
+Substantial cumulative unacknowledged fractions
 (Table~A-IV) reinforce that ``non-shedding'' applies strictly to durable ingress
 persistence, not guaranteed retry completion during sustained outages.
 
@@ -983,16 +990,18 @@ in user space---keeping $\omega_E$ low and arms within noise despite $28.13\%$
 \item \textbf{HIL-6 (Live $3\times$ESP32):} Real-board traffic preserves sink
 symmetry, beating B1 while trailing AIMD's tighter retry cap.
 \item \textbf{HIL-7 ($C_{\rm cpu}=2$):} Two cores erase gains over B1 (TOST misses
-$\pm 1.0\%$), while synchronous two-core RSA-3072 dispatch stretches wall-clock
-epochs to $\approx 635$\,ms against 500\,ms query replenishment, raising
-$Q_{\rm rej}$ ($22.84\%$) and p99 ($32.7$\,ms) symmetrically.
+$\pm 1.0\%$); synchronous two-core RSA-3072 dispatch stretches epochs to
+$637.4$\,ms ($633.7$\,ms for B1; $-21.6\%$ fewer 500\,ms query replenishments),
+raising $Q_{\rm rej}$ ($22.84\%$/$22.56\%$) and p99 ($32.7$\,ms) symmetrically.
 \item \textbf{HIL-8 (Patched HEAD AIMD, $n=6$, 42 runs, gap $=0$):} At
 $0.80P, q=0.40$ (HIL-8a), raising $c_{\min}$ from 1 to 4 lifts AIMD to $0.7945$
 (EFF $+1.23\%$, $5/6$) at $\approx 2\times$ waste ($\omega_E\approx 0.24$ vs.\
 $0.11$--$0.12$), confirming $c_{\min}=1$ pinning. At $0.80P, q=0.90$ (HIL-8b),
-$\theta_{\rm NACK}=0.15$ eliminates false-throttling and beats EFF ($0.8676$,
+$\theta_{\rm NACK}=0.15$ removes false-throttling and beats EFF ($0.8676$,
 $Q_{\rm rej}=8.59\%$ vs.\ $0.8570$, $15.97\%$ on 4 clean blocks; $0.8384$ vs.\
-$0.7770$ across all 6; Table~A-V(c)).
+$0.7770$ across all 6): EFF delivers more ACKs ($4{,}542$ vs.\ $4{,}446$), but high
+egress return lowers $f_Q$ ($0.306$ vs.\ B6's $0.327$) and stretches epochs
+($541.3$ vs.\ $527.3$\,ms; Table~A-V(c)).
 \end{itemize}
 
 \begin{table*}[!t]
@@ -1112,21 +1121,18 @@ user-space dispatch.
 
 \section{Conclusion and Future Work}
 \label{sec:conclusion}
-We presented effective-return CPU scheduling---a lightweight, ingest-non-shedding
-(retaining TTL-expired rows in SQLite WAL at HEAD), query-floor-protected
-per-epoch allocator---and a measured operating envelope over egress waste $\omega_E$
-and unmet demand. On phase-aligned multi-sink Jetson Nano hardware, EFF restores sink
-symmetry, tracks close to the fluid optimum, outperforms non-ACK, backoff, and
-breaker baselines ($+3.65\%$--$5.37\%$) by trading modestly higher $Q_{\rm rej}$ for
-higher egress, sits within $0.54\%$ of delivery-adjusted B10 while generalizing beyond
-NACK-based loss, and avoids original AIMD false-throttling under light load and
-lightweight signing. Conversely, AIMD leads across $13/15$ moderate-to-high-load
-simulation loss cells (up to $4.1\%$), dead-sink, and live $3\times$ESP32 runs;
-rate-threshold AIMD ($\theta_{\rm NACK}=0.15$) eliminates mild-loss false-throttling
-at $q=0.90$; and gains over equal split vanish under lightweight crypto, symmetric
-tc netem, two cores, or single-sink coupling. Future work targets
-hybrid EFF-plus-AIMD pacing, scale-normalized $w_{\min}$, bounded WAL
-compaction/replay, and kernel EEVDF integration.
+We presented effective-return CPU scheduling---an ingest-non-shedding,
+query-floor-protected per-epoch allocator---and a measured operating envelope over
+egress waste $\omega_E$ and unmet demand. On phase-aligned Jetson Nano hardware, EFF
+restores sink symmetry, tracks the fluid optimum, beats non-ACK, backoff, and
+breaker baselines ($+3.65\%$--$5.37\%$), sits within $0.54\%$ of delivery-adjusted
+B10, and avoids original AIMD false-throttling. Conversely, AIMD leads across
+$13/15$ moderate-to-high-load simulation loss cells (up to $4.1\%$), dead-sink, and
+live $3\times$ESP32 runs; rate-threshold AIMD ($\theta_{\rm NACK}=0.15$) removes
+mild-loss false-throttling at $q=0.90$; and gains over equal split vanish under
+lightweight crypto, symmetric tc netem, two cores, or single-sink coupling. Future
+work targets hybrid EFF-plus-AIMD pacing, scale-normalized $w_{\min}$, bounded WAL
+replay, and kernel EEVDF integration.
 
 \section*{Data and Code Availability}
 Source code, raw simulation/HIL logs, pre-analysis protocols, and reproducibility scripts are archived publicly at~\cite{cloud3repo}.
