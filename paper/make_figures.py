@@ -125,10 +125,10 @@ ax.text(1.28, 2.02, "Telemetry & Query Sources", ha="center", va="top",
 ax.plot([0.14, 2.42], [1.80, 1.80], color="#0072B2", alpha=0.30, lw=0.8, zorder=3)
 left_lines = [
     ("• lg-x86 synth. load (TLS :8883)", 1.66, "#1A1A1A"),
-    ("   — HIL-1..5, 7",                 1.48, "#333333"),
+    ("   — HIL-1..5, 7, 8",              1.48, "#333333"),
     ("• 3× Live ESP32 (LAN :1886)",      1.26, "#1A1A1A"),
     ("   — HIL-6",                       1.08, "#333333"),
-    ("• 1× ESP32-S3 recorded trace",     0.86, "#1A1A1A"),
+    ("• 1× ESP32-S3 trace (offline sim)",0.86, "#1A1A1A"),
     ("• Local queries Q (40 Hz,",        0.66, "#005A8D"),
     ("   200 ms SLA, multi-sink)",       0.50, "#005A8D"),
 ]

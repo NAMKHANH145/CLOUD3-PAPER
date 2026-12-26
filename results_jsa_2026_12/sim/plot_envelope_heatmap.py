@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Plot 30-cell Batsim/SimGrid Operating Envelope Heatmap (1:1 IEEE two-column width, >=8.5pt text)."""
 import json
+import math
 import os
 import shutil
 import matplotlib
@@ -15,6 +16,13 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 SIM4_JSON = os.path.join(ROOT, "results_jsa_2026_12", "sim", "sim4_envelope_30cell.json")
 OUT_SIM = os.path.join(ROOT, "results_jsa_2026_12", "sim", "figures", "f_envelope_heatmap.pdf")
 OUT_PAPER = os.path.join(ROOT, "paper", "figures", "f_envelope_heatmap.pdf")
+
+
+def _fmt_pct(v):
+    if abs(v) < 0.05:
+        return "0.0"
+    r = math.copysign(math.floor(abs(v) * 10.0 + 0.5 + 1e-12) / 10.0, v)
+    return f"{r:+.1f}"
 
 
 def main():
@@ -61,7 +69,7 @@ def main():
     for i in range(len(rlabs)):
         for j in range(len(qs)):
             v = mat_b2[i, j]
-            txt = "0.0" if abs(v) < 0.05 else f"{v:+.1f}"
+            txt = _fmt_pct(v)
             axes[0].text(j, i, txt, ha="center", va="center", fontsize=8.5,
                          fontweight="bold" if v >= 3.0 else "normal",
                          color="white" if v > vmax_b2 * 0.55 else "#111111")
@@ -77,7 +85,7 @@ def main():
     for i in range(len(rlabs)):
         for j in range(len(qs)):
             v = mat_b8[i, j]
-            txt = "0.0" if abs(v) < 0.05 else f"{v:+.1f}"
+            txt = _fmt_pct(v)
             axes[1].text(j, i, txt, ha="center", va="center", fontsize=8.5,
                          fontweight="bold" if abs(v) >= 6.0 or v < -0.05 else "normal",
                          color="white" if abs(v) > vlim * 0.55 else "#111111")
