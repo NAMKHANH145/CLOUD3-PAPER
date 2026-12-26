@@ -44,10 +44,9 @@
 \maketitle
 
 \noindent These appendices provide full numerical tables, ablation results, forensic
-audits, and reproducibility details supporting the main paper (IEEE Internet of Things
-Journal format). All section, table, and equation cross-references to the main text
-follow its published numbering (e.g., main Eq.~(2), Proposition~1, Tables~V--VII, and
-Figs.~3--5).
+audits, and reproducibility details supporting the main paper. All section, table,
+and equation cross-references to the main text follow its published numbering (e.g.,
+main Eq.~(2), Proposition~1, Tables~V--VII, and Figs.~3--5).
 
 \appendices
 \renewcommand{\thetable}{A-\Roman{table}}
@@ -256,7 +255,8 @@ to only one connection inside a 4-connection pool and ledger-insert errors were
 discarded while incrementing $e_{j,{\rm crt}}$ and crediting $s_T=1.000$ (with zero
 sensor FIFO drops). Batches remained queued in RAM for egress retries, yet
 $2.4\%$--$6.5\%$ of durable SQLite ledger rows across Phase~3 arms/campaigns were
-silently omitted under busy-lock contention. Repository HEAD fixes both
+silently omitted under busy-lock contention (causing \textsc{LedgerDelete} to return
+$n_{\rm del}=0$ on subsequent ACKs for those omitted rows). Repository HEAD fixes both
 defects via DSN connection pragmas across all pooled connections, checked
 insert/ring-trim/commit handling, rollback, and flush-batch re-queuing on error; both a live 45\,s Jetson Nano smoke test ($e_{1,{\rm crt}}=e_{2,{\rm crt}}=512$,
 $e_{1,{\rm ack}}=49$, $e_{2,{\rm ack}}=510$, $n_{\rm WAL}=465$) and all 42 full
