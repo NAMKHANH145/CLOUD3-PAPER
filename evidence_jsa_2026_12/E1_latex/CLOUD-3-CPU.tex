@@ -104,33 +104,37 @@ water-filling. When wide-area network (WAN) faults or backend negative acknowled
 (NACKs) trigger costly retries, the degraded sink's return falls automatically,
 shifting compute to productive sinks and queries.
 
-Across a three-tier Jetson Nano hardware-in-the-loop (HIL) testbed (one pinned core of
-four) and Batsim/SimGrid simulation against ten baselines (fair-queueing, priority,
-static, backoff, delivery-adjusted B2-$\hat q$, and per-sink AIMD),
-effective return approaches the fluid optimum under partial multi-sink degradation
-and avoids original AIMD false-throttling. Equally importantly,
-our evaluation maps its honest limits: delivery-adjusted B2-$\hat q$ slightly edges
-effective return on HIL-1 ($-0.54\%$, $p=0.133$), per-sink AIMD outperforms it across
-$13/15$ moderate-to-high-load simulation loss cells ($-0.2\%$ to $-4.1\%$), on
-dead-sink ($-1.34\%$) and live $3\times$ESP32 ($-0.83\%$) hardware runs, and on four
-secondary HIL-1 metrics, while gains over equal split vanish under lightweight
-signatures (Ed25519/ECDSA-P256), kernel TCP packet loss (tc netem), surplus
-cores ($C_{\rm cpu}=2$), and coupled single-sink operation.
+Across a three-tier Jetson Nano hardware-in-the-loop (HIL) testbed on one pinned
+core and Batsim/SimGrid simulations against ten baselines---spanning fair-queueing,
+fixed-priority, static-weight, exponential-backoff, circuit-breaker,
+delivery-adjusted offered-rate, and per-sink additive-increase
+multiplicative-decrease (AIMD) pacing---effective return approaches the fluid
+optimum under partial multi-sink degradation and avoids the false throttling of
+standard AIMD pacing. Equally importantly, our evaluation maps its honest operating
+limits: delivery-adjusted offered-rate scheduling slightly edges effective return
+in the primary multi-sink hardware benchmark, per-sink AIMD pacing outperforms it
+across most moderate-to-high-load simulation loss regimes as well as on dead-sink
+and live three-board ESP32 runs, rate-threshold AIMD removes mild-loss false
+throttling, and gains over equal sharing vanish under lightweight cryptographic
+signatures, symmetric kernel packet loss, two-core surplus capacity, and coupled
+single-sink operation.
 
 This paper makes three contributions:
 \begin{itemize}
 \item \textbf{Effective-return CPU scheduling:} A lightweight, ingest-non-shedding
-(retaining TTL-expired rows in SQLite WAL at HEAD) per-epoch allocator
-weighting classes by confirmed return normalized by offered rates, with a fluid-limit
-$2/(1+\sqrt{K})$ proportional-sharing bound, separated necessary/sufficient gain
-conditions, and testable exact optimality.
-\item \textbf{Measured operating envelope:} An analytical and empirical map over egress
-CPU waste and unmet demand separating multi-sink gain regions, AIMD false-throttling
-and static-base regimes, and zero-gain boundaries without threshold tuning.
-\item \textbf{Cross-platform HIL and simulation validation:} One shared decision engine
-evaluated on Jetson Nano HIL (including live $3\times$ESP32, lightweight signatures,
-tc netem, and $C_{\rm cpu}=2$) and Batsim/SimGrid~\cite{dutot2016batsim,casanova2014simgrid}
-against ten baselines, reconciling simulator-to-hardware differences honestly.
+per-epoch allocator that retains expired batches in durable SQLite write-ahead
+storage and weights classes by confirmed return normalized by offered rates,
+accompanied by a fluid-limit proportional-sharing guarantee, separated necessary
+and sufficient gain conditions, and testable exact optimality.
+\item \textbf{Measured operating envelope:} An analytical and empirical map over
+egress CPU waste and unmet demand separating multi-sink gain regions, AIMD
+false-throttling and static-base regimes, and zero-gain boundaries without manual
+threshold tuning.
+\item \textbf{Cross-platform HIL and simulation validation:} One shared decision
+engine evaluated across Jetson Nano hardware campaigns (including live ESP32
+boards, lightweight signatures, Linux network-emulation packet loss, and two-core
+scaling) and Batsim/SimGrid~\cite{dutot2016batsim,casanova2014simgrid} against ten
+baselines, reconciling simulator-to-hardware differences honestly.
 \end{itemize}
 
 Section~\ref{sec:related} reviews related work, Section~\ref{sec:model} formalizes the
