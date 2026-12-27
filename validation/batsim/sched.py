@@ -615,7 +615,8 @@ class D2Scheduler:
                 cap = self.aimd_cap[c]
             elif self.policy == "eff_aimd" and c in self.e_classes:
                 other_work = raw_work_total - raw_work_by_c[c]
-                if other_work >= 0.65 * self.p_opt * self.t_epoch:
+                gate_frac = float(os.environ.get("EFF_AIMD_GATE", "0.65"))
+                if other_work >= gate_frac * self.p_opt * self.t_epoch:
                     if self.aimd_cap[c] < self.aimd_max_cap:
                         cap = self.aimd_cap[c]
                 else:

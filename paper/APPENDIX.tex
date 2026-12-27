@@ -207,7 +207,12 @@ vs.\ AIMD ($\theta=0.15$: $0.7959, 0.8268, 0.8151$) and pure EFF ($0.7936, 0.805
 240\,s horizon, 120\,s full cycle, 15\,s TTL), $500$\,ms is optimal
 (EFF+AIMD $0.8302$ vs.\ $0.8286$ at $250$\,ms and $0.8097$ at $1{,}000$\,ms), whereas
 AIMD ($\theta=0.15$) collapses to $0.6749$ at $1{,}000$\,ms while EFF ($0.8128$) and
-EFF+AIMD ($0.8097$) remain stable.
+EFF+AIMD ($0.8097$) remain stable. Finally, sweeping the contention-gate threshold
+$\tau_{\rm gate}\in\{0.55, 0.65, 0.75\}$ ($q=0.40, n=5$) confirms complete
+insensitivity across both the target saturated regime ($0.80P$: $0.8302, 0.8302,
+0.8307$, spread $<0.0005$) and light load ($0.48P$: $0.9944, 0.9952, 0.9952$),
+while raising $\tau_{\rm gate}$ to $0.75$ eliminates the $0.65P$ transition dip
+($0.8349\to 0.8798\to 0.8975$, surpassing pure EFF's $0.8878$).
 
 \noindent\textbf{Lyapunov DPP Baseline Formulation.}
 Our SOTA Lyapunov Drift-Plus-Penalty baseline (Neely, 2010) avoids unit-scale

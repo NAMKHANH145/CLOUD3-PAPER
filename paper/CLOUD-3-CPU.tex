@@ -278,8 +278,8 @@ $q_j, \omega_{E_j}, q_{\rm ans}, q_{\rm rej}, q_{\rm late}$ & ACK prob., waste r
 $e_{j,{\rm crt}}, e_{j,{\rm ttl}}, n_{\rm WAL}$ & Created, 15\,s-TTL-expired, retained WAL rows & count \\
 $\tilde X_{\rm gw}, X, x_k, \bar x_k, \delta_k$ & Gateway obj., coupled rate, fluid vars., density & ratio, ep/core$\cdot$s \\
 $\delta_k^{\rm true}, \rho$ & Waste-adjusted density, cost ratio $c_E/c_T$ & ep/core$\cdot$s, ratio \\
-$c_j^{\rm cap}(t), W_{{\rm other},j}$ & AIMD concurrency cap and other-class demand & batches, core$\cdot$s \\
-$\theta_{\rm NACK}, \delta_{\rm inc}, c_{\min}$ & AIMD NACK threshold, step, and cap floor & ratio, batches \\
+$c_j^{\rm cap}(t), W_{{\rm other},j}, n_j^{\rm raw}$ & AIMD cap, other-class demand, raw queue & batches, core$\cdot$s \\
+$\theta_{\rm NACK}, \delta_{\rm inc}, c_{\min}, M_{\rm act}$ & AIMD NACK thresh., step, floor, active sinks & ratio, count \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -722,7 +722,7 @@ query-SLA queue $Z_Q$ (exact equations in Appendix~B).
   \State $t\gets t+1$; bias-correct to $(\hat{\dot V}_k^{\rm off}, \hat{\dot E}_k, \hat{\dot W}_k, \hat{\dot V}_Q^{\rm off,slow})$
   \State \textbf{if} $\hat{\dot V}_Q^{\rm off,slow}>\epsilon_{\rm work}$ \textbf{then} $w_Q^{\rm fl}\gets \pi_Q/\hat{\dot V}_Q^{\rm off,slow}$ \textbf{else} $w_Q^{\rm fl}\gets 0$
   \State $w \gets \textsc{Alg.~\ref{alg:weights}}(\hat{\dot V}^{\rm off}, \hat{\dot E}, \hat{\dot W}, \pi, w_{\min}, w_Q^{\rm fl}, \epsilon_{\rm work})$
-  \State \textbf{if} EFF+AIMD \textbf{then} update $c_j^{\rm cap}$ via \eqref{eq:eff_aimd}; if $W_{{\rm other},j}\ge 0.65\,PT_{\rm epoch}$ cap $W_{E_j}\gets\min(n_j^{\rm raw}, c_j^{\rm cap})\hat c_{E_j}$, else $c_j^{\rm cap}\gets 16$
+  \State \textbf{if} EFF+AIMD \textbf{then} \textbf{for each} sink $j$: update $c_j^{\rm cap}$ via \eqref{eq:eff_aimd}; if $W_{{\rm other},j}\ge 0.65\,PT_{\rm epoch}$ cap $W_{E_j}\gets\min(n_j^{\rm raw}, c_j^{\rm cap})\hat c_{E_j}$, else $c_j^{\rm cap}\gets 16$
   \State $f \gets \textsc{Alg.~\ref{alg:alloc}}(W/T_{\rm epoch}, w, P, \epsilon_{\rm alloc})$; $B_k \gets f_k T_{\rm epoch}$
   \State Set $B_T, B_Q$ on pinned threads metered by \textsc{ThreadCPU}()
   \State Drain queued $T$; compute residual $B_k^{\rm rem}, W_k^{\rm rem}$ ($k\in\{T,Q\}$)
@@ -861,13 +861,14 @@ Fixed priority (B5) & $Q \succ T \succ E_j$; $f_Q^{\rm res}=0.45P$, equal across
 Static-tuned (B6) & Frozen weights $(0.10, 0.25, 0.25, 0.40)$ for $(T, E_1, E_2, Q)$ \\
 Breaker (B7-WC) & Equal split + per-sink breaker (3 fails; 2\,s--16\,s backoff) reallocating tripped budget \\
 AIMD pacing (B8) & B6 weights + per-sink cap $[1, 16]$ (halve on any-1 NACK, min~1; $+1$/clean ep) \\
+AIMD ($\theta=0.15$) & B6 weights + rate-threshold halving ($\rho_j\ge 0.15$, $c_{\min}=1$, $+1$/clean ep) \\
 AIMD-rate (B8-rate) & B8 with $+2$/clean epoch, any-1 halving (best SIM-3 mean; $\theta_{\rm NACK}$ and $c_{\min}$ swept in Batsim and HIL-8) \\
 Exp.\ backoff (B9) & Per-batch $\min(8\,\text{s}, 0.5\,\text{s}\cdot 2^{a-1})\cdot U[0.5, 1.5]$ over B1 (HIL-1) or B1/B6 (SIM-1 only) \\
 B2-$\hat q$ (B10) & B2 scaled by per-epoch delta EWMA $\hat q_j$ ($\gamma=0.125$, init $1.0$, floor $0.01$) \\
 Lyapunov DPP & Dimensionless Drift-Plus-Penalty~\cite{neely2010} ($V=1.0$, virtual query-SLA queue $Z_Q$, normalized by $c_k\lambda_k$) \\
 \midrule
 \textbf{Eff.\ return (EFF)} & $w_k$ via \eqref{eq:rk}--\eqref{eq:wnorm} (Alg.~\ref{alg:weights}), floor $w_Q^{\rm fl}$ \\
-\textbf{EFF+AIMD (hybrid)} & EFF weights + contention-gated per-sink AIMD ($\theta_{\rm NACK}=0.15$, $+2$/ep, $c_{\min}\in\{1,2\}$) \\
+\textbf{EFF+AIMD (hybrid)} & EFF weights + contention-gated per-sink AIMD ($\theta_{\rm NACK}=0.15$, $+2$/ep, $c_{\min}=2$; $c_{\min}=1$ ablated in SIM-1) \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -950,7 +951,7 @@ B1 (equal split) & 0.5510$\pm$0.0012 & 1.000 & 0.583/0.618 & 0.003 & 0.321/0.280
 \bottomrule
 \end{tabular}
 \par\vspace{1.5pt}\raggedright\scriptsize
-Rel.\ vs base denotes $(\tilde X_{\rm EFF+AIMD}-\tilde X_{\rm base})/\tilde X_{\rm base}\times 100\%$ (unified with Table~\ref{tab:d2_hil} Panel~A; positive = EFF+AIMD $c_{\min}=2$ higher). $p_{\rm Holm}$ adjusts $m=16$ paired sign-flip tests ($10{,}000$ draws, $p_{\rm raw}=0.0001\Rightarrow p_{\rm Holm}=16\times 0.0001=0.0016^*$); pure EFF independently beats B10 ($26/30$) and all 10 non-AIMD baselines ($30/30$).
+Rel.\ vs base denotes $(\tilde X_{\rm EFF+AIMD}-\tilde X_{\rm base})/\tilde X_{\rm base}\times 100\%$ (unified with Table~\ref{tab:d2_hil} Panel~A; positive = EFF+AIMD $c_{\min}=2$ higher). $p_{\rm Holm}$ adjusts $m=16$ paired sign-flip tests ($10{,}000$ draws, $p_{\rm raw}=0.0001\Rightarrow p_{\rm Holm}=16\times 0.0001=0.0016^*$); pure EFF independently beats B10 ($26/30$) and all 10 non-AIMD baselines ($30/30$). At $q=0.40$ ($60\%$ NACK $\gg 0.15$), AIMD ($\theta=0.15$) and B8 orig.\ trigger halving identically and coincide at $0.8147\pm 0.0015$.
 \end{table*}
 
 \subsection{RQ2: Multi-sink hardware evaluation (HIL-1--HIL-7)}
@@ -1025,7 +1026,7 @@ Policy & $\tilde X$ & Rel.\ vs base [95\% boot CI] & Wins & $p/p_{\rm Holm}$ & $
 \midrule
 \multicolumn{13}{@{}l}{\emph{Panel A: Patched HEAD~v2 clean HIL-1 ($[60, 300]$\,s $=2.00$ cycles, $n=10$, 11~arms, $\text{LEDGER\_GAP}\in[0,1]$, median $0.0$, $0$ drops)}}\\
 \textbf{EFF+AIMD ($c_{\min}=2$)} & \textbf{0.8022} & --- & --- & --- & 1.000 & \textbf{0.629/0.628} & 0.952 & 0.161/0.158 & 4.79 & 13.5 & 501.8/503 & 0.078 (6.6) \\
-B10 (B2-$\hat q$, delta) & 0.7966 & $+0.70\%$ [$+0.32, +1.09$] & 9/10 & .004/.0195$^*$ & 1.000 & 0.615/0.618 & 0.954 & 0.210/0.209 & 4.62 & 14.8 & 502.0/521 & 0.081 (0.0)$^\dagger$ \\
+B10 (B2-$\hat q$, delta) & 0.7966 & $+0.70\%$ [$+0.32, +1.09$] & 9/10 & .004/.0195$^*$ & 1.000 & 0.615/0.618 & 0.954 & 0.210/0.209 & 4.62 & 14.8 & 502.0/521 & 0.081 (0.02) \\
 Eff.\ return (EFF) & 0.7945 & $+0.97\%$ [$+0.71, +1.24$] & 10/10 & .002/.0195$^*$ & 1.000 & 0.608/0.621 & 0.948 & 0.214/0.210 & 5.20 & 15.1 & 501.7/522 & 0.088 (0.0)$^\dagger$ \\
 AIMD ($\theta=0.15$) & 0.7902 & $+1.52\%$ [$+1.18, +1.78$] & 10/10 & .002/.0195$^*$ & 1.000 & 0.604/0.601 & 0.956 & \textbf{0.113/0.114} & 4.39 & 12.8 & 502.9/461 & \textbf{0.061} (14.8) \\
 AIMD orig.\ (B8) & 0.7883 & $+1.77\%$ [$+1.34, +2.27$] & 10/10 & .002/.0195$^*$ & 1.000 & 0.600/0.596 & \textbf{0.957} & 0.115/0.117 & \textbf{4.25} & 12.8 & 500.9/461 & 0.064 (14.7) \\
@@ -1170,7 +1171,10 @@ starvation ($+11.1\%$ to $+36.8\%$) and light-load throttling ($+3.7\%$ to
 $+19.9\%$). Only at the transition row $0.65P$ ($q=0.30$--$0.90$), where
 $W_{{\rm other},j}$ hovers right on the $0.65\,P\,T_{\rm epoch}$ contention gate,
 intermittent capping causes a mild $-0.07\%$ to $-1.79\%$ dip relative to pure EFF
-while still outperforming rate-threshold AIMD by $+5.8\%$ to $+11.3\%$ ($p=0.0020$).
+while still outperforming rate-threshold AIMD by $+5.8\%$ to $+11.3\%$ ($p=0.0020$);
+Appendix~B (SIM-7) verifies that sweeping the gate across $\{0.55, 0.65, 0.75\}$ leaves
+$0.48P$ and $0.80P$ invariant ($<0.0005$ spread) while $\tau_{\rm gate}=0.75$ removes
+the $0.65P$ dip ($0.8975$ vs.\ EFF $0.8878$).
 Reconciling this simulation sweep with hardware HIL-8b ($q=0.90$) and HIL-5 (tc
 netem) reveals a single crisp sim-to-real mechanism: whenever egress waste
 $\omega_E$ is low (mild loss or kernel TCP I/O-wait retries), high effective egress
@@ -1232,7 +1236,12 @@ in Batsim, live WAN RTT jitter, and physical query rejections under B2.
 \noindent\textbf{Deployment decision rule and scope boundaries.}
 From our measured envelope, practitioners can apply a three-way rule:
 (1)~deploy \textbf{EFF+AIMD} ($c_{\min}=2$) on 1-vCPU regulated gateways where
-per-attempt egress incurs non-trivial CPU cost---not only RSA-3072 attestation, but
+per-attempt egress incurs non-trivial CPU cost---specifically, from the CPU
+saturation condition $\sum_k d_k > P$ at HIL-1 rates ($d_T{+}d_Q\approx 0.40$ cores,
+$12$\,batch/s per sink, $q=0.40\Rightarrow\approx 42$ attempts/s), egress retry CPU
+saturates the core once $c_E^{\rm att}\gtrsim (P-d_T-d_Q)/42\approx 13$\,ms/attempt
+(matching our boundary: Ed25519/ECDSA $1.7$--$1.8$\,ms $\ll 13$\,ms yield zero gain,
+whereas RSA-3072 $25.4$\,ms $> 13$\,ms yields substantial gain)---not only RSA-3072 attestation, but
 any edge pipeline performing per-session re-encryption, adaptive compression, or
 feature/signal filtering on retried telemetry---under application-layer NACKs
 ($q\lesssim 0.80$);
