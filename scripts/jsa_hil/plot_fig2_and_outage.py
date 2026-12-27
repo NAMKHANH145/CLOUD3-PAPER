@@ -33,17 +33,38 @@ def rolling(arr, win):
 def make_fig2():
     p = os.path.join(HIL_V2, "hil1_head_n10", "eff_aimd-r1.csv")
     with open(p) as f:
-        rows = [r for r in csv.DictReader(f) if 60.0 <= float(r["t_s"]) <= 300.0]
-    t = np.array([float(r["t_s"]) for r in rows])
-    w1 = np.array([float(r["w_E1"]) for r in rows])
-    w2 = np.array([float(r["w_E2"]) for r in rows])
-    wq = np.array([float(r["w_Q"]) for r in rows])
+        all_rows = list(csv.DictReader(f))
+    # Compute true 5-s (10-epoch) windowed egress retry waste from cumulative core-second counters
+    win = 10
+    t_l, w1_l, w2_l, wq_l, f1_l, f2_l, fq_l, om1_l, om2_l = [], [], [], [], [], [], [], [], []
+    e1_wa = np.array([float(r["e1_w_ack"]) for r in all_rows])
+    e1_ww = np.array([float(r["e1_w_waste"]) for r in all_rows])
+    e2_wa = np.array([float(r["e2_w_ack"]) for r in all_rows])
+    e2_ww = np.array([float(r["e2_w_waste"]) for r in all_rows])
+    for i, r in enumerate(all_rows):
+        ti = float(r["t_s"])
+        if ti < 60.0 or ti > 300.0:
+            continue
+        lo = max(0, i - win)
+        d1a, d1w = e1_wa[i] - e1_wa[lo], e1_ww[i] - e1_ww[lo]
+        d2a, d2w = e2_wa[i] - e2_wa[lo], e2_ww[i] - e2_ww[lo]
+        t_l.append(ti)
+        w1_l.append(float(r["w_E1"]))
+        w2_l.append(float(r["w_E2"]))
+        wq_l.append(float(r["w_Q"]))
+        f1_l.append(float(r["f_E1"]))
+        f2_l.append(float(r["f_E2"]))
+        fq_l.append(float(r["f_Q"]))
+        om1_l.append(d1w / (d1a + d1w) if (d1a + d1w) > 1e-9 else 0.0)
+        om2_l.append(d2w / (d2a + d2w) if (d2a + d2w) > 1e-9 else 0.0)
+    t = np.array(t_l)
+    w1, w2, wq = np.array(w1_l), np.array(w2_l), np.array(wq_l)
     ws = w1 + w2 + wq + 1e-12
-    f1 = rolling([float(r["f_E1"]) for r in rows], 5)
-    f2 = rolling([float(r["f_E2"]) for r in rows], 5)
-    fq = rolling([float(r["f_Q"]) for r in rows], 5)
-    om1 = rolling([float(r["omega_e1"]) for r in rows], 10)
-    om2 = rolling([float(r["omega_e2"]) for r in rows], 10)
+    f1 = rolling(f1_l, 5)
+    f2 = rolling(f2_l, 5)
+    fq = rolling(fq_l, 5)
+    om1 = np.array(om1_l)
+    om2 = np.array(om2_l)
 
     fig, axes = plt.subplots(1, 3, figsize=(7.4, 2.25), sharex=True, constrained_layout=True)
     # Shade degraded windows: [60,120) E2 deg, [120,180) E1 deg, [180,240) E2 deg, [240,300] E1 deg
@@ -73,9 +94,9 @@ def make_fig2():
 
     axes[2].plot(t, om1, label=r"$\omega_{E_1}$", color="#c0392b", lw=1.2)
     axes[2].plot(t, om2, label=r"$\omega_{E_2}$", color="#2980b9", lw=1.2)
-    axes[2].set_title(r"(c) Egress retry waste $\omega_{E_j}$")
-    axes[2].set_ylabel("Waste fraction")
-    axes[2].set_ylim(0.0, 0.60)
+    axes[2].set_title(r"(c) 5 s windowed retry waste $\omega_{E_j}$")
+    axes[2].set_ylabel("Waste fraction (5 s)")
+    axes[2].set_ylim(-0.02, 0.82)
     axes[2].legend(loc="upper right", frameon=True, framealpha=0.85, ncol=2, handlelength=1.2)
 
     out = os.path.join(OUT_DIR, "f_d2_mechanism.pdf")
