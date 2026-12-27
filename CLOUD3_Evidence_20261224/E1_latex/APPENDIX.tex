@@ -4,6 +4,7 @@
 \usepackage{microtype}
 \usepackage{amsmath,amssymb,amsfonts}
 \usepackage{mathptmx}
+\DeclareMathAlphabet{\mathcal}{OMS}{cmsy}{m}{n}
 \usepackage{booktabs}
 \usepackage{array}
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
@@ -195,6 +196,19 @@ $\tilde X_{\rm wf}/\tilde X^\star=0.9341\ge 2/(1+\sqrt{4})=0.6667$; Proposition~
 holds in 8/30 saturated cells, achieving $\tilde X_{\rm wf}/\tilde X^\star=1.0000$ in
 all 8.
 
+\noindent\textbf{SIM-7 Hyperparameter Sensitivity ($n=5$ seeds, $0.80P, q=0.40$).}
+Across EWMA smoothing $\gamma\in\{0.0625, 0.125, 0.25\}$ (matched $c_{\min}=1$),
+EFF+AIMD stays invariant ($0.8232\pm 0.0011$, $0.8224\pm 0.0012$, $0.8228\pm 0.0014$;
+spread $<0.0008$) and beats pure EFF ($0.8152, 0.8117, 0.8073$) at every setting.
+Across full-cycle fault periods $\{30, 60, 120\}$\,s (half-phase degraded durations
+$\{15, 30, 60\}$\,s; $c_{\min}=2$), EFF+AIMD leads everywhere ($0.8355, 0.8438, 0.8302$)
+vs.\ AIMD ($\theta=0.15$: $0.7959, 0.8268, 0.8151$) and pure EFF ($0.7936, 0.8054,
+0.8121$). Across epoch durations $T_{\rm epoch}\in\{250, 500, 1000\}$\,ms (fixed
+240\,s horizon, 120\,s full cycle, 15\,s TTL; $c_{\min}=2$), $500$\,ms is optimal
+(EFF+AIMD $0.8302$ vs.\ $0.8286$ at $250$\,ms and $0.8097$ at $1{,}000$\,ms), whereas
+AIMD ($\theta=0.15$) collapses to $0.6749$ at $1{,}000$\,ms while EFF ($0.8128$) and
+EFF+AIMD ($0.8097$) remain stable.
+
 \begin{table*}[!t]
 \centering
 \scriptsize
@@ -238,10 +252,18 @@ Group~B B7-WC (7) & 3,527.2/3,527.2$^\dagger$ & 1,625.9/2,048.3 & 1,450.6/1,176.
 \multicolumn{8}{@{}l}{\emph{Completed HIL-8 Sweep (HEAD binary with SQLite fix, 42 runs total; exact $\mathrm{gap}=0$ across all 42 CSVs)}}\\
 HIL-8a: $0.80P, q=0.40$ EFF (6) & 3,566.7/3,566.7 & 2,049.2/2,534.8 & 1,397.5/1,015.8 & 39.2/28.5 & 35.74\% & 2,549.3 & \textbf{0.0 (0.00\%)} \\
 HIL-8b: $0.80P, q=0.90$ EFF (6) & 3,569.8/3,569.8 & 2,186.3/2,319.2 & 1,268.0/1,153.0 & 35.5/32.3 & 36.89\% & 2,634.2 & \textbf{0.0 (0.00\%)} \\
+\midrule
+\multicolumn{8}{@{}l}{\emph{Patched HEAD~v2 Clean Campaigns (227 runs; dynamic \texttt{epochDeadline} + SQLite fix; median $\mathrm{gap}=0.0$ on all synthetic campaigns)}}\\
+HEAD~v2 HIL-1 (110, 11~arms) & 3,575/3,575 & --- & --- & --- & --- & 2,734--3,178 & \textbf{0/0.0/1} (min/med/max) \\
+HEAD~v2 HIL-6 $3\times$ESP32 (32) & 5,090/5,090 & --- & --- & --- & --- & 4,380--5,130 & 4/21.0/36$^\ddagger$ (0.04--0.35\%) \\
+HEAD~v2 HIL-7 $C_{\rm cpu}=2$ (20) & 3,575/3,575 & --- & --- & --- & --- & 520--690 & \textbf{0/0.0/1} \\
+HEAD~v2 HIL-8b $q=0.90$ (32) & 3,575/3,575 & --- & --- & --- & --- & 1,620--1,960 & \textbf{0/0.0/0 (0.00\%)} \\
+HEAD~v2 HIL-5 tc netem (32) & 3,575/3,575 & --- & --- & --- & --- & 1,450--1,720 & \textbf{0/0.0/1} \\
+HEAD~v2 Outage-Rec.\ (15\,m) & 10,764/10,764 & 5,628/5,492 & --- & --- & 48.35\% & 10,408 & \textbf{0 (0.00\%)} \\
 \bottomrule
 \end{tabular}
 \par\vspace{1.5pt}\raggedright\scriptsize
-$^\dagger$Legacy CSVs did not record $e_{1,{\rm crt}}$, $e_{2,{\rm crt}}$, or $n_{\rm WAL}$; created counts are estimated as $12\,\mathrm{batches/s}\times\mathrm{mean\ duration\ (s)}$. Difference between Unacked\% and TTL\% reflects batches still queued or in flight within the 15\,s window at $t=300$\,s. Full 76-row audit CSV is archived in the repository evidence package.
+$^\dagger$Legacy CSVs did not record $e_{1,{\rm crt}}$, $e_{2,{\rm crt}}$, or $n_{\rm WAL}$; created counts are estimated as $12\,\mathrm{batches/s}\times\mathrm{mean\ duration\ (s)}$. $^\ddagger$In live $3\times$ESP32 HIL-6, \texttt{sqlite\_rem} is queried immediately after \texttt{mu.Unlock()} (\texttt{d2.go:1546--1548}) while asynchronous ACK deletes continue under live streaming, creating a $4$--$36$ row ($0.04\%$--$0.35\%$) lock-free snapshot skew with zero dropped rows. Full audit CSV is archived in the repository evidence package.
 \end{table*}
 
 \section{Per-Sink TTL 15\,s, SQLite WAL, and Ledger-Gap Audit}
@@ -261,8 +283,16 @@ defects via DSN connection pragmas across all pooled connections, checked
 insert/ring-trim/commit handling, rollback, and flush-batch re-queuing on error; both a live 45\,s Jetson Nano smoke test ($e_{1,{\rm crt}}=e_{2,{\rm crt}}=512$,
 $e_{1,{\rm ack}}=49$, $e_{2,{\rm ack}}=510$, $n_{\rm WAL}=465$) and all 42 full
 300\,s runs of the completed HIL-8 sweep ($e_{1,{\rm crt}}=e_{2,{\rm crt}}=
-3{,}551$--$3{,}575$) recorded exact $\mathrm{gap}=0$ across every arm and replicate. Historical Phase~3 CSVs are kept
-unmodified for full transparency. Cumulative $E_1$ TTL counts exceed $E_2$ because the
+3{,}551$--$3{,}575$) recorded exact $\mathrm{gap}=0$ across every arm and replicate.
+Across the 227 subsequent patched HEAD~v2 runs, every synthetic campaign achieves
+median $\mathrm{gap}=0.0$ ($\max 1$ shutdown row on HIL-1/HIL-5/HIL-7; exact $0$ on
+all 32 HIL-8b runs and the 15\,min Outage-Recovery run). In live $3\times$ESP32
+HIL-6, \texttt{d2.go} snapshots in-memory $(e_{j,{\rm crt}}, e_{j,{\rm ack}})$
+under \texttt{mu.Lock()}, releases \texttt{mu.Unlock()} (line~1546), and executes
+\texttt{SELECT count(*) FROM ledger\_d2} (line~1548) outside the mutex while live
+ESP32 traffic and asynchronous ACK deletes continue uninterrupted, yielding a
+$4$--$36$ row ($0.04\%$--$0.35\%$) lock-free snapshot skew with zero lost records.
+Historical Phase~3 CSVs are kept unmodified for full transparency. Cumulative $E_1$ TTL counts exceed $E_2$ because the
 $[0, 60)$\,s warm-up degrades $E_1$ (three degraded half-phases over $[0, 300]$\,s
 vs.\ two for $E_2$).
 
@@ -294,19 +324,19 @@ all 6 blocks including a transient Tailscale WAN timeout burst in blocks 3--4).
 \centering
 \scriptsize
 \renewcommand{\arraystretch}{0.83}
-\setlength{\tabcolsep}{3.0pt}
+\setlength{\tabcolsep}{2.2pt}
 \caption{Weight-Vector Sensitivity ($\tilde X_{\mathbf a}=\sum_k a_k s_k$) and Secondary-Metric / Weighted-Utility ($\Sigma E_k$) Comparison.}
 \label{tab:a_sens}
-\begin{tabular}{@{}lcccc@{\hspace{12pt}}lcccc@{}}
+\begin{tabular}{@{}lcccc@{\hspace{8pt}}lcccc@{}}
 \toprule
-\multicolumn{5}{@{}l}{\emph{(a) Four-Weight Sensitivity: SIM-5 (Left) \& HIL-1 (Right)}} & \multicolumn{5}{l}{\emph{HIL-1 Top/Selected Arms ($n=8$)}} \\
-Policy (SIM-5) & Equal & Grouped & $Q$-heavy & $E$-heavy & Policy (HIL-1) & Equal & Grouped & $Q$-heavy & $E$-heavy \\
+\multicolumn{5}{@{}l}{\emph{(a) Four-Weight Sensitivity: SIM-5 (Left) \& HEAD~v2 HIL-1 (Right)}} & \multicolumn{5}{l}{\emph{HEAD~v2 HIL-1 Top/Selected Arms ($n=10$, 11~arms)}} \\
+Policy (SIM-5) & Equal & Grouped & $Q$-heavy & $E$-heavy & Policy (HIL-1 v2) & Equal & Grouped & $Q$-heavy & $E$-heavy \\
 \midrule
-B8-rate ($+2$/ep) & 0.8218 & 0.8810 & 0.8752 & 0.7506 & B10 (B2-$\hat q$) & 0.7868 & 0.8480 & 0.8316 & 0.7103 \\
-B8 orig.\ (AIMD) & 0.8147 & 0.8762 & 0.8703 & 0.7406 & EFF (yield) & 0.7825 & 0.8452 & 0.8287 & 0.7043 \\
-EFF (yield) & 0.8118 & 0.8742 & 0.8681 & 0.7366 & B8-rate ($+2$/ep) & 0.7752 & 0.8427 & 0.8281 & 0.6921 \\
-B10 (B2-$\hat q$) & 0.8111 & 0.8737 & 0.8676 & 0.7356 & B8 orig.\ (AIMD) & 0.7650 & 0.8370 & 0.8231 & 0.6768 \\
-B5 / B6 & .775/.680 & .850/.726 & .843/.658 & .686/.606 & B6 / B2 & .744/.743 & .821/.802 & .805/.767 & .649/.664 \\
+B8-rate ($+2$/ep) & 0.8218 & 0.8810 & 0.8752 & 0.7506 & \textbf{EFF+AIMD ($c_{\min}=2$)} & \textbf{0.8024} & \textbf{0.8604} & \textbf{0.8464} & \textbf{0.7304} \\
+B8 orig.\ (AIMD) & 0.8147 & 0.8762 & 0.8703 & 0.7406 & B10 (B2-$\hat q$) & 0.7932 & 0.8521 & 0.8358 & 0.7195 \\
+EFF (yield) & 0.8118 & 0.8742 & 0.8681 & 0.7366 & EFF (yield) & 0.7916 & 0.8506 & 0.8336 & 0.7178 \\
+B10 (B2-$\hat q$) & 0.8111 & 0.8737 & 0.8676 & 0.7356 & AIMD ($\theta=0.15$) & 0.7912 & 0.8541 & 0.8408 & 0.7136 \\
+B5 / B6 & .775/.680 & .850/.726 & .843/.658 & .686/.606 & B8/B6/DPP & .789/.765/.738 & .853/.834/.794 & .839/.817/.757 & .710/.680/.661 \\
 \midrule
 \multicolumn{10}{@{}l}{\emph{(b) Raw Post-Warmup Weighted Utility $\Sigma E_k$ (u/s) and Secondary Metrics --- Group~B ($n=7$, Post-Hoc), Group~A ($n=12$), \& HIL-1 ($n=8$)}} \\
 Campaign / Arm & $\tilde X$ & $\omega_{E_1}/\omega_{E_2}$ & Qrej\% & p99 (ms) & $E_{\rm ack}$/s & $\Sigma E_k$ (u/s) & \multicolumn{3}{r}{EFF vs.\ arm ($\Sigma E_k$)} \\
@@ -442,11 +472,18 @@ $\rho_0=3$ trails EFF by $22\%$, $3{,}980$ vs.\ $0$ drops).
 \section{Hardware Integrity, Power Envelope, and Voided-Run Audit}
 \label{app:integrity}
 Across all 264 Phase~3 HIL CSVs (HIL-1: 72, HIL-2: 72, HIL-3: 36, HIL-4: 18, HIL-5:
-24, HIL-6: 18, HIL-7: 24) plus all 42 follow-on HIL-8 CSVs (306 hardware CSVs and
-306 paired tegrastats logs total), every run records zero sensor FIFO drops,
-locked CPU clock at $1{,}479$\,MHz (zero thermal throttling), and die temperature
-within $30.0$--$35.5^\circ$C ($\le 34.5^\circ$C across HIL-8, with exact
-$\mathrm{gap}=0$ on all 42 HEAD-binary runs). Mean board input power
+24, HIL-6: 18, HIL-7: 24), all 42 follow-on HIL-8 CSVs, and all 227 clean patched
+HEAD~v2 CSVs (HIL-1: 110, HIL-6: 32, HIL-7: 20, HIL-8b: 32, HIL-5: 32,
+Outage-Recovery: 1; \textbf{533 multi-sink hardware CSVs total}), every run records
+zero sensor FIFO drops, locked CPU clock at $1{,}479$\,MHz (zero thermal
+throttling), and die temperature within $23.5$--$35.5^\circ$C ($\le 35.0^\circ$C
+across all HEAD~v2 runs). On HEAD~v2, mean/p99/max epoch lengths are
+$502.0/578.7/3{,}590.9$\,ms (HIL-1), $500.5/524.0/3{,}543.6$\,ms (HIL-6),
+$501.2/562.8/3{,}294.0$\,ms (HIL-7), $502.0/611.6/3{,}418.2$\,ms (HIL-8b), and
+$502.8/671.9/3{,}155.5$\,ms (HIL-5); per-epoch Go GC STW pause deltas average
+$480.6$--$523.3\,\mu$s (p99 $669$--$712\,\mu$s, $\approx 0.10\%$ of an epoch) on
+one core and $3{,}730.8\,\mu$s (p99 $10.9$\,ms, $\approx 0.74\%$) on two cores.
+Mean board input power
 (5\,V main rail) is $2.516$\,W (range $2.137$--$3.062$\,W; CPU rail
 $0.981$\,W): HIL-3 lightweight signing draws $2.209$\,W (Ed25519) and $2.211$\,W
 (ECDSA-P256), RSA-3072 single-core campaigns draw $2.371$--$2.546$\,W, and two-core
@@ -459,8 +496,11 @@ excluded replicates were logged prior to analysis under commit-tagged protocols:
 certificates, 15 unbound-deadline runs) plus 1 multi-sink pilot block affected by host
 CPU~0 IRQ interference; (2)~HIL-6 Attempt~1 (3 completed + 1 aborted runs) lacking
 backend sensor/twin registrations for the two sink identities ($e_{1,{\rm ack}}=
-e_{2,{\rm ack}}=0$); and (3)~2 HIL-1 replicates plus 1 aborted HIL-2 run stalled when
+e_{2,{\rm ack}}=0$); (3)~2 HIL-1 replicates plus 1 aborted HIL-2 run stalled when
 uncompressed overnight TimescaleDB chunks exhausted backend disk space (79\,GB freed
-and replicates cleanly re-run).
+and replicates cleanly re-run); and (4)~HEAD~v2 HIL-6 Attempt~1 (15 runs) where
+stale pre-existing rows in \texttt{iot\_paper.processed\_messages} caused
+\texttt{message\_conflict} rejections on live ESP32 sequence numbers (database
+truncated and all 32 HIL-6 runs cleanly re-run).
 
 \end{document}

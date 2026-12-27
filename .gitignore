@@ -8,3 +8,4 @@ paper/*.toc
 paper/figures/*.png
 __pycache__/
 *.pyc
+scripts/jsa_hil/.env

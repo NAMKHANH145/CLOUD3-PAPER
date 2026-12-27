@@ -43,7 +43,7 @@ class Scheduler:
         self.work = {c: 0.0 for c in CLASSES}
         self.committed = {c: 0.0 for c in CLASSES}
         # Windowed EWMA state (gamma=0.125, matching Go YieldWindow)
-        self.ew_gamma = 0.125
+        self.ew_gamma = float(os.environ.get("EWMA_GAMMA", "0.125"))
         self.ew_gamma_q = 0.025
         self.prev_off = {c: 0.0 for c in CLASSES}
         self.prev_ear = {c: 0.0 for c in CLASSES}
@@ -358,7 +358,7 @@ class D2Scheduler:
         self.e_acks = {c: 0 for c in self.e_classes}
         self.e_nacks = {c: 0 for c in self.e_classes}
 
-        self.ew_gamma = 0.125
+        self.ew_gamma = float(os.environ.get("EWMA_GAMMA", "0.125"))
         self.ew_gamma_q = 0.025
         self.ew_epoch_t = 0
         self.ewma_bias_correct = bool(os.environ.get("EWMA_BIAS_CORRECT", "1") != "0")
@@ -379,6 +379,9 @@ class D2Scheduler:
         self.q_ans = 0
         self.q_rej = 0
         self.q_late_exec = 0
+        self.lyap_zq = 1.0
+        self.prev_q_ans_lyap = 0
+        self.prev_q_rej_lyap = 0
         self.late = {c: 0 for c in self.classes}
         self.pending_acks = []  # list of (ack_time, class, utility, cost)
         self.breakers = {c: SinkCircuitBreaker(fail_thresh=3, base_open=4.0, max_open=32.0)
@@ -473,11 +476,35 @@ class D2Scheduler:
         q_floor = 0.0
         if self.q_idx >= 0 and q_slow > 1e-12:
             q_floor = self.prior[self.q_idx] / q_slow
-        if self.policy == "yield_windowed":
+        if self.policy in ("yield_windowed", "eff_aimd"):
             return weights_from_windowed_yield(
                 offered=off_v, earned=ear_v, work=wrk_v,
                 prior=self.prior, w_min=self.w_min, q_index=self.q_idx, q_floor=q_floor,
             )
+        if self.policy == "lyapunov_dpp":
+            dq_ans = self.q_ans - self.prev_q_ans_lyap
+            dq_rej = self.q_rej - self.prev_q_rej_lyap
+            self.prev_q_ans_lyap = self.q_ans
+            self.prev_q_rej_lyap = self.q_rej
+            self.lyap_zq = max(0.0, self.lyap_zq + dq_rej - 0.02 * (dq_ans + dq_rej))
+            raw_w = [0.0] * self.K
+            lyap_v = 1.0
+            ep_cap = max(1e-6, self.p_opt * self.t_epoch)
+            for i, c in enumerate(self.classes):
+                if off_v[i] <= 1e-12:
+                    continue
+                rate_i = (att_v[i] / wrk_v[i]) if wrk_v[i] > 1e-12 else self.prior[i]
+                if c == "Q":
+                    arr_q = max(1.0, len(self.pending[c]) + dq_ans + dq_rej)
+                    q_norm = min(4.0, self.lyap_zq / arr_q)
+                    q_base = max(q_floor, rate_i / off_v[i])
+                    raw_w[i] = max(self.w_min, (lyap_v + q_norm) * q_base)
+                else:
+                    pend_w = sum(self.jobs[j]["cost"] for j in self.pending[c])
+                    q_norm = min(4.0, pend_w / ep_cap)
+                    raw_w[i] = max(self.w_min, (lyap_v + q_norm) * rate_i / off_v[i])
+            sw = sum(raw_w)
+            return [x / sw for x in raw_w] if sw > 0 else [1.0 / self.K] * self.K
         if self.policy == "yield_old":
             return self._weights_old_d1_bug(off_v, ear_v, wrk_v)
         if self.policy == "offered_rate":
@@ -542,20 +569,23 @@ class D2Scheduler:
             self.pending[c] = keep
 
         # 3. Compute weights & continuous water-filling CPU budgets (core·s/epoch)
-        if self.policy in ("aimd_equal", "aimd_static", "aimd_rate"):
+        if self.policy in ("aimd_equal", "aimd_static", "aimd_rate", "eff_aimd"):
             for c in self.e_classes:
                 nacks = self.aimd_ep_nacks[c]
                 acks = self.aimd_ep_acks[c]
-                if self.policy == "aimd_rate" and self.aimd_nack_thresh != "any-1":
-                    th = float(self.aimd_nack_thresh)
+                thresh_s = self.aimd_nack_thresh
+                if self.policy == "eff_aimd" and (not thresh_s or thresh_s == "any-1"):
+                    thresh_s = "0.15"
+                if self.policy in ("aimd_rate", "eff_aimd") and thresh_s != "any-1":
+                    th = float(thresh_s)
                     tot = acks + nacks
                     trig = (tot > 0) and (nacks / float(tot) >= th)
                     min_c = self.aimd_min_cap
                     inc = self.aimd_inc_step
                 else:
                     trig = nacks > 0
-                    min_c = self.aimd_min_cap if self.policy == "aimd_rate" else 1
-                    inc = self.aimd_inc_step if self.policy == "aimd_rate" else 1
+                    min_c = self.aimd_min_cap if self.policy in ("aimd_rate", "eff_aimd") else 1
+                    inc = self.aimd_inc_step if self.policy in ("aimd_rate", "eff_aimd") else 1
                 if trig:
                     self.aimd_cap[c] = max(min_c, self.aimd_cap[c] // 2)
                 elif acks > 0:
@@ -566,18 +596,32 @@ class D2Scheduler:
         cb_caps = {}
         w_demand = []
         ready_lists = {}
+        raw_work_by_c = {}
+        raw_work_total = 0.0
+        for c in self.classes:
+            if self.policy in ("retry_backoff", "exp_backoff_b1", "exp_backoff_b6") and c in self.e_classes:
+                ready = [j for j in self.pending[c] if self.jobs[j].get("ready_at", 0.0) <= now + 1e-9]
+            else:
+                ready = self.pending[c]
+            ready_lists[c] = ready
+            cw = sum(self.jobs[j]["cost"] for j in ready)
+            raw_work_by_c[c] = cw
+            raw_work_total += cw
         for c in self.classes:
             cap = -1
             if self.policy == "equal_cb" and c in self.e_classes:
                 cap = self.breakers[c].demand_cap(now)
             elif self.policy in ("aimd_equal", "aimd_static", "aimd_rate") and c in self.e_classes:
                 cap = self.aimd_cap[c]
+            elif self.policy == "eff_aimd" and c in self.e_classes:
+                other_work = raw_work_total - raw_work_by_c[c]
+                if other_work >= 0.65 * self.p_opt * self.t_epoch:
+                    if self.aimd_cap[c] < self.aimd_max_cap:
+                        cap = self.aimd_cap[c]
+                else:
+                    self.aimd_cap[c] = self.aimd_max_cap
             cb_caps[c] = cap
-            if self.policy in ("retry_backoff", "exp_backoff_b1", "exp_backoff_b6") and c in self.e_classes:
-                ready = [j for j in self.pending[c] if self.jobs[j].get("ready_at", 0.0) <= now + 1e-9]
-            else:
-                ready = self.pending[c]
-            ready_lists[c] = ready
+            ready = ready_lists[c]
             if cap == 0:
                 w_demand.append(0.0)
             elif cap > 0:

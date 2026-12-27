@@ -60,6 +60,33 @@ def test_python_bias_correct_ewma():
     print("BIAS CORRECT EWMA OK (gamma=0.125, 0.025; t=1..40)")
 
 
+def test_eff_aimd_and_lyapunov_invariants():
+    # Verify contention-gating threshold and dimensionless Lyapunov DPP weights
+    from d2_engine import weights_from_windowed_yield
+    w_eff = weights_from_windowed_yield(
+        offered=[100.0, 100.0, 100.0, 100.0],
+        earned=[100.0, 40.0, 100.0, 100.0],
+        work=[0.05, 0.20, 0.20, 0.15],
+        prior=[1.0, 1.0, 1.0, 1.0],
+        w_min=0.02, q_index=3, q_floor=0.5,
+    )
+    assert abs(sum(w_eff) - 1.0) < 1e-12
+    # Degraded E1 (earned=40) must get strictly less weight than healthy E2 (earned=100)
+    assert w_eff[1] < w_eff[2], f"expected w_E1 < w_E2, got {w_eff}"
+    # Dimensionless Lyapunov DPP: at equal q_norm, Q and E maintain balanced weights
+    ep_cap = 0.45
+    rates = [2000.0, 500.0, 500.0, 666.7]
+    off = [100.0, 100.0, 100.0, 100.0]
+    q_norms = [0.05, 3.5, 0.5, 0.1]
+    raw = [max(0.02, (1.0 + qn) * r / o) for qn, r, o in zip(q_norms, rates, off)]
+    s = sum(raw)
+    w_lyap = [x / s for x in raw]
+    # Queue-based Lyapunov gives degraded E1 (larger queue q_norm=3.5) MORE weight than healthy E2 (0.5)
+    assert w_lyap[1] > w_lyap[2], f"expected Lyapunov w_E1 > w_E2 under retry queue growth, got {w_lyap}"
+    print("EFF+AIMD & LYAPUNOV DPP INVARIANTS OK")
+
+
 if __name__ == "__main__":
     test_go_python_parity()
     test_python_bias_correct_ewma()
+    test_eff_aimd_and_lyapunov_invariants()

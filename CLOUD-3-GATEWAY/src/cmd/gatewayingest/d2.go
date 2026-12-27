@@ -431,7 +431,7 @@ func runD2(cfg d2Config) {
 		defer f.Close()
 		eo = f
 	}
-	fmt.Fprintln(eo, "epoch,t_s,k_classes,s_T,s_E1,s_E2,s_Q,xtilde,f_T,f_E1,f_E2,f_Q,w_T,w_E1,w_E2,w_Q,work_T,work_E1,work_E2,work_Q,quota_T,quota_E1,quota_E2,quota_Q,e1_att,e1_ack,e1_nack,e1_to,e1_ttl,e1_w_ack,e1_w_waste,omega_e1,q_ack1,e2_att,e2_ack,e2_nack,e2_to,e2_ttl,e2_w_ack,e2_w_waste,omega_e2,q_ack2,q_ans,q_rej,q_late_exec,q_p50_ms,q_p99_ms,t_admitted,t_drops,wal_bytes,temp_c,cpu_khz,e1_crt,e2_crt,sqlite_rem")
+	fmt.Fprintln(eo, "epoch,t_s,k_classes,s_T,s_E1,s_E2,s_Q,xtilde,f_T,f_E1,f_E2,f_Q,w_T,w_E1,w_E2,w_Q,work_T,work_E1,work_E2,work_Q,quota_T,quota_E1,quota_E2,quota_Q,e1_att,e1_ack,e1_nack,e1_to,e1_ttl,e1_w_ack,e1_w_waste,omega_e1,q_ack1,e2_att,e2_ack,e2_nack,e2_to,e2_ttl,e2_w_ack,e2_w_waste,omega_e2,q_ack2,q_ans,q_rej,q_late_exec,q_p50_ms,q_p99_ms,t_admitted,t_drops,wal_bytes,temp_c,cpu_khz,e1_crt,e2_crt,sqlite_rem,dt_ms,gc_pause_us")
 
 	prior3, wMin, cQDefault := schedsim.YieldDefaults()
 	prior := make([]float64, K)
@@ -741,7 +741,7 @@ func runD2(cfg d2Config) {
 			}
 			// Always notify circuit breaker / AIMD on a committed terminal ACK even if the
 			// ledger row was already deleted on an earlier attempt (prevents HALF_OPEN deadlock).
-			if cfg.policyName == "equal_cb_fixed" || cfg.policyName == "aimd_static" {
+			if cfg.policyName == "equal_cb_fixed" || cfg.policyName == "aimd_static" || cfg.policyName == "eff_aimd" {
 				mu.Lock()
 				if cfg.policyName == "equal_cb_fixed" {
 					breakers[sinkIdx].onSuccess()
@@ -844,6 +844,14 @@ func runD2(cfg d2Config) {
 	}
 
 	start := time.Now()
+	prevEpochStart := start
+	var prevGCPauseNs uint64
+	var msInit runtime.MemStats
+	runtime.ReadMemStats(&msInit)
+	prevGCPauseNs = msInit.PauseTotalNs
+	lyapZQ := 1.0
+	var prevQAnsLyap, prevQRejLyap int64
+
 	ticker := time.NewTicker(cfg.epoch)
 	defer ticker.Stop()
 	epochN := 0
@@ -853,9 +861,17 @@ func runD2(cfg d2Config) {
 		case <-sig:
 			return
 		case <-ticker.C:
-			if time.Since(start) > cfg.duration {
+			epochStart := time.Now()
+			if epochStart.Sub(start) > cfg.duration {
 				return
 			}
+			dtMs := epochStart.Sub(prevEpochStart).Seconds() * 1000.0
+			prevEpochStart = epochStart
+			var msNow runtime.MemStats
+			runtime.ReadMemStats(&msNow)
+			gcPauseUs := float64(msNow.PauseTotalNs-prevGCPauseNs) / 1000.0
+			prevGCPauseNs = msNow.PauseTotalNs
+
 			epochN++
 			epS := cfg.epoch.Seconds()
 
@@ -1006,7 +1022,11 @@ func runD2(cfg d2Config) {
 			rowsPerSink := make([][]d2PendingRow, cfg.sinks)
 			wDemand := make([]float64, K)
 			wDemand[0] = wT
+			wDemand[qIdx] = float64(cfg.qRate) * epS * qCost // fixed: core·s/epoch!
+			P := cfg.cCPU - cfg.rCmd - cfg.cCtl
 			cbCaps := make([]int, cfg.sinks)
+			rawDem := make([]int, cfg.sinks)
+			rawSumWork := wDemand[0] + wDemand[qIdx]
 			for s := 0; s < cfg.sinks; s++ {
 				rowsPerSink[s] = make([]d2PendingRow, 0, len(pending[s]))
 				for _, r := range pending[s] {
@@ -1016,7 +1036,13 @@ func runD2(cfg d2Config) {
 					rowsPerSink[s] = append(rowsPerSink[s], r)
 				}
 				cbCaps[s] = -1
-				nDem := len(rowsPerSink[s])
+				rawDem[s] = len(rowsPerSink[s])
+				rawSumWork += float64(rawDem[s]) * eCost[s]
+			}
+			for s := 0; s < cfg.sinks; s++ {
+				nDem := rawDem[s]
+				otherWork := rawSumWork - float64(rawDem[s])*eCost[s]
+				sinkContended := otherWork >= 0.65*P*epS
 				if cfg.policyName == "equal_cb" || cfg.policyName == "equal_cb_fixed" {
 					cbCaps[s] = breakers[s].demandCap(now)
 					if cbCaps[s] == 0 {
@@ -1024,10 +1050,14 @@ func runD2(cfg d2Config) {
 					} else if cbCaps[s] > 0 && nDem > cbCaps[s] {
 						nDem = cbCaps[s]
 					}
-				} else if cfg.policyName == "aimd_static" {
+				} else if cfg.policyName == "aimd_static" || cfg.policyName == "eff_aimd" {
+					threshStr := cfg.aimdNackThresh
+					if cfg.policyName == "eff_aimd" && (threshStr == "" || threshStr == "any-1") {
+						threshStr = "0.15"
+					}
 					trig := aimdEpNacks[s] > 0
-					if cfg.aimdNackThresh != "" && cfg.aimdNackThresh != "any-1" {
-						if th, perr := strconv.ParseFloat(cfg.aimdNackThresh, 64); perr == nil && th > 0 {
+					if threshStr != "" && threshStr != "any-1" {
+						if th, perr := strconv.ParseFloat(threshStr, 64); perr == nil && th > 0 {
 							totResp := aimdEpAcks[s] + aimdEpNacks[s]
 							trig = totResp > 0 && float64(aimdEpNacks[s])/float64(totResp) >= th
 						}
@@ -1045,14 +1075,31 @@ func runD2(cfg d2Config) {
 					}
 					aimdEpAcks[s] = 0
 					aimdEpNacks[s] = 0
-					cbCaps[s] = aimdCap[s]
-					if nDem > cbCaps[s] {
-						nDem = cbCaps[s]
+					// For eff_aimd, apply concurrency cap only when OTHER classes create contention (>= 65% of P);
+					// when uncontended (e.g., 0.48P), reset cap so light-load spare CPU is never wasted.
+					if cfg.policyName == "aimd_static" {
+						cbCaps[s] = aimdCap[s]
+						if nDem > cbCaps[s] {
+							nDem = cbCaps[s]
+						}
+					} else if sinkContended {
+						if aimdCap[s] < aimdMaxCap {
+							cbCaps[s] = aimdCap[s]
+							if nDem > cbCaps[s] {
+								nDem = cbCaps[s]
+							}
+						}
+					} else {
+						aimdCap[s] = aimdMaxCap
 					}
 				}
-				wDemand[1+s] = float64(nDem) * eCost[s]
+				sinkWork := float64(nDem) * eCost[s]
+				// Single-goroutine sink cannot physically execute > 0.90 cores within one epoch on C_cpu > 1.
+				if cfg.cCPU > 1.0 && sinkWork > 0.90*epS {
+					sinkWork = 0.90 * epS
+				}
+				wDemand[1+s] = sinkWork
 			}
-			wDemand[qIdx] = float64(cfg.qRate) * epS * qCost // fixed: core·s/epoch!
 
 			qaSnap, qrSnap, qleSnap := qAnswered.Load(), qRejected.Load(), qLateExec.Load()
 			latSnap := qLatEpoch
@@ -1107,11 +1154,60 @@ func runD2(cfg d2Config) {
 
 			var weights []float64
 			switch cfg.policyName {
-			case "yield":
+			case "yield", "eff_aimd":
 				weights = schedsim.WeightsFromWindowedYieldN(schedsim.YieldInputN{
 					Offered: ewOffIn, Earned: ewEarIn, Work: ewWrkIn,
 					Prior: prior, WMin: wMin, QIndex: qIdx, QFloor: qFloorW,
 				})
+			case "lyapunov_dpp":
+				// Multi-sink dimensionless Lyapunov Drift-Plus-Penalty (Neely 2010):
+				// w_k ∝ (1 + Q_k_norm) * (prior_k / offered_k), with virtual query-SLA queue Z_Q
+				// and q_floor protection so Q never collapses at q=1.00 (non-strawman SOTA baseline).
+				dqAns := qaSnap - prevQAnsLyap
+				dqRej := qrSnap - prevQRejLyap
+				prevQAnsLyap = qaSnap
+				prevQRejLyap = qrSnap
+				lyapZQ = math.Max(0.0, lyapZQ+float64(dqRej)-0.02*float64(dqAns+dqRej))
+				rawW := make([]float64, K)
+				const lyapV = 1.0
+				epCap := math.Max(1e-6, P*epS)
+				// Use measured offered-return rate (ewAttIn/ewWrkIn) matching B2 so units are consistent across classes.
+				rateOf := func(k int) float64 {
+					if ewWrkIn[k] > 1e-12 {
+						return ewAttIn[k] / ewWrkIn[k]
+					}
+					return prior[k]
+				}
+				if ewOffIn[0] > 1e-12 {
+					qNormT := math.Min(4.0, wDemand[0]/epCap)
+					rawW[0] = math.Max(wMin, (lyapV+qNormT)*rateOf(0)/ewOffIn[0])
+				}
+				for s := 0; s < cfg.sinks; s++ {
+					if ewOffIn[1+s] > 1e-12 {
+						qNormE := math.Min(4.0, wDemand[1+s]/epCap)
+						rawW[1+s] = math.Max(wMin, (lyapV+qNormE)*rateOf(1+s)/ewOffIn[1+s])
+					}
+				}
+				if ewOffIn[qIdx] > 1e-12 {
+					arrQ := math.Max(1.0, float64(cfg.qRate)*epS)
+					qNormQ := math.Min(4.0, lyapZQ/arrQ)
+					qBase := math.Max(qFloorW, rateOf(qIdx)/ewOffIn[qIdx])
+					rawW[qIdx] = math.Max(wMin, (lyapV+qNormQ)*qBase)
+				}
+				sumW := 0.0
+				for _, x := range rawW {
+					sumW += x
+				}
+				weights = make([]float64, K)
+				if sumW > 0 {
+					for k, x := range rawW {
+						weights[k] = x / sumW
+					}
+				} else {
+					for k := range weights {
+						weights[k] = 1.0 / float64(K)
+					}
+				}
 			case "yield_old":
 				// Pre-fix D1 behavior (regression control for HIL-4 dead-sink-from-start).
 				weights = schedsim.WeightsFromWindowedYieldNOld(schedsim.YieldInputN{
@@ -1174,15 +1270,14 @@ func runD2(cfg d2Config) {
 			}
 			// Do not grant starvation-insurance quota to a sink deliberately paused by
 			// circuit breaker (equal_cb_fixed), throttled by AIMD (aimd_static), or empty.
-			if cfg.policyName == "equal_cb_fixed" || cfg.policyName == "retry_backoff" || cfg.policyName == "aimd_static" {
+			if cfg.policyName == "equal_cb_fixed" || cfg.policyName == "retry_backoff" || cfg.policyName == "aimd_static" || cfg.policyName == "eff_aimd" {
 				for s := 0; s < cfg.sinks; s++ {
-					if cbCaps[s] == 0 || len(rowsPerSink[s]) == 0 || (cfg.policyName == "aimd_static" && aimdCap[s] < aimdMaxCap) {
+					if cbCaps[s] == 0 || len(rowsPerSink[s]) == 0 || ((cfg.policyName == "aimd_static" || cfg.policyName == "eff_aimd") && cbCaps[s] >= 0 && aimdCap[s] < aimdMaxCap) {
 						starveStreak[1+s] = 0
 					}
 				}
 			}
 
-			P := cfg.cCPU - cfg.rCmd - cfg.cCtl
 			wUrg := make([]float64, K)
 			wUrg[0] = urgentT
 			ai := schedsim.AllocInputN{
@@ -1252,15 +1347,17 @@ func runD2(cfg d2Config) {
 				if surplus > 0 {
 					wSum := 0.0
 					for s := 0; s < cfg.sinks; s++ {
+						cappedSink := (cfg.policyName == "aimd_static" || cfg.policyName == "eff_aimd") && cbCaps[s] > 0
 						if cbCaps[s] != 0 && (cfg.policyName != "retry_backoff" || len(rowsPerSink[s]) > 0) &&
-							(cfg.policyName != "aimd_static" || float64(cbCaps[s])*eCost[s] > eBudgets[s]+1e-9) {
+							(!cappedSink || float64(cbCaps[s])*eCost[s] > eBudgets[s]+1e-9) {
 							wSum += weights[1+s]
 						}
 					}
 					if wSum > 0 {
 						for s := 0; s < cfg.sinks; s++ {
 							if cbCaps[s] != 0 && (cfg.policyName != "retry_backoff" || len(rowsPerSink[s]) > 0) {
-								if cfg.policyName == "aimd_static" {
+								cappedSink := (cfg.policyName == "aimd_static" || cfg.policyName == "eff_aimd") && cbCaps[s] > 0
+								if cappedSink {
 									room := float64(cbCaps[s])*eCost[s] - eBudgets[s]
 									if room > 1e-9 {
 										add := surplus * (weights[1+s] / wSum)
@@ -1279,6 +1376,14 @@ func runD2(cfg d2Config) {
 			}
 
 			// 9. Budgeted egress per sink (parallel across sinks so C_cpu=2 runs E1 & E2 concurrently).
+			// Dynamic epoch-deadline guard prevents synchronous RSA-3072 bursts from overrunning T_epoch.
+			activeSinks := 0
+			for s := 0; s < cfg.sinks; s++ {
+				if eBudgets[s] > 1e-6 && len(rowsPerSink[s]) > 0 && cbCaps[s] != 0 {
+					activeSinks++
+				}
+			}
+			concFactor := math.Max(1.0, math.Ceil(float64(activeSinks)/math.Max(1.0, cfg.cCPU)))
 			var egWG sync.WaitGroup
 			for s := 0; s < cfg.sinks; s++ {
 				sinkIdx := s
@@ -1294,6 +1399,15 @@ func runD2(cfg d2Config) {
 					for _, r := range rows {
 						if capLim >= 0 && sentN >= capLim {
 							break
+						}
+						if sentN > 0 {
+							mu.Lock()
+							estCost := eCost[sinkIdx]
+							mu.Unlock()
+							guardDur := time.Duration((concFactor*estCost + 0.005) * float64(time.Second))
+							if time.Since(epochStart)+guardDur >= cfg.epoch {
+								break
+							}
 						}
 						if cfg.inflightMax > 0 {
 							mu.Lock()
@@ -1433,7 +1547,7 @@ func runD2(cfg d2Config) {
 			var sqliteRem int64
 			_ = db.QueryRow(`SELECT count(*) FROM ledger_d2`).Scan(&sqliteRem)
 
-			fmt.Fprintf(eo, "%d,%.3f,%d,%.6f,%.6f,%.6f,%.6f,%.6f,%.4f,%.4f,%.4f,%.4f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%d,%d,%d,%d,%d,%.6f,%.6f,%.4f,%.4f,%d,%d,%d,%d,%d,%.6f,%.6f,%.4f,%.4f,%d,%d,%d,%.3f,%.3f,%d,%d,%d,%.2f,%d,%d,%d,%d\n",
+			fmt.Fprintf(eo, "%d,%.3f,%d,%.6f,%.6f,%.6f,%.6f,%.6f,%.4f,%.4f,%.4f,%.4f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%d,%d,%d,%d,%d,%.6f,%.6f,%.4f,%.4f,%d,%d,%d,%d,%d,%.6f,%.6f,%.4f,%.4f,%d,%d,%d,%.3f,%.3f,%d,%d,%d,%.2f,%d,%d,%d,%d,%.2f,%.1f\n",
 				epochN, time.Since(start).Seconds(), K,
 				sh[0], sh[1], sE2, sh[qIdx], xtilde,
 				alloc.F[0], alloc.F[1], fE2, alloc.F[qIdx],
@@ -1445,7 +1559,7 @@ func runD2(cfg d2Config) {
 				qaSnap, qrSnap, qleSnap,
 				percentileMs(latSnap, 0.50), percentileMs(latSnap, 0.99),
 				admitted, tDrops.Load(), walBytes, readThermalC(), readCPUKHz(),
-				e1Crt, e2Crt, sqliteRem)
+				e1Crt, e2Crt, sqliteRem, dtMs, gcPauseUs)
 		}
 	}
 }
