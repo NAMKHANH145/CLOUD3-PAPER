@@ -88,7 +88,7 @@ def main():
     seeds4 = list(range(1, 11))
     pols4 = [
         ("EFF",       "yield_windowed", {}),
-        ("EFF_AIMD",  "eff_aimd",       {"AIMD_NACK_THRESH": "0.15", "AIMD_MIN_CAP": "1", "AIMD_INC_STEP": "2"}),
+        ("EFF_AIMD",  "eff_aimd",       {"AIMD_NACK_THRESH": "0.15", "AIMD_MIN_CAP": "2", "AIMD_INC_STEP": "2"}),
         ("AIMD_th15", "aimd_rate",      {"AIMD_NACK_THRESH": "0.15", "AIMD_MIN_CAP": "1", "AIMD_INC_STEP": "1"}),
     ]
     jobs4 = []

@@ -1,0 +1,163 @@
+#!/usr/bin/env python3
+"""Regenerate Fig. 2 (f_d2_mechanism.pdf) from clean HEAD v2 EFF+AIMD trace
+and generate new Fig. (f_outage_recovery.pdf) from 15-min Outage-Recovery trace."""
+import csv
+import os
+import numpy as np
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+HIL_V2 = os.path.join(ROOT, "results_jsa_2026_12", "hil_v2_head")
+OUT_DIR = os.path.join(ROOT, "paper", "figures")
+
+plt.rcParams.update({
+    "font.family": "serif",
+    "font.size": 8.0,
+    "axes.titlesize": 8.5,
+    "axes.labelsize": 8.0,
+    "legend.fontsize": 7.0,
+})
+
+
+def rolling(arr, win):
+    arr = np.asarray(arr, dtype=float)
+    out = np.empty_like(arr)
+    for i in range(len(arr)):
+        lo = max(0, i - win + 1)
+        out[i] = arr[lo:i + 1].mean()
+    return out
+
+
+def make_fig2():
+    p = os.path.join(HIL_V2, "hil1_head_n10", "eff_aimd-r1.csv")
+    with open(p) as f:
+        rows = [r for r in csv.DictReader(f) if 60.0 <= float(r["t_s"]) <= 300.0]
+    t = np.array([float(r["t_s"]) for r in rows])
+    w1 = np.array([float(r["w_E1"]) for r in rows])
+    w2 = np.array([float(r["w_E2"]) for r in rows])
+    wq = np.array([float(r["w_Q"]) for r in rows])
+    ws = w1 + w2 + wq + 1e-12
+    f1 = rolling([float(r["f_E1"]) for r in rows], 5)
+    f2 = rolling([float(r["f_E2"]) for r in rows], 5)
+    fq = rolling([float(r["f_Q"]) for r in rows], 5)
+    om1 = rolling([float(r["omega_e1"]) for r in rows], 10)
+    om2 = rolling([float(r["omega_e2"]) for r in rows], 10)
+
+    fig, axes = plt.subplots(1, 3, figsize=(7.4, 2.25), sharex=True, constrained_layout=True)
+    # Shade degraded windows: [60,120) E2 deg, [120,180) E1 deg, [180,240) E2 deg, [240,300] E1 deg
+    for ax in axes:
+        for lo, hi, col in [(60, 120, "#fdebd0"), (120, 180, "#fadbd8"), (180, 240, "#fdebd0"), (240, 300, "#fadbd8")]:
+            ax.axvspan(lo, hi, color=col, alpha=0.45, zorder=0)
+        ax.grid(True, linestyle=":", alpha=0.4)
+        ax.set_xlim(60, 300)
+        ax.set_xticks([60, 120, 180, 240, 300])
+        ax.set_xlabel("Time $t$ (s)")
+
+    axes[0].plot(t, w1 / ws, label=r"$E_1$", color="#c0392b", lw=1.2)
+    axes[0].plot(t, w2 / ws, label=r"$E_2$", color="#2980b9", lw=1.2)
+    axes[0].plot(t, wq / ws, label=r"$Q$", color="#27ae60", lw=1.1, ls="--")
+    axes[0].set_title(r"(a) Contended weight share")
+    axes[0].set_ylabel(r"$w_k/(w_{E_1}+w_{E_2}+w_Q)$")
+    axes[0].set_ylim(0.0, 0.72)
+    axes[0].legend(loc="upper right", frameon=True, framealpha=0.85, ncol=3, handlelength=1.2, columnspacing=0.6)
+
+    axes[1].plot(t, f1, label=r"$f_{E_1}$", color="#c0392b", lw=1.2)
+    axes[1].plot(t, f2, label=r"$f_{E_2}$", color="#2980b9", lw=1.2)
+    axes[1].plot(t, fq, label=r"$f_Q$", color="#27ae60", lw=1.1, ls="--")
+    axes[1].set_title(r"(b) Granted CPU share $f_k$")
+    axes[1].set_ylabel("Cores (2.5 s mean)")
+    axes[1].set_ylim(0.0, 0.65)
+    axes[1].legend(loc="upper right", frameon=True, framealpha=0.85, ncol=3, handlelength=1.2, columnspacing=0.6)
+
+    axes[2].plot(t, om1, label=r"$\omega_{E_1}$", color="#c0392b", lw=1.2)
+    axes[2].plot(t, om2, label=r"$\omega_{E_2}$", color="#2980b9", lw=1.2)
+    axes[2].set_title(r"(c) Egress retry waste $\omega_{E_j}$")
+    axes[2].set_ylabel("Waste fraction")
+    axes[2].set_ylim(0.0, 0.60)
+    axes[2].legend(loc="upper right", frameon=True, framealpha=0.85, ncol=2, handlelength=1.2)
+
+    out = os.path.join(OUT_DIR, "f_d2_mechanism.pdf")
+    fig.savefig(out, dpi=300, bbox_inches="tight")
+    plt.close(fig)
+    print(f"Saved {out}")
+
+
+def make_outage_fig():
+    p = os.path.join(HIL_V2, "outage_recovery", "eff_aimd_outage_15m.csv")
+    with open(p) as f:
+        rows = list(csv.DictReader(f))
+    t = np.array([float(r["t_s"]) for r in rows])
+    e1_ack = np.array([float(r["e1_ack"]) for r in rows])
+    e2_ack = np.array([float(r["e2_ack"]) for r in rows])
+    q_ans = np.array([float(r["q_ans"]) for r in rows])
+    q_rej = np.array([float(r["q_rej"]) for r in rows])
+    dt_ms = np.array([float(r["dt_ms"]) for r in rows])
+    wal_mb = np.array([float(r["wal_bytes"]) / 1e6 for r in rows])
+    rem = np.array([float(r["sqlite_rem"]) / 1e3 for r in rows])
+
+    # Compute 5-s rolling rates (10 epochs)
+    step = 10
+    ts, r_e1, r_e2, r_qrej = [], [], [], []
+    for i in range(step, len(rows)):
+        dt_w = t[i] - t[i - step]
+        if dt_w <= 0:
+            continue
+        ts.append(t[i])
+        r_e1.append((e1_ack[i] - e1_ack[i - step]) / dt_w)
+        r_e2.append((e2_ack[i] - e2_ack[i - step]) / dt_w)
+        dqa = q_ans[i] - q_ans[i - step]
+        dqr = q_rej[i] - q_rej[i - step]
+        r_qrej.append(100.0 * dqr / (dqa + dqr) if (dqa + dqr) > 0 else 0.0)
+    ts = np.array(ts)
+
+    fig, axes = plt.subplots(2, 2, figsize=(7.2, 3.3), sharex=True, constrained_layout=True)
+    for ax in axes.flat:
+        ax.axvspan(0, 300, color="#fadbd8", alpha=0.45, zorder=0)
+        ax.axvline(300, color="#7f8c8d", ls="--", lw=0.9)
+        ax.grid(True, linestyle=":", alpha=0.4)
+        ax.set_xlim(0, 900)
+        ax.set_xticks([0, 150, 300, 450, 600, 750, 900])
+
+    axes[0, 0].plot(ts, r_e1, label=r"$E_1$ ACK/s", color="#c0392b", lw=1.0)
+    axes[0, 0].plot(ts, r_e2, label=r"$E_2$ ACK/s", color="#2980b9", lw=1.0, ls="--")
+    axes[0, 0].set_title("(a) Confirmed egress rate (5 s window)")
+    axes[0, 0].set_ylabel("ACK / s")
+    axes[0, 0].legend(loc="lower right", frameon=True, framealpha=0.85)
+    axes[0, 0].text(150, 8.5, "5 m outage\n($q=0$)", ha="center", va="center", fontsize=7, color="#922b21")
+
+    axes[0, 1].plot(ts, r_qrej, color="#27ae60", lw=1.0)
+    axes[0, 1].set_title(r"(b) Query rejection rate $Q_{\rm rej}\%$ (5 s)")
+    axes[0, 1].set_ylabel(r"$Q_{\rm rej}$ (%)")
+    axes[0, 1].set_ylim(0, 22)
+
+    axes[1, 0].plot(t, dt_ms, color="#8e44ad", lw=0.75)
+    axes[1, 0].axhline(500, color="#2c3e50", ls=":", lw=0.8)
+    axes[1, 0].set_title(r"(c) Realized epoch period $\Delta t$ (ms)")
+    axes[1, 0].set_ylabel(r"$\Delta t$ (ms)")
+    axes[1, 0].set_xlabel("Elapsed time $t$ (s)")
+    axes[1, 0].annotate("WAL ckpt\n(1.59 s)", xy=(801.6, 1590.8), xytext=(640, 1380),
+                        arrowprops=dict(arrowstyle="->", lw=0.7, color="#5b2c6f"), fontsize=6.8, color="#5b2c6f")
+
+    ax_w = axes[1, 1]
+    l1 = ax_w.plot(t, rem, color="#d35400", lw=1.1, label="WAL rows ($\\times 10^3$)")
+    ax_w.set_ylabel("Retained rows ($\\times 10^3$)", color="#d35400")
+    ax_w.set_xlabel("Elapsed time $t$ (s)")
+    ax_w.set_title("(d) Durable WAL backlog & file size (gap=0)")
+    ax_r = ax_w.twinx()
+    l2 = ax_r.plot(t, wal_mb, color="#16a085", lw=1.0, ls="--", label="WAL size (MB)")
+    ax_r.set_ylabel("WAL size (MB)", color="#16a085")
+    ax_r.set_ylim(0, 6.0)
+    lines = l1 + l2
+    ax_w.legend(lines, [l.get_label() for l in lines], loc="lower right", frameon=True, framealpha=0.85)
+
+    out = os.path.join(OUT_DIR, "f_outage_recovery.pdf")
+    fig.savefig(out, dpi=300, bbox_inches="tight")
+    plt.close(fig)
+    print(f"Saved {out}")
+
+
+if __name__ == "__main__":
+    make_fig2()
+    make_outage_fig()

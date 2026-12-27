@@ -8,8 +8,8 @@
 set -euo pipefail
 
 MODE="${1:-}"
-if [[ "$MODE" != "batchA" && "$MODE" != "batchB" && "$MODE" != "batchC" ]]; then
-  echo "Usage: $0 {batchA|batchB|batchC}" >&2
+if [[ "$MODE" != "batchA" && "$MODE" != "batchB" && "$MODE" != "batchC" && "$MODE" != "batchD" ]]; then
+  echo "Usage: $0 {batchA|batchB|batchC|batchD}" >&2
   exit 1
 fi
 
@@ -112,7 +112,7 @@ ensure_isolated_mqtt
 cleanup_timescaledb "pre-flight-$MODE"
 
 run_arm() {
-  local dir="$1" tag="$2" pol="$3" ccpu="$4" fault_qs="$5" min_cap="$6" inc_step="$7" nack_th="$8" live_esp32="${9:-0}" extra_flags="${10:-}" dur_override="${11:-$TOT_S}"
+  local dir="$1" tag="$2" pol="$3" ccpu="$4" fault_qs="$5" min_cap="$6" inc_step="$7" nack_th="$8" live_esp32="${9:-0}" extra_flags="${10:-}" dur_override="${11:-$TOT_S}" rate_t="${12:-12}" q_rate="${13:-40}"
   mkdir -p "$dir"
   local csv="$dir/${tag}.csv"
   local tegra="$dir/tegrastats-${tag}.log"
@@ -122,7 +122,7 @@ run_arm() {
     return 0
   fi
 
-  echo "[$(date +%H:%M:%S)] [RUN ] $tag (pol=$pol, ccpu=$ccpu, cmin=$min_cap, th=$nack_th, dur=${dur_override}s)"
+  echo "[$(date +%H:%M:%S)] [RUN ] $tag (pol=$pol, ccpu=$ccpu, cmin=$min_cap, th=$nack_th, rate=$rate_t, q=$q_rate, dur=${dur_override}s)"
   fault_reset "$fault_qs"
 
   local cpus="0" gomax="1"
@@ -139,7 +139,7 @@ run_arm() {
   local rtegra="/tmp/tegra-${tag}.log"
   local cmd="taskset -c ${cpus} env GOMAXPROCS=${gomax} ${GW_BIN} -d2-mode -sinks 2 -credit-t-wal -wc ${backend_flag} \
 -broker-in ssl://127.0.0.1:${broker_port} -broker-out ${BROKER_OUT} -ca ${CA_CRT} -user ${MQTT_USER} -pass ${MQTT_PASS} \
--gateway gw-test -policy ${pol} -q-mode analytics -q-window 2500 -q-rate 40 -q-deadline 200ms \
+-gateway gw-test -policy ${pol} -q-mode analytics -q-window 2500 -q-rate ${q_rate} -q-deadline 200ms \
 -ccpu ${ccpu} -rcmd 0.05 -cct 0.05 -egzip 6 -esign -ersa -ersa-bits 3072 -sign-alg rsa3072 \
 -ack-timeout 5s -e-ttl 15s -inflight-max 0 -cb-fail-thresh 3 -cb-open-ms 2000 \
 -aimd-nack-thresh ${nack_th} -aimd-min-cap ${min_cap} -aimd-inc-step ${inc_step} \
@@ -153,7 +153,7 @@ run_arm() {
   sleep 2
   if [[ "$live_esp32" == "0" ]]; then
     "$LG_BIN" -broker "ssl://${JETSON_IP}:${broker_port}" -ca "$LG_CA" -noisy \
-      -gateway gw-test -sensor sensor-01 -rate 12 -samples 512 -interval-us 20000 \
+      -gateway gw-test -sensor sensor-01 -rate "$rate_t" -samples 512 -interval-us 20000 \
       -duration "$((dur_override - 2))s" > "$dir/lg-${tag}.log" 2>&1 || true
   fi
   wait "$gw_pid" || true
@@ -257,6 +257,37 @@ elif [[ "$MODE" == "batchC" ]]; then
       run_arm "$OUT_BASE/hil6_esp32_head_n8" "${name}-r${b}" "$pol" 1 "enabled=true&seed=$((6000+b))&period_s=120&degraded_s=60&q=0.40&mode=nack&phase_map=gw-test-s1:0,gw-test-s2:60" "$cmin" "$inc" "$th" 1
     done
     if (( b % 4 == 0 )); then cleanup_timescaledb "HIL-6 block $b"; fi
+  done
+
+elif [[ "$MODE" == "batchD" ]]; then
+  echo "=== BATCH D1: HIL-2b (0.50P, q=0.50, rate=7, q_rate=25, n=8, 3 arms, p_Holm_min=0.0156) ==="
+  for b in $(seq 1 8); do
+    arms=(
+      "eff_aimd|eff_aimd|${EFF_AIMD_CMIN}|2|0.15"
+      "yield|yield|1|1|any-1"
+      "b8_orig|aimd_static|1|1|any-1"
+    )
+    mapfile -t shuffled < <(printf '%s\n' "${arms[@]}" | shuf --random-source=<(echo "block-$b-hil2b-v2"))
+    for spec in "${shuffled[@]}"; do
+      IFS='|' read -r name pol cmin inc th <<< "$spec"
+      run_arm "$OUT_BASE/hil2b_050P_head_n8" "${name}-r${b}" "$pol" 1 "enabled=true&seed=$((7000+b))&period_s=120&degraded_s=60&q=0.50&mode=nack&phase_map=gw-test-s1:0,gw-test-s2:60" "$cmin" "$inc" "$th" 0 "" "$TOT_S" 7 25
+    done
+    if (( b % 4 == 0 )); then cleanup_timescaledb "HIL-2b block $b"; fi
+  done
+
+  echo "=== BATCH D2: HIL-4 (Dead E1 q=0.0 / E2 q=1.0, rate=12, q_rate=40, n=8, 3 arms, p_Holm_min=0.0156) ==="
+  for b in $(seq 1 8); do
+    arms=(
+      "eff_aimd|eff_aimd|${EFF_AIMD_CMIN}|2|0.15"
+      "yield|yield|1|1|any-1"
+      "b8_orig|aimd_static|1|1|any-1"
+    )
+    mapfile -t shuffled < <(printf '%s\n' "${arms[@]}" | shuf --random-source=<(echo "block-$b-hil4-v2"))
+    for spec in "${shuffled[@]}"; do
+      IFS='|' read -r name pol cmin inc th <<< "$spec"
+      run_arm "$OUT_BASE/hil4_dead_head_n8" "${name}-r${b}" "$pol" 1 "enabled=true&seed=$((8000+b))&period_s=3600&degraded_s=1800&q=0.0&mode=nack&phase_map=gw-test-s1:0,gw-test-s2:1800" "$cmin" "$inc" "$th" 0 "" "$TOT_S" 12 40
+    done
+    if (( b % 4 == 0 )); then cleanup_timescaledb "HIL-4 block $b"; fi
   done
 fi
 echo "=== $MODE COMPLETE ==="

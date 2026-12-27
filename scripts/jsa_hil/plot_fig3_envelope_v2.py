@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate publication-quality Fig. 3 (30-cell Batsim 4.2.1 / SimGrid 3.35 operating envelope):
-  (a) EFF+AIMD (c_min=1) vs. pure EFF
-  (b) EFF+AIMD (c_min=1) vs. Rate-Threshold AIMD (theta=0.15, c_min=1)
+  (a) EFF+AIMD (c_min=2) vs. pure EFF
+  (b) EFF+AIMD (c_min=2) vs. Rate-Threshold AIMD (theta=0.15, c_min=1)
 Marks statistically significant cells (two-sided paired sign-flip p < 0.05) with '*'."""
 import json
 import os
@@ -46,7 +46,7 @@ fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.6, 2.65), sharey=True, constrain
 # Panel (a): EFF+AIMD vs EFF (range roughly -1% to +6%)
 norm_a = TwoSlopeNorm(vmin=-2.0, vcenter=0.0, vmax=6.0)
 im1 = ax1.imshow(mat_a, cmap="RdYlGn", norm=norm_a, aspect="auto")
-ax1.set_title(r"(a) EFF+AIMD vs. pure EFF ($c_{\min}=1$)")
+ax1.set_title(r"(a) EFF+AIMD ($c_{\min}=2$) vs. pure EFF")
 ax1.set_xticks(range(len(qs)))
 ax1.set_xticklabels([f"{q:.2f}" for q in qs])
 ax1.set_yticks(range(len(regimes)))
@@ -69,7 +69,7 @@ cb1.ax.tick_params(labelsize=7.0)
 # Panel (b): EFF+AIMD vs AIMD(theta=0.15) (range 0% to +37%, use symlog-like visual or clipped vmax=20 with exact labels)
 norm_b = TwoSlopeNorm(vmin=-2.0, vcenter=0.0, vmax=20.0)
 im2 = ax2.imshow(np.clip(mat_b, -2.0, 20.0), cmap="RdYlGn", norm=norm_b, aspect="auto")
-ax2.set_title(r"(b) EFF+AIMD vs. AIMD ($\theta=0.15, c_{\min}=1$)")
+ax2.set_title(r"(b) EFF+AIMD ($c_{\min}=2$) vs. AIMD ($\theta=0.15, c_{\min}=1$)")
 ax2.set_xticks(range(len(qs)))
 ax2.set_xticklabels([f"{q:.2f}" for q in qs])
 ax2.set_xlabel(r"Degraded-phase ACK probability $q$")

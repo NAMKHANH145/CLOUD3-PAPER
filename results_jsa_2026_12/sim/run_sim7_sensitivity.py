@@ -47,7 +47,7 @@ def main():
             wl = f"s2_jsa_0.80P_q40_s{s}"
             r2.ensure_workload(wl, 0.03, 0.375, 0.40, 0.40, s)
             jobs.append((wl, "yield_windowed", s, next_port(), {"EWMA_GAMMA": str(g)}, f"gamma={g}|EFF"))
-            jobs.append((wl, "eff_aimd", s, next_port(), {"EWMA_GAMMA": str(g), "AIMD_NACK_THRESH": "0.15", "AIMD_MIN_CAP": "1", "AIMD_INC_STEP": "2"}, f"gamma={g}|EFF+AIMD"))
+            jobs.append((wl, "eff_aimd", s, next_port(), {"EWMA_GAMMA": str(g), "AIMD_NACK_THRESH": "0.15", "AIMD_MIN_CAP": "2", "AIMD_INC_STEP": "2"}, f"gamma={g}|EFF+AIMD"))
 
     # 2. Fault period sweep (30s, 60s, 120s full cycle -> 15s, 30s, 60s degraded phase)
     for per_s, per_ep in ((30, 60), (60, 120), (120, 240)):

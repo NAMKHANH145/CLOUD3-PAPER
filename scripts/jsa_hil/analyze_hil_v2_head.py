@@ -46,13 +46,16 @@ def load_run_v2(path, lo=60.0, hi=300.0):
     d2_wack = float(r1["e2_w_ack"]) - float(r0["e2_w_ack"])
     d2_wwst = float(r1["e2_w_waste"]) - float(r0["e2_w_waste"])
 
-    qa = sum(float(r["q_ans"]) for r in ss)
-    qr = sum(float(r["q_rej"]) for r in ss)
+    qa = float(r1["q_ans"]) - float(r0["q_ans"])
+    qr = float(r1["q_rej"]) - float(r0["q_rej"])
+    span = float(r1["t_s"]) - float(r0["t_s"])
     sT = d_adm / (d_adm + d_drops) if (d_adm + d_drops) > 0 else 1.0
     s1 = d1a / d_adm if d_adm > 0 else 0.0
     s2 = d2a / d_adm if d_adm > 0 else 0.0
     sQ = qa / (qa + qr) if (qa + qr) > 0 else 0.0
     x = 0.25 * (sT + s1 + s2 + sQ)
+    sig_e = (d_adm * 512.0 + (d1a + d2a) * 3848.0 * 0.02 + qa * 400.0) / span if span > 0 else 0.0
+    e_ack_s = (d1a + d2a) / span if span > 0 else 0.0
 
     om1 = d1_wwst / (d1_wack + d1_wwst) if (d1_wack + d1_wwst) > 0 else 0.0
     om2 = d2_wwst / (d2_wack + d2_wwst) if (d2_wack + d2_wwst) > 0 else 0.0
@@ -65,19 +68,19 @@ def load_run_v2(path, lo=60.0, hi=300.0):
     temps = [float(r["temp_c"]) for r in rows if float(r["temp_c"]) > 0]
     khzs = [int(float(r["cpu_khz"])) for r in rows if float(r["cpu_khz"]) > 0]
 
-    # Qerr (TV distance) and quota overrun check (work_k > quota_k + 1e-6)
-    qerrs = []
+    # Unified Qerr = max_{k in E1,E2,Q} |sum(work_k)/sum(quota_k) - 1| (matches Panel B)
+    leg_errs = []
+    for wk, qk in [("work_E1", "quota_E1"), ("work_E2", "quota_E2"), ("work_Q", "quota_Q")]:
+        sw = sum(float(r[wk]) for r in ss)
+        sq = sum(float(r[qk]) for r in ss)
+        if sq > 0:
+            leg_errs.append(abs(sw / sq - 1.0))
+    qerr_leg = max(leg_errs) if leg_errs else 0.0
     overrun_eps = 0
     for r in ss:
         wt, w1, w2, wq = float(r["work_T"]), float(r["work_E1"]), float(r["work_E2"]), float(r["work_Q"])
         tot = wt + w1 + w2 + wq
-        if tot > 0:
-            ft, f1, f2, fq = float(r["f_T"]), float(r["f_E1"]), float(r["f_E2"]), float(r["f_Q"])
-            qerrs.append(0.5 * (abs(ft - wt / tot) + abs(f1 - w1 / tot) + abs(f2 - w2 / tot) + abs(fq - wq / tot)))
-        # Check work vs quota (only meaningful for egress/query where quota is enforced)
         qt, q1, q2, qq = float(r["quota_T"]), float(r["quota_E1"]), float(r["quota_E2"]), float(r["quota_Q"])
-        # Note: in single-core RSA-3072, one signing burst (~25ms) can finish slightly past quota if started before deadline;
-        # record true total-budget overrun: tot > (qt+q1+q2+qq) * 1.05
         if tot > (qt + q1 + q2 + qq) * 1.05 and (qt + q1 + q2 + qq) > 0:
             overrun_eps += 1
 
@@ -90,10 +93,10 @@ def load_run_v2(path, lo=60.0, hi=300.0):
     return {
         "x": x, "s_T": sT, "s_E1": s1, "s_E2": s2, "s_Q": sQ,
         "omega_E1": om1, "omega_E2": om2, "q_rej_pct": qrej, "q_p99_ms": q_p99,
-        "sum_E_ack": d1a + d2a, "d_e1_ack": d1a, "d_e2_ack": d2a,
+        "sum_E_ack": d1a + d2a, "d_e1_ack": d1a, "d_e2_ack": d2a, "e_ack_s": e_ack_s, "sigma_E_k": sig_e,
         "d_e1_to": d1_to, "d_e2_to": d2_to, "d_to": d1_to + d2_to,
         "d_ttl": d1_ttl + d2_ttl, "sqlite_rem": rem, "wal_bytes": int(float(rl["wal_bytes"])),
-        "qerr": statistics.fmean(qerrs) if qerrs else 0.0,
+        "qerr": qerr_leg,
         "overrun_pct": 100.0 * overrun_eps / len(ss),
         "dt_list": dts, "gc_list": gcs,
         "dt_mean": statistics.fmean(dts), "gc_mean": statistics.fmean(gcs),
@@ -170,9 +173,12 @@ def summarize_campaign(subdir, pols, target, n_blocks, extra_targets=None):
             "q_rej_pct": round(statistics.fmean(v["q_rej_pct"] for v in vs), 2),
             "q_p99_ms": round(statistics.fmean(v["q_p99_ms"] for v in vs), 1),
             "sum_E_ack": round(statistics.fmean(v["sum_E_ack"] for v in vs), 1),
+            "e_ack_s": round(statistics.fmean(v["e_ack_s"] for v in vs), 2),
+            "sigma_E_k": round(statistics.fmean(v["sigma_E_k"] for v in vs), 1),
             "sqlite_rem": round(statistics.fmean(v["sqlite_rem"] for v in vs), 1),
-            "qerr": round(statistics.fmean(v["qerr"] for v in vs), 4),
-            "overrun_pct": round(statistics.fmean(v["overrun_pct"] for v in vs), 2),
+            "qerr": round(max(v["qerr"] for v in vs), 3),
+            "qerr_mean": round(statistics.fmean(v["qerr"] for v in vs), 3),
+            "overrun_pct": round(statistics.fmean(v["overrun_pct"] for v in vs), 1),
             "dt_ms_mean": round(statistics.fmean(dts), 1),
             "dt_ms_p99": round(pct(dts, 0.99), 1),
             "dt_ms_max": round(max(dts), 1),
@@ -298,8 +304,8 @@ def main():
     out_seg = [r for r in orows if float(r["t_s"]) < 300.0]
     rec_seg = [r for r in orows if float(r["t_s"]) >= 300.0]
     def seg_qrej(seg):
-        qa = sum(int(float(r["q_ans"])) for r in seg)
-        qr = sum(int(float(r["q_rej"])) for r in seg)
+        qa = float(seg[-1]["q_ans"]) - float(seg[0]["q_ans"])
+        qr = float(seg[-1]["q_rej"]) - float(seg[0]["q_rej"])
         p99s = [float(r["q_p99_ms"]) for r in seg if float(r["q_p99_ms"]) > 0]
         dts_s = [float(r["dt_ms"]) for r in seg]
         return {

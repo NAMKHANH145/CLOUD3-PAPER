@@ -196,18 +196,32 @@ $\tilde X_{\rm wf}/\tilde X^\star=0.9341\ge 2/(1+\sqrt{4})=0.6667$; Proposition~
 holds in 8/30 saturated cells, achieving $\tilde X_{\rm wf}/\tilde X^\star=1.0000$ in
 all 8.
 
-\noindent\textbf{SIM-7 Hyperparameter Sensitivity ($n=5$ seeds, $0.80P, q=0.40$).}
-Across EWMA smoothing $\gamma\in\{0.0625, 0.125, 0.25\}$ (matched $c_{\min}=1$),
-EFF+AIMD stays invariant ($0.8232\pm 0.0011$, $0.8224\pm 0.0012$, $0.8228\pm 0.0014$;
-spread $<0.0008$) and beats pure EFF ($0.8152, 0.8117, 0.8073$) at every setting.
+\noindent\textbf{SIM-7 Hyperparameter Sensitivity ($n=5$ seeds, $0.80P, q=0.40$, unified $c_{\min}=2$).}
+Across EWMA smoothing $\gamma\in\{0.0625, 0.125, 0.25\}$, EFF+AIMD ($c_{\min}=2$)
+stays invariant ($0.8302\pm 0.0013$, $0.8302\pm 0.0015$, $0.8295\pm 0.0016$;
+spread $<0.0007$) and beats pure EFF ($0.8152, 0.8117, 0.8073$) at every setting.
 Across full-cycle fault periods $\{30, 60, 120\}$\,s (half-phase degraded durations
-$\{15, 30, 60\}$\,s; $c_{\min}=2$), EFF+AIMD leads everywhere ($0.8355, 0.8438, 0.8302$)
+$\{15, 30, 60\}$\,s), EFF+AIMD leads everywhere ($0.8355, 0.8438, 0.8302$)
 vs.\ AIMD ($\theta=0.15$: $0.7959, 0.8268, 0.8151$) and pure EFF ($0.7936, 0.8054,
 0.8121$). Across epoch durations $T_{\rm epoch}\in\{250, 500, 1000\}$\,ms (fixed
-240\,s horizon, 120\,s full cycle, 15\,s TTL; $c_{\min}=2$), $500$\,ms is optimal
+240\,s horizon, 120\,s full cycle, 15\,s TTL), $500$\,ms is optimal
 (EFF+AIMD $0.8302$ vs.\ $0.8286$ at $250$\,ms and $0.8097$ at $1{,}000$\,ms), whereas
 AIMD ($\theta=0.15$) collapses to $0.6749$ at $1{,}000$\,ms while EFF ($0.8128$) and
 EFF+AIMD ($0.8097$) remain stable.
+
+\noindent\textbf{Lyapunov DPP Baseline Formulation.}
+Our SOTA Lyapunov Drift-Plus-Penalty baseline (Neely, 2010) avoids unit-scale
+pathologies by normalizing backlog pressure to dimensionless epoch multiples:
+$q_k^{\rm norm}=\min(4,\,W_k/(P T_{\rm epoch}))$ for $k\in\{T,E_1,E_2\}$ and
+$q_Q^{\rm norm}=\min(4,\,Z_Q/(\lambda_Q T_{\rm epoch}))$, where the virtual
+query-SLA queue evolves as
+$Z_Q(t{+}1)=\max(0,\,Z_Q(t)+\Delta q_{\rm rej}-0.01(\Delta q_{\rm ans}+\Delta q_{\rm rej}))$.
+Unnormalized weights follow $\tilde w_k=\max(w_{\min},\,(V+q_k^{\rm norm})\,r_k/\hat{\dot V}_k^{\rm off})$
+with trade-off parameter $V=1.0$ (and $q_Q$ floored at $w_Q^{\rm fl}$). This
+calibration matches EFF on lossless ($0.8841$ at $q=1.00$) and underloaded
+($0.9993$ at $0.48P$) regimes, degrading specifically when $q<1$ because rising
+backlog on the failing sink inflates $q_{E_j}^{\rm norm}$ and diverts CPU into
+wasteful retries.
 
 \begin{table*}[!t]
 \centering
@@ -254,12 +268,13 @@ HIL-8a: $0.80P, q=0.40$ EFF (6) & 3,566.7/3,566.7 & 2,049.2/2,534.8 & 1,397.5/1,
 HIL-8b: $0.80P, q=0.90$ EFF (6) & 3,569.8/3,569.8 & 2,186.3/2,319.2 & 1,268.0/1,153.0 & 35.5/32.3 & 36.89\% & 2,634.2 & \textbf{0.0 (0.00\%)} \\
 \midrule
 \multicolumn{8}{@{}l}{\emph{Patched HEAD~v2 Clean Campaigns (227 runs; dynamic \texttt{epochDeadline} + SQLite fix; median $\mathrm{gap}=0.0$ on all synthetic campaigns)}}\\
-HEAD~v2 HIL-1 (110, 11~arms) & 3,575/3,575 & --- & --- & --- & --- & 2,734--3,178 & \textbf{0/0.0/1} (min/med/max) \\
-HEAD~v2 HIL-6 $3\times$ESP32 (32) & 5,090/5,090 & --- & --- & --- & --- & 4,380--5,130 & 4/21.0/36$^\ddagger$ (0.04--0.35\%) \\
-HEAD~v2 HIL-7 $C_{\rm cpu}=2$ (20) & 3,575/3,575 & --- & --- & --- & --- & 520--690 & \textbf{0/0.0/1} \\
-HEAD~v2 HIL-8b $q=0.90$ (32) & 3,575/3,575 & --- & --- & --- & --- & 1,620--1,960 & \textbf{0/0.0/0 (0.00\%)} \\
-HEAD~v2 HIL-5 tc netem (32) & 3,575/3,575 & --- & --- & --- & --- & 1,450--1,720 & \textbf{0/0.0/1} \\
-HEAD~v2 Outage-Rec.\ (15\,m) & 10,764/10,764 & 5,628/5,492 & --- & --- & 48.35\% & 10,408 & \textbf{0 (0.00\%)} \\
+HEAD~v2 HIL-1 EFF+AIMD (10) & 3,561.0/3,561.0 & 1,928.4/2,459.4 & 1,523.8/1,092.6 & 42.8/30.7 & 38.39\% & 2,734.2 & \textbf{0/0.0/0 (0.00\%)} \\
+HEAD~v2 HIL-1 EFF (10) & 3,567.3/3,567.3 & 1,896.6/2,442.9 & 1,542.4/1,100.9 & 43.2/30.9 & 39.18\% & 2,795.1 & \textbf{0/0.0/0 (0.00\%)} \\
+HEAD~v2 HIL-6 $3\times$ESP32 (8) & 5,088.6/5,088.6 & 2,863.4/2,865.2 & 2,135.6/2,046.0 & 42.0/40.2 & 43.71\% & 4,428.4 & 4/22.0/31$^\ddagger$ (0.22\%) \\
+HEAD~v2 HIL-7 $C_{\rm cpu}=2$ (10) & 3,564.3/3,564.3 & 3,345.0/3,434.7 & 169.3/118.0 & 4.7/3.3 & 4.89\% & 348.9 & \textbf{0/0.0/0 (0.00\%)} \\
+HEAD~v2 HIL-8b $q=0.90$ (8) & 3,565.1/3,565.1 & 2,587.6/2,720.2 & 886.6/786.8 & 24.9/22.1 & 25.56\% & 1,822.4 & \textbf{0/0.0/0 (0.00\%)} \\
+HEAD~v2 HIL-5 tc netem (8) & 3,535.4/3,535.4 & 2,678.2/2,770.0 & 802.2/720.5 & 22.7/20.4 & 22.95\% & 1,622.4 & \textbf{0/0.0/1 (0.00\%)} \\
+HEAD~v2 Outage-Rec.\ (15\,m) & 10,764/10,764 & 5,628/5,492 & 5,079/5,204 & 47.2/48.3 & 48.35\% & 10,408 & \textbf{0 (0.00\%)} \\
 \bottomrule
 \end{tabular}
 \par\vspace{1.5pt}\raggedright\scriptsize
@@ -332,31 +347,27 @@ all 6 blocks including a transient Tailscale WAN timeout burst in blocks 3--4).
 \multicolumn{5}{@{}l}{\emph{(a) Four-Weight Sensitivity: SIM-5 (Left) \& HEAD~v2 HIL-1 (Right)}} & \multicolumn{5}{l}{\emph{HEAD~v2 HIL-1 Top/Selected Arms ($n=10$, 11~arms)}} \\
 Policy (SIM-5) & Equal & Grouped & $Q$-heavy & $E$-heavy & Policy (HIL-1 v2) & Equal & Grouped & $Q$-heavy & $E$-heavy \\
 \midrule
-B8-rate ($+2$/ep) & 0.8218 & 0.8810 & 0.8752 & 0.7506 & \textbf{EFF+AIMD ($c_{\min}=2$)} & \textbf{0.8024} & \textbf{0.8604} & \textbf{0.8464} & \textbf{0.7304} \\
-B8 orig.\ (AIMD) & 0.8147 & 0.8762 & 0.8703 & 0.7406 & B10 (B2-$\hat q$) & 0.7932 & 0.8521 & 0.8358 & 0.7195 \\
-EFF (yield) & 0.8118 & 0.8742 & 0.8681 & 0.7366 & EFF (yield) & 0.7916 & 0.8506 & 0.8336 & 0.7178 \\
-B10 (B2-$\hat q$) & 0.8111 & 0.8737 & 0.8676 & 0.7356 & AIMD ($\theta=0.15$) & 0.7912 & 0.8541 & 0.8408 & 0.7136 \\
-B5 / B6 & .775/.680 & .850/.726 & .843/.658 & .686/.606 & B8/B6/DPP & .789/.765/.738 & .853/.834/.794 & .839/.817/.757 & .710/.680/.661 \\
+B8-rate ($+2$/ep) & 0.8218 & 0.8810 & 0.8752 & 0.7506 & \textbf{EFF+AIMD ($c_{\min}=2$)} & \textbf{0.8022} & \textbf{0.8601} & \textbf{0.8460} & \textbf{0.7303} \\
+B8 orig.\ (AIMD) & 0.8147 & 0.8762 & 0.8703 & 0.7406 & B10 (B2-$\hat q$) & 0.7966 & 0.8567 & 0.8426 & 0.7222 \\
+EFF (yield) & 0.8118 & 0.8742 & 0.8681 & 0.7366 & EFF (yield) & 0.7945 & 0.8543 & 0.8392 & 0.7201 \\
+B10 (B2-$\hat q$) & 0.8111 & 0.8737 & 0.8676 & 0.7356 & AIMD ($\theta=0.15$) & 0.7902 & 0.8528 & 0.8389 & 0.7129 \\
+B5 / B6 & .775/.680 & .850/.726 & .843/.658 & .686/.606 & B8/B6/DPP & .788/.765/.750 & .852/.833/.806 & .838/.816/.776 & .710/.680/.668 \\
 \midrule
-\multicolumn{10}{@{}l}{\emph{(b) Raw Post-Warmup Weighted Utility $\Sigma E_k$ (u/s) and Secondary Metrics --- Group~B ($n=7$, Post-Hoc), Group~A ($n=12$), \& HIL-1 ($n=8$)}} \\
-Campaign / Arm & $\tilde X$ & $\omega_{E_1}/\omega_{E_2}$ & Qrej\% & p99 (ms) & $E_{\rm ack}$/s & $\Sigma E_k$ (u/s) & \multicolumn{3}{r}{EFF vs.\ arm ($\Sigma E_k$)} \\
+\multicolumn{10}{@{}l}{\emph{(b) Secondary Metrics \& Raw Weighted Utility $\Sigma E_k$ (u/s) --- Patched HEAD~v2 HIL-1 ($n=10$, 11~arms) \& Legacy Group~A/B}} \\
+Campaign / Arm & $\tilde X$ & $\omega_{E_1}/\omega_{E_2}$ & Qrej\% & p99 (ms) & $E_{\rm ack}$/s & $\Sigma E_k$ (u/s) & $n_{\rm WAL}$ & \multicolumn{2}{r}{$\Delta t$ / GC (p99)} \\
 \midrule
-Group~B EFF & 0.7878 & 0.283/0.184 & 5.62\% & 13.1 & 14.69 & 22,286.8 & \multicolumn{3}{r}{---} \\
-Group~B B8 orig. & 0.7703 & \textbf{0.154/0.087} & \textbf{3.46\%} & \textbf{11.5} & 13.64 & \textbf{22,531.3} & \multicolumn{3}{r}{$-1.09\%$ ($-1.17\%$ nom.)} \\
-Group~B B7-WC & 0.7584 & 0.171/0.128 & 7.23\% & 11.7 & 12.86 & 21,577.4 & \multicolumn{3}{r}{$+3.29\%$} \\
-Group~A EFF & 0.7907 & 0.284/0.180 & 5.46\% & 13.3 & 14.82 & 22,336.9 & \multicolumn{3}{r}{---} \\
-Group~A B3 / B4 / B5 & .757/.757/.758 & .372--.374/.262--.263 & 3.75--4.01\% & 15.1--15.3 & 12.74--12.90 & 22,305--22,355 & \multicolumn{3}{r}{$-0.08\%$ to $+0.14\%$} \\
-Group~A B7 init.\ (buggy) & 0.6940 & 0.232/0.137 & 5.61\% & 10.6 & 9.25 & 21,904.0 & \multicolumn{3}{r}{$+1.98\%$ (Qerr $=0.984$)} \\
+\textbf{HIL-1 v2 EFF+AIMD} & \textbf{0.8022} & .161/.158 & 4.79\% & 13.5 & \textbf{14.92} & 22,363.7 & \textbf{2,734} & \multicolumn{2}{r}{501.8 (634) / 503 (678)} \\
+HIL-1 v2 B10 (B2-$\hat q$) & 0.7966 & .210/.209 & 4.62\% & 14.8 & 14.68 & 22,345.5 & 2,785 & \multicolumn{2}{r}{502.0 (583) / 521 (688)} \\
+HIL-1 v2 EFF (yield) & 0.7945 & .214/.210 & 5.20\% & 15.1 & 14.65 & 22,253.8 & 2,795 & \multicolumn{2}{r}{501.7 (577) / 522 (686)} \\
+HIL-1 v2 AIMD ($\theta=.15$) & 0.7902 & \textbf{.113/.114} & 4.39\% & 12.8 & 14.28 & 22,402.9 & 2,922 & \multicolumn{2}{r}{502.9 (563) / 461 (660)} \\
+HIL-1 v2 B8 orig.\ (AIMD) & 0.7883 & .115/.117 & \textbf{4.25\%} & 12.8 & 14.26 & \textbf{22,459.5} & 2,952 & \multicolumn{2}{r}{500.9 (562) / 461 (664)} \\
+HIL-1 v2 B7-WC (breaker) & 0.7725 & .135/.143 & 6.65\% & \textbf{12.4} & 13.79 & 22,035.8 & 3,068 & \multicolumn{2}{r}{501.4 (555) / 456 (720)} \\
+HIL-1 v2 B6 (static-tuned) & 0.7645 & .302/.298 & 6.01\% & 17.0 & 13.33 & 21,955.7 & 3,178 & \multicolumn{2}{r}{501.9 (585) / 525 (701)} \\
+HIL-1 v2 B1 / B9-B1 & .753/.751 & .302/.300 & 13.3--13.6\% & 16.1--16.8 & 13.62/13.56 & 20,832/20,755 & 3,073/3,080 & \multicolumn{2}{r}{502 (564--609) / 540 (728)} \\
+HIL-1 v2 B2 / Lyap-DPP & .752/.750 & .301/.301 & 13.6--13.8\% & 16.1--16.2 & 13.60/13.55 & 20,789/20,746 & 3,066/3,098 & \multicolumn{2}{r}{502--504 (622) / 545 (738)} \\
 \addlinespace[1.5pt]
-HIL-1 B8 orig. & 0.7650 & \textbf{0.122/0.135} & \textbf{3.83\%} & 12.4 & 13.09 & \textbf{22,431.3} & \multicolumn{3}{r}{$-1.27\%$} \\
-HIL-1 B8-rate ($+2$/ep) & 0.7752 & 0.135/0.134 & 4.49\% & \textbf{12.1} & 13.66 & 22,368.8 & \multicolumn{3}{r}{$-0.99\%$} \\
-HIL-1 EFF (yield) & 0.7825 & 0.244/0.231 & 5.85\% & 13.9 & 14.22 & 22,146.5 & \multicolumn{3}{r}{---} \\
-HIL-1 B10 (B2-$\hat q$) & \textbf{0.7868} & 0.230/0.229 & 5.89\% & 13.5 & \textbf{14.34} & 22,126.8 & \multicolumn{3}{r}{$+0.09\%$} \\
-HIL-1 B6 (static-tuned) & 0.7438 & 0.331/0.329 & 4.94\% & 16.4 & 12.22 & 22,036.6 & \multicolumn{3}{r}{$+0.50\%$} \\
-HIL-1 B7-WC (breaker) & 0.7550 & 0.164/0.160 & 8.19\% & 12.4 & 13.16 & 21,749.0 & \multicolumn{3}{r}{$+1.83\%$} \\
-HIL-1 B9-B1 (ExpBackoff) & 0.7456 & 0.323/0.322 & 15.46\% & 15.8 & 13.61 & 20,522.5 & \multicolumn{3}{r}{$+7.91\%$} \\
-HIL-1 B1 (equal split) & 0.7451 & 0.325/0.322 & 15.47\% & 15.1 & 13.56 & 20,508.3 & \multicolumn{3}{r}{$+7.99\%$} \\
-HIL-1 B2 (offered-rate) & 0.7427 & 0.327/0.327 & 16.12\% & 16.5 & 13.48 & 20,355.9 & \multicolumn{3}{r}{$+8.80\%$} \\
+Group~B EFF / B8 orig.\ (7) & .788/.770 & .283/.154 & 5.62/3.46\% & 13.1/11.5 & 14.69/13.64 & 22,287/22,531 & n/a & \multicolumn{2}{r}{--- (legacy $-1.09\%$)} \\
+Group~A EFF / B3--B5 (12) & .791/.757 & .284/.373 & 5.46/3.90\% & 13.3/15.2 & 14.82/12.82 & 22,337/22,330 & n/a & \multicolumn{2}{r}{--- (legacy $\pm 0.14\%$)} \\
 \midrule
 \multicolumn{10}{@{}l}{\emph{(c) Completed Hardware AIMD Parameter Sweep --- HIL-8 (HEAD Binary, $n=6$/Arm, 42 Runs, Exact $\mathrm{gap}=0$)}} \\
 HIL-8 Cell / Arm & $\tilde X$ & $\omega_{E_1}/\omega_{E_2}$ & Qrej\% & p99 & $E_{\rm ack}$/s & $\Sigma E_k$ & \multicolumn{3}{r}{EFF vs.\ arm ($\tilde X$ [95\% CI], W/$n$, $p_{\rm raw}$)} \\
@@ -477,12 +488,23 @@ HEAD~v2 CSVs (HIL-1: 110, HIL-6: 32, HIL-7: 20, HIL-8b: 32, HIL-5: 32,
 Outage-Recovery: 1; \textbf{533 multi-sink hardware CSVs total}), every run records
 zero sensor FIFO drops, locked CPU clock at $1{,}479$\,MHz (zero thermal
 throttling), and die temperature within $23.5$--$35.5^\circ$C ($\le 35.0^\circ$C
-across all HEAD~v2 runs). On HEAD~v2, mean/p99/max epoch lengths are
-$502.0/578.7/3{,}590.9$\,ms (HIL-1), $500.5/524.0/3{,}543.6$\,ms (HIL-6),
-$501.2/562.8/3{,}294.0$\,ms (HIL-7), $502.0/611.6/3{,}418.2$\,ms (HIL-8b), and
-$502.8/671.9/3{,}155.5$\,ms (HIL-5); per-epoch Go GC STW pause deltas average
-$480.6$--$523.3\,\mu$s (p99 $669$--$712\,\mu$s, $\approx 0.10\%$ of an epoch) on
-one core and $3{,}730.8\,\mu$s (p99 $10.9$\,ms, $\approx 0.74\%$) on two cores.
+across all HEAD~v2 runs). On HEAD~v2 ($108{,}105$ steady-state $[60,300]$\,s epochs across HIL-1/5/6/7/8b),
+realized epoch periods track the 500\,ms target tightly at median and 95th
+percentile---$\text{p50}=499.7$--$500.0$\,ms, $\text{p95}=503.3$--$530.2$\,ms,
+$\text{p99}=524.0$--$671.9$\,ms (HIL-1: $502.0/499.9/514.0/578.7/3{,}590.9$\,ms;
+HIL-6: $500.5/500.0/510.1/524.0/3{,}543.6$\,ms; HIL-7: $501.2/499.9/503.3/562.8/3{,}294.0$\,ms;
+HIL-8b: $502.0/499.7/529.1/611.6/3{,}418.2$\,ms; HIL-5: $502.8/499.8/530.2/671.9/3{,}155.5$\,ms).
+Epochs exceeding $600$\,ms occur in only $0.35\%$--$1.41\%$ of steady-state intervals,
+and rare tail spikes $>1{,}000$\,ms occur in only $0.033\%$--$0.366\%$ of epochs
+($5$--$128$ intervals across $15{,}346$--$52{,}597$ epochs). Forensic trace
+inspection confirms that every $>1$\,s peak across all five campaigns occurs at
+\texttt{wal\_bytes} $=4.24$--$5.47$\,MB (SQLite's default 1,000-page WAL
+auto-checkpoint \texttt{fsync()} on the Jetson Nano microSD card) while Go GC
+pauses remain $134$--$464\,\mu$s at those exact peaks; control-command isolation
+($R_C$) executes outside the WAL flush path and is unaffected. Per-epoch Go GC STW
+pause deltas average $480.6$--$523.3\,\mu$s (p99 $669$--$712\,\mu$s, $\approx 0.10\%$
+of an epoch) on one core and $3{,}730.8\,\mu$s (p99 $10.9$\,ms, $\approx 0.74\%$)
+on two cores.
 Mean board input power
 (5\,V main rail) is $2.516$\,W (range $2.137$--$3.062$\,W; CPU rail
 $0.981$\,W): HIL-3 lightweight signing draws $2.209$\,W (Ed25519) and $2.211$\,W
