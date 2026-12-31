@@ -18,7 +18,8 @@ import zmq
 
 from d2_engine import (
     EEVDFClamp, SinkCircuitBreaker, WF2QClamp, allocate_cpu,
-    allocate_fixed_prio, bias_correct_ewma, weights_from_windowed_yield,
+    allocate_fixed_prio, bias_correct_ewma, update_sla_q_guard,
+    weights_from_windowed_yield,
 )
 
 SLOT_CORE = 0.001      # core-seconds per resource per epoch
@@ -333,6 +334,34 @@ class D2Scheduler:
         self.p_opt = float(meta.get("p_opt", 0.90))
         self.prior = [float(meta["prior"][c]) for c in self.classes]
         self.w_min = float(meta.get("w_min", W_MIN))
+        self.rel_min = float(os.environ.get("REL_MIN", "0.0"))
+        self.calib_q = os.environ.get("BATSIM_CALIB_Q", "0") == "1"
+        if self.calib_q:
+            # Calibrate prior densities directly from actual Batsim job util/cost
+            # to eliminate the 75.8x w_Q^fl inflation that hid Q_rej on hardware.
+            by_c = {c: [] for c in self.classes}
+            for j in self.jobs.values():
+                cc = j.get("class")
+                if cc in by_c and j.get("cost", 0.0) > 1e-12:
+                    by_c[cc].append(float(j["utility"]) / float(j["cost"]))
+            self.prior = [
+                (sum(by_c[c]) / len(by_c[c])) if by_c[c] else self.prior[i]
+                for i, c in enumerate(self.classes)
+            ]
+        self.lyap_v = float(os.environ.get("LYAP_V", "1.0"))
+        self.sla_q_guard = os.environ.get("SLA_Q_GUARD", "0") == "1"
+        self.sla_q_theta = float(os.environ.get("SLA_Q_THETA", "0.02"))
+        self.sla_q_kup = float(os.environ.get("SLA_Q_KUP", "4.0"))
+        self.sla_q_minup = float(os.environ.get("SLA_Q_MINUP", "1.15"))
+        self.sla_q_bdown = float(os.environ.get("SLA_Q_BDOWN", "0.96"))
+        self.sla_q_max = float(os.environ.get("SLA_Q_MAX", "8.0"))
+        self.sla_q_mult = 1.0
+        self.prev_q_ans_sla = 0
+        self.prev_q_rej_sla = 0
+        self.cost_corr_loss = os.environ.get("COST_CORR_LOSS", "0") == "1"
+        self.gate_low = float(os.environ.get("EFF_AIMD_GATE_LOW", os.environ.get("EFF_AIMD_GATE", "0.65")))
+        self.gate_high = float(os.environ.get("EFF_AIMD_GATE_HIGH", os.environ.get("EFF_AIMD_GATE", "0.75")))
+        self.gate_active = {c: False for c in self.e_classes}
         self.fault_schedule = meta.get("fault_schedule", {})
         self.warmup_epochs = int(meta.get("warmup_epochs", 0))
         self.horizon = float(meta.get("horizon", 240))
@@ -476,43 +505,67 @@ class D2Scheduler:
         q_floor = 0.0
         if self.q_idx >= 0 and q_slow > 1e-12:
             q_floor = self.prior[self.q_idx] / q_slow
+        if self.sla_q_guard:
+            dq_ans_s = self.q_ans - self.prev_q_ans_sla
+            dq_rej_s = self.q_rej - self.prev_q_rej_sla
+            self.prev_q_ans_sla = self.q_ans
+            self.prev_q_rej_sla = self.q_rej
+            self.sla_q_mult = update_sla_q_guard(
+                self.sla_q_mult, dq_ans_s, dq_rej_s,
+                theta=self.sla_q_theta, k_up=self.sla_q_kup,
+                min_up=self.sla_q_minup, b_down=self.sla_q_bdown,
+                m_max=self.sla_q_max,
+            )
+            q_floor *= self.sla_q_mult
         if self.policy in ("yield_windowed", "eff_aimd"):
             return weights_from_windowed_yield(
                 offered=off_v, earned=ear_v, work=wrk_v,
                 prior=self.prior, w_min=self.w_min, q_index=self.q_idx, q_floor=q_floor,
+                rel_min=self.rel_min,
             )
-        if self.policy == "lyapunov_dpp":
+        if self.policy in ("lyapunov_dpp", "channel_aware_dpp", "cdpp_aimd"):
             dq_ans = self.q_ans - self.prev_q_ans_lyap
             dq_rej = self.q_rej - self.prev_q_rej_lyap
             self.prev_q_ans_lyap = self.q_ans
             self.prev_q_rej_lyap = self.q_rej
             self.lyap_zq = max(0.0, self.lyap_zq + dq_rej - 0.02 * (dq_ans + dq_rej))
             raw_w = [0.0] * self.K
-            lyap_v = 1.0
+            lyap_v = self.lyap_v
             ep_cap = max(1e-6, self.p_opt * self.t_epoch)
             for i, c in enumerate(self.classes):
                 if off_v[i] <= 1e-12:
                     continue
                 rate_i = (att_v[i] / wrk_v[i]) if wrk_v[i] > 1e-12 else self.prior[i]
+                if self.policy in ("channel_aware_dpp", "cdpp_aimd") and c in self.e_classes:
+                    rate_i *= max(0.01, self.ew_qhat[c])
                 if c == "Q":
                     arr_q = max(1.0, len(self.pending[c]) + dq_ans + dq_rej)
                     q_norm = min(4.0, self.lyap_zq / arr_q)
                     q_base = max(q_floor, rate_i / off_v[i])
-                    raw_w[i] = max(self.w_min, (lyap_v + q_norm) * q_base)
+                    raw_w[i] = max(self.w_min if self.rel_min <= 0.0 else 0.0, (lyap_v + q_norm) * q_base)
                 else:
                     pend_w = sum(self.jobs[j]["cost"] for j in self.pending[c])
                     q_norm = min(4.0, pend_w / ep_cap)
-                    raw_w[i] = max(self.w_min, (lyap_v + q_norm) * rate_i / off_v[i])
+                    raw_w[i] = max(self.w_min if self.rel_min <= 0.0 else 0.0, (lyap_v + q_norm) * rate_i / off_v[i])
             sw = sum(raw_w)
-            return [x / sw for x in raw_w] if sw > 0 else [1.0 / self.K] * self.K
+            if sw <= 0:
+                return [1.0 / self.K] * self.K
+            out_w = [x / sw for x in raw_w]
+            if self.rel_min > 0.0:
+                out_w = [max(self.rel_min, out_w[i]) if off_v[i] > 1e-12 else 0.0 for i in range(self.K)]
+                rs = sum(out_w)
+                if rs > 0:
+                    out_w = [x / rs for x in out_w]
+            return out_w
         if self.policy == "yield_old":
             return self._weights_old_d1_bug(off_v, ear_v, wrk_v)
         if self.policy == "offered_rate":
             return weights_from_windowed_yield(
                 offered=off_v, earned=att_v, work=wrk_v,
                 prior=self.prior, w_min=self.w_min, q_index=self.q_idx, q_floor=q_floor,
+                rel_min=self.rel_min,
             )
-        if self.policy == "b2_qhat":
+        if self.policy in ("b2_qhat", "b10_aimd"):
             adj_att = list(att_v)
             for i, c in enumerate(self.classes):
                 if c in self.e_classes:
@@ -520,8 +573,30 @@ class D2Scheduler:
             return weights_from_windowed_yield(
                 offered=off_v, earned=adj_att, work=wrk_v,
                 prior=self.prior, w_min=self.w_min, q_index=self.q_idx, q_floor=q_floor,
+                rel_min=self.rel_min,
             )
-        if self.policy in ("static_tuned", "aimd_static", "aimd_rate", "exp_backoff_b6"):
+        if self.policy == "b10_aimd_nom":
+            adj_att = list(att_v)
+            nom_wrk = list(wrk_v)
+            for i, c in enumerate(self.classes):
+                if c in self.e_classes:
+                    adj_att[i] = att_v[i] * max(0.01, self.ew_qhat[c])
+                    if att_v[i] > 1e-12 and self.prior[i] > 1e-12:
+                        nom_wrk[i] = att_v[i] / self.prior[i]
+            return weights_from_windowed_yield(
+                offered=off_v, earned=adj_att, work=nom_wrk,
+                prior=self.prior, w_min=self.w_min, q_index=self.q_idx, q_floor=q_floor,
+                rel_min=self.rel_min,
+            )
+        if self.policy == "gated_aimd_sla":
+            ws = list(self.static_w)
+            if self.sla_q_guard and self.q_idx >= 0:
+                ws[self.q_idx] *= self.sla_q_mult
+                s = sum(ws)
+                if s > 0:
+                    ws = [x / s for x in ws]
+            return ws
+        if self.policy in ("static_tuned", "aimd_static", "aimd_rate", "gated_aimd", "exp_backoff_b6"):
             return list(self.static_w)
         return [1.0 / self.K] * self.K
 
@@ -569,14 +644,14 @@ class D2Scheduler:
             self.pending[c] = keep
 
         # 3. Compute weights & continuous water-filling CPU budgets (core·s/epoch)
-        if self.policy in ("aimd_equal", "aimd_static", "aimd_rate", "eff_aimd"):
+        if self.policy in ("aimd_equal", "aimd_static", "aimd_rate", "eff_aimd", "b10_aimd", "b10_aimd_nom", "gated_aimd", "gated_aimd_sla", "cdpp_aimd"):
             for c in self.e_classes:
                 nacks = self.aimd_ep_nacks[c]
                 acks = self.aimd_ep_acks[c]
                 thresh_s = self.aimd_nack_thresh
-                if self.policy == "eff_aimd" and (not thresh_s or thresh_s == "any-1"):
+                if self.policy in ("eff_aimd", "b10_aimd", "b10_aimd_nom", "gated_aimd", "gated_aimd_sla", "cdpp_aimd") and (not thresh_s or thresh_s == "any-1"):
                     thresh_s = "0.15"
-                if self.policy in ("aimd_rate", "eff_aimd") and thresh_s != "any-1":
+                if self.policy in ("aimd_rate", "eff_aimd", "b10_aimd", "b10_aimd_nom", "gated_aimd", "gated_aimd_sla", "cdpp_aimd") and thresh_s != "any-1":
                     th = float(thresh_s)
                     tot = acks + nacks
                     trig = (tot > 0) and (nacks / float(tot) >= th)
@@ -584,8 +659,8 @@ class D2Scheduler:
                     inc = self.aimd_inc_step
                 else:
                     trig = nacks > 0
-                    min_c = self.aimd_min_cap if self.policy in ("aimd_rate", "eff_aimd") else 1
-                    inc = self.aimd_inc_step if self.policy in ("aimd_rate", "eff_aimd") else 1
+                    min_c = self.aimd_min_cap if self.policy in ("aimd_rate", "eff_aimd", "b10_aimd", "b10_aimd_nom", "gated_aimd", "gated_aimd_sla", "cdpp_aimd") else 1
+                    inc = self.aimd_inc_step if self.policy in ("aimd_rate", "eff_aimd", "b10_aimd", "b10_aimd_nom", "gated_aimd", "gated_aimd_sla", "cdpp_aimd") else 1
                 if trig:
                     self.aimd_cap[c] = max(min_c, self.aimd_cap[c] // 2)
                 elif acks > 0:
@@ -613,10 +688,15 @@ class D2Scheduler:
                 cap = self.breakers[c].demand_cap(now)
             elif self.policy in ("aimd_equal", "aimd_static", "aimd_rate") and c in self.e_classes:
                 cap = self.aimd_cap[c]
-            elif self.policy == "eff_aimd" and c in self.e_classes:
+            elif self.policy in ("eff_aimd", "b10_aimd", "b10_aimd_nom", "gated_aimd", "gated_aimd_sla", "cdpp_aimd") and c in self.e_classes:
                 other_work = raw_work_total - raw_work_by_c[c]
-                gate_frac = float(os.environ.get("EFF_AIMD_GATE", "0.65"))
-                if other_work >= gate_frac * self.p_opt * self.t_epoch:
+                cap_ep = self.p_opt * self.t_epoch
+                if not self.gate_active[c] and other_work >= self.gate_high * cap_ep:
+                    self.gate_active[c] = True
+                elif self.gate_active[c] and other_work < self.gate_low * cap_ep:
+                    self.gate_active[c] = False
+                    self.aimd_cap[c] = self.aimd_max_cap
+                if self.gate_active[c]:
                     if self.aimd_cap[c] < self.aimd_max_cap:
                         cap = self.aimd_cap[c]
                 else:
@@ -661,6 +741,16 @@ class D2Scheduler:
                 rem_b -= cost
                 admitted += 1
                 self.start(now, c, nxt, events)
+            # Match Jetson Nano's per-epoch Q admission gate when BATSIM_CALIB_Q=1:
+            # unserved Q queries exceeding B_Q are rejected immediately instead of
+            # accumulating multi-epoch FIFO head-of-line blocking.
+            if self.calib_q and c == "Q" and self.pending["Q"]:
+                for jid in list(self.pending["Q"]):
+                    events.append({"timestamp": now, "type": "REJECT_JOB",
+                                   "data": {"job_id": self.full[jid]}})
+                    self.late["Q"] += 1
+                    self.q_rej += 1
+                self.pending["Q"] = []
 
         # 5. Schedule next tick or finish dynamic registration cleanly
         busy = any(self.pending[c] for c in self.classes) or bool(self.running) or bool(self.pending_acks)
@@ -683,6 +773,13 @@ class D2Scheduler:
         self.full[jid] = full
         j = self.jobs[jid]
         if not j.get("is_retry", False):
+            if self.cost_corr_loss and j["class"] in self.e_classes:
+                if self.rng.random() < 0.70:
+                    j["is_large"] = False
+                    j["utility"] *= 0.4
+                else:
+                    j["is_large"] = True
+                    j["utility"] *= 2.4
             self.offered[j["class"]] += j["utility"]
         self.pending[j["class"]].append(jid)
         return []
@@ -711,7 +808,14 @@ class D2Scheduler:
                 self.q_late_exec += 1
         elif c in self.e_classes:
             q_prob, tau_ack = self._q_and_tau(c, now)
-            if self.rng.random() < q_prob:
+            if self.cost_corr_loss and q_prob < 1.0:
+                if j.get("is_large", False):
+                    q_eff = max(0.05, 0.20 * q_prob)
+                else:
+                    q_eff = min(0.95, 2.0 * q_prob)
+            else:
+                q_eff = q_prob
+            if self.rng.random() < q_eff:
                 if tau_ack <= 0:
                     self.earned[c] += j["utility"]
                     self.work_acked[c] += j["cost"]
@@ -732,16 +836,31 @@ class D2Scheduler:
                     wl = self.wl_prefix or "w0"
                     full_rjid = f"{wl}!{rjid}"
                     attempts = int(j.get("attempts", 0)) + 1
+                    het_mult = float(os.environ.get(f"HET_RETRY_MULT_{c}", "1.0"))
+                    r_cost = j["cost"] * (het_mult if het_mult > 0 else 1.0) if attempts == 1 else j["cost"]
+                    # Cap retry profile cost cleanly so Batsim profile reuse stays valid
+                    if het_mult != 1.0:
+                        r_prof = f"d2het_{c}_{r_cost:.6f}"
+                        if r_prof not in self.meta.get("_dyn_profs", set()):
+                            self.meta.setdefault("_dyn_profs", set()).add(r_prof)
+                            events.append({
+                                "timestamp": now, "type": "REGISTER_PROFILE",
+                                "data": {"workload_name": wl, "profile_name": r_prof,
+                                         "profile": {"type": "parallel_homogeneous", "cpu": max(1e-4, r_cost / self.t_epoch), "com": 0.0}},
+                            })
+                    else:
+                        r_prof = j["profile"]
                     ready_at = now
                     if self.policy in ("retry_backoff", "exp_backoff_b1", "exp_backoff_b6"):
                         # 0.5s = 1 epoch, max 8s = 16 epochs, jitter U[0.5, 1.5]
                         base_ep = min(16.0, 1.0 * (2.0 ** (attempts - 1)))
                         ready_at = now + base_ep * (0.5 + self.rng.random())
                     self.jobs[rjid] = {
-                        "class": c, "deadline": j["deadline"], "cost": j["cost"],
+                        "class": c, "deadline": j["deadline"], "cost": r_cost,
                         "utility": j["utility"], "bytes": j.get("bytes", 0),
-                        "profile": j["profile"], "is_retry": True,
+                        "profile": r_prof, "is_retry": True,
                         "attempts": attempts, "ready_at": ready_at,
+                        "is_large": j.get("is_large", False),
                     }
                     self.full[rjid] = full_rjid
                     self.pending[c].append(rjid)
@@ -755,7 +874,7 @@ class D2Scheduler:
                                 "subtime": now,
                                 "walltime": 1e9,
                                 "res": 1,
-                                "profile": j["profile"],
+                                "profile": r_prof,
                             },
                         },
                     })

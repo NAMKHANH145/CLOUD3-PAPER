@@ -2,12 +2,12 @@
 
 ## Cách lấy
 
-- 1 ESP32-S3 (MAC `9c:13:9e:f2:9b:bc`), WiFi station `TungKhanh`, IP `192.168.1.8`.
+- 1 ESP32-S3 (MAC `9c:13:9e:f2:9b:bc`), WiFi station `TungKhanh`, IP `<ESP32_IP>`.
 - Firmware `c3_node.c` publish MQTT thật tới `gateways/<gw>/telemetry/<sensor>`; CA/URI
-  trong `sdkconfig` đổi từ `mqtt://192.168.1.4:1883` sang `mqtt://192.168.1.2:1886`
+  trong `sdkconfig` đổi từ `mqtt://<GATEWAY_IP>:1883` sang `mqtt://<GATEWAY_IP>:1886`
   (bản gốc lưu ở `/tmp/opencode/sdkconfig.bak`, **không** đưa vào repo vì chứa PSK WiFi).
-- Đường đi: ESP32 → Jetson `192.168.1.2:1886` (forwarder TCP, `tcp_forward.py`) →
-  Tailscale → laptop `100.89.132.84:1886` → broker mosquitto container.
+- Đường đi: ESP32 → Jetson `<GATEWAY_IP>:1886` (forwarder TCP, `tcp_forward.py`) →
+  Tailscale → laptop `<GATEWAY_IP>:1886` → broker mosquitto container.
 - Serial `/dev/ttyACM0` 115200 baud, capture bằng `capture_esp32.py`; mỗi cấu hình
   flash lại rồi reset bằng `esptool chip_id`, ghi 75–180 s log `C3_TX`, `C3_PAYLOAD`,
   `C3_PARAM`.

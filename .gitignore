@@ -5,6 +5,7 @@ paper/*.blg
 paper/*.bbl
 paper/*.out
 paper/*.toc
+paper/*.abs
 paper/figures/*.png
 __pycache__/
 *.pyc

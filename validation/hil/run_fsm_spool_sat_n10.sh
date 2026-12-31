@@ -10,7 +10,7 @@ for rep in $(seq 1 10); do
   for arm in $order; do
     extra="-wc"
     [ "$arm" = "yield" ] && extra="-yield-window -q-floor -wc"
-    ssh -o BatchMode=yes root@100.80.1.14 "
+    ssh -o BatchMode=yes root@<GATEWAY_IP> "
       rm -rf /tmp/fsm_sp /tmp/fsm_sb.csv /tmp/fsm_sb.db*
       mkdir -p /tmp/fsm_sp
       taskset -c 0 /tmp/gw-arm64 -broker-in ssl://127.0.0.1:8883 -broker-out ssl://127.0.0.1:8883 \
@@ -30,7 +30,7 @@ for rep in $(seq 1 10); do
         -gateway gw-test -sensor sensor-01 -rate 8 -samples 4096 -interval-us 50000 -duration 3s >/dev/null 2>&1
       wait \$GP
     "
-    ssh -o BatchMode=yes root@100.80.1.14 "python3 -c '
+    ssh -o BatchMode=yes root@<GATEWAY_IP> "python3 -c '
 import csv, json, collections
 r = list(csv.DictReader(open(\"/tmp/fsm_sb.csv\")))[3:]
 qa = int(r[-1][\"q_answered\"]); ql = int(r[-1][\"q_late\"])

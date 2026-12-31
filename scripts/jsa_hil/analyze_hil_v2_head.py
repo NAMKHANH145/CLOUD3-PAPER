@@ -294,6 +294,14 @@ def main():
     # 5. HIL-5 (tc netem w/ B1, n=8, 4 arms)
     hil5, _ = summarize_campaign("hil5_netem_head_n8", ["b8_orig", "eff_aimd", "yield", "b1_fair"], "eff_aimd", 8, extra_targets=["yield"])
 
+    # 5b. HIL-2b (0.50P, q=0.50, n=8, 3 arms) & HIL-4 (Dead E1, n=8, 3 arms) from batchD
+    hil2b = None
+    if os.path.isdir(os.path.join(HIL_V2, "hil2b_050P_head_n8")):
+        hil2b, _ = summarize_campaign("hil2b_050P_head_n8", ["eff_aimd", "yield", "b8_orig"], "eff_aimd", 8, extra_targets=["yield"])
+    hil4 = None
+    if os.path.isdir(os.path.join(HIL_V2, "hil4_dead_head_n8")):
+        hil4, _ = summarize_campaign("hil4_dead_head_n8", ["eff_aimd", "yield", "b8_orig"], "eff_aimd", 8, extra_targets=["yield"])
+
     # 6. Outage-Recovery (15 min = 900s)
     op = os.path.join(HIL_V2, "outage_recovery", "eff_aimd_outage_15m.csv")
     with open(op) as f:
@@ -350,6 +358,114 @@ def main():
         "cpu_temp_c": {"min": round(min(temps), 1), "mean": round(statistics.fmean(temps), 1), "max": round(max(temps), 1)} if temps else None,
     }
 
+    # 5c. HIL-1 Fair-Hyperparameter Ablation (b10_aimd, aimd_th15_c2, n=10, seeds 1001..1010)
+    hil1_fair_ablation = None
+    fair_dir = os.path.join(HIL_V2, "hil1_fair_head_n10")
+    if os.path.isdir(fair_dir):
+        ref_vs = hil1_data["eff_aimd"]
+        fair_arms = {}
+        fair_paired = {}
+        raw_ps = []
+        for pol in ["b10_aimd", "aimd_th15_c2"]:
+            vs = [load_run_v2(os.path.join(fair_dir, f"{pol}-r{b}.csv")) for b in range(1, 11)]
+            all_dt = [d for v in vs for d in v["dt_list"]]
+            all_gc = [g for v in vs for g in v["gc_list"]]
+            gaps = [v["gap"] for v in vs]
+            fair_arms[pol] = {
+                "n": 10,
+                "xtilde": round(statistics.fmean(v["x"] for v in vs), 4),
+                "s_T": round(statistics.fmean(v["s_T"] for v in vs), 3),
+                "s_E1": round(statistics.fmean(v["s_E1"] for v in vs), 3),
+                "s_E2": round(statistics.fmean(v["s_E2"] for v in vs), 3),
+                "s_Q": round(statistics.fmean(v["s_Q"] for v in vs), 3),
+                "omega_E1": round(statistics.fmean(v["omega_E1"] for v in vs), 3),
+                "omega_E2": round(statistics.fmean(v["omega_E2"] for v in vs), 3),
+                "q_rej_pct": round(statistics.fmean(v["q_rej_pct"] for v in vs), 2),
+                "q_p99_ms": round(statistics.fmean(v["q_p99_ms"] for v in vs), 1),
+                "sum_E_ack": round(statistics.fmean(v["sum_E_ack"] for v in vs), 1),
+                "sqlite_rem": round(statistics.fmean(v["sqlite_rem"] for v in vs), 1),
+                "qerr": round(max(v["qerr"] for v in vs), 3),
+                "overrun_pct": round(statistics.fmean(v["overrun_pct"] for v in vs), 2),
+                "dt_ms_mean": round(statistics.fmean(all_dt), 1),
+                "dt_ms_p50": round(pct(all_dt, 0.50), 1),
+                "dt_ms_p95": round(pct(all_dt, 0.95), 1),
+                "dt_ms_p99": round(pct(all_dt, 0.99), 1),
+                "dt_ms_max": round(max(all_dt), 1),
+                "dt_gt_1s": sum(1 for d in all_dt if d > 1000.0),
+                "dt_epochs": len(all_dt),
+                "gc_us_mean": round(statistics.fmean(all_gc), 1),
+                "gc_us_p99": round(pct(all_gc, 0.99), 1),
+                "gc_us_max": round(max(all_gc), 1),
+                "gap_min": min(gaps),
+                "gap_median": round(statistics.median(gaps), 1),
+                "gap_max": max(gaps),
+                "t_drops": sum(v["t_drops"] for v in vs),
+                "temp_max_c": round(max(v["temp_max"] for v in vs), 1),
+                "wal_max_mb": round(max(v["wal_bytes"] for v in vs) / 1e6, 2),
+            }
+            diffs = [r["x"] - v["x"] for r, v in zip(ref_vs, vs)]
+            rels = [100.0 * (r["x"] - v["x"]) / v["x"] for r, v in zip(ref_vs, vs)]
+            ci_lo, ci_hi = boot_ci(rels, alpha=0.05)
+            p_raw = exact_sign_flip_p(diffs)
+            wins = sum(1 for d in diffs if d > 0)
+            fair_paired[pol] = {
+                "rel_pct": round(100.0 * (statistics.fmean(r["x"] for r in ref_vs) - statistics.fmean(v["x"] for v in vs)) / statistics.fmean(v["x"] for v in vs), 2),
+                "ci95": [round(ci_lo, 2), round(ci_hi, 2)],
+                "wins": f"{wins}/10",
+                "p_raw": round(p_raw, 4),
+            }
+            raw_ps.append((pol, p_raw))
+        # Holm correction m=2
+        raw_ps.sort(key=lambda kv: kv[1])
+        m_adj = len(raw_ps)
+        running_max = 0.0
+        for idx, (pol, pr) in enumerate(raw_ps):
+            adj = min(1.0, (m_adj - idx) * pr)
+            running_max = max(running_max, adj)
+            fair_paired[pol]["p_holm"] = round(running_max, 4)
+        hil1_fair_ablation = {
+            "total_csvs": 20,
+            "reference": "eff_aimd (hil1_head_n10)",
+            "arms": fair_arms,
+            "paired_vs_eff_aimd": fair_paired,
+        }
+
+    # 5d. HIL-1 Async Passive WAL Verification (n=5, D2_ASYNC_WAL_CKPT=1)
+    hil1_async_wal = None
+    async_dir = os.path.join(HIL_V2, "hil1_async_wal_n5")
+    if os.path.isdir(async_dir):
+        vs = [load_run_v2(os.path.join(async_dir, f"eff_aimd_async-r{b}.csv")) for b in range(1, 6)]
+        all_dt = [d for v in vs for d in v["dt_list"]]
+        all_gc = [g for v in vs for g in v["gc_list"]]
+        gaps = [v["gap"] for v in vs]
+        hil1_async_wal = {
+            "total_csvs": 5,
+            "n": 5,
+            "xtilde": round(statistics.fmean(v["x"] for v in vs), 4),
+            "s_E1": round(statistics.fmean(v["s_E1"] for v in vs), 3),
+            "s_E2": round(statistics.fmean(v["s_E2"] for v in vs), 3),
+            "s_Q": round(statistics.fmean(v["s_Q"] for v in vs), 3),
+            "omega_E1": round(statistics.fmean(v["omega_E1"] for v in vs), 3),
+            "omega_E2": round(statistics.fmean(v["omega_E2"] for v in vs), 3),
+            "q_rej_pct": round(statistics.fmean(v["q_rej_pct"] for v in vs), 2),
+            "q_p99_ms": round(statistics.fmean(v["q_p99_ms"] for v in vs), 1),
+            "dt_ms_mean": round(statistics.fmean(all_dt), 1),
+            "dt_ms_p50": round(pct(all_dt, 0.50), 1),
+            "dt_ms_p95": round(pct(all_dt, 0.95), 1),
+            "dt_ms_p99": round(pct(all_dt, 0.99), 1),
+            "dt_ms_max": round(max(all_dt), 1),
+            "dt_gt_1s": sum(1 for d in all_dt if d > 1000.0),
+            "dt_epochs": len(all_dt),
+            "gc_us_mean": round(statistics.fmean(all_gc), 1),
+            "gc_us_p99": round(pct(all_gc, 0.99), 1),
+            "gap_min": min(gaps),
+            "gap_median": round(statistics.median(gaps), 1),
+            "gap_max": max(gaps),
+            "t_drops": sum(v["t_drops"] for v in vs),
+            "wal_max_mb": round(max(v["wal_bytes"] for v in vs) / 1e6, 2),
+            "temp_max_c": round(max(v["temp_max"] for v in vs), 1),
+        }
+
     # Load JSA Simulation Upgrades
     sim1_up = json.load(open(os.path.join(SIM_DIR, "jsa_upgrade_sim1.json")))
     sim4_up = json.load(open(os.path.join(SIM_DIR, "jsa_upgrade_sim4_30cell.json")))
@@ -357,15 +473,20 @@ def main():
 
     # Merge into MASTER_NUMBERS.json
     master = json.load(open(MASTER_PATH))
+    total_csvs = 227 + (24 if hil2b else 0) + (24 if hil4 else 0) + (20 if hil1_fair_ablation else 0) + (5 if hil1_async_wal else 0)
     master["hil_v2_head"] = {
-        "binary": "gatewayingest-jsa-v2 (patched SQLite busy_timeout=5000 + dynamic epochDeadline + eff_aimd c_min=2 + lyapunov_dpp)",
-        "total_campaign_csvs": 227,
+        "binary": "gatewayingest-jsa-v2 (patched SQLite busy_timeout=5000 + dynamic epochDeadline + eff_aimd c_min=2 + lyapunov_dpp + b10_aimd + optional D2_ASYNC_WAL_CKPT)",
+        "total_campaign_csvs": total_csvs,
         "pilot_csvs": 9,
         "hil1": hil1,
+        "hil1_fair_ablation": hil1_fair_ablation,
+        "hil1_async_wal": hil1_async_wal,
         "hil6": hil6,
         "hil7": hil7,
         "hil8b": hil8b,
         "hil5": hil5,
+        "hil2b": hil2b,
+        "hil4": hil4,
         "outage_recovery": outage_rec,
     }
     master["sim_jsa_upgrade"] = {
@@ -403,9 +524,33 @@ def main():
         print(f"  eff_aimd vs {k:<10}: {v['rel_pct']:+.2f}% {v['ci95']} {v['wins']} p_raw={v['p_raw']} p_Holm={v['p_holm']}")
 
     print("\n=== INTEGRITY SUMMARY ===")
-    for cname, cobj in [("HIL-1", hil1), ("HIL-6", hil6), ("HIL-7", hil7), ("HIL-8b", hil8b), ("HIL-5", hil5)]:
+    camp_list = [("HIL-1", hil1), ("HIL-6", hil6), ("HIL-7", hil7), ("HIL-8b", hil8b), ("HIL-5", hil5)]
+    if hil2b:
+        camp_list.append(("HIL-2b", hil2b))
+    if hil4:
+        camp_list.append(("HIL-4", hil4))
+    for cname, cobj in camp_list:
         ig = cobj["integrity"]
         print(f"  {cname:<6}: n_csv={cobj['total_csvs']:3d} gap={ig['ledger_gap_min']}/{ig['ledger_gap_median']}/{ig['ledger_gap_max']} drops={ig['t_drops']} dt={ig['dt_ms_mean']}/{ig['dt_ms_p99']}/{ig['dt_ms_max']}ms gc={ig['gc_us_mean']}/{ig['gc_us_p99']}/{ig['gc_us_max']}us Tmax={ig['temp_max_c']}C khz={ig['cpu_khz_set']}")
+
+    for cname, cobj in [("HIL-2b (0.50P, q=0.50, n=8)", hil2b), ("HIL-4 (Dead E1, n=8)", hil4)]:
+        if not cobj:
+            continue
+        print(f"\n=== {cname} ===")
+        for p, a in cobj["arms"].items():
+            pr = cobj["paired_vs_eff_aimd"].get(p, {})
+            rel = f"{pr['rel_pct']:+.2f}% [{pr['ci95'][0]:+.2f},{pr['ci95'][1]:+.2f}] {pr['wins']} p={pr['p_raw']:.4f}/pH={pr['p_holm']:.4f}" if pr else "(reference)"
+            print(f"  {p:<10} X={a['xtilde']:.4f} sE={a['s_E1']:.3f}/{a['s_E2']:.3f} sQ={a['s_Q']:.3f} om={a['omega_E1']:.3f}/{a['omega_E2']:.3f} Qrej={a['q_rej_pct']:5.2f}% p99={a['q_p99_ms']:4.1f} dt={a['dt_ms_mean']:.1f}/{a['dt_ms_p99']:.1f}/{a['dt_ms_max']:.1f} gc={a['gc_us_mean']:.0f} | {rel}")
+
+    if hil1_fair_ablation:
+        print(f"\n=== HIL-1 FAIR-HYPERPARAMETER ABLATION (n=10, c_min=2, +2/ep) [total_clean_csvs={total_csvs}] ===")
+        for pol, a in hil1_fair_ablation["arms"].items():
+            pr = hil1_fair_ablation["paired_vs_eff_aimd"][pol]
+            print(f"  {pol:<13} X={a['xtilde']:.4f} sE={a['s_E1']:.3f}/{a['s_E2']:.3f} sQ={a['s_Q']:.3f} om={a['omega_E1']:.3f}/{a['omega_E2']:.3f} Qrej={a['q_rej_pct']:5.2f}% p99={a['q_p99_ms']:4.1f} Qerr={a['qerr']:.3f}(ov={a['overrun_pct']:.1f}%) dt={a['dt_ms_mean']:.1f}/{a['dt_ms_p50']:.1f}/{a['dt_ms_p95']:.1f}/{a['dt_ms_p99']:.1f}/{a['dt_ms_max']:.1f} >1s={a['dt_gt_1s']}/{a['dt_epochs']} gc={a['gc_us_mean']:.0f} gap={a['gap_min']}/{a['gap_median']}/{a['gap_max']} drops={a['t_drops']} Tmax={a['temp_max_c']}C | vs EFF+AIMD: {pr['rel_pct']:+.2f}% [{pr['ci95'][0]:+.2f},{pr['ci95'][1]:+.2f}] {pr['wins']} p={pr['p_raw']:.4f}/pH={pr['p_holm']:.4f}")
+    if hil1_async_wal:
+        a = hil1_async_wal
+        print(f"\n=== HIL-1 ASYNC PASSIVE WAL (D2_ASYNC_WAL_CKPT=1, n=5) ===")
+        print(f"  eff_aimd_async X={a['xtilde']:.4f} sE={a['s_E1']:.3f}/{a['s_E2']:.3f} sQ={a['s_Q']:.3f} om={a['omega_E1']:.3f}/{a['omega_E2']:.3f} Qrej={a['q_rej_pct']:5.2f}% p99={a['q_p99_ms']:4.1f} dt={a['dt_ms_mean']:.1f}/{a['dt_ms_p50']:.1f}/{a['dt_ms_p95']:.1f}/{a['dt_ms_p99']:.1f}/{a['dt_ms_max']:.1f} >1s={a['dt_gt_1s']}/{a['dt_epochs']} gc={a['gc_us_mean']:.0f}/{a['gc_us_p99']:.0f} gap={a['gap_min']}/{a['gap_median']}/{a['gap_max']} drops={a['t_drops']} wal_max={a['wal_max_mb']:.2f}MB Tmax={a['temp_max_c']}C")
 
 
 if __name__ == "__main__":

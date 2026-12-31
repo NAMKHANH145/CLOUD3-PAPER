@@ -81,3 +81,70 @@ func TestExportExpandedGoldenVectors(t *testing.T) {
 		}
 	}
 }
+
+func TestDimensionlessRelMinScaleInvariance(t *testing.T) {
+	baseOff := []float64{100, 100, 100, 100}
+	baseEarn := []float64{100, 0, 100, 100} // E1 dead -> hits RelMin floor
+	baseWork := []float64{0.05, 0.20, 0.20, 0.15}
+	basePrior := []float64{2000, 500, 500, 666.7}
+
+	ref := WeightsFromWindowedYieldN(YieldInputN{
+		Offered: baseOff, Earned: baseEarn, Work: baseWork,
+		Prior: basePrior, RelMin: 0.01, QIndex: 3, QFloor: 0.0,
+	})
+	if ref[1] <= 0.005 || ref[1] >= 0.02 {
+		t.Fatalf("expected dead sink near rel_min=0.01, got %.6f", ref[1])
+	}
+	// Scale T_epoch in {0.5, 1.0, 2.0} (250/500/1000ms) and CPU speed in {0.5, 1.0, 2.0}
+	for _, tScale := range []float64{0.5, 1.0, 2.0} {
+		for _, cpuScale := range []float64{0.5, 1.0, 2.0} {
+			off := make([]float64, 4)
+			earn := make([]float64, 4)
+			work := make([]float64, 4)
+			for i := range off {
+				off[i] = baseOff[i] * tScale
+				earn[i] = baseEarn[i] * tScale
+				work[i] = baseWork[i] * tScale / cpuScale
+			}
+			got := WeightsFromWindowedYieldN(YieldInputN{
+				Offered: off, Earned: earn, Work: work,
+				Prior: basePrior, RelMin: 0.01, QIndex: 3, QFloor: 0.0,
+			})
+			for i := range ref {
+				if math.Abs(got[i]-ref[i]) > 1e-14 {
+					t.Fatalf("scale invariance failed (tScale=%.1f cpuScale=%.1f idx=%d): got %.16f vs %.16f", tScale, cpuScale, i, got[i], ref[i])
+				}
+			}
+		}
+	}
+}
+
+func TestSLAQGuardInvariants(t *testing.T) {
+	// (i) When eta_Q <= theta, m_Q stays at 1.0 (exact reduction to EFF).
+	m := 1.0
+	for i := 0; i < 10; i++ {
+		m = UpdateSLAQGuard(m, 99, 1, 0.02, 4.0, 1.15, 0.96, 8.0)
+		if m != 1.0 {
+			t.Fatalf("expected m_Q=1.0 when eta_Q<=theta, got %.12f", m)
+		}
+	}
+	// (ii) When eta_Q > theta, m_Q increases monotonically up to mMax.
+	prev := m
+	for i := 0; i < 20; i++ {
+		m = UpdateSLAQGuard(m, 80, 20, 0.02, 4.0, 1.15, 0.96, 8.0)
+		if m < prev || m > 8.0 {
+			t.Fatalf("invalid monotone rise: prev=%.12f got=%.12f", prev, m)
+		}
+		prev = m
+	}
+	if math.Abs(m-8.0) > 1e-12 {
+		t.Fatalf("expected m_Q to saturate at mMax=8.0, got %.12f", m)
+	}
+	// (iii) Decays cleanly back to 1.0 once SLA is restored.
+	for i := 0; i < 100; i++ {
+		m = UpdateSLAQGuard(m, 100, 0, 0.02, 4.0, 1.15, 0.96, 8.0)
+	}
+	if m != 1.0 {
+		t.Fatalf("expected m_Q to decay to 1.0, got %.12f", m)
+	}
+}

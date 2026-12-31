@@ -28,15 +28,16 @@ ax.text(1.945, 2.93, "Telemetry & Query Sources", ha="center", va="center",
 ax.plot([0.28, 3.61], [2.74, 2.74], color="#7fb3d5", lw=1.0, zorder=3)
 lines_l = [
     ("• lg-x86 synth. load (isolated TLS :8884)", "#111111", 2.50),
-    ("   — HIL-1..5, 7, 8, Outage", "#222222", 2.25),
-    ("• 3× Live ESP32 (LAN :1886 / TLS :8883)", "#111111", 1.94),
-    ("   — HIL-6", "#222222", 1.69),
-    ("• 1× ESP32-S3 trace (offline sim)", "#111111", 1.38),
-    ("• Local queries Q (40 Hz, 200 ms SLA,", "#145a96", 1.07),
-    ("   multi-sink analytics)", "#145a96", 0.82),
+    ("   — HIL-1..5, 7, 8, QShift, NonCache,", "#222222", 2.25),
+    ("      Outage-Drain., Storage-Iso.", "#222222", 2.02),
+    ("• 3× Live ESP32 (LAN :1886 / TLS :8883)", "#111111", 1.72),
+    ("   — HIL-6", "#222222", 1.49),
+    ("• 1× ESP32-S3 trace (offline sim)", "#111111", 1.22),
+    ("• Local queries Q (40 Hz, 200 ms SLA,", "#145a96", 0.96),
+    ("   multi-sink analytics)", "#145a96", 0.73),
 ]
 for txt, col, yy in lines_l:
-    ax.text(0.24, yy, txt, ha="left", va="center", fontsize=7.6, color=col, zorder=3)
+    ax.text(0.24, yy, txt, ha="left", va="center", fontsize=7.3, color=col, zorder=3)
 
 # Middle box: Edge Gateway
 box(4.68, 0.58, 2.74, 2.55, "#e8f8f0", "#118a5c")
@@ -48,12 +49,12 @@ ax.plot([4.84, 7.26], [2.52, 2.52], color="#76c7a7", lw=1.0, zorder=3)
 lines_m = [
     ("Mosquitto 1.4.15 (core 1)", 2.26, "normal"),
     ("SQLite WAL Ledger (gap=0)", 1.93, "normal"),
-    ("500 ms EFF+AIMD Scheduler", 1.56, "bold"),
-    ("+ dynamic epochDeadline", 1.29, "normal"),
+    ("500 ms ESLA Scheduler", 1.58, "bold"),
+    ("SLA Guard, Hysteresis, Deadline", 1.30, "normal"),
     ("(T, E1, E2, Q)", 0.94, "normal"),
 ]
 for txt, yy, fw in lines_m:
-    ax.text(6.05, yy, txt, ha="center", va="center", fontsize=7.8,
+    ax.text(6.05, yy, txt, ha="center", va="center", fontsize=7.0,
             fontweight=fw, color="#111111", zorder=3)
 
 # Right boxes: Egress Sink E1 & E2

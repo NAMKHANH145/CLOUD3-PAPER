@@ -5,7 +5,7 @@
 # seven-arm CPU-bound result (E6); this script is the on-device re-measurement at the rate the
 # board can actually sustain, and its numbers go next to E6 as "device-level confirmation".
 #
-# Requires, on the Jetson (192.168.1.2, ssh vai):
+# Requires, on the Jetson (<GATEWAY_IP>, ssh vai):
 #   * /home/vai/c3/gw    -- arm64 build of cmd/gatewayingest (same code as /tmp/gw-x86)
 #   * /home/vai/c3/lg    -- arm64 build of cmd/loadgen, run ON the board
 #   * broker on 127.0.0.1:8883 (TLS, /tmp/x3ca material)

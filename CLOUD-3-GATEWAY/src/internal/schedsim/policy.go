@@ -1300,38 +1300,42 @@ type YieldInputN struct {
 	Earned  []float64 // EWMA earned (EFF) or attempted (B2) utility/epoch, len K
 	Work    []float64 // EWMA CPU core·s/epoch, len K
 	Prior   []float64 // cold-start marginal density, len K
-	WMin    float64   // starvation/probe floor (0.02)
+	WMin    float64   // legacy unnormalized probe floor (used when RelMin <= 0)
+	RelMin  float64   // dimensionless relative probe floor on normalized weights (e.g., 0.01)
 	QIndex  int       // index of Q class (-1 disables; 2 for K=3, 3 for K=4)
 	QFloor  float64   // unnormalized lower bound on w[QIndex] (epoch/core·s)
 }
 
 // WeightsFromWindowedYieldN generalizes WeightsFromWindowedYield to K classes
-// with bit-identical math for K=3.
+// with bit-identical math for K=3. When RelMin > 0, it applies a dimensionless,
+// scale-invariant relative probe floor after normalization instead of WMin.
 func WeightsFromWindowedYieldN(in YieldInputN) []float64 {
 	K := len(in.Offered)
 	w := make([]float64, K)
 	if K == 0 {
 		return w
 	}
+	active := make([]bool, K)
 	for k := 0; k < K; k++ {
 		if in.Offered[k] <= 1e-12 {
 			continue
 		}
+		active[k] = true
 		y := 0.0
 		if k < len(in.Prior) {
 			y = in.Prior[k]
 		}
 		// D1 fix: only use prior when W_dot <= eps_work (no work measured yet).
-		// When work > eps_work and earned == 0 (dead sink from t=0), y = 0 -> WMin.
+		// When work > eps_work and earned == 0 (dead sink from t=0), y = 0 -> floor.
 		if k < len(in.Earned) && k < len(in.Work) && in.Work[k] > 1e-12 {
 			y = in.Earned[k] / in.Work[k]
 		}
 		w[k] = y / in.Offered[k]
-		if w[k] < in.WMin {
+		if in.RelMin <= 0 && w[k] < in.WMin {
 			w[k] = in.WMin
 		}
 	}
-	if in.QIndex >= 0 && in.QIndex < K && in.QFloor > 0 && in.Offered[in.QIndex] > 1e-12 && w[in.QIndex] < in.QFloor {
+	if in.QIndex >= 0 && in.QIndex < K && in.QFloor > 0 && active[in.QIndex] && w[in.QIndex] < in.QFloor {
 		w[in.QIndex] = in.QFloor
 	}
 	var sum float64
@@ -1339,13 +1343,41 @@ func WeightsFromWindowedYieldN(in YieldInputN) []float64 {
 		sum += x
 	}
 	if sum <= 0 {
+		nAct := 0
+		for _, a := range active {
+			if a {
+				nAct++
+			}
+		}
+		if nAct == 0 {
+			for k := range w {
+				w[k] = 1.0 / float64(K)
+			}
+			return w
+		}
 		for k := range w {
-			w[k] = 1.0 / float64(K)
+			if active[k] {
+				w[k] = 1.0 / float64(nAct)
+			}
 		}
 		return w
 	}
 	for k := range w {
 		w[k] /= sum
+	}
+	if in.RelMin > 0 {
+		var rsum float64
+		for k := range w {
+			if active[k] && w[k] < in.RelMin {
+				w[k] = in.RelMin
+			}
+			rsum += w[k]
+		}
+		if rsum > 0 {
+			for k := range w {
+				w[k] /= rsum
+			}
+		}
 	}
 	return w
 }
@@ -1907,4 +1939,35 @@ func minInt(a, b int) int {
 		return a
 	}
 	return b
+}
+
+// UpdateSLAQGuard updates the dimensionless closed-loop SLA query-floor
+// multiplier m_Q(t) in [1.0, mMax]. When rejection rate eta_Q <= theta (or no
+// queries occurred), m_Q decays cleanly back to 1.0, preserving Proposition 1
+// and scale invariance of EFF.
+func UpdateSLAQGuard(mult float64, dqAns, dqRej int64, theta, kUp, minUp, bDown, mMax float64) float64 {
+	if mult < 1.0 {
+		mult = 1.0
+	}
+	if mMax < 1.0 {
+		mMax = 1.0
+	}
+	tot := dqAns + dqRej
+	if tot <= 0 {
+		return mult
+	}
+	etaQ := float64(dqRej) / float64(tot)
+	if etaQ > theta {
+		step := math.Max(minUp, 1.0+kUp*(etaQ-theta))
+		next := mult * step
+		if next > mMax {
+			return mMax
+		}
+		return next
+	}
+	next := mult * bDown
+	if next < 1.0 {
+		return 1.0
+	}
+	return next
 }

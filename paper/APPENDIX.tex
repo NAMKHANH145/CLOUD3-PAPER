@@ -1,75 +1,139 @@
-\documentclass[journal]{IEEEtran}
-\IEEEoverridecommandlockouts
-\usepackage{cite}
+\documentclass[a4paper,fleqn]{cas-dc}
 \usepackage{microtype}
 \usepackage{amsmath,amssymb,amsfonts}
-\usepackage{mathptmx}
-\DeclareMathAlphabet{\mathcal}{OMS}{cmsy}{m}{n}
 \usepackage{booktabs}
 \usepackage{array}
+\usepackage{graphicx}
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
 \newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
-\setlength{\tabcolsep}{3.0pt}
-\renewcommand{\arraystretch}{0.96}
-\emergencystretch=1.5em
+\setlength{\tabcolsep}{2.8pt}
+\renewcommand{\arraystretch}{0.84}
+\setlength{\textfloatsep}{3.5pt plus 1pt minus 1pt}
+\setlength{\floatsep}{3pt plus 1pt minus 1pt}
+\setlength{\dbltextfloatsep}{1.0pt plus 1pt minus 1pt}
+\setlength{\dblfloatsep}{1.0pt plus 1pt minus 1pt}
+\setlength{\intextsep}{5pt plus 1pt minus 1pt}
 \renewcommand{\topfraction}{0.92}
-\renewcommand{\bottomfraction}{0.85}
+\renewcommand{\bottomfraction}{0.88}
+\renewcommand{\dbltopfraction}{0.92}
 \renewcommand{\textfraction}{0.05}
-\renewcommand{\dbltopfraction}{0.96}
-\renewcommand{\floatpagefraction}{0.85}
-\renewcommand{\dblfloatpagefraction}{0.85}
-\setcounter{dbltopnumber}{2}
-\setlength{\floatsep}{4pt plus 1pt minus 1pt}
-\setlength{\textfloatsep}{5pt plus 1pt minus 1pt}
-\setlength{\dblfloatsep}{4pt plus 1pt minus 1pt}
-\setlength{\dbltextfloatsep}{5pt plus 1pt minus 1pt}
-\makeatletter
-\long\def\@makecaption#1#2{%
-  \ifx\@captype\@IEEEtablestring%
-    \footnotesize\bgroup\par\centering\@IEEEtabletopskipstrut{\normalfont\footnotesize #1}\\{\normalfont\footnotesize\scshape #2}\@IEEEtablecaptionsepspace\egroup%
-  \else%
-    \@IEEEfigurecaptionsepspace\setbox\@tempboxa\hbox{\normalfont\footnotesize {#1.}\nobreakspace #2}%
-    \ifdim \wd\@tempboxa >\hsize \setbox\@tempboxa\hbox{\normalfont\footnotesize {#1.}\nobreakspace}%
-      \parbox[t]{\hsize}{\normalfont\footnotesize \noindent\unhbox\@tempboxa#2}%
-    \else \hbox to\hsize{\hfil\box\@tempboxa\hfil}\fi%
-  \fi}
-\makeatother
+\renewcommand{\floatpagefraction}{0.75}
+\renewcommand{\dblfloatpagefraction}{0.75}
+\emergencystretch=1.5em
 
 \begin{document}
+\let\WriteBookmarks\relax
+\let\printorcid\relax
+\let\printurls\relax
+\let\printfacebook\relax
+\let\printtwitter\relax
+\let\printgplus\relax
+\let\printlinkedin\relax
+\def\textpagefraction{.001}
+\RenewDocumentEnvironment{Abstract}{o}{}{}
 
-\title{Appendices: Effective-Return CPU Scheduling and Its Measured Operating Envelope for IoT Gateways}
-\author{\IEEEauthorblockN{Khanh Dang-Nam, Trung Tran-Vinh, Vinh Tran-Quang\IEEEauthorrefmark{1}}\\
-\IEEEauthorblockA{Hanoi University of Science and Technology, Hanoi, Vietnam}\\
-\IEEEauthorrefmark{1}Corresponding author email: vinh.tranquang1@hust.edu.vn}
+\shorttitle{Appendix: Effective-Return CPU Scheduling}
+\shortauthors{K. Dang-Nam et~al.}
+
+\title[mode=title]{Appendix: Effective-Return CPU Scheduling and Its Measured Operating Envelope for IoT Gateways}
+
+\author[1]{Khanh Dang-Nam}
+\author[1]{Trung Tran-Vinh}
+\author[1]{Vinh Tran-Quang}
+\cormark[1]
+\ead{vinh.tranquang1@hust.edu.vn}
+\affiliation[1]{organization={Hanoi University of Science and Technology},
+            city={Hanoi},
+            country={Vietnam}}
+\cortext[cor1]{Corresponding author.}
 
 \maketitle
 
-\noindent These appendices provide full numerical tables, ablation results, forensic
-audits, and reproducibility details supporting the main paper. All section, table,
-and equation cross-references to the main text follow its published numbering (e.g.,
-main Eq.~(2), Proposition~1, Tables~V--VII, and Figs.~4--6).
+\noindent This appendix provides mathematical proofs, baseline formulations,
+extended simulation and hardware tables, durability audits, and ablation logs
+supporting the main paper. All main-text citations refer to the published
+numbering, such as main Eq.~(2), Proposition~1, Tables~6--8, and Figs.~4--6.
 
-\appendices
+\appendix
 \renewcommand{\thetable}{A-\Roman{table}}
 \setcounter{table}{0}
 
-\section{Single-Sink Decoupled Simulations and Virtual-Source Scaling}
-\label{app:schedsim}
-Table~\ref{tab:a_main} reports the complete exogenous backlog-drainage results from the
-Go schedsim discrete-event simulator ($K=3$ single-sink decoupled model,
-horizon $H=40$ epochs) moved from the main text to streamline Section~V-B. Across all
-five evaluation suites, effective return (EFF) is compared against prior-weighted
-static fair ($w_k\propto\pi_k$), which is explicitly a \emph{weak baseline} lacking
-offered-rate normalization. On the 36-instance grid, combining EFF with semantic
-coalescing reaches $\Delta\tilde X=+0.2036\pm 0.0220$, outperforming a 41-policy
-classical suite ($0.7108$ vs.\ $0.507$ static fair and $0.496$ next-best).
+\section{Mathematical Proofs and Baseline Formulations}
+\label{app:math}
 
-\begin{table}[!ht]
+\subsection{Proof of Proposition~1}
+Under unclamped water-filling (main Eq.~(11), $\epsilon_{\min}=0$, inactive query
+floor) and density weights $w_k = \delta_k^{\rm true}/\sum_j \delta_j^{\rm true}$:
+
+Part (a): When $f_k = P\delta_k^{\rm true}/\sum_j \delta_j^{\rm true} \le d_k$, we
+have $\tilde X_{\rm wf} \le \tilde X^\star \le (PT_{\rm epoch}/K)\delta_{\max}$.
+Rescaling $\delta_{\max}=\delta_1^{\rm true}=1$ and writing
+$s=\sum_{k=2}^K \delta_k^{\rm true}$, Cauchy--Schwarz yields
+\begin{equation}
+\frac{\sum_{k=1}^K (\delta_k^{\rm true})^2}{\sum_{j=1}^K \delta_j^{\rm true}}
+\ge \frac{1 + s^2/(K-1)}{1 + s}
+= \frac{1 + (K-1)x^2}{1 + (K-1)x},
+\end{equation}
+where $x = s/(K-1)\in[0,1]$. Minimizing over $x\in[0,1]$ yields
+$x^\star = 1/(\sqrt{K}+1)$ and establishes the lower bound
+$\tilde X_{\rm wf} \ge \frac{2}{1+\sqrt{K}}\tilde X^\star$ (main Eq.~(15)).
+
+Part (b): If $\omega_{E_j}=0$ for all $j$, then $\delta_{E_j}^{\rm true}=\delta_{E_j}$
+and $\Delta\tilde X=0$ against B2. If $f_k^{\rm B2}=d_k$ for all $k\ne E_j$, no
+class can absorb freed cores; if $q_j$ is constant and $d_k$ stationary, oracle
+static weights match $w^{\rm EFF}$. Conversely, budget conservation
+$\sum_i(f_i^{\rm EFF}-f_i^{\rm base})=0$ rewrites main Eq.~(14) as
+\begin{equation}
+\Delta\tilde X = \frac{T_{\rm epoch}}{K}
+\sum_{i\ne E_j}\bigl(\delta_i^{\rm true}-\delta_{E_j}^{\rm true}\bigr)
+\bigl(f_i^{\rm EFF}-f_i^{\rm base}\bigr),
+\end{equation}
+which is strictly positive whenever reweighting shifts $\Delta f > 0$ cores from
+degraded $E_j$ to a higher-density uncapped class without reducing other classes.
+
+Part (c): Setting $S^\star = \sum_i \delta_i^{\rm true}$,
+$\nu^\star = (P-\sum_{i\ne E_j} d_i)/\delta_{E_j}^{\rm true}$, and rescaled water
+level $\nu = S^\star \nu^\star$, main Eq.~(16) ensures
+$w_k\nu = \delta_k^{\rm true}\nu^\star \ge d_k$ for all $k\ne E_j$, while
+$\sum_k d_k > P$ implies $d_{E_j} > w_{E_j}\nu$. Thus
+$\sum_k \min(d_k, w_k\nu)=P$, uniquely solving main Eq.~(11) and attaining
+$\tilde X^\star$.\hfill$\square$
+
+\subsection{Lyapunov DPP Baseline Formulations}
+Both Lyapunov Drift-Plus-Penalty baselines normalize backlog pressure to
+dimensionless epoch multiples:
+\begin{equation}
+q_k^{\rm norm} = \min\!\left(4,\,\frac{W_k}{PT_{\rm epoch}}\right),\quad
+q_Q^{\rm norm} = \min\!\left(4,\,\frac{Z_Q}{\lambda_Q T_{\rm epoch}}\right),
+\end{equation}
+with virtual query-SLA queue updated by
+\begin{equation}
+Z_Q(t{+}1) = \max\!\bigl(0,\, Z_Q(t)+\Delta q_{\rm rej}-0.02(\Delta q_{\rm ans}+\Delta q_{\rm rej})\bigr).
+\end{equation}
+Queue-only DPP sets unnormalized weights
+$\tilde w_k = (V + q_k^{\rm norm})\,r_k^{\rm att}/\hat V_k^{\rm off}$ using
+nominal attempt service rate $r_k^{\rm att}=u_k/\hat c_k$ (without $\hat q_j$
+feedback; both Batsim and Go hardware DPP share this tighter $0.02$ virtual-queue
+target), whereas channel-aware DPP scales egress drift terms by
+$\hat q_j r_{E_j}^{\rm att}$. Both apply the baseline query floor $w_Q^{\rm fl}$
+and dimensionless normalization of main Eq.~(8).
+
+\section{Auxiliary Simulation Sweeps}
+\label{app:sim_aux}
+Tables~\ref{tab:a_main}--\ref{tab:a_qshift_sim4} collect the single-sink
+suites, dead-start check, AIMD sweep, degraded audit, SIM-7, DPP $V$-sweep,
+SIM-QShift, SIM-EAsym, and 30-cell SLA summary.
+Across the single-sink suites (Table~\ref{tab:a_main}), virtual traffic sources
+denote trace-parameterized workloads multiplexed onto one gateway. History-only
+streams with coalescing disabled confirm zero gain ($\Delta\tilde X=0.0000$),
+and rescaling utility factors confirms invariance under main Eq.~(13).
+
+\begin{table}[!tb]
 \centering
 \scriptsize
-\renewcommand{\arraystretch}{0.96}
-\setlength{\tabcolsep}{2.4pt}
-\caption{Decoupled Backlog-Drainage Gain ($\Delta\tilde X$) vs.\ Static Fair (Mean $\pm$ 95\% Cluster Bootstrap CI).}
+\renewcommand{\arraystretch}{0.92}
+\setlength{\tabcolsep}{1.6pt}
+\caption{Decoupled Single-Sink Backlog-Drainage Gain ($\Delta\tilde X$ vs.\ Static Fair).}
 \label{tab:a_main}
 \begin{tabular}{@{}lccc@{}}
 \toprule
@@ -82,60 +146,64 @@ Scale, 1.2k--3.2k ($n=16$) & $+0.0550\pm 0.0137$ & $+0.0709\pm 0.0210$ & $+0.077
 ESP32-S3 traces ($n=11$) & $+0.0564\pm 0.0061$ & $+0.0978\pm 0.0691$ & $+0.1035\pm 0.0683$ \\
 \bottomrule
 \end{tabular}
-\end{table}
-
-\noindent\textbf{Virtual traffic source definition.} In the 1,200--3,200 ``node''
-holdout suite, each node denotes a \emph{virtual traffic source} parameterized from
-recorded ESP32-S3 inter-arrival and payload-size distributions and multiplexed onto a
-single gateway instance (not 3,200 physical gateways). Minimum-rate clamping
-($w_{\min}=0.02$) preserves positive scaling ($\Delta\tilde X=+0.0779\pm 0.0165$)
-across all 16 holdout cells.
-
-\noindent\textbf{ESP32-S3 trace replay, history-only control, and scale invariance.}
-Eleven recorded traces collected in Hanoi from one ESP32-S3 board yield 8/11 wins for
-EFF, reducing queue drops by $28.7\%$ ($336{,}325$ batches), raising on-time telemetry
-from $0.4327$ to $0.6778$, and reducing p99 delay from $5.818$ to $3.455$ epochs. On
-latest-value workloads, EFF wins 12/12 vs.\ static fair, $\text{WF}^2\text{Q}$, DPP,
-Whittle-index, and max-weight, with 6 wins, 18 ties, and 0 losses vs.\ EEVDF across
-24 comparisons. On history-only streams (coalescing disabled and $\omega_E=0$),
-Proposition~1(b)'s necessary conditions fail, so EFF yields $\Delta\tilde X=+0.0000$
-vs.\ static fair (while max-weight, EDF, FIFO, B5, and greedy fall by $-0.1196$ to
-$-0.1456$). Scaling $(u_T, u_E, u_Q)$ across $1{:}1{:}1$, $10{:}1{:}1$, $1{:}10{:}1$,
-and $1{:}1{:}10$ yields invariant $\tilde X=0.8268$ standalone ($0.8386$ combined),
-supporting unit-cancellation Eq.~(13) in the main text.
-
-\section{Auxiliary Multi-Sink Simulation Sweeps (SIM-2--SIM-6)}
-\label{app:sim_aux}
-\begin{table}[!t]
-\centering
-\scriptsize
-\renewcommand{\arraystretch}{0.94}
-\setlength{\tabcolsep}{2.2pt}
-\caption{Batsim Auxiliary Sweeps: (a) Dead-from-Start D1 Proof (SIM-2, $n=10$) and (b) 8-Config AIMD Sweep (SIM-3, 880 Runs, Sim Only).}
-\label{tab:a_sim23}
-\begin{tabular}{@{}lcccc@{\hspace{8pt}}lc@{}}
-\toprule
-\multicolumn{5}{@{}l}{\emph{(a) SIM-2 Dead $E_1$ from $t=0$}} & \multicolumn{2}{l}{\emph{(b) SIM-3 (11-Cell Mean)}} \\
-Policy & $\tilde X\pm$SD & $s_{E_2}$ & $s_Q$ & Qrej\% & Config ($\theta, c_{\min}, \text{inc}$) & $\tilde X$ \\
-\midrule
-B8 orig. & .7500$\pm$.0000 & 1.000 & 1.000 & 0.00 & any-1, $c_{\min}=1$, $+2$ & \textbf{0.7956} \\
-EFF fixed & .7499$\pm$.0001 & 1.000 & 1.000 & 0.00 & 0.15, $c_{\min}=1$, $+1$ & 0.7938 \\
-B10 (B2-$\hat q$) & .7499$\pm$.0001 & 1.000 & 1.000 & 0.00 & any-1, $c_{\min}=1$, $+1$ & 0.7936 \\
-B2 offered & .6921$\pm$.0009 & 0.769 & 1.000 & 0.00 & any-1, $c_{\min}=2$, $+1$ & 0.7928 \\
-B9-B6 & .6050$\pm$.0374 & 0.771 & 0.649 & 0.09 & 0.30, $c_{\min}=1$, $+1$ & 0.7878 \\
-B1 fair & .4654$\pm$.0003 & 0.858 & 0.003 & 24.78 & any-1, $c_{\min}=1$, $+4$ & 0.7799 \\
-EFF old (bug) & .2628$\pm$.0004 & 0.049 & 0.002 & 99.45 & 0.50, $c_{\min}=1$, $+1$ & 0.7728 \\
---- & --- & --- & --- & --- & any-1, $c_{\min}=4$, $+1$ & 0.7607 \\
-\bottomrule
-\end{tabular}
+\par\vspace{1pt}\raggedright\scriptsize
+Mean $\pm$ 95\% cluster bootstrap CI; $H=40$ epochs.
 \end{table}
 
 \begin{table*}[!t]
 \centering
 \scriptsize
-\renewcommand{\arraystretch}{1.12}
-\setlength{\tabcolsep}{3.0pt}
-\caption{Complete Degraded Envelope Audit (SIM-4 \& SIM-6, $0.65P$--$1.05P$, $q<1$, $n=10$ Seeds/Cell; Positive vs.\ = EFF Higher).}
+\renewcommand{\arraystretch}{0.83}
+\setlength{\tabcolsep}{5.0pt}
+\caption{Dead-from-Start Check (SIM-2) and AIMD Sweep (SIM-3), Zero-Rejection Fluid-Audit Model.}
+\label{tab:a_sim23}
+\begin{tabular}{@{}lcccc@{\hspace{16pt}}lc@{}}
+\toprule
+\multicolumn{5}{@{}l}{(a) SIM-2 Dead $E_1$ from $t=0$ ($n=10$)} & \multicolumn{2}{l}{(b) SIM-3 (11-Cell Mean)} \\
+Policy & $\tilde X\pm$SD & $s_{E_2}$ & $s_Q$ & $Q_{\rm rej}\%$ & Config ($\theta, c_{\min}, \delta_{\rm inc}$) & $\tilde X$ \\
+\midrule
+B8 orig. & 0.7500$\pm$0.0000 & 1.000 & 1.000 & 0.00\% & any-1, $c_{\min}=1$, step 2 & \textbf{0.7956} \\
+EFF fixed & 0.7499$\pm$0.0001 & 1.000 & 1.000 & 0.00\% & $\theta=0.15$, $c_{\min}=1$, step 1 & 0.7938 \\
+B10 (B2-$\hat q$) & 0.7499$\pm$0.0001 & 1.000 & 1.000 & 0.00\% & any-1, $c_{\min}=1$, step 1 & 0.7936 \\
+B2 offered & 0.6921$\pm$0.0009 & 0.769 & 1.000 & 0.00\% & any-1, $c_{\min}=2$, step 1 & 0.7928 \\
+B9-B6 & 0.6050$\pm$0.0374 & 0.771 & 0.649 & 0.09\% & $\theta=0.30$, $c_{\min}=1$, step 1 & 0.7878 \\
+B1 fair & 0.4654$\pm$0.0003 & 0.858 & 0.003 & 24.78\% & any-1, $c_{\min}=1$, step 4 & 0.7799 \\
+EFF old (bug) & 0.2628$\pm$0.0004 & 0.049 & 0.002 & 99.45\% & $\theta=0.50$, $c_{\min}=1$, step 1 & 0.7728 \\
+--- & --- & --- & --- & --- & any-1, $c_{\min}=4$, step 1 & 0.7607 \\
+\bottomrule
+\end{tabular}
+\par\vspace{1pt}\raggedright\scriptsize
+Both panels use the uncalibrated zero-rejection fluid-audit model ($Q_{\rm rej}=0\%$ on healthy cells, matching Proposition~1 assumptions) rather than the calibrated Table~6 model.
+\end{table*}
+
+Table~\ref{tab:a_sim23} confirms that work-based gating fixes the dead-from-start
+failure mode and that raising $c_{\min}$ lowers the 11-cell AIMD mean through retry
+pinning. Table~\ref{tab:a_sim46} audits the 20 degraded cells of SIM-6
+against the LP optimum (main Eq.~(12)), where carry-over exceeds unity in
+alternating phases while staying below the FIFO-pipelined upper bound.
+Table~\ref{tab:a_sim7_cdpp} reports sensitivity across EWMA smoothing, fault
+period, epoch duration, contention gate, SLA guard, and Lyapunov DPP trade-off
+weight $V$; note that lowering $\tau_{\rm low}$ to $0.60$ ($[0.60,0.70]$ at
+$0.65P$) incurs a $-3.9\%$ drop ($0.860$ vs.\ $0.895$) via early
+false-throttling, directly validating $[0.65,0.75]$. Across the five SIM-4 load
+tiers, $(d_T, d_{E_1}, d_{E_2}, d_Q)/P$ are $(0.033,0.222,0.219,0.242)$ at
+$0.48P$ ($W_{\rm other,nom}=0.50P$), $(0.033,0.301,0.301,0.323)$ at $0.65P$
+($0.66P$), $(0.033,0.376,0.376,0.400)$ at $0.80P$ ($0.81P$),
+$(0.033,0.436,0.435,0.456)$ at $0.92P$ ($0.93P$), and
+$(0.033,0.501,0.499,0.521)$ at $1.05P$ ($1.06P$), while HIL-2b ($0.50P$: $7$
+batches/s/sink, $25$\,queries/s) sits at $W_{\rm other,nom}\approx 0.46P <
+0.65P$ (slight differences from the nominal LP vector $(0.03,0.375,0.375,0.40)P$
+in main Section~5.3 reflect discrete arrival quantization).
+Table~\ref{tab:a_qshift_sim4} validates query-SLA protection under a
+query-dominated workload shift, asymmetric-cost egress (SIM-EAsym), and across
+all 30 operating-envelope cells.
+
+\begin{table*}[!t]
+\centering
+\scriptsize
+\renewcommand{\arraystretch}{0.76}
+\setlength{\tabcolsep}{2.6pt}
+\caption{Zero-Rejection Fluid-Limit Audit (SIM-6, $Q_{\rm rej}=0\%$, $n=10$ Seeds/Cell).}
 \label{tab:a_sim46}
 \begin{tabular}{@{}lcccccccccc@{}}
 \toprule
@@ -146,274 +214,213 @@ $0.65P, q=0.70$ & 0.9542 & 0.9581 & 1.0041 & 1.0000 & Yes & $+0.02\%$ & $+1.20\%
 $0.65P, q=0.50$ & 0.8958 & 0.9111 & 1.0170 & 1.0000 & Yes & $+0.04\%$ & $+1.74\%$ & $+0.00\%$ & $+41.43\%$ & $+10.21\%$ \\
 $0.65P, q=0.40$ & 0.8667 & 0.8878 & 1.0244 & 1.0000 & Yes & $+0.05\%$ & $+2.06\%$ & $+0.00\%$ & $+43.59\%$ & $+8.24\%$ \\
 $0.65P, q=0.30$ & 0.8375 & 0.8643 & 1.0320 & 1.0000 & Yes & $+0.06\%$ & $+2.35\%$ & $+0.00\%$ & $+45.81\%$ & $+6.02\%$ \\
-\addlinespace[1.5pt]
-$0.80P, q=0.90$ & 0.8670 & 0.8663 & 0.9992 & 0.9952 & No & $+0.12\%$ & $+0.10\%$ & $+0.14\%$ & $+31.46\%$ & $\mathbf{-0.31\%}$ \\
+\addlinespace[0.5pt]
+$0.80P, q=0.90$ & 0.8670 & 0.8663 & 0.9992 & 0.9952 & No & $+0.12\%$ & $+0.10\%$ & $+0.14\%$ & $+31.46\%$ & $-0.31\%$ \\
 $0.80P, q=0.70$ & 0.8410 & 0.8361 & 0.9942 & 0.9879 & No & $+1.60\%$ & $+1.11\%$ & $+1.50\%$ & $+35.71\%$ & $+0.21\%$ \\
-$0.80P, q=0.50$ & 0.8150 & 0.8168 & 1.0022 & 0.9957 & No & $+4.89\%$ & $+3.60\%$ & $+4.66\%$ & $+42.53\%$ & $\mathbf{-0.37\%}$ \\
-$0.80P, q=0.40$ & 0.8020 & 0.8120 & 1.0125 & 1.0000 & Yes & $+6.69\%$ & $+5.56\%$ & $+6.39\%$ & $+47.20\%$ & $\mathbf{-0.36\%}$ \\
-$0.80P, q=0.30$ & 0.7890 & 0.8090 & 1.0253 & 1.0000 & Yes & $+8.13\%$ & $+7.91\%$ & $+7.74\%$ & $+52.45\%$ & $\mathbf{-0.16\%}$ \\
-\addlinespace[1.5pt]
-$0.92P, q=0.90$ & 0.7914 & 0.7898 & 0.9980 & 0.9878 & No & $+0.13\%$ & $+0.09\%$ & $+0.13\%$ & $+30.15\%$ & $\mathbf{-0.54\%}$ \\
-$0.92P, q=0.70$ & 0.7822 & 0.7655 & 0.9787 & 0.9647 & No & $+1.56\%$ & $+0.96\%$ & $+1.48\%$ & $+34.45\%$ & $\mathbf{-2.86\%}$ \\
-$0.92P, q=0.50$ & 0.7730 & 0.7499 & 0.9701 & 0.9589 & No & $+5.10\%$ & $+3.00\%$ & $+4.93\%$ & $+40.99\%$ & $\mathbf{-3.98\%}$ \\
-$0.92P, q=0.40$ & 0.7684 & 0.7463 & 0.9713 & 0.9640 & No & $+7.92\%$ & $+4.74\%$ & $+7.70\%$ & $+45.43\%$ & $\mathbf{-4.05\%}$ \\
-$0.92P, q=0.30$ & 0.7638 & 0.7474 & 0.9785 & 0.9757 & No & $+11.63\%$ & $+7.13\%$ & $+11.35\%$ & $+51.04\%$ & $\mathbf{-3.61\%}$ \\
-\addlinespace[1.5pt]
+$0.80P, q=0.50$ & 0.8150 & 0.8168 & 1.0022 & 0.9957 & No & $+4.89\%$ & $+3.60\%$ & $+4.66\%$ & $+42.53\%$ & $-0.37\%$ \\
+$0.80P, q=0.40$ & 0.8020 & 0.8120 & 1.0125 & 1.0000 & Yes & $+6.69\%$ & $+5.56\%$ & $+6.39\%$ & $+47.20\%$ & $-0.36\%$ \\
+$0.80P, q=0.30$ & 0.7890 & 0.8090 & 1.0253 & 1.0000 & Yes & $+8.13\%$ & $+7.91\%$ & $+7.74\%$ & $+52.45\%$ & $-0.16\%$ \\
+\addlinespace[0.5pt]
+$0.92P, q=0.90$ & 0.7914 & 0.7898 & 0.9980 & 0.9878 & No & $+0.13\%$ & $+0.09\%$ & $+0.13\%$ & $+30.15\%$ & $-0.54\%$ \\
+$0.92P, q=0.70$ & 0.7822 & 0.7655 & 0.9787 & 0.9647 & No & $+1.56\%$ & $+0.96\%$ & $+1.48\%$ & $+34.45\%$ & $-2.86\%$ \\
+$0.92P, q=0.50$ & 0.7730 & 0.7499 & 0.9701 & 0.9589 & No & $+5.10\%$ & $+3.00\%$ & $+4.93\%$ & $+40.99\%$ & $-3.98\%$ \\
+$0.92P, q=0.40$ & 0.7684 & 0.7463 & 0.9713 & 0.9640 & No & $+7.92\%$ & $+4.74\%$ & $+7.70\%$ & $+45.43\%$ & $-4.05\%$ \\
+$0.92P, q=0.30$ & 0.7638 & 0.7474 & 0.9785 & 0.9757 & No & $+11.63\%$ & $+7.13\%$ & $+11.35\%$ & $+51.04\%$ & $-3.61\%$ \\
+\addlinespace[0.5pt]
 $1.05P, q=0.90$ & 0.7260 & 0.7238 & 0.9970 & 0.9828 & No & $+0.13\%$ & $+0.06\%$ & $+0.12\%$ & $+28.36\%$ & $+27.27\%$ \\
-$1.05P, q=0.70$ & 0.7260 & 0.7045 & 0.9704 & 0.9505 & No & $+1.50\%$ & $+0.69\%$ & $+1.43\%$ & $+32.69\%$ & $\mathbf{-0.89\%}$ \\
-$1.05P, q=0.50$ & 0.7260 & 0.6919 & 0.9531 & 0.9346 & No & $+4.85\%$ & $+2.30\%$ & $+4.71\%$ & $+38.97\%$ & $\mathbf{-2.85\%}$ \\
-$1.05P, q=0.40$ & 0.7260 & 0.6896 & 0.9499 & 0.9341 & No & $+7.52\%$ & $+3.76\%$ & $+7.33\%$ & $+43.24\%$ & $\mathbf{-3.00\%}$ \\
-$1.05P, q=0.30$ & 0.7260 & 0.6905 & 0.9512 & 0.9395 & No & $+11.02\%$ & $+5.74\%$ & $+10.79\%$ & $+48.37\%$ & $\mathbf{-2.72\%}$ \\
+$1.05P, q=0.70$ & 0.7260 & 0.7045 & 0.9704 & 0.9505 & No & $+1.50\%$ & $+0.69\%$ & $+1.43\%$ & $+32.69\%$ & $-0.89\%$ \\
+$1.05P, q=0.50$ & 0.7260 & 0.6919 & 0.9531 & 0.9346 & No & $+4.85\%$ & $+2.30\%$ & $+4.71\%$ & $+38.97\%$ & $-2.85\%$ \\
+$1.05P, q=0.40$ & 0.7260 & 0.6896 & 0.9499 & 0.9341 & No & $+7.52\%$ & $+3.76\%$ & $+7.33\%$ & $+43.24\%$ & $-3.00\%$ \\
+$1.05P, q=0.30$ & 0.7260 & 0.6905 & 0.9512 & 0.9395 & No & $+11.02\%$ & $+5.74\%$ & $+10.79\%$ & $+48.37\%$ & $-2.72\%$ \\
 \bottomrule
 \end{tabular}
-\par\vspace{1.5pt}\raggedright\scriptsize
-Cells with EFF/$\tilde X^\star > 1.00$ reflect inter-phase backlog carry-over across 15\,s TTL during alternating 60\,s phases (bounded by the FIFO-pipelined upper bound $0.8395$ at $0.80P, q=0.40$); Prop.~1(c) additionally holds in $0.48P, q\in\{0.40, 0.30\}$ outside this excerpt ($8/30$ total).
+\par\vspace{1pt}\raggedright\scriptsize
+Positive values denote higher EFF objective. Load labels denote nominal ingest plus egress demand ($0.80P$ corresponds to $1.18P$ total lossless demand with $d_Q=0.40P$). Uses the uncalibrated zero-rejection fluid-audit model ($Q_{\rm rej}=0\%$, matching Proposition~1 assumptions). Prop.~1(c) holds in $8/30$ cells (two in omitted $0.48P$ rows).
 \end{table*}
-Table~\ref{tab:a_sim23} details the dead-from-start D1 regression experiment (SIM-2,
-$n=10$ seeds, $E_1$ fails from $t=0$) and the 8-configuration Batsim AIMD sweep
-(SIM-3, 11 envelope cells $\times$ 10 seeds $=880$ runs). In SIM-2, the unpatched D1
-rule (earned $> 0$) keeps dead $E_1$ at its healthy prior and collapses EFF to
-$\tilde X=0.2628$ ($Q_{\rm rej}=99.45\%$); gating solely on measured work fixes EFF to
-$0.7499$, essentially equal to B8 ($0.7500$) and B10 ($0.7499$). In SIM-3, note that
-$\theta_{\rm NACK}$ and $c_{\min}$ were swept in Batsim; the completed 42-run hardware
-AIMD sweep (HIL-8) is reported in Appendix~\ref{app:sens}. Raising $c_{\min}$ from 1 to 4 drops
-the 11-cell mean from $0.7936$ to $0.7607$, exposing the retry-pinning mechanism
-behind AIMD's advantage under heavy loss. Meanwhile, B8-rate ($+2$/clean epoch) peaks
-overall ($0.7956$) but falls to $0.5045$ vs.\ $0.5687$ original at $(1.05P, q=0.90)$.
-
-Table~\ref{tab:a_sim46} lists the complete 20 degraded ($q<1$) cells from $0.65P$ to
-$1.05P$ for SIM-4 (fluid vs.\ Batsim against both B2 and B1) and SIM-6 (recomputed
-against the \emph{true} fractional-knapsack LP optimum $\tilde X^\star$, main
-Eqs.~(11)--(12)). Across all 30 cells (omitting $q=1.00$ and under-loaded $0.48P$ for
-compactness, where all gains vs.\ B2 are $\le 0.1\%$ and $\tilde X^\star=1.000$),
-the fluid model \emph{over-predicts} Batsim in 15/15 saturated $q<1$ cells
-($1.92\times$--$2.17\times$ at $1.05P$) and \emph{under-predicts} at $0.65P$
-($0.02\%$--$0.06\%$ vs.\ $1.20\%$--$2.35\%$) due to inter-phase backlog carry-over.
-Against B1, hard-deadline query starvation ($s_Q\to 0.003$) drives $27.65$\,pp MAE
-(e.g., $+6.39\%$ fluid vs.\ $+47.20\%$ Batsim at $0.80P, q=0.40$). Minimum LP ratios
-across all 30 cells are $\tilde X_{\rm EFF}/\tilde X^\star=0.9499$ and
-$\tilde X_{\rm wf}/\tilde X^\star=0.9341\ge 2/(1+\sqrt{4})=0.6667$; Proposition~1(c)
-holds in 8/30 saturated cells, achieving $\tilde X_{\rm wf}/\tilde X^\star=1.0000$ in
-all 8.
-
-\noindent\textbf{SIM-7 Hyperparameter Sensitivity ($n=5$ seeds, $0.80P, q=0.40$, unified $c_{\min}=2$).}
-Across EWMA smoothing $\gamma\in\{0.0625, 0.125, 0.25\}$, EFF+AIMD ($c_{\min}=2$)
-stays invariant ($0.8302\pm 0.0013$, $0.8302\pm 0.0015$, $0.8295\pm 0.0016$;
-spread $<0.0007$) and beats pure EFF ($0.8152, 0.8117, 0.8073$) at every setting.
-Across full-cycle fault periods $\{30, 60, 120\}$\,s (half-phase degraded durations
-$\{15, 30, 60\}$\,s), EFF+AIMD leads everywhere ($0.8355, 0.8438, 0.8302$)
-vs.\ AIMD ($\theta=0.15$: $0.7959, 0.8268, 0.8151$) and pure EFF ($0.7936, 0.8054,
-0.8121$). Across epoch durations $T_{\rm epoch}\in\{250, 500, 1000\}$\,ms (fixed
-240\,s horizon, 120\,s full cycle, 15\,s TTL), $500$\,ms is optimal
-(EFF+AIMD $0.8302$ vs.\ $0.8286$ at $250$\,ms and $0.8097$ at $1{,}000$\,ms), whereas
-AIMD ($\theta=0.15$) collapses to $0.6749$ at $1{,}000$\,ms while EFF ($0.8128$) and
-EFF+AIMD ($0.8097$) remain stable. Finally, sweeping the contention-gate threshold
-$\tau_{\rm gate}\in\{0.55, 0.65, 0.75\}$ ($q=0.40, n=5$) confirms complete
-insensitivity across both the target saturated regime ($0.80P$: $0.8302, 0.8302,
-0.8307$, spread $<0.0005$) and light load ($0.48P$: $0.9944, 0.9952, 0.9952$),
-while raising $\tau_{\rm gate}$ to $0.75$ eliminates the $0.65P$ transition dip
-($0.8349\to 0.8798\to 0.8975$, surpassing pure EFF's $0.8878$).
-
-\noindent\textbf{Lyapunov DPP Baseline Formulation.}
-Our SOTA Lyapunov Drift-Plus-Penalty baseline (Neely, 2010) avoids unit-scale
-pathologies by normalizing backlog pressure to dimensionless epoch multiples:
-$q_k^{\rm norm}=\min(4,\,W_k/(P T_{\rm epoch}))$ for $k\in\{T,E_1,E_2\}$ and
-$q_Q^{\rm norm}=\min(4,\,Z_Q/(\lambda_Q T_{\rm epoch}))$, where the virtual
-query-SLA queue evolves as
-$Z_Q(t{+}1)=\max(0,\,Z_Q(t)+\Delta q_{\rm rej}-0.01(\Delta q_{\rm ans}+\Delta q_{\rm rej}))$.
-Unnormalized weights follow $\tilde w_k=\max(w_{\min},\,(V+q_k^{\rm norm})\,r_k/\hat{\dot V}_k^{\rm off})$
-with trade-off parameter $V=1.0$ (and $q_Q$ floored at $w_Q^{\rm fl}$). This
-calibration matches EFF on lossless ($0.8841$ at $q=1.00$) and underloaded
-($0.9993$ at $0.48P$) regimes, degrading specifically when $q<1$ because rising
-backlog on the failing sink inflates $q_{E_j}^{\rm norm}$ and diverts CPU into
-wasteful retries.
 
 \begin{table*}[!t]
 \centering
 \scriptsize
-\renewcommand{\arraystretch}{0.84}
-\setlength{\tabcolsep}{3.6pt}
-\caption{Per-Sink Cumulative $[0, 300]$\,s TTL 15\,s, Unacknowledged Fraction, Retained WAL Rows, and Ledger-Gap Audit (Mean per Run).}
-\label{tab:a_ttl}
-\begin{tabular}{@{}lccccccc@{}}
+\renewcommand{\arraystretch}{0.80}
+\setlength{\tabcolsep}{3.4pt}
+\caption{Hyperparameter Sensitivity (SIM-7) and Channel-Aware DPP $V$-Sweep.}
+\label{tab:a_sim7_cdpp}
+\begin{tabular}{@{}lccc@{\hspace{14pt}}lcccc@{}}
 \toprule
-Campaign / Policy ($n$) & $e_{1,{\rm crt}}/e_{2,{\rm crt}}$ & $e_{1,{\rm ack}}/e_{2,{\rm ack}}$ & TTL $E_1/E_2$ & TTL\% $E_1/E_2$ & Unacked\% & $n_{\rm WAL}$ & Gap (rows, \%) \\
+\multicolumn{4}{@{}l}{(a) Calibrated SIM-7 Sensitivity ($0.80P, q=0.40, n=5$)} & \multicolumn{5}{l}{(b) Channel-Aware DPP $V$-Sweep (SIM-1, $n=10$)} \\
+Sweep axis (values) & ESLA & EFF & AIMD-15 & $V$ & $\tilde X\pm$SD & $s_{E_1}/s_{E_2}$ & $s_Q$ & $Q_{\rm rej}\%$ \\
 \midrule
-\multicolumn{8}{@{}l}{\emph{Phase~3 HIL-1 ($n=8$ per arm; zero sensor FIFO drops; gap = silent busy-lock drop in unpatched binary)}}\\
-B10 (B2-$\hat q$, delta) & 3,560.0/3,560.0 & 1,907.0/2,333.9 & 1,365.0/1,006.0 & 38.3/28.3 & 40.43\% & 2,575.5 & 303.6 (4.26\%) \\
-EFF (windowed yield) & 3,572.2/3,572.2 & 1,873.0/2,329.6 & 1,391.8/1,002.5 & 39.0/28.1 & 41.18\% & 2,651.0 & 290.9 (4.07\%) \\
-B8-rate ($+2$/ep) & 3,565.1/3,565.1 & 1,729.4/2,269.5 & 1,566.9/1,096.9 & 44.0/30.8 & 43.92\% & 2,764.2 & 367.1 (5.15\%) \\
-B8 orig.\ (AIMD) & 3,564.6/3,564.6 & 1,664.9/2,187.2 & 1,626.0/1,197.2 & 45.6/33.6 & 45.96\% & 2,920.1 & 357.0 (5.01\%) \\
-B7-WC (breaker) & 3,567.5/3,567.5 & 1,653.9/2,201.2 & 1,641.5/1,196.4 & 46.0/33.5 & 45.97\% & 2,988.6 & 291.2 (4.08\%) \\
-B9-B1 (ExpBackoff) & 3,573.4/3,573.4 & 1,799.4/2,273.5 & 1,473.5/1,007.8 & 41.2/28.2 & 43.01\% & 2,803.9 & 270.0 (3.78\%) \\
-B1 (equal split) & 3,570.5/3,570.5 & 1,795.0/2,282.8 & 1,477.1/1,016.1 & 41.4/28.5 & 42.90\% & 2,822.4 & 240.9 (3.37\%) \\
-B6 (static-tuned) & 3,567.4/3,567.4 & 1,682.6/1,973.8 & 1,545.6/1,259.6 & 43.3/35.3 & 48.75\% & 3,013.1 & 465.2 (6.52\%) \\
-B2 (offered-rate) & 3,561.0/3,561.0 & 1,862.9/2,180.6 & 1,393.1/1,071.4 & 39.1/30.1 & 43.22\% & 2,767.8 & 310.8 (4.36\%) \\
-\midrule
-\multicolumn{8}{@{}l}{\emph{Phase~3 Extended Sweeps --- EFF arm; gap reflects the same unpatched binary across all 264 CSVs}}\\
-HIL-2a: $0.80P, q=0.70$ (6) & 3,567.7/3,567.7 & 2,163.2/2,466.8 & 1,020.3/741.8 & 28.6/20.8 & 35.11\% & 2,156.0 & 349.3 (4.90\%) \\
-HIL-2b: $0.50P, q=0.50$ (6) & 2,084.7/2,084.7 & 1,931.5/1,931.2 & 0.0/0.0 & 0.0/0.0 & 7.36\% & 104.3 & 202.3 (4.85\%) \\
-HIL-2c: $0.80P, q=0.20$ (6) & 3,559.3/3,559.3 & 1,674.8/2,206.7 & 1,610.5/1,140.3 & 45.2/32.0 & 45.47\% & 2,878.5 & 358.7 (5.04\%) \\
-HIL-3a: Ed25519 (6) & 3,567.2/3,567.2 & 3,236.8/3,234.7 & 0.2/0.0 & 0.0/0.0 & 9.29\% & 408.8 & 254.0 (3.56\%) \\
-HIL-3b: ECDSA-P256 (6) & 3,567.2/3,567.2 & 3,224.0/3,269.7 & 0.0/0.0 & 0.0/0.0 & 8.98\% & 443.0 & 197.7 (2.77\%) \\
-HIL-4: Dead $E_1$ (6) & 3,570.2/3,570.2 & 0.0/3,399.5 & 3,413.3/0.0 & 95.6/0.0 & 52.39\% & 3,551.3 & 189.5 (2.65\%) \\
-HIL-5: tc netem (6) & 3,557.3/3,557.3 & 2,465.2/2,648.8 & 670.8/453.5 & 18.9/12.7 & 28.13\% & 1,617.8 & 382.8 (5.38\%) \\
-HIL-6: $3\times$ESP32 (6) & 5,085.7/5,085.7 & 2,761.5/2,783.0 & 2,119.3/2,003.2 & 41.7/39.4 & 45.49\% & 4,378.7 & 248.2 (2.44\%) \\
-HIL-7: $C_{\rm cpu}=2$ (12) & 3,566.8/3,566.8 & 3,009.8/3,066.2 & 91.2/79.1 & 2.6/2.2 & 14.82\% & 695.2 & 362.4 (5.08\%) \\
-\midrule
-\multicolumn{8}{@{}l}{\emph{Legacy Group~A ($n=12$) \& Group~B ($n=7$) --- $e_{j,{\rm crt}}$ est.\ at 12\,batch/s; $n_{\rm WAL}$ not logged in legacy CSVs}}\\
-Group~A EFF (12) & 3,526.7/3,526.7$^\dagger$ & 1,926.2/2,361.2 & 1,320.2/995.8 & 37.4/28.2 & 39.21\% & n/a & n/a \\
-Group~A B7 init.\ buggy (12) & 3,525.3/3,525.3$^\dagger$ & 1,247.1/1,642.9 & 1,977.4/1,653.9 & 56.1/46.9 & 59.01\% & n/a & n/a \\
-Group~B EFF (7) & 3,518.5/3,518.5$^\dagger$ & 1,915.7/2,318.6 & 1,306.1/1,004.6 & 37.1/28.6 & 39.83\% & n/a & n/a \\
-Group~B B8 orig.\ (7) & 3,523.8/3,523.8$^\dagger$ & 1,671.9/2,236.4 & 1,557.1/1,129.1 & 44.2/32.0 & 44.54\% & n/a & n/a \\
-Group~B B7-WC (7) & 3,527.2/3,527.2$^\dagger$ & 1,625.9/2,048.3 & 1,450.6/1,176.0 & 41.1/33.3 & 47.92\% & n/a & n/a \\
-\midrule
-\multicolumn{8}{@{}l}{\emph{Pre-v2 HIL-8 Sweep (HEAD binary with SQLite fix, 42 runs total; exact $\mathrm{gap}=0$ across all 42 CSVs)}}\\
-Pre-v2 HIL-8a: $q=0.40$ EFF (6) & 3,566.7/3,566.7 & 2,049.2/2,534.8 & 1,397.5/1,015.8 & 39.2/28.5 & 35.74\% & 2,549.3 & \textbf{0.0 (0.00\%)} \\
-Pre-v2 HIL-8b: $q=0.90$ EFF (6) & 3,569.8/3,569.8 & 2,186.3/2,319.2 & 1,268.0/1,153.0 & 35.5/32.3 & 36.89\% & 2,634.2 & \textbf{0.0 (0.00\%)} \\
-\midrule
-\multicolumn{8}{@{}l}{\emph{Patched HEAD~v2 Clean Campaigns (227 runs; dynamic \texttt{epochDeadline} + SQLite fix; median $\mathrm{gap}=0.0$ on all synthetic campaigns)}}\\
-HEAD~v2 HIL-1 EFF+AIMD (10) & 3,561.0/3,561.0 & 1,928.4/2,459.4 & 1,523.8/1,092.6 & 42.8/30.7 & 38.39\% & 2,734.2 & \textbf{0/0.0/0 (0.00\%)} \\
-HEAD~v2 HIL-1 EFF (10) & 3,567.3/3,567.3 & 1,896.6/2,442.9 & 1,542.4/1,100.9 & 43.2/30.9 & 39.18\% & 2,795.1 & \textbf{0/0.0/0 (0.00\%)} \\
-HEAD~v2 HIL-6 EFF+AIMD (8) & 5,088.6/5,088.6 & 2,863.4/2,865.2 & 2,135.6/2,046.0 & 42.0/40.2 & 43.71\% & 4,428.4 & 4/22.0/31$^\ddagger$ (0.22\%) \\
-HEAD~v2 HIL-7 EFF $C_{\rm cpu}=2$ (10) & 3,564.3/3,564.3 & 3,345.0/3,434.7 & 169.3/118.0 & 4.7/3.3 & 4.89\% & 348.9 & \textbf{0/0.0/0 (0.00\%)} \\
-HEAD~v2 HIL-8b EFF+AIMD (8) & 3,565.1/3,565.1 & 2,587.6/2,720.2 & 886.6/786.8 & 24.9/22.1 & 25.56\% & 1,822.4 & \textbf{0/0.0/0 (0.00\%)} \\
-HEAD~v2 HIL-5 EFF+AIMD (8) & 3,535.4/3,535.4 & 2,678.2/2,770.0 & 802.2/720.5 & 22.7/20.4 & 22.95\% & 1,622.4 & \textbf{0/0.0/1 (0.00\%)} \\
-HEAD~v2 Outage-Rec.\ (15\,m) & 10,764/10,764 & 5,628/5,492 & 5,079/5,204 & 47.2/48.3 & 48.35\% & 10,408 & \textbf{0 (0.00\%)} \\
+$\gamma\in\{0.0625, 0.125, 0.25\}$ & .828/.829/.828 & .798/.804/.807 & --- & 0.1 & 0.7977$\pm$0.0010 & 0.629/0.640 & 0.921 & 7.89\% \\
+Cycle $\{30, 60, 120\}$\,s & .834/.842/.828 & .783/.797/.803 & .796/.827/.814 & 1.0 & 0.7974$\pm$0.0014 & 0.629/0.639 & 0.922 & 7.84\% \\
+$T_{\rm epoch}\in\{250, 500, 1000\}$\,ms & .819/.829/.808 & .777/.804/.807 & .828/.814/.674 & 5.0 & 0.7985$\pm$0.0011 & 0.628/0.642 & 0.923 & 7.66\% \\
+$\tau_{\rm gate}\in\{0.55, 0.65, 0.75\}$ ($0.65P$) & .834/.879/.897 & .887 & --- & 10.0 & 0.7992$\pm$0.0009 & 0.627/0.646 & 0.924 & 7.62\% \\
+\cmidrule(r){1-4}
+\multicolumn{4}{@{}l}{\textbf{ESLA-only SLA guard and hysteresis parameters}} & 50.0 & 0.8007$\pm$0.0015 & 0.623/0.657 & 0.922 & 7.76\% \\
+$k_{\rm up}\in\{3, 6, 12\}$; $\beta_{\rm down}\in\{.95,.97,.99\}$ & \multicolumn{3}{l}{ESLA: .828/.829/.829;\; .828/.829/.829} & 1.0 (AIMD) & 0.8212$\pm$0.0011 & 0.657/0.661 & 0.967 & 3.30\% \\
+$M_{\max}\in\{6,12,24\}$; $m_{\rm up}^{\min}\in\{1.10,1.25,1.50\}$ & \multicolumn{3}{l}{ESLA: .829/.829/.829;\; .828/.829/.829} & 1.0 (AIMD, SLA) & 0.8261$\pm$0.0009 & 0.656/0.660 & 0.988 & 1.16\% \\
+band ($0.65P$) & \multicolumn{3}{l}{ESLA: .860/.895/.897} & & & & & \\
 \bottomrule
 \end{tabular}
-\par\vspace{1.5pt}\raggedright\scriptsize
-$^\dagger$Legacy CSVs did not record $e_{1,{\rm crt}}$, $e_{2,{\rm crt}}$, or $n_{\rm WAL}$; created counts are estimated as $12\,\mathrm{batches/s}\times\mathrm{mean\ duration\ (s)}$. $^\ddagger$In live $3\times$ESP32 HIL-6, \texttt{sqlite\_rem} is queried immediately after \texttt{mu.Unlock()} (\texttt{d2.go:1546--1548}) while asynchronous ACK deletes continue under live streaming, creating a $4$--$36$ row ($0.04\%$--$0.35\%$) lock-free snapshot skew with zero dropped rows. Full audit CSV is archived in the repository evidence package.
+\par\vspace{1pt}\raggedright\scriptsize
+Both panels use the calibrated model ($\theta_Q=0.05$). In (a), $\tau_{\rm gate}$ is the pre-hysteresis single-threshold scan selecting $[\tau_{\rm low}, \tau_{\rm high}]=[0.65,0.75]$; the ESLA-only block spans SLA guard parameters ($k_{\rm up}$, $\beta_{\rm down}$, $M_{\max}$; all $Q_{\rm rej}\le 0.60\%$) and hysteresis bands $\{[0.60,0.70],[0.65,0.75],[0.70,0.80]\}$ at $0.65P$ ($Q_{\rm rej}=0.29\%$). In (b), $s_T=1.000$ across all rows; unpaced $V\in[0.1,50]$ spans only $0.0033$ in $\tilde X$, and even pairing $V=1.0$ with gated AIMD and SLA guard ($\theta_Q=0.05$) reaches $0.8261$ ($Q_{\rm rej}=1.16\%$), still trailing ESLA ($0.8278$, $Q_{\rm rej}=0.53\%$ in main Table~6).
 \end{table*}
 
-\section{Per-Sink TTL 15\,s, SQLite WAL, and Ledger-Gap Audit}
+\begin{table*}[!t]
+\centering
+\scriptsize
+\renewcommand{\arraystretch}{0.80}
+\setlength{\tabcolsep}{1.6pt}
+\caption{Query-Shift Attribution (SIM-QShift), 30-Cell SLA Summary (SIM-4), and Asymmetric Egress (SIM-EAsym), $\theta_Q=0.05$.}
+\label{tab:a_qshift_sim4}
+\begin{tabular}{@{}lcccc@{\hspace{6pt}}lccccc@{}}
+\toprule
+\multicolumn{5}{@{}l}{(a) SIM-QShift ($d_Q=0.60P, n=10$)} & \multicolumn{6}{l}{(b) 30-Cell SLA Summary (SIM-4, $n=10$/cell)} \\
+Regime / Policy & $\tilde X\pm$SD & $s_{E_1}/s_{E_2}$ & $s_Q$ & $Q_{\rm rej}\%$ & Load / Overall & ESLA & GAS & Gated-AIMD & EFF & AIMD-15 \\
+\midrule
+$q=0.40$ ESLA & 0.8472$\pm$0.0018 & 0.703/0.699 & 0.988 & \textbf{1.24\%} & $0.48P$ & .990 (0.3\%) & .990 (0.1\%) & .990 (0.1\%) & .990 (0.3\%) & .885 (0.1\%) \\
+$q=0.40$ BSLA & 0.8464$\pm$0.0015 & 0.702/0.696 & 0.988 & 1.24\% & $0.65P$ & .941 (0.9\%) & .940 (0.3\%) & .940 (0.3\%) & .935 (2.3\%) & .871 (0.3\%) \\
+$q=0.40$ GAS & 0.8477$\pm$0.0020 & 0.701/0.698 & 0.991 & \textbf{0.86\%} & $0.80P$ & .850 (1.2\%) & .853 (1.0\%) & .852 (2.4\%) & .828 (25.3\%) & .840 (2.4\%) \\
+$q=0.40$ Gated-AIMD & 0.8416$\pm$0.0020 & 0.704/0.700 & 0.962 & 3.77\% & $0.92P$ & .788 (1.1\%) & .792 (1.1\%) & .789 (12.6\%) & .754 (34.5\%) & .788 (12.6\%) \\
+$q=0.40$ EFF & 0.8604$\pm$0.0030 & 0.955/0.953 & 0.534 & 46.62\% & $1.05P$ & .722 (1.1\%) & .724 (1.1\%) & .720 (23.5\%) & .692 (42.6\%) & .721 (23.5\%) \\
+$q=0.90$ ESLA & 0.9410$\pm$0.0029 & 0.903/0.876 & 0.985 & \textbf{1.48\%} & 30-cell mean & \textbf{0.8581} & \textbf{0.8598} & 0.8582 & 0.8397 & 0.8208 \\
+$q=0.90$ BSLA & 0.9428$\pm$0.0037 & 0.900/0.886 & 0.985 & 1.47\% & max $Q_{\rm rej}\%$ & \textbf{1.21\%} & \textbf{1.12\%} & 23.49\% & 42.61\% & 23.49\% \\
+$q=0.90$ GAS & 0.9543$\pm$0.0026 & 0.919/0.909 & 0.989 & \textbf{1.11\%} & SLA $\le 5\%$ & \textbf{30/30} & \textbf{30/30} & 26/30 & 13/30 & 27/30 \\
+\cmidrule{6-11}
+$q=0.90$ Gated-AIMD & 0.9657$\pm$0.0017 & 0.999/0.998 & 0.866 & 13.42\% & \multicolumn{6}{l}{(c) SIM-EAsym 4:1 ($d_{E_1}=.40P, d_{E_2}=1.60P, n=10$)} \\
+$q=0.90$ EFF & 0.9748$\pm$0.0010 & 1.000/1.000 & 0.900 & 10.03\% & Regime / Policy & $\tilde X$ & $s_{E_1}/s_{E_2}$ & $s_Q$ & $Q_{\rm rej}\%$ & \\
+$q=1.00$ ESLA & 0.9624$\pm$0.0017 & 0.928/0.940 & 0.982 & \textbf{1.81\%} & $q=0.40$ ESLA & \textbf{0.7077} & 0.634/0.197 & 0.999 & 0.07\% & \\
+$q=1.00$ BSLA & 0.9624$\pm$0.0017 & 0.928/0.940 & 0.982 & 1.81\% & $q=0.40$ GAS & 0.6813 & 0.514/0.214 & 0.998 & 0.25\% & \\
+$q=1.00$ GAS & 0.9744$\pm$0.0021 & 0.954/0.954 & 0.989 & \textbf{1.08\%} & $q=0.90$ ESLA & \textbf{0.7547} & 0.861/0.160 & 0.998 & 0.21\% & \\
+$q=1.00$ Gated-AIMD & 0.9841$\pm$0.0005 & 1.000/1.000 & 0.937 & 6.34\% & $q=0.90$ GAS & 0.7032 & 0.594/0.222 & 0.997 & 0.30\% & \\
+$q=1.00$ EFF & 0.9843$\pm$0.0005 & 1.000/1.000 & 0.937 & 6.27\% & $q=1.00$ ESLA & \textbf{0.7841} & 1.000/0.139 & 0.997 & 0.29\% & \\
+ & & & & & $q=1.00$ GAS & 0.7421 & 0.784/0.187 & 0.997 & 0.32\% & \\
+\bottomrule
+\end{tabular}
+\par\vspace{1pt}\raggedright\scriptsize
+GAS denotes Gated-AIMD-SLA. In (b), load rows report mean $\tilde X$ (max $Q_{\rm rej}\%$); ESLA matches BSLA (mean $0.8582$, max $1.21\%$). In (c), ESLA beats GAS on $10/10$ seeds at every $q$ ($+3.87\%$, $+7.32\%$, $+5.66\%$, all $p=0.0019$) and matches BSLA ($0.7079$, $0.7514$, $0.7841$; ESLA $-0.03\%$, $+0.44\%$, $0.00\%$).
+\end{table*}
+
+\section{Durability and Ledger-Gap Audit}
 \label{app:ttl}
-Table~\ref{tab:a_ttl} audits cumulative $[0, 300]$\,s batch creation, terminal ACK
-counts, 15\,s RAM retry TTL expirations, unacknowledged fractions, retained SQLite
-WAL rows ($n_{\rm WAL}$), and the post-audit ledger gap
+Table~\ref{tab:a_ttl} audits cumulative $[0,300]$\,s creation, terminal ACK, TTL
+expiration, retained WAL rows, and post-shutdown locked ledger gap
 $\mathrm{gap} = (e_{1,{\rm crt}}+e_{2,{\rm crt}})-(e_{1,{\rm ack}}+e_{2,{\rm ack}})-n_{\rm WAL}$.
-In the unpatched Phase~3 Go binary, a pool-level SQLite busy-timeout pragma applied
-to only one connection inside a 4-connection pool and ledger-insert errors were
-discarded while incrementing $e_{j,{\rm crt}}$ and crediting $s_T=1.000$ (with zero
-sensor FIFO drops). Batches remained queued in RAM for egress retries, yet
-$2.4\%$--$6.5\%$ of durable SQLite ledger rows across Phase~3 arms/campaigns were
-silently omitted under busy-lock contention (causing \textsc{LedgerDelete} to return
-$n_{\rm del}=0$ on subsequent ACKs for those omitted rows). Repository HEAD fixes both
-defects via DSN connection pragmas across all pooled connections, checked
-insert/ring-trim/commit handling, rollback, and flush-batch re-queuing on error; both a live 45\,s Jetson Nano smoke test ($e_{1,{\rm crt}}=e_{2,{\rm crt}}=512$,
-$e_{1,{\rm ack}}=49$, $e_{2,{\rm ack}}=510$, $n_{\rm WAL}=465$) and all 42 full
-300\,s runs of the completed HIL-8 sweep ($e_{1,{\rm crt}}=e_{2,{\rm crt}}=
-3{,}551$--$3{,}575$) recorded exact $\mathrm{gap}=0$ across every arm and replicate.
-Across the 227 subsequent patched HEAD~v2 runs, every synthetic campaign achieves
-median $\mathrm{gap}=0.0$ ($\max 1$ shutdown row on HIL-1/HIL-5/HIL-7; exact $0$ on
-all 32 HIL-8b runs and the 15\,min Outage-Recovery run). In live $3\times$ESP32
-HIL-6, \texttt{d2.go} snapshots in-memory $(e_{j,{\rm crt}}, e_{j,{\rm ack}})$
-under \texttt{mu.Lock()}, releases \texttt{mu.Unlock()} (line~1546), and executes
-\texttt{SELECT count(*) FROM ledger\_d2} (line~1548) outside the mutex while live
-ESP32 traffic and asynchronous ACK deletes continue uninterrupted, yielding a
-$4$--$36$ row ($0.04\%$--$0.35\%$) lock-free snapshot skew with zero lost records.
-Historical Phase~3 CSVs are kept unmodified for full transparency. Cumulative $E_1$ TTL counts exceed $E_2$ because the
-$[0, 60)$\,s warm-up degrades $E_1$ (three degraded half-phases over $[0, 300]$\,s
-vs.\ two for $E_2$).
-
-\section{Weight Sensitivity, Secondary Metrics, and Legacy Group~B}
-\label{app:sens}
-Table~\ref{tab:a_sens} consolidates: (a) four-weight-vector sensitivity across
-SIM-5 (including EFF+AIMD $c_{\min}=2$ and Lyapunov DPP) and patched HEAD~v2 HIL-1
-(11 arms, $n=10$), and (b) raw post-warmup weighted utility $\Sigma E_k$ and
-secondary metrics across HEAD~v2 HIL-1 ($n=10$), legacy Group~B ($n=7$), and
-Group~A ($n=12$). Note that $\Sigma E_k$ is computed identically
-from raw post-warmup epoch CSV deltas as $(T_{\rm samp}\cdot 1 + E_{\rm ack}\cdot 3848
-\cdot 0.02 + Q_{\rm ans}\cdot 400)/\Delta t$; because $u_Q=400$ accounts for
-$\approx 67\%$ of $\Sigma E_k$ (egress $\approx 5\%$), $\Sigma E_k$ is not
-independent of query-SLA weighting. In Group~B, AIMD (B8 orig.) beats EFF on all four
-secondary metrics: waste $\omega_E$, $Q_{\rm rej}\%$, p99 latency, and $\Sigma E_k$.
-The earlier 42-run hardware AIMD parameter sweep (Pre-v2 HIL-8, Table~\ref{tab:a_sens}(c),
-run on the SQLite-patched HEAD binary prior to adding \texttt{epochDeadline} and
-distinct from the clean $n=8$ HEAD~v2 HIL-8b campaign in main Table~VII) directly
-verifies both SIM-3 mechanisms on Jetson Nano: (i)~at $0.80P, q=0.40$ (HIL-8a, $n=6$,
-all clean), raising $c_{\min}$ from 1 to 4 recovers roughly half of AIMD's $\tilde X$
-gap ($0.7945$ vs.\ $0.7862$--$0.7877$; EFF leads by $+1.23\%$ vs.\ $+2.10\%$--$+2.30\%$)
-at the cost of doubled retry waste ($\omega_E\approx 0.24$ vs.\ $0.11$--$0.12$),
-confirming that $c_{\min}=1$ pinning---not additive recovery lag---drives the
-hardware trade-off; and (ii)~at $0.80P, q=0.90$ (HIL-8b, $n=6$), rate-threshold
-halving ($\theta_{\rm NACK}=0.15$) eliminates false-throttling vs.\ any-1 AIMD
-($+2.06\%$ all 6 blocks; $+1.43\%$, $4/4$ clean blocks) and outperforms EFF
-($0.8676$ vs.\ $0.8570$ on the 4 timeout-free blocks; $0.8384$ vs.\ $0.7770$ across
-all 6 blocks including a transient Tailscale WAN timeout burst in blocks 3--4).
+The hardened runtime enforces SQLite WAL and busy-timeout DSN pragmas across
+all pooled connections and checked commit rollback, achieving exact $\mathrm{gap}=0$
+on all 469 deterministic runs. On the 48 live $3\times$ESP32 HIL-6 runs,
+SQLite INSERT OR IGNORE deduplicates live Wi-Fi QoS-1 redeliveries while
+$e_{j,{\rm crt}}$ counts all arrivals, giving a monotonic offset ($7/37.5/85$
+rows, $0.08\%$--$1.12\%$, med $0.50\%$; $t_{\rm drops}=0$ and
+$e_{1,{\rm crt}}=e_{2,{\rm crt}}$ on $48/48$). Pre-fix SQLite pooling rows appear below for reference.
 
 \begin{table*}[!t]
 \centering
 \scriptsize
-\renewcommand{\arraystretch}{0.83}
-\setlength{\tabcolsep}{2.2pt}
-\caption{Weight-Vector Sensitivity ($\tilde X_{\mathbf a}=\sum_k a_k s_k$) and Secondary-Metric / Weighted-Utility ($\Sigma E_k$) Comparison.}
-\label{tab:a_sens}
-\begin{tabular}{@{}lcccc@{\hspace{8pt}}lcccc@{}}
+\renewcommand{\arraystretch}{0.76}
+\setlength{\tabcolsep}{2.4pt}
+\caption{Per-Sink TTL, WAL Retention, and Ledger-Gap Audit (Mean per Run).}
+\label{tab:a_ttl}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccccr@{}}
 \toprule
-\multicolumn{5}{@{}l}{\emph{(a) Four-Weight Sensitivity: SIM-5 (Left) \& HEAD~v2 HIL-1 (Right)}} & \multicolumn{5}{l}{\emph{HEAD~v2 HIL-1 Top/Selected Arms ($n=10$, 11~arms)}} \\
-Policy (SIM-5) & Equal & Grouped & $Q$-heavy & $E$-heavy & Policy (HIL-1 v2) & Equal & Grouped & $Q$-heavy & $E$-heavy \\
+Campaign / Policy ($n$) & $e_{1,{\rm crt}}/e_{2,{\rm crt}}$ & $e_{1,{\rm ack}}/e_{2,{\rm ack}}$ & TTL $E_1/E_2$ & TTL\% $E_1/E_2$ & Unacked\% & $n_{\rm WAL}$ & Gap \\
 \midrule
-\textbf{EFF+AIMD ($c_{\min}=2$)} & \textbf{0.8290} & \textbf{0.8859} & \textbf{0.8802} & \textbf{0.7607} & \textbf{EFF+AIMD ($c_{\min}=2$)} & \textbf{0.8022} & \textbf{0.8601} & \textbf{0.8460} & \textbf{0.7303} \\
-B8-rate ($+2$/ep) & 0.8218 & 0.8810 & 0.8752 & 0.7506 & B10 (B2-$\hat q$) & 0.7966 & 0.8567 & 0.8426 & 0.7222 \\
-B8 orig.\ (AIMD) & 0.8147 & 0.8762 & 0.8703 & 0.7406 & EFF (yield) & 0.7945 & 0.8543 & 0.8392 & 0.7201 \\
-EFF / B10 & .812/.811 & .874/.874 & .868/.868 & .737/.736 & AIMD ($\theta=0.15$) & 0.7902 & 0.8528 & 0.8389 & 0.7129 \\
-Lyap-DPP / B5 & .768/.775 & .846/.850 & .838/.843 & .676/.686 & B8/B6/DPP & .788/.765/.750 & .852/.833/.806 & .838/.816/.776 & .710/.680/.668 \\
+\multicolumn{8}{@{}l}{Hardened Runtime (517 runs: 469 deterministic at $\mathrm{gap}=0$, 48 live $3\times$ESP32 HIL-6)}\\
+HIL-1 ESLA (10) & 3,569.8/3,569.8 & 1,924.0/2,473.7 & 1,523.2/1,085.1 & 42.7/30.4 & 38.40\% & 2,741.9 & 0 (0\%) \\
+HIL-1 Gated-AIMD (10) & 3,569.5/3,569.5 & 1,933.0/2,471.2 & 1,510.7/1,085.4 & 42.3/30.4 & 38.31\% & 2,734.8 & 0 (0\%) \\
+HIL-1 BSLA (10) & 3,562.9/3,562.9 & 1,921.9/2,461.9 & 1,525.2/1,092.1 & 42.8/30.7 & 38.48\% & 2,742.0 & 0 (0\%) \\
+HIL-1 EFF (10) & 3,566.1/3,566.1 & 1,903.5/2,402.6 & 1,541.7/1,128.5 & 43.2/31.6 & 39.62\% & 2,826.1 & 0 (0\%) \\
+HIL-1 C-DPP (10) & 3,558.2/3,558.2 & 1,911.2/2,354.8 & 1,541.1/1,158.5 & 43.3/32.6 & 40.05\% & 2,850.4 & 0 (0\%) \\
+HIL-QShift ESLA (8) & 2,078.0/2,078.0 & 1,627.9/1,686.8 & 406.0/356.9 & 19.5/17.2 & 20.24\% & 841.4 & 0 (0\%) \\
+HIL-NonCache ESLA (8) & 3,574.2/3,574.2 & 1,998.5/2,553.1 & 1,426.9/1,008.1 & 39.9/28.2 & 36.33\% & 2,596.9 & 0 (0\%) \\
+HIL-8b ESLA (8) & 3,563.9/3,563.9 & 2,560.4/2,673.1 & 920.6/839.8 & 25.8/23.6 & 26.58\% & 1,894.2 & 0 (0\%) \\
+HIL-5 netem ESLA (8) & 3,536.6/3,536.6 & 2,683.6/2,542.5 & 801.8/944.0 & 22.7/26.7 & 26.11\% & 1,847.1 & 0 (0\%) \\
+HIL-2b ESLA (8) & 2,079.9/2,079.9 & 2,077.4/2,078.4 & 0.2/0.4 & 0.0/0.0 & 0.10\% & 4.0 & 0 (0\%) \\
+HIL-4 Dead $E_1$ ESLA (8) & 3,569.5/3,569.5 & 0.0/3,569.5 & 3,411.8/0.0 & 95.6/0.0 & 50.00\% & 3,569.5 & 0 (0\%) \\
+HIL-3a Ed25519 ESLA (8) & 3,567.4/3,567.4 & 3,563.2/3,562.2 & 0.0/0.0 & 0.0/0.0 & 0.13\% & 9.2 & 0 (0\%) \\
+HIL-3b ECDSA ESLA (8) & 3,567.5/3,567.5 & 3,558.0/3,561.4 & 0.6/0.0 & 0.0/0.0 & 0.22\% & 15.6 & 0 (0\%) \\
+HIL-7 $C_{\rm cpu}=2$ ESLA (12) & 3,567.2/3,567.2 & 3,417.2/3,452.2 & 119.5/107.1 & 3.3/3.0 & 3.71\% & 264.9 & 0 (0\%) \\
+Storage-Iso SD (3) & 3,566.7/3,566.7 & 1,920.0/2,478.7 & 1,530.0/1,078.0 & 42.9/30.2 & 38.34\% & 2,734.7 & 0 (0\%) \\
+Storage-Iso tmpfs (3) & 3,555.0/3,555.0 & 1,965.3/2,511.0 & 1,485.3/1,037.7 & 41.8/29.2 & 37.04\% & 2,633.7 & 0 (0\%) \\
+Outage-Drain.\ (20\,m, 1) & 9,562.0/9,562.0 & 7,454.0/5,076.0 & 4,453.0/4,488.0 & 46.6/46.9 & 34.48\% & 6,594.0 & 0 (0\%) \\
+HIL-6 $3\times$ESP32 ESLA (8) & 3,751.9/3,751.9 & 2,050.0/2,509.5 & 1,537.1/1,178.1 & 41.0/31.4 & 39.24\% & 2,894.5 & 16/52.5/67 (0.66\%) \\
 \midrule
-\multicolumn{10}{@{}l}{\emph{(b) Secondary Metrics \& Raw Weighted Utility $\Sigma E_k$ (u/s) --- Patched HEAD~v2 HIL-1 ($n=10$, 11~arms) \& Legacy Group~A/B}} \\
-Campaign / Arm & $\tilde X$ & $\omega_{E_1}/\omega_{E_2}$ & Qrej\% & p99 (ms) & $E_{\rm ack}$/s & $\Sigma E_k$ (u/s) & $n_{\rm WAL}$ & \multicolumn{2}{r}{$\Delta t$ / GC (p99)} \\
+\multicolumn{8}{@{}l}{Pre-fix SQLite pooling audit (264 runs; historical reference only)}\\
+Pre-fix HIL-1 EFF (8) & 3,572.2/3,572.2 & 1,873.0/2,329.6 & 1,391.8/1,002.5 & 39.0/28.1 & 41.18\% & 2,651.0 & 290.9 (4.07\%) \\
+Pre-fix HIL-1 B8 (8) & 3,564.6/3,564.6 & 1,664.9/2,187.2 & 1,626.0/1,197.2 & 45.6/33.6 & 45.96\% & 2,920.1 & 357.0 (5.01\%) \\
+Pre-fix HIL-1 B6 (8) & 3,567.4/3,567.4 & 1,682.6/1,973.8 & 1,545.6/1,259.6 & 43.3/35.3 & 48.75\% & 3,013.1 & 465.2 (6.52\%) \\
+Pre-fix HIL-1 B1 (8) & 3,570.5/3,570.5 & 1,795.0/2,282.8 & 1,477.1/1,016.1 & 41.4/28.5 & 42.90\% & 2,822.4 & 240.9 (3.37\%) \\
+\bottomrule
+\end{tabular}%
+}
+\par\vspace{1.5pt}\raggedright\scriptsize
+All 469 deterministic runs satisfy $e_{1,{\rm crt}}=e_{2,{\rm crt}}$, $e_{1,\mathrm{coh}}=e_{2,\mathrm{coh}}$, and locked post-shutdown $\mathrm{gap}=0$ (min/med/max $=0/0/0$). On live $3\times$ESP32 HIL-6 ($e_{1,{\rm crt}}=e_{2,{\rm crt}}$, $t_{\rm drops}=0$), the ESLA row shows its per-arm offset ($16/52.5/67$, mean $0.66\%$); all 48 pooled runs span $7/37.5/85$ rows ($0.08\%$--$1.12\%$, med $0.50\%$) from SQLite INSERT OR IGNORE deduplication of Wi-Fi QoS-1 redeliveries.
+\end{table*}
+
+\section{Weight Sensitivity and Secondary Metrics}
+\label{app:sens}
+Table~\ref{tab:a_sens} summarizes four-weight-vector rankings (SIM-5 and clean
+HIL-1) and per-arm secondary metrics across all 17 HIL-1 policies. ESLA
+leads every class weighting on HIL-1 while matching Gated-AIMD and BSLA within
+$0.0005$ on SIM-5.
+
+\begin{table*}[!t]
+\centering
+\scriptsize
+\renewcommand{\arraystretch}{0.64}
+\setlength{\tabcolsep}{1.5pt}
+\caption{Weight-Vector Sensitivity and HIL-1 Secondary Metrics (17 Arms, $n=10$).}
+\label{tab:a_sens}
+\begin{tabular}{@{}lcccc@{\hspace{10pt}}lcccc@{}}
+\toprule
+\multicolumn{5}{@{}l}{(a) Four-Weight Sensitivity: Calibrated SIM-5 (Left)} & \multicolumn{5}{l}{Primary HIL-1 Top Arms ($n=10$)} \\
+Policy (SIM-5) & Equal & Grouped & $Q$-heavy & $E$-heavy & Policy (HIL-1) & Equal & Grouped & $Q$-heavy & $E$-heavy \\
 \midrule
-\textbf{HIL-1 v2 EFF+AIMD} & \textbf{0.8022} & .161/.158 & 4.79\% & 13.5 & \textbf{14.92} & 22,363.7 & \textbf{2,734} & \multicolumn{2}{r}{501.8 (634) / 503 (678)} \\
-HIL-1 v2 B10 (B2-$\hat q$) & 0.7966 & .210/.209 & 4.62\% & 14.8 & 14.68 & 22,345.5 & 2,785 & \multicolumn{2}{r}{502.0 (583) / 521 (688)} \\
-HIL-1 v2 EFF (yield) & 0.7945 & .214/.210 & 5.20\% & 15.1 & 14.65 & 22,253.8 & 2,795 & \multicolumn{2}{r}{501.7 (577) / 522 (686)} \\
-HIL-1 v2 AIMD ($\theta=.15$) & 0.7902 & \textbf{.113/.114} & 4.39\% & 12.8 & 14.28 & 22,402.9 & 2,922 & \multicolumn{2}{r}{502.9 (563) / 461 (660)} \\
-HIL-1 v2 B8 orig.\ (AIMD) & 0.7883 & .115/.117 & \textbf{4.25\%} & 12.8 & 14.26 & \textbf{22,459.5} & 2,952 & \multicolumn{2}{r}{500.9 (562) / 461 (664)} \\
-HIL-1 v2 B7-WC (breaker) & 0.7725 & .135/.143 & 6.65\% & \textbf{12.4} & 13.79 & 22,035.8 & 3,068 & \multicolumn{2}{r}{501.4 (555) / 456 (720)} \\
-HIL-1 v2 B6 (static-tuned) & 0.7645 & .302/.298 & 6.01\% & 17.0 & 13.33 & 21,955.7 & 3,178 & \multicolumn{2}{r}{501.9 (585) / 525 (701)} \\
-HIL-1 v2 B1 / B9-B1 & .753/.751 & .302/.300 & 13.3--13.6\% & 16.1--16.8 & 13.62/13.56 & 20,832/20,755 & 3,073/3,080 & \multicolumn{2}{r}{502 (564--609) / 540 (728)} \\
-HIL-1 v2 B2 / Lyap-DPP & .752/.750 & .301/.301 & 13.6--13.8\% & 16.1--16.2 & 13.60/13.55 & 20,789/20,746 & 3,066/3,098 & \multicolumn{2}{r}{502--504 (622) / 545 (738)} \\
-\addlinespace[1.5pt]
-Group~B EFF / B8 orig.\ (7) & .788/.770 & .283/.154 & 5.62/3.46\% & 13.1/11.5 & 14.69/13.64 & 22,287/22,531 & n/a & \multicolumn{2}{r}{--- (legacy $-1.09\%$)} \\
-Group~A EFF / B3--B5 (12) & .791/.757 & .284/.373 & 5.46/3.90\% & 13.3/15.2 & 14.82/12.82 & 22,337/22,330 & n/a & \multicolumn{2}{r}{--- (legacy $\pm 0.14\%$)} \\
+ESLA & 0.8278 & 0.8843 & 0.8778 & 0.7596 & ESLA & \textbf{0.7943} & \textbf{0.8552} & \textbf{0.8411} & \textbf{0.7189} \\
+Gated-AIMD & \textbf{0.8281} & \textbf{0.8847} & \textbf{0.8783} & \textbf{0.7598} & Gated-AIMD & 0.7939 & 0.8548 & 0.8404 & 0.7186 \\
+BSLA & 0.8278 & 0.8843 & 0.8778 & 0.7596 & BSLA & 0.7937 & 0.8547 & 0.8404 & 0.7181 \\
+B8-rate / B8-$\theta 15$ & .821/.814 & .880/.875 & .873/.869 & .749/.740 & B8-rate / B2-$\hat q$ & .788/.787 & .851/.850 & .837/.835 & .711/.709 \\
+EFF / C-DPP & .803/.798 & .857/.852 & .839/.833 & .735/.728 & EFF / C-DPP & .785/.783 & .848/.847 & .833/.832 & .707/.705 \\
 \midrule
-\multicolumn{10}{@{}l}{\emph{(c) Earlier Pre-v2 Hardware AIMD Parameter Sweep --- Pre-v2 HIL-8 (SQLite-Patched HEAD, $n=6$/Arm, 42 Runs, $\mathrm{gap}=0$)}} \\
-HIL-8 Cell / Arm & $\tilde X$ & $\omega_{E_1}/\omega_{E_2}$ & Qrej\% & p99 & $E_{\rm ack}$/s & $\Sigma E_k$ & \multicolumn{3}{r}{EFF vs.\ arm ($\tilde X$ [95\% CI], W/$n$, $p_{\rm raw}$)} \\
+\multicolumn{10}{@{}l}{(b) Secondary Metrics for HIL-1 ($n=10$/arm; $\Delta t$ in ms, GC p50 in $\mu$s)} \\
+Arm & $\tilde X$ & $\omega_{E_1}/\omega_{E_2}$ & Qrej\% & p99 (ms) & $\Delta t$ p99/max & $>1$\,s & GC p50 & $n_{\rm WAL}$ & phys.\ ov\% \\
 \midrule
-8a ($q=.40$) EFF (yield) & \textbf{0.8042} & .221/.210 & 8.39\% & 14.2 & \textbf{15.53} & 21,829.6 & \multicolumn{3}{r}{--- ($s_E=.650/.651, s_Q=.916$)} \\
-8a any-1, $c_{\min}=4$ & 0.7945 & .242/.238 & 8.34\% & 15.7 & 14.95 & 21,716.0 & \multicolumn{3}{r}{$+1.23\%$ [$+0.38, +2.03$], 5/6, .063} \\
-8a $\theta=.15, c_{\min}=1$ & 0.7877 & \textbf{.112/.120} & \textbf{5.52\%} & 12.3 & 14.34 & \textbf{22,254.2} & \multicolumn{3}{r}{$+2.10\%$ [$+1.58, +2.57$], 6/6, .031} \\
-8a $\theta=.30, c_{\min}=1$ & 0.7862 & .114/.115 & 6.16\% & \textbf{12.1} & 14.39 & 22,161.8 & \multicolumn{3}{r}{$+2.30\%$ [$+1.54, +2.91$], 6/6, .031} \\
-\addlinespace[1.5pt]
-8b ($q=.90$, 6) $\theta=.15$ & \textbf{0.8384} & \textbf{.078/.081} & \textbf{8.16\%} & 14.5 & \textbf{17.13} & \textbf{21,992.8} & \multicolumn{3}{r}{$-7.81\%$ [$-15.3, -1.03$], 1/6, .063} \\
-8b ($q=.90$, 6) any-1 & 0.8240 & .084/.103 & 8.27\% & \textbf{14.3} & 16.43 & 21,905.6 & \multicolumn{3}{r}{$-6.04\%$ [$-13.7, +0.44$], 1/6, .281} \\
-8b ($q=.90$, 6) EFF & 0.7770 & .260/.258 & 13.22\% & 15.8 & 14.84 & 20,958.8 & \multicolumn{3}{r}{--- (r3--r4 WAN timeout$^\ddagger$)} \\
+ESLA & \textbf{0.7943} & .160/.158 & 4.60\% & 9.0 & 571.0/2,031 & 15 & 466 & 2,742 & 0.00\% \\
+Gated-AIMD & 0.7939 & .160/.160 & 4.71\% & 9.0 & 574.9/3,444 & 11 & 466 & 2,735 & 0.00\% \\
+BSLA & 0.7937 & .160/.157 & 4.66\% & 9.0 & 610.9/1,788 & 9 & 463 & 2,742 & 0.00\% \\
+B8-rate & 0.7884 & .126/.128 & 4.70\% & 9.1 & 569.8/1,850 & 17 & 407 & 2,820 & 0.00\% \\
+B2-$\hat q$ (B10) & 0.7870 & .218/.215 & 4.83\% & 8.9 & 554.8/1,923 & 13 & 484 & 2,811 & 0.02\% \\
+EFF (yield) & 0.7849 & .220/.215 & 5.11\% & 9.0 & 592.9/1,584 & 12 & 482 & 2,826 & 0.02\% \\
+Channel-aware DPP & 0.7834 & .227/.221 & 5.16\% & 9.0 & 638.1/1,878 & 19 & 482 & 2,850 & 0.00\% \\
+B8 orig.\ (AIMD) & 0.7832 & \textbf{.112/.111} & \textbf{4.40\%} & 9.1 & 539.2/1,226 & 6 & 396 & 2,906 & 0.00\% \\
+B8 ($\theta=0.15$) & 0.7821 & .112/.111 & 4.44\% & 9.1 & 593.7/1,459 & 12 & 396 & 2,926 & 0.00\% \\
+B7-WC (breaker) & 0.7621 & .089/.106 & 6.12\% & 9.0 & 548.8/2,904 & 4 & 393 & 3,131 & 0.02\% \\
+B4 / B5 / B3 & .758--.759 & .302/.299 & 5.0--5.3\% & 9.0 & 587--625/3,620 & 10--24 & 480--483 & 3,167--3,204 & 0.00\% \\
+B6 (static-tuned) & 0.7542 & .301/.300 & 6.77\% & 8.9 & 649.9/2,509 & 19 & 482 & 3,182 & 0.00\% \\
+Queue-DPP & 0.7439 & .302/.299 & 12.90\% & 8.9 & 601.7/1,525 & 16 & 488 & 3,105 & 0.00\% \\
+B1 (equal split) & 0.7433 & .302/.299 & 13.29\% & 8.8 & 652.4/1,363 & 15 & 488 & 3,106 & 0.08\% \\
+B2 (offered-rate) & 0.7427 & .302/.299 & 13.23\% & 8.9 & 603.1/2,411 & 19 & 492 & 3,082 & 0.04\% \\
 \bottomrule
 \end{tabular}
 \par\vspace{1.5pt}\raggedright\scriptsize
-Weights $(T, E_1, E_2, Q)$: Equal $(0.25, 0.25, 0.25, 0.25)$; Grouped $(0.333, 0.167, 0.167, 0.333)$; $Q$-heavy $(0.15, 0.175, 0.175, 0.50)$; $E$-heavy $(0.10, 0.35, 0.35, 0.20)$. Earlier draft reported nominal $s_T$-scaled Group~B $\Sigma E_k$ as $22{,}288.7$ vs.\ $22{,}553.5$ ($-1.17\%$); raw CSV deltas give $22{,}286.8$ vs.\ $22{,}531.3$ ($-1.09\%$). HIL-1 and HIL-8 $\Sigma E_k$ use post-warmup $[60, 300]$\,s raw CSV deltas. In HIL-8a, $p_{\rm Holm}=0.094$ across 3 arms. $^\ddagger$Excluding blocks r3--r4 (transient Tailscale WAN timeout burst, $01{:}14$--$01{:}40$, 406--4,080 timeouts across all 3 arms), clean $n=4$ means are $\tilde X=0.8676$ ($\theta=.15$, $Q_{\rm rej}=8.59\%$), $0.8555$ (any-1, $8.90\%$), and $0.8570$ (EFF, $15.97\%$): $\theta=.15$ beats any-1 by $+1.43\%$ (4/4) and EFF by $+1.22\%$ (EFF $-1.22\%$, 1/4).
+Weights $(T,E_1,E_2,Q)$: Equal $(0.25^4)$, Grouped $(0.333,0.167,0.167,0.333)$, $Q$-heavy $(0.15,0.175,0.175,0.50)$, $E$-heavy $(0.10,0.35,0.35,0.20)$.
 \end{table*}
 
-\section{Single-Sink Coupled Controls and Guard Ablations}
+\section{Single-Sink Controls and Guard Ablations}
 \label{app:negctrl}
-Tables~\ref{tab:a_e4}--\ref{tab:a_drain} report all three commit-tagged single-sink
-coupled negative-control hardware campaigns ($n=10$ runs per arm; $\omega_E\approx 0$,
-supporting main Section~V-F and Fig.~5). Consistent with the statistical protocol in
-Section~V-A, approximately symmetric batch-count comparisons use paired Student-$t$
-tests and 95\% $t$-CIs ($t_{0.975,9}\,\mathrm{SD}/\sqrt{10}$), while right-skewed
-ratio and tail comparisons in three-tier drainage (Table~\ref{tab:a_drain}) use the
-non-parametric paired Wilcoxon signed-rank test ($p_{\rm W}$). Table~\ref{tab:a_e4}
-reports two decimal places for late-query percentages to expose small nonzero variances
-hidden by earlier one-decimal rounding (e.g., cumulative counter $1.32\pm 0.04\%$,
-max-weight $79.06\pm 0.02\%$, equal split exact $0.00\pm 0.00\%$).
+Tables~\ref{tab:a_e4}--\ref{tab:a_drain} report the three coupled single-sink
+negative-control hardware campaigns (main Section~5.6, Fig.~5).
+Table~\ref{tab:a_ablation} summarizes the targeted runtime guard ablations and
+ACK-free local spooling check.
 
-\begin{table*}[t]
+\begin{table*}[!t]
 \centering
-\scriptsize
-\renewcommand{\arraystretch}{1.02}
 \begin{minipage}[t]{0.42\textwidth}
 \centering
-\setlength{\tabcolsep}{3.5pt}
-\caption{x86 Real gzip-9 Campaign (Strict-Gate, $n=10$, 40\,s Runs, Two-Decimal Late-Query CIs).}
+\scriptsize
+\renewcommand{\arraystretch}{0.70}
+\setlength{\tabcolsep}{3.6pt}
+\caption{x86 gzip-9 Negative Control ($n=10$, 40\,s Runs).}
 \label{tab:a_e4}
 \begin{tabular}{@{}lcc@{}}
 \toprule
@@ -428,13 +435,13 @@ Equal split & 1,158.0$\pm$40.0 & 0.00$\pm$0.00 \\
 EEVDF & 1,150.1$\pm$64.1 & 1.05$\pm$2.10 \\
 \bottomrule
 \end{tabular}
-\par\vspace{1.5pt}\raggedright\scriptsize
-Computed directly from archived raw x86 logs. Exact zero variance occurs solely for equal split ($0.00\%$ across all 10 deterministic quota-gated runs).
 \end{minipage}\hfill
 \begin{minipage}[t]{0.55\textwidth}
 \centering
-\setlength{\tabcolsep}{3.0pt}
-\caption{Jetson Nano Multi-Regime Campaign (Strict-Gate, $n=10$, ACKed Batches, Mean $\pm$ 95\% $t$-CI).}
+\scriptsize
+\renewcommand{\arraystretch}{0.70}
+\setlength{\tabcolsep}{2.4pt}
+\caption{Jetson Nano Multi-Regime Control ($n=10$, ACKed Batches).}
 \label{tab:a_hil}
 \begin{tabular}{@{}lccccc@{}}
 \toprule
@@ -448,16 +455,16 @@ $\text{WF}^2\text{Q}$ & 34.7$\pm$0.3 & 236.3$\pm$11.8 & 1.44$\pm$0.70 & --- & --
 \bottomrule
 \end{tabular}
 \par\vspace{1.5pt}\raggedright\scriptsize
-Nominal, stall, and spool incur $0.00\%$ late queries across all arms; ``---'' marks arms omitted to bound hardware run time.
+Mean $\pm$ 95\% $t$-CI; nominal, stall, and spool show $0.00\%$ late queries.
 \end{minipage}
 \end{table*}
 
-\begin{table*}[t]
+\begin{table*}[!t]
 \centering
 \scriptsize
-\renewcommand{\arraystretch}{1.02}
-\setlength{\tabcolsep}{5.0pt}
-\caption{Work-Conserving Three-Tier Drainage (260\,queries/s, $n=10$, Mean $\pm$ 95\% $t$-CI; Wilcoxon $p_{\rm W}$).}
+\renewcommand{\arraystretch}{0.70}
+\setlength{\tabcolsep}{4.8pt}
+\caption{Three-Tier Drainage Control (260\,queries/s, $n=10$; Wilcoxon $p_{\rm W}$).}
 \label{tab:a_drain}
 \begin{tabular}{@{}lccccc@{}}
 \toprule
@@ -470,66 +477,80 @@ Max-weight & 424.9$\pm$58.9 & 0.7450$\pm$0.1394 & 9.29/0.09 [0.04, 0.67]/90.74 &
 $\text{WF}^2\text{Q}$ & 391.0$\pm$70.3 & 0.7109$\pm$0.1345 & 10.84/1.62 [0.04, 11.39]/63.09 & 3/10 & 0.32 \\
 \bottomrule
 \end{tabular}
-\par\vspace{1.5pt}\raggedright\scriptsize
-IQR denotes Tukey hinges (medians of lower/upper halves); $p_{\rm W}$ is the unadjusted exploratory paired Wilcoxon signed-rank $p$-value vs.\ EFF on $\tilde X_{\rm gw}$ (preferred over Student-$t$ for skewed tails); $>5\%$ counts runs exceeding 5\% late queries.
 \end{table*}
 
-\noindent\textbf{Local spooling and guard ablations.} In ACK-free local spooling
-($n=10$, 81--86\% load), greedy density leads equal split by $+55.8\%$
-($1{,}952\pm 388$ vs.\ $1{,}253\pm 311$ batches; paired $t=3.4, df=9, p<0.01$), while
-EFF stays within $-1.5\%$ of B1 ($1{,}235$ batches), consistent with
-Proposition~1(a). Four targeted ablations validate individual runtime guards:
-(1)~enabling semantic coalescing on history-only streams discards $81.5\%$ of archival
-records; (2)~omitting $w_Q^{\rm fl}$ induces $23.33\%$ late queries; (3)~minimum-rate
-clamping ($w_{\min}=0.02$) preserves $+0.0779$ scaling across 16 holdout virtual-source
-cells (1,200--3,200 sources); and (4)~reclaiming command reserve $R_C$ inflates
-command tail latency from $0.037$ to $434$\,ms (while main Eqs.~(18)--(19) exclude
-misallocations losing up to $62\%$ throughput, and switching to backlog weighting above
-$\rho_0=3$ trails EFF by $22\%$, $3{,}980$ vs.\ $0$ drops).
-
-\section{Hardware Integrity, Power Envelope, and Voided-Run Audit}
+\section{Hardware Timing and Voided-Run Audit}
 \label{app:integrity}
-Across all 264 Phase~3 HIL CSVs (HIL-1: 72, HIL-2: 72, HIL-3: 36, HIL-4: 18, HIL-5:
-24, HIL-6: 18, HIL-7: 24), all 42 follow-on HIL-8 CSVs, and all 227 clean patched
-HEAD~v2 CSVs (HIL-1: 110, HIL-6: 32, HIL-7: 20, HIL-8b: 32, HIL-5: 32,
-Outage-Recovery: 1; \textbf{533 multi-sink hardware CSVs total}), every run records
-zero sensor FIFO drops, locked CPU clock at $1{,}479$\,MHz (zero thermal
-throttling), and die temperature within $23.5$--$35.5^\circ$C ($\le 35.0^\circ$C
-across all HEAD~v2 runs). On HEAD~v2 ($108{,}105$ steady-state $[60,300]$\,s epochs across HIL-1/5/6/7/8b),
-realized epoch periods track the 500\,ms target tightly at median and 95th
-percentile---$\text{p50}=499.7$--$500.0$\,ms, $\text{p95}=503.3$--$530.2$\,ms,
-$\text{p99}=524.0$--$671.9$\,ms (HIL-1: $502.0/499.9/514.0/578.7/3{,}590.9$\,ms;
-HIL-6: $500.5/500.0/510.1/524.0/3{,}543.6$\,ms; HIL-7: $501.2/499.9/503.3/562.8/3{,}294.0$\,ms;
-HIL-8b: $502.0/499.7/529.1/611.6/3{,}418.2$\,ms; HIL-5: $502.8/499.8/530.2/671.9/3{,}155.5$\,ms).
-Epochs exceeding $600$\,ms occur in only $0.35\%$--$1.41\%$ of steady-state intervals,
-and rare tail spikes $>1{,}000$\,ms occur in only $0.033\%$--$0.366\%$ of epochs
-($5$--$128$ intervals across $15{,}346$--$52{,}597$ epochs). Forensic trace
-inspection confirms that every $>1$\,s peak across all five campaigns occurs at
-\texttt{wal\_bytes} $=4.24$--$5.47$\,MB (SQLite's default 1,000-page WAL
-auto-checkpoint \texttt{fsync()} on the Jetson Nano microSD card) while Go GC
-pauses remain $134$--$464\,\mu$s at those exact peaks; control-command isolation
-($R_C$) executes outside the WAL flush path and is unaffected. Per-epoch Go GC STW
-pause deltas average $480.6$--$523.3\,\mu$s (p99 $669$--$712\,\mu$s, $\approx 0.10\%$
-of an epoch) on one core and $3{,}730.8\,\mu$s (p99 $10.9$\,ms, $\approx 0.74\%$)
-on two cores.
-Mean board input power
-(5\,V main rail) is $2.516$\,W (range $2.137$--$3.062$\,W; CPU rail
-$0.981$\,W): HIL-3 lightweight signing draws $2.209$\,W (Ed25519) and $2.211$\,W
-(ECDSA-P256), RSA-3072 single-core campaigns draw $2.371$--$2.546$\,W, and two-core
-HIL-7 draws $3.031$\,W.
+Across 517 completed hardware runs ($249{,}136$ steady-state
+epochs, zero sensor FIFO drops, locked $1{,}479$\,MHz or DVFS $307$\,MHz clock,
+and die temperatures $\le 36.0^\circ$C), pooled epoch pacing achieves
+mean $=501.9$\,ms, p50 $=499.9$\,ms, p95 $=515.3$\,ms, p99 $=584.9$\,ms, and
+$0.20\%$ epochs $>1$\,s (488/249,136). Table~\ref{tab:a_hw_audit} breaks down
+timing and median Go GC pause by campaign; Storage-Isolation proves that moving
+SQLite WAL off microSD onto tmpfs eliminates every $>1$\,s spike
+($dt_{\max}=510.5$\,ms, $0$ epochs $>1$\,s vs.\ $1{,}441.0$\,ms and $6$ on
+microSD).
 
-\newpage
-\noindent\textbf{Pre-analysis voided runs (zero post-analysis exclusions).} All
-excluded replicates were logged prior to analysis under commit-tagged protocols:
-(1)~23 preliminary single-sink runs (3 provisioning failures, 5 expired TLS
-certificates, 15 unbound-deadline runs) plus 1 multi-sink pilot block affected by host
-CPU~0 IRQ interference; (2)~HIL-6 Attempt~1 (3 completed + 1 aborted runs) lacking
-backend sensor/twin registrations for the two sink identities ($e_{1,{\rm ack}}=
-e_{2,{\rm ack}}=0$); (3)~2 HIL-1 replicates plus 1 aborted HIL-2 run stalled when
-uncompressed overnight TimescaleDB chunks exhausted backend disk space (79\,GB freed
-and replicates cleanly re-run); and (4)~HEAD~v2 HIL-6 Attempt~1 (15 runs) where
-stale pre-existing rows in \texttt{iot\_paper.processed\_messages} caused
-\texttt{message\_conflict} rejections on live ESP32 sequence numbers (database
-truncated and all 32 HIL-6 runs cleanly re-run).
+\begin{table*}[!t]
+\centering
+\begin{minipage}[t]{0.42\textwidth}
+\centering
+\scriptsize
+\renewcommand{\arraystretch}{0.66}
+\setlength{\tabcolsep}{2.2pt}
+\caption{Runtime Guard Ablations and Local Spooling Check.}
+\label{tab:a_ablation}
+\begin{tabular}{@{}L{2.75cm}L{4.35cm}@{}}
+\toprule
+Ablation / Regime & Observed impact \\
+\midrule
+Coalescing on archival & Discards $81.5\%$ of history records \\
+Omitting query floor $w_Q^{\rm fl}$ & Late queries jump to $23.33\%$ \\
+Removing probe floor & Loses $+0.0779$ scaling across 16 holdout cells \\
+Reclaiming reserve $R_C$ & Command p99 rises from $0.037$ to $434$\,ms \\
+ACK-free spooling ($n=10$) & Greedy leads B1 by $+55.8\%$; EFF within $-1.5\%$ \\
+\bottomrule
+\end{tabular}
+\par\vspace{2pt}\raggedright\scriptsize
+Pre-analysis voided runs (logged pre-analysis, zero post-analysis exclusions):
+Historical pilot voids comprise (1)~23 single-sink runs and 1 pilot block (host CPU~0 IRQ);
+(2)~HIL-6 Attempt~1 (4 runs, missing sink registrations); (3)~2 HIL-1 and 1
+HIL-2 run (TimescaleDB disk full; 79\,GB freed); and (4)~earlier HIL-6 Attempt~1
+(15 runs, stale processed\_messages; truncated, 32 runs re-run). Across all
+517 final runs, zero runs required post-analysis exclusion.
+\end{minipage}\hfill
+\begin{minipage}[t]{0.55\textwidth}
+\centering
+\scriptsize
+\renewcommand{\arraystretch}{0.65}
+\setlength{\tabcolsep}{1.6pt}
+\caption{Steady-State Epoch Timing and Go GC Audit (517 Runs).}
+\label{tab:a_hw_audit}
+\begin{tabular}{@{}lcccccccr@{}}
+\toprule
+Campaign & Mean & p50 & p95 & p99 & max & $>1$\,s & GC \\
+\midrule
+HIL-1 (170) & 502.3 & 499.8 & 514.8 & 596.0 & 3,620 & 0.29\% & 475 \\
+HIL-QShift (32) & 501.2 & 500.0 & 526.1 & 605.6 & 2,748 & 0.08\% & 300 \\
+HIL-NonCache (32) & 506.5 & 499.8 & 564.7 & 679.9 & 3,190 & 0.20\% & 2,388 \\
+HIL-8b (40) & 502.9 & 499.6 & 529.4 & 639.7 & 3,567 & 0.35\% & 482 \\
+HIL-5 netem (32) & 504.4 & 499.7 & 533.6 & 710.8 & 4,225 & 0.51\% & 466 \\
+HIL-2b (40) & 500.2 & 500.0 & 501.0 & 511.9 & 1,831 & 0.03\% & 457 \\
+HIL-4 Dead $E_1$ (32) & 500.8 & 499.9 & 509.2 & 525.4 & 2,840 & 0.11\% & 396 \\
+HIL-3a Ed25519 (24) & 500.1 & 500.0 & 508.8 & 509.8 & 1,317 & 0.01\% & 724 \\
+HIL-3b ECDSA (24) & 500.3 & 500.0 & 508.9 & 509.8 & 3,289 & 0.03\% & 746 \\
+HIL-7 $C_{\rm cpu}=2$ (36) & 500.6 & 499.9 & 502.4 & 560.0 & 3,685 & 0.06\% & 3,509 \\
+Storage SD (3) & 502.6 & 499.8 & 510.1 & 589.9 & 1,441 & 0.42\% & 473 \\
+Storage tmpfs (3) & 500.0 & 499.9 & 509.0 & 509.8 & 511 & 0.00\% & 416 \\
+Outage-Drain.\ (1) & 503.1 & 499.9 & 518.7 & 657.1 & 2,120 & 0.31\% & 303 \\
+HIL-6 (48) & 500.4 & 500.0 & 509.8 & 527.7 & 2,084 & 0.06\% & 436 \\
+\bottomrule
+\end{tabular}
+\par\vspace{1.5pt}\raggedright\scriptsize
+ms ($249{,}136$ epochs); GC in $\mu$s (pooled p99 $4.60$\,ms, max $119.5$\,ms).
+\end{minipage}
+\end{table*}
 
+\clearpage
+\addtocounter{page}{-1}
 \end{document}

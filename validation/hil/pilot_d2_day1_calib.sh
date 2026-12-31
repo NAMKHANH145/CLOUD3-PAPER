@@ -4,8 +4,8 @@ set -euo pipefail
 
 ROOT="/home/namkhanh/VirtualBox VMs/CLOUD-3"
 GO_BIN="/home/namkhanh/sdk/go1.27.4/bin/go"
-JETSON="root@100.80.1.14"
-BACKEND="root@100.72.161.110"
+JETSON="root@<GATEWAY_IP>"
+BACKEND="root@<BACKEND_IP>"
 DATA_DIR="$ROOT/validation/hil/data"
 mkdir -p "$DATA_DIR"
 
@@ -64,7 +64,7 @@ ssh "$JETSON" "
 
 echo "=== [4/5] Running Day-1 Calibration Probe (C_cpu=2 vs C_cpu=1, S2 q=0.40, 90s) ==="
 # Reset backend fault injector to S2 alternating 60s/60s at q=0.40
-curl -sf -X POST "http://100.72.161.110:18081/internal/fault-reset?enabled=true&seed=99&period_s=120&degraded_s=60&q=0.40&mode=nack&phase_map=gw-test-s1:0,gw-test-s2:60"
+curl -sf -X POST "http://<BACKEND_IP>:18081/internal/fault-reset?enabled=true&seed=99&period_s=120&degraded_s=60&q=0.40&mode=nack&phase_map=gw-test-s1:0,gw-test-s2:60"
 
 for ccpu in 2 1; do
   if [ "$ccpu" -eq 2 ]; then
@@ -73,11 +73,11 @@ for ccpu in 2 1; do
     pin="taskset -c 0 env GOMAXPROCS=1"
   fi
   echo "--- Calibrating C_cpu=$ccpu (policy=fair, 90s) ---"
-  curl -sf -X POST "http://100.72.161.110:18081/internal/fault-reset?enabled=true&seed=99&period_s=120&degraded_s=60&q=0.40&mode=nack&phase_map=gw-test-s1:0,gw-test-s2:60" >/dev/null
+  curl -sf -X POST "http://<BACKEND_IP>:18081/internal/fault-reset?enabled=true&seed=99&period_s=120&degraded_s=60&q=0.40&mode=nack&phase_map=gw-test-s1:0,gw-test-s2:60" >/dev/null
   ssh "$JETSON" "
     rm -f /tmp/d2_calib.db* /tmp/d2_calib.csv
     $pin /tmp/gw-arm64 -d2-mode -sinks 2 -credit-t-wal -wc \
-      -broker-in ssl://127.0.0.1:8883 -broker-out ssl://100.72.161.110:18883 \
+      -broker-in ssl://127.0.0.1:8883 -broker-out ssl://<BACKEND_IP>:18883 \
       -ca /home/long/c3-hil/certs/ca.crt -user gateway -pass \"${MQTT_PASS:-<SET_MQTT_PASS>}\" -gateway gw-test \
       -policy fair -q-mode analytics -q-window 500 -q-rate $((35 * ccpu)) -q-deadline 200ms \
       -ccpu $ccpu -rcmd 0.05 -cct 0.05 -egzip 4 -esign -ack-timeout 2s -inflight-max 0 \
@@ -86,7 +86,7 @@ for ccpu in 2 1; do
   "
   sleep 2
   # Laptop loadgen drives Jetson over TLS MQTT
-  /tmp/lg-x86 -broker ssl://100.80.1.14:8883 -ca /tmp/jetson-ca.crt \
+  /tmp/lg-x86 -broker ssl://<GATEWAY_IP>:8883 -ca /tmp/jetson-ca.crt \
     -gateway gw-test -sensor sensor-01 -rate $((25 * ccpu)) -samples 512 -interval-us 20000 -duration 54s >/tmp/d2_lg_calib.log 2>&1 || true
   ssh "$JETSON" "wait \$(cat /tmp/d2_gw.pid) 2>/dev/null || true"
   scp -q "$JETSON:/tmp/d2_calib.csv" "$DATA_DIR/d2-calib-c${ccpu}.csv"
@@ -110,5 +110,5 @@ print(f'C_cpu=${ccpu}: epochs={len(rows)} X={float(last[\"xtilde\"]):.4f} s=({fl
 done
 
 echo "=== [5/5] Disabling backend fault injector when idle ==="
-curl -sf -X POST "http://100.72.161.110:18081/internal/fault-reset?enabled=false&seed=1&q=1.0" >/dev/null
+curl -sf -X POST "http://<BACKEND_IP>:18081/internal/fault-reset?enabled=false&seed=1&q=1.0" >/dev/null
 echo "DAY1_CALIB_DONE"

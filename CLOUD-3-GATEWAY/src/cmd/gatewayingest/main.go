@@ -300,6 +300,25 @@ func main() {
 	aimdNackThresh := flag.String("aimd-nack-thresh", "any-1", "B8 AIMD NACK trigger per epoch: any-1 or float rate threshold (e.g. 0.15, 0.30, 0.50)")
 	aimdMinCap := flag.Int("aimd-min-cap", 1, "B8 AIMD minimum inflight cap per sink (1, 2, 4)")
 	aimdIncStep := flag.Int("aimd-inc-step", 1, "B8 AIMD additive increase step per clean ACK epoch (1, 2, 4)")
+	relMin := flag.Float64("rel-min", 0.0, "dimensionless relative probe floor on normalized weights (0 = legacy WMin, e.g. 0.01)")
+	gateLow := flag.Float64("gate-low", 0.65, "hysteresis contention-gate lower threshold (exit fraction of P*T_epoch)")
+	gateHigh := flag.Float64("gate-high", 0.75, "hysteresis contention-gate upper threshold (enter fraction of P*T_epoch)")
+	slaQGuard := flag.Bool("sla-q-guard", false, "enable closed-loop SLA query-floor multiplier m_Q(t)")
+	slaQTheta := flag.Float64("sla-q-theta", 0.02, "SLA query-rejection target theta_Q")
+	slaQKUp := flag.Float64("sla-q-kup", 4.0, "SLA query-guard proportional gain k_up")
+	slaQMinUp := flag.Float64("sla-q-minup", 1.15, "SLA query-guard minimum multiplicative step up")
+	slaQBDown := flag.Float64("sla-q-bdown", 0.96, "SLA query-guard multiplicative decay factor beta_down")
+	slaQMax := flag.Float64("sla-q-max", 8.0, "SLA query-guard maximum multiplier M_max")
+	lyapV := flag.Float64("lyap-v", 1.0, "Lyapunov DPP trade-off parameter V")
+	retryMode := flag.String("retry-mode", "", "egress retry workload mode: '' (legacy) | adaptive_rechunk (MTU re-chunk + adaptive gzip + Ed25519)")
+	asymRetryE1 := flag.Int("asym-retry-e1", 1, "per-retry transform passes on sink E1 (heterogeneous retry cost)")
+	asymRetryE2 := flag.Int("asym-retry-e2", 1, "per-retry transform passes on sink E2 (heterogeneous retry cost)")
+	coldDrain := flag.Bool("cold-drain", false, "enable off-peak cold-backlog drainage cursor from ledger_d2 state='cold'")
+	coldDrainThresh := flag.Float64("cold-drain-thresh", 0.75, "headroom fraction of P*T_epoch below which cold-backlog drain activates")
+	walMaxRows := flag.Int("wal-max-rows", 50000, "ring-buffer row cap on ledger_d2 when -cold-drain is enabled (0 = unbounded)")
+	qDBPath := flag.String("q-db-path", "", "optional separate SQLite DB path for analytics_ring Q queries (decoupled from ledger_d2 WAL)")
+	cohortLo := flag.Float64("cohort-lo", 60.0, "exact cohort window start (seconds since start)")
+	cohortHi := flag.Float64("cohort-hi", 300.0, "exact cohort window end (seconds since start)")
 	expBackoffBase := flag.Duration("exp-backoff-base", 250*time.Millisecond, "B9 exp_backoff base retry delay")
 	expBackoffMax := flag.Duration("exp-backoff-max", 4*time.Second, "B9 exp_backoff max retry delay")
 	ewmaBiasCorrect := flag.Bool("ewma-bias-correct", false, "enable Adam-style EWMA initialization bias correction in -d2-mode")
@@ -337,6 +356,12 @@ func main() {
 			qRingMax: *qRingMax, wc: *wc, floors: *floors, eGzip: *eGzip, eSign: *eSign,
 			eRSA: *eRSA, eRSABits: *eRSABits, signAlg: *signAlg,
 			aimdNackThresh: *aimdNackThresh, aimdMinCap: *aimdMinCap, aimdIncStep: *aimdIncStep,
+			relMin: *relMin, gateLow: *gateLow, gateHigh: *gateHigh, lyapV: *lyapV,
+			slaQGuard: *slaQGuard, slaQTheta: *slaQTheta, slaQKUp: *slaQKUp,
+			slaQMinUp: *slaQMinUp, slaQBDown: *slaQBDown, slaQMax: *slaQMax,
+			retryMode: *retryMode, asymRetryE1: *asymRetryE1, asymRetryE2: *asymRetryE2,
+			coldDrain: *coldDrain, coldDrainThresh: *coldDrainThresh, walMaxRows: *walMaxRows,
+			qDBPath: *qDBPath, cohortLo: *cohortLo, cohortHi: *cohortHi,
 			expBackoffBase: *expBackoffBase, expBackoffMax: *expBackoffMax,
 			ewmaBiasCorrect: *ewmaBiasCorrect, phaseAlignS: *phaseAlignS,
 			inflightMax: *inflightMax, sinks: *sinks, creditTWAL: *creditTWAL,

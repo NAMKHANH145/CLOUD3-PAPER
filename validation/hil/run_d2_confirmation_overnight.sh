@@ -15,8 +15,8 @@ BAT_DIR="${ROOT}/validation/batsim"
 DATA_DIR="${HIL_DIR}/data/confirm_overnight"
 PAPER_DIR="${ROOT}/paper"
 GO_BIN="/home/namkhanh/sdk/go1.27.4/bin/go"
-JETSON_SSH="root@100.80.1.14"
-BACKEND_URL="http://100.72.161.110:18081"
+JETSON_SSH="root@<GATEWAY_IP>"
+BACKEND_URL="http://<BACKEND_IP>:18081"
 
 mkdir -p "${DATA_DIR}" "${PAPER_DIR}/generated"
 

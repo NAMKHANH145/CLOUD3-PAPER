@@ -73,7 +73,7 @@ Log nằm tại `B3_python_tableV/` (`batsim-matrix.jsonl`, `seeds-matrix.jsonl`
                                  │
               WAN / Tailscale MQTT TLS :8883 (ack/nack per-sink)
                                  ▼
-              [HomeServer 100.72.161.110: MQTT :18883 / HTTP :18081
+              [HomeServer <BACKEND_IP>: MQTT :18883 / HTTP :18081
                + PostgreSQL/TimescaleDB]
 ```
 
@@ -87,7 +87,7 @@ Log nằm tại `B3_python_tableV/` (`batsim-matrix.jsonl`, `seeds-matrix.jsonl`
 | Go                                | `go.mod`: `go 1.27.2`; SDK build trên máy: *go1.27.4 linux/amd64 - trên Jetson chỉ triển khai binary đã biên dịch, không cài* `go` *trong* `PATH`                                                                                                                                                                                                                                                                         |
 | Mosquitto trên Jetson             | `mosquitto 1.4.15` (`pid=26404`, `/home/long/c3-hil/mosquitto.conf`, TLS `:8883` + TCP `:1886`)                                                                                                                                                                                                                                                                                                                           |
 | Firmware ESP32                    | ESP-IDF `6.1.1` (cả 3 dự án `c3-node-esp32cam`, `c3-node-esp32d`, `c3-node-s3`)                                                                                                                                                                                                                                                                                                                                           |
-| HomeServer PostgreSQL/TimescaleDB | `100.72.161.110` (Fedora Linux 44 Server, kernel `7.2.9-200.fc44.x86_64`, Intel Core i5-9400F 6 cores, 7.7 GiB RAM): container root Podman `c3pg` (`docker.io/timescale/timescaledb:latest-pg16`, tạo ngày 24/11/2026) — PostgreSQL `16.16`, TimescaleDB `2.32.1` (`default_version` trong `timescaledb.control`); Mosquitto `paper-mosquitto` (`eclipse-mosquitto:2`, `:18883`) `2.1.4`; HTTP backend `:18081` đang chạy |
+| HomeServer PostgreSQL/TimescaleDB | `<BACKEND_IP>` (Fedora Linux 44 Server, kernel `7.2.9-200.fc44.x86_64`, Intel Core i5-9400F 6 cores, 7.7 GiB RAM): container root Podman `c3pg` (`docker.io/timescale/timescaledb:latest-pg16`, tạo ngày 24/11/2026) — PostgreSQL `16.16`, TimescaleDB `2.32.1` (`default_version` trong `timescaledb.control`); Mosquitto `paper-mosquitto` (`eclipse-mosquitto:2`, `:18883`) `2.1.4`; HTTP backend `:18081` đang chạy |
 | Mô phỏng                          | Batsim `4.2.1` / SimGrid `3.35`, Python discrete-event sim                                                                                                                                                                                                                                                                                                                                                                |
 
 
@@ -99,10 +99,10 @@ Log nằm tại `B3_python_tableV/` (`batsim-matrix.jsonl`, `seeds-matrix.jsonl`
   - **Lưu ý:** Toàn bộ `3,575` dòng `C3_PAYLOAD` và `11` dòng boot `sta (9c:13:9e:f2:9b:bc)` cho thấy cả 11 trace đều thu từ duy nhất 1 bo `esp32s3-01` (MAC `9c:13:9e:f2:9b:bc`), dùng `c3_gen_samples()` LCG.
 - **C4 - Nguồn tải Bảng VII:** Multi-sink Bảng VII dùng bộ sinh tải tất định `lg-x86` trên laptop (`validation/hil/pilot_d2_day2_run.sh:3`, `run_d2_confirmation_overnight.sh:27`), chưa phải 3 bo ESP32 thật nối 2 sink.
 - **C5 - Nhiệt độ & xung nhịp CPU:** Không có file `tegrastats` rời cho đợt chạy cũ; thay vào đó nhiệt độ (`temp_c`) và xung nhịp (`cpu_khz`) đã được ghi trực tiếp theo từng epoch trong các file CSV ở `A3_groupA/` và `A3_groupB/`. Toàn bộ epoch giữ cứng ở `1,479,000 kHz` (1.479 GHz) và `30.0–34.5 °C` — không xảy ra giảm xung nhiệt.
-- **Kiểm tra live 3 bo ESP32 trên Jetson Nano (24/12/2026):** Cả 3/3 bo đang gửi `telemetry_batch` (`sample_count=40`, `sample_interval_us=2500`) liên tục tới `192.168.1.5:1886` (đồng bộ sang TLS `:8883`), tổng 212 msg / 15.01 s (~14.13 msg/s):
-  - `esp32cam-01` (`192.168.1.2` / `80:f3:da:aa:dc:78`): 4.60 msg/s, 618.6 B (612–622 B), `history`
-  - `esp32d-01` (`192.168.1.10` / `30:c9:22:e2:62:c4`): 4.73 msg/s, 617.7 B (612–621 B), `history`
-  - `esp32s3-01` (`192.168.1.6` / `9c:13:9e:f2:9b:bc`): 4.80 msg/s, 615.8 B (611–619 B), `latest`
+- **Kiểm tra live 3 bo ESP32 trên Jetson Nano (24/12/2026):** Cả 3/3 bo đang gửi `telemetry_batch` (`sample_count=40`, `sample_interval_us=2500`) liên tục tới `<GATEWAY_IP>:1886` (đồng bộ sang TLS `:8883`), tổng 212 msg / 15.01 s (~14.13 msg/s):
+  - `esp32cam-01` (`<GATEWAY_IP>` / `80:f3:da:aa:dc:78`): 4.60 msg/s, 618.6 B (612–622 B), `history`
+  - `esp32d-01` (`<ESP32_IP>` / `30:c9:22:e2:62:c4`): 4.73 msg/s, 617.7 B (612–621 B), `history`
+  - `esp32s3-01` (`<ESP32_IP>` / `9c:13:9e:f2:9b:bc`): 4.80 msg/s, 615.8 B (611–619 B), `latest`
 
 ---
 

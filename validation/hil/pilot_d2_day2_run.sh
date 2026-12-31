@@ -4,8 +4,8 @@
 set -euo pipefail
 
 ROOT="/home/namkhanh/VirtualBox VMs/CLOUD-3"
-JETSON="root@100.80.1.14"
-BACKEND_HTTP="http://100.72.161.110:18081"
+JETSON="root@<GATEWAY_IP>"
+BACKEND_HTTP="http://<BACKEND_IP>:18081"
 DATA_DIR="$ROOT/validation/hil/data"
 EPOCH_DIR="${D2_EPOCH_DIR:-$DATA_DIR/d2-pilot-s2-q40-epochs}"
 OUT_JSONL="${D2_OUT_JSONL:-$DATA_DIR/d2-pilot-s2-q40.jsonl}"
@@ -77,7 +77,7 @@ for rep in $(seq 1 "$REPS"); do
       pkill -9 -x gw-arm64 2>/dev/null || true
       rm -f /tmp/d2_run.db* /tmp/d2_run.csv
       $PIN /tmp/gw-arm64 -d2-mode -sinks 2 -credit-t-wal -wc \
-        -broker-in ssl://127.0.0.1:8883 -broker-out ssl://100.72.161.110:18883 \
+        -broker-in ssl://127.0.0.1:8883 -broker-out ssl://<BACKEND_IP>:18883 \
         -ca /home/long/c3-hil/certs/ca.crt -user gateway -pass \"${MQTT_PASS:-<SET_MQTT_PASS>}\" -gateway gw-test \
         -policy $arm -q-mode analytics -q-window $Q_WINDOW -q-rate $Q_RATE -q-deadline $Q_DEADLINE \
         -ccpu $CCPU -rcmd 0.05 -cct 0.05 -egzip $EGZIP -esign -ersa -ersa-bits $ERSA_BITS \
@@ -88,7 +88,7 @@ for rep in $(seq 1 "$REPS"); do
     "
     sleep 2
     LG_SEC=$((RUN_SEC - 6))
-    /tmp/lg-x86 -broker ssl://100.80.1.14:8883 -ca /tmp/jetson-ca.crt -noisy \
+    /tmp/lg-x86 -broker ssl://<GATEWAY_IP>:8883 -ca /tmp/jetson-ca.crt -noisy \
       -gateway gw-test -sensor sensor-01 -rate "$RATE_T" -samples "$SAMPLES" -interval-us 20000 \
       -duration "${LG_SEC}s" >/tmp/d2_lg_run.log 2>&1 || true
     ssh "$JETSON" "wait \$(cat /tmp/d2_gw.pid) 2>/dev/null || true"

@@ -14,29 +14,58 @@ def bias_correct_ewma(val, gamma, t):
     return val / denom
 
 
-def weights_from_windowed_yield(offered, earned, work, prior, w_min=0.02, q_index=-1, q_floor=0.0):
+def update_sla_q_guard(mult, dq_ans, dq_rej, theta=0.02, k_up=4.0, min_up=1.15, b_down=0.96, m_max=8.0):
+    """Dimensionless closed-loop SLA query-floor multiplier m_Q(t) in [1.0, m_max]."""
+    if mult < 1.0:
+        mult = 1.0
+    if m_max < 1.0:
+        m_max = 1.0
+    tot = dq_ans + dq_rej
+    if tot <= 0:
+        return mult
+    eta_q = float(dq_rej) / float(tot)
+    if eta_q > theta:
+        step = max(min_up, 1.0 + k_up * (eta_q - theta))
+        nxt = mult * step
+        return m_max if nxt > m_max else nxt
+    nxt = mult * b_down
+    return 1.0 if nxt < 1.0 else nxt
+
+
+def weights_from_windowed_yield(offered, earned, work, prior, w_min=0.02, q_index=-1, q_floor=0.0, rel_min=0.0):
     K = len(offered)
     if K == 0:
         return []
     w = [0.0] * K
+    active = [False] * K
     for k in range(K):
         if offered[k] <= 1e-12:
             continue
+        active[k] = True
         y = prior[k] if k < len(prior) else 0.0
         # D1 fix: only fall back to prior when no work has been measured yet;
-        # if work > eps_work and earned == 0 (dead sink from t=0), y = 0 -> w_min.
+        # if work > eps_work and earned == 0 (dead sink from t=0), y = 0 -> floor.
         if k < len(earned) and k < len(work) and work[k] > 1e-12:
             y = earned[k] / work[k]
         val = y / offered[k]
-        if val < w_min:
+        if rel_min <= 0.0 and val < w_min:
             val = w_min
         w[k] = val
-    if 0 <= q_index < K and q_floor > 0.0 and offered[q_index] > 1e-12 and w[q_index] < q_floor:
+    if 0 <= q_index < K and q_floor > 0.0 and active[q_index] and w[q_index] < q_floor:
         w[q_index] = q_floor
     s = sum(w)
     if s <= 0.0:
-        return [1.0 / K] * K
-    return [x / s for x in w]
+        n_act = sum(1 for a in active if a)
+        if n_act == 0:
+            return [1.0 / K] * K
+        return [(1.0 / n_act) if a else 0.0 for a in active]
+    w = [x / s for x in w]
+    if rel_min > 0.0:
+        w = [max(rel_min, w[k]) if active[k] else 0.0 for k in range(K)]
+        rs = sum(w)
+        if rs > 0.0:
+            w = [x / rs for x in w]
+    return w
 
 
 def _weighted_max_min(demand, weights, capacity):

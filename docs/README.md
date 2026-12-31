@@ -163,7 +163,7 @@ từng mục.
 3. Không chạy lại B6/E8/frozen `4fcf644` dưới cùng tên.
 4. **Database chỉ ở HomeServer, cấm Docker DB trên laptop** (user xoá DB
    local 2026-12-11 vì nặng): mọi DB chạy trên HomeServer
-   (`ssh namkhanh@100.72.161.110`, Postgres `iot_paper` `:5433`, backend
+   (`ssh namkhanh@<BACKEND_IP>`, Postgres `iot_paper` `:5433`, backend
    `:18081`), truy cập bằng SSH/tunnel — không bao giờ
    `docker run`/`compose up` postgres trên laptop. Các cell R2–R4
    all-local là bản ghi lịch sử đóng băng; mọi run tương lai dùng

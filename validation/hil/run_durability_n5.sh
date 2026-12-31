@@ -15,7 +15,7 @@ for rep in $(seq 1 5); do
     elif [ "$arm" = "yield_legacy" ]; then
       extra="-q-floor -wc"
     fi
-    ssh -o BatchMode=yes root@100.80.1.14 "
+    ssh -o BatchMode=yes root@<GATEWAY_IP> "
       pkill -x acksvc-arm64 2>/dev/null || true
       /tmp/acksvc-arm64 -broker ssl://127.0.0.1:8883 -ca /home/long/c3-hil/certs/ca.crt -gateway gw-test -workers 4 >/dev/null 2>&1 &
       rm -f /tmp/dur_r.csv /tmp/dur_r.db*
@@ -37,9 +37,9 @@ for rep in $(seq 1 5); do
       pkill -x acksvc-arm64 2>/dev/null || true
     "
     if [ "$rep" -eq 1 ]; then
-      scp -q root@100.80.1.14:/tmp/dur_r.csv "validation/hil/data/durability-epoch/${arm}-r1.csv"
+      scp -q root@<GATEWAY_IP>:/tmp/dur_r.csv "validation/hil/data/durability-epoch/${arm}-r1.csv"
     fi
-    ssh -o BatchMode=yes root@100.80.1.14 "python3 -c '
+    ssh -o BatchMode=yes root@<GATEWAY_IP> "python3 -c '
 import csv, json
 r = list(csv.DictReader(open(\"/tmp/dur_r.csv\")))[3:]
 qa = int(r[-1][\"q_answered\"])

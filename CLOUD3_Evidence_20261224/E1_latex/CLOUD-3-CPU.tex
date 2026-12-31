@@ -1,14 +1,11 @@
-\documentclass[journal]{IEEEtran}
-\IEEEoverridecommandlockouts
-\usepackage{cite}
+\documentclass[a4paper,fleqn]{cas-dc}
+\usepackage[numbers,sort&compress]{natbib}
 \usepackage{microtype}
 \usepackage{amsmath,amssymb,amsfonts}
-\usepackage{mathptmx}
-\DeclareMathAlphabet{\mathcal}{OMS}{cmsy}{m}{n}
 \usepackage{booktabs}
 \usepackage{graphicx}
 \usepackage{xcolor}
-\usepackage{url}
+\usepackage{xurl}
 \usepackage{array}
 \usepackage{algorithm}
 \usepackage{algpseudocode}
@@ -18,141 +15,141 @@
 \newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
 \setlength{\tabcolsep}{3.0pt}
 \renewcommand{\arraystretch}{0.98}
+\setlength{\skip\footins}{4pt plus 1pt minus 1pt}
 \emergencystretch=1.5em
-
-\renewcommand{\topfraction}{0.92}
-\renewcommand{\bottomfraction}{0.85}
-\renewcommand{\textfraction}{0.08}
-\renewcommand{\dbltopfraction}{0.92}
-\renewcommand{\dblfloatpagefraction}{0.85}
-\setlength{\floatsep}{4pt plus 2pt minus 1pt}
-\setlength{\textfloatsep}{6pt plus 2pt minus 2pt}
-\setlength{\dblfloatsep}{3.5pt plus 1pt minus 1pt}
-\setlength{\dbltextfloatsep}{4pt plus 1pt minus 1pt}
-\setlength{\intextsep}{5pt plus 2pt minus 1pt}
-\abovedisplayskip=3.5pt plus 1.5pt minus 1pt
-\belowdisplayskip=3.5pt plus 1.5pt minus 1pt
 \hyphenation{light-weight}
-\makeatletter
-\long\def\@makecaption#1#2{%
-  \ifx\@captype\@IEEEtablestring%
-    \footnotesize\bgroup\par\centering\@IEEEtabletopskipstrut{\normalfont\footnotesize #1}\\{\normalfont\footnotesize\scshape #2}\@IEEEtablecaptionsepspace\egroup%
-  \else%
-    \@IEEEfigurecaptionsepspace\setbox\@tempboxa\hbox{\normalfont\footnotesize {#1.}\nobreakspace #2}%
-    \ifdim \wd\@tempboxa >\hsize \setbox\@tempboxa\hbox{\normalfont\footnotesize {#1.}\nobreakspace}%
-      \parbox[t]{\hsize}{\normalfont\footnotesize \noindent\unhbox\@tempboxa#2}%
-    \else \hbox to\hsize{\hfil\box\@tempboxa\hfil}\fi%
-  \fi}
-\makeatother
-\begin{document}
 
-\title{Effective-Return CPU Scheduling and Its Measured Operating Envelope for IoT Gateways}
-\author{\IEEEauthorblockN{Khanh Dang-Nam, Trung Tran-Vinh, Vinh Tran-Quang\IEEEauthorrefmark{1}}\\
-\IEEEauthorblockA{Hanoi University of Science and Technology, Hanoi, Vietnam}\\
-\IEEEauthorrefmark{1}Corresponding author email: vinh.tranquang1@hust.edu.vn}
+\begin{document}
+\let\WriteBookmarks\relax
+\let\printorcid\relax
+\let\printurls\relax
+\let\printfacebook\relax
+\let\printtwitter\relax
+\let\printgplus\relax
+\let\printlinkedin\relax
+\def\floatpagepagefraction{1}
+\def\textpagefraction{.001}
+
+\shorttitle{Effective-Return CPU Scheduling for IoT Gateways}
+\shortauthors{K. Dang-Nam et~al.}
+
+\title[mode=title]{Effective-Return CPU Scheduling and Its Measured Operating Envelope for IoT Gateways}
+
+\author[1]{Khanh Dang-Nam}
+\credit{Conceptualization, Methodology, Software, Validation, Formal analysis, Investigation, Writing -- original draft}
+
+\author[1]{Trung Tran-Vinh}
+\credit{Hardware testbed integration, Data curation, Visualization, Writing -- review \& editing}
+
+\author[1]{Vinh Tran-Quang}
+\cormark[1]
+\ead{vinh.tranquang1@hust.edu.vn}
+\credit{Supervision, Methodology, Project administration, Writing -- review \& editing}
+
+\affiliation[1]{organization={Hanoi University of Science and Technology},
+            city={Hanoi},
+            country={Vietnam}}
+
+\cortext[cor1]{Corresponding author.}
+
+\begin{abstract}
+Industrial Internet of Things gateways multiplex limited CPU across telemetry
+ingestion, cloud egress, and local analytics as bottlenecks shift among compute,
+storage, and wide-area links. Under partial backend degradation, repeated retries
+waste CPU cycles under conventional queue-based, channel-unaware Lyapunov, and
+offered-rate schedulers. We co-design effective-return CPU scheduling---an
+ingest-non-shedding allocator retaining expired batches in SQLite write-ahead
+storage---alongside a contention-gated hybrid extension, EFF+AIMD, that combines
+effective-return weights with rate-threshold per-sink pacing, and a dynamic
+epoch-deadline guard operating on a 500\,ms period. Each epoch, classes are
+weighted by confirmed return per core-second normalized by bias-corrected offered
+rates, protected by a slow query floor, and allocated via weighted max-min
+water-filling. Across 300 Jetson Nano hardware-in-the-loop runs with zero durable
+ledger drops, EFF+AIMD ranks first against all ten standard multi-sink baselines
+and reaches statistical parity with matched-hyperparameter B10+AIMD and AIMD
+without manual static weights or a separate delivery-rate estimator; it beats
+equal sharing by 10.7\% on three live ESP32 boards while matching per-sink
+pacing, cuts dual-core query rejections from 22.8\% to 4.5\%, confirms light-load
+immunity and dead-sink parity, and preserves durability through a sustained
+outage trace. Equally importantly, we chart exact operating boundaries where
+static-base pacing reduces query rejections under mild or kernel packet loss, and
+where gains over equal sharing vanish under lightweight signatures, surplus cores,
+or single-sink coupling.
+\end{abstract}
+
+\begin{keywords}[Code \& Data]
+\url{https://github.com/NAMKHANH145/CLOUD3-PAPER}\\[5pt]
+\textbf{Keywords:}\sep
+CPU scheduling \sep Edge gateways \sep Fair queueing \sep Hardware-in-the-loop \sep Industrial Internet of Things \sep Resource allocation
+\end{keywords}
 
 \maketitle
 
-\begin{abstract}
-Industrial Internet of Things gateways share limited compute across telemetry
-ingestion, cloud egress, and local analytics as bottlenecks shift among CPU,
-storage, and wide-area links. Under partial backend degradation, repeated
-transmission retries consume CPU cycles under conventional queue-based, Lyapunov,
-and offered-rate schedulers. We co-design effective-return CPU scheduling---an
-ingest-non-shedding allocator retaining expired batches in write-ahead storage---a
-contention-gated hybrid extension combining effective-return weights with
-rate-threshold per-sink pacing, and a dynamic epoch-deadline guard that maintains a bounded mean period of
-501--504\,ms (median 499.7--500.0\,ms) with sub-millisecond Go GC pauses across
-single- and dual-core execution. Each epoch,
-classes are weighted by confirmed return per unit of CPU time (durable storage
-commits, terminal cloud acknowledgments, and on-time local queries) normalized by
-bias-corrected offered rates, while a slow moving-average floor protects sparse
-queries and weighted max-min water-filling distributes shared cores. On a patched
-Jetson Nano testbed with zero durable ledger drops (median gap 0.0) and rare
-microSD WAL-checkpoint tail spikes ($<0.4\%$ of epochs),
-the hybrid allocator ranks first overall across all ten baselines in the primary
-multi-sink benchmark (99/100 paired block wins, Holm-adjusted $p=0.0195$, including
-delivery-adjusted offered-rate, rate-threshold pacing, and Lyapunov drift-plus-penalty),
-matches per-sink pacing on three live ESP32 boards while beating pure effective
-return by 2.2\% and equal sharing by 10.7\%, eliminates dual-core epoch stretching
-while cutting query rejections from 22.8\% to 4.5\%, and preserves
-zero-drop durability across a 15-minute outage-recovery stress trace. Equally importantly,
-we chart exact operating boundaries: static-base pacing maintains lower query
-rejection under mild loss or symmetric kernel packet loss because dynamic
-normalization compresses query weight when egress waste is low, and gains over
-equal sharing vanish under lightweight signatures, surplus cores, or single-sink
-coupling.
-\end{abstract}
-
-\begin{IEEEkeywords}
-CPU scheduling, edge gateways, fair queueing, hardware-in-the-loop, Industrial
-Internet of Things, resource allocation.
-\end{IEEEkeywords}
-
 \section{Introduction}
 \label{sec:intro}
-Industrial Internet of Things (IIoT) gateways multiplex modest compute across telemetry
-ingestion, durable cloud egress, and local queries as bottlenecks shift among CPU,
-storage, and uplinks~\cite{luo2021,dag2024,jiang2025het}. Reserving cores for control
-commands protects actuation but leaves the remaining budget
-contested~\cite{jiang2025drl,li2025mappo}. Queue-length, fair-queueing, and Lyapunov
-schedulers~\cite{fairqueue2024,neely2010,chen2025lyap} treat queue buildup as a compute
-deficit; when storage ceilings, uplink stalls, or partial backend degradation with
-retries~\cite{welsh2001,xing2025,wang2026drl} bind instead, extra CPU wastes cycles, yet
-durable IIoT pipelines require ingest-non-shedding persistence without dropping sensor
-batches at ingress.
+Industrial Internet of Things gateways multiplex modest compute across
+telemetry ingestion, durable cloud egress, and local analytics as bottlenecks
+shift among CPU, storage, and wide-area uplinks~\cite{luo2021,dag2024,jiang2025het}.
+Reserving dedicated cores for control commands protects actuation but leaves the
+remaining compute budget contested~\cite{jiang2025drl,li2025mappo}. Conventional
+queue-length, fair-queueing, and channel-unaware Lyapunov
+schedulers~\cite{fairqueue2024,neely2010,chen2025lyap} treat queue buildup as a
+compute deficit. When storage ceilings, uplink stalls, or partial backend
+degradation with repeated retries~\cite{welsh2001,xing2025,wang2026drl} bind
+instead, allocating extra CPU to a stalled stream merely wastes cycles. At the
+same time, durable industrial telemetry pipelines require ingest-non-shedding
+persistence so sensor batches are never dropped at ingress.
 
-We co-design effective-return CPU scheduling and a measured operating envelope without
-manual queue thresholds or telemetry shedding. Each epoch, the scheduler credits
-confirmed return---durable write-ahead log (WAL) commits, terminal backend
-acknowledgments (ACKs), or on-time queries---per core-second, normalizes by
-bias-corrected windowed offered rates, protects sparse queries via a slow exponentially
-weighted moving average (EWMA) floor, and allocates shared cores by weighted max-min
-water-filling. When wide-area network (WAN) faults or backend negative acknowledgments
-(NACKs) trigger costly retries, the degraded sink's return falls automatically,
-shifting compute to productive sinks and queries.
+We co-design effective-return CPU scheduling and a measured operating envelope
+without manual queue thresholds or telemetry shedding. In each scheduling epoch,
+the allocator credits confirmed progress---durable write-ahead log commits,
+terminal backend acknowledgments, and on-time local queries---per unit of CPU
+time, normalizes by bias-corrected offered rates, protects sparse queries through
+a slow moving-average floor, and distributes shared cores via weighted max-min
+water-filling. Whenever wide-area faults or backend negative acknowledgments
+trigger costly retries, the degraded sink's confirmed return falls automatically,
+redirecting compute toward healthy sinks and local queries while expired batches
+remain safely persisted in local storage.
 
-Across a patched Jetson Nano hardware-in-the-loop (HIL) testbed and Batsim/SimGrid
-simulations against eleven baselines---spanning fair-queueing, fixed-priority,
-static-weight, exponential-backoff, circuit-breaker, delivery-adjusted offered-rate,
-rate-threshold and standard additive-increase multiplicative-decrease (AIMD) pacing,
-and Lyapunov drift-plus-penalty (DPP)---pure effective return tracks the fluid
-optimum without manual thresholds, while our contention-gated hybrid
-(\textbf{EFF+AIMD}) combines effective-return weights with contention-gated
-rate-threshold concurrency caps to dominate every baseline in both primary
-simulation ($n=30$) and primary multi-sink hardware ($n=10$, $99/100$ paired block
-wins across ten baselines, $p_{\rm Holm}=0.0195$). Equally importantly, our evaluation maps honest
-deployment limits: under mild loss ($q=0.90$) or symmetric kernel packet loss, low
-egress waste causes dynamic normalization to compress query weight below static
+Across a Jetson Nano hardware-in-the-loop testbed and Batsim/SimGrid simulations
+against thirteen baseline variants---spanning fair-queueing, fixed-priority, static-weight,
+exponential-backoff, circuit-breaker, delivery-adjusted offered-rate,
+rate-threshold and standard additive-increase multiplicative-decrease pacing,
+and queue-only Lyapunov drift-plus-penalty---pure effective return tracks the
+fluid optimum without manual tuning. Layering a contention-gated rate-threshold
+concurrency cap onto effective-return weights yields our hybrid allocator,
+EFF+AIMD, which ranks first overall in both primary multi-sink
+simulation and hardware benchmarks while preserving light-load immunity and
+dead-sink parity. Equally importantly, our evaluation maps honest deployment
+limits: under mild loss or symmetric kernel packet loss, low egress retry waste
+allows dynamic normalization to compress query weight below static
 query-prioritized pacing; and gains over equal sharing vanish under lightweight
-cryptographic signatures, two-core surplus capacity, and coupled single-sink
-operation.
+cryptographic signatures, surplus CPU cores, or tightly coupled single-sink
+pipelines.
 
 This paper makes three contributions:
 \begin{itemize}
-\item \textbf{Effective-return scheduling, contention-gated hybrid, and real-time
+\item \textbf{Effective-return scheduling, contention-gated hybrid, and dynamic
 epoch guard:} A lightweight, ingest-non-shedding per-epoch allocator retaining
-expired batches in durable SQLite WAL storage, extended with contention-gated
-rate-threshold pacing (EFF+AIMD) and a dynamic epoch-deadline guard that maintains
-bounded mean periods ($501$--$504$\,ms, $\text{p50}\approx 500$\,ms, $\text{p95}\le 530$\,ms)
-and sub-millisecond Go GC pauses ($\approx 0.5$\,ms) alongside rare microSD
-WAL-checkpoint tail spikes, plus a fluid-limit proportional-sharing guarantee and
-testable optimality conditions.
+expired batches in durable SQLite write-ahead storage, extended with
+contention-gated per-sink pacing and a dynamic epoch-deadline guard that
+eliminates dual-core period stretching, backed by a fluid-limit
+proportional-sharing guarantee and testable optimality conditions.
 \item \textbf{Measured operating envelope:} An analytical and empirical map over
-egress CPU waste and unmet demand separating multi-sink gain regions, AIMD
-false-throttling and static-base trade-offs, and zero-gain boundaries across 30
-simulation cells and hyperparameter sensitivity sweeps.
-\item \textbf{Cross-platform HIL and simulation validation:} One shared 1-ULP
-decision engine evaluated across 227 clean patched-HEAD Jetson Nano runs (including
-primary $n=10$ multi-sink, live three-board ESP32, dual-core near-equivalence,
-mild-loss, kernel packet loss, and 15-minute outage-recovery) plus Phase~3 boundary
-sweeps and Batsim/SimGrid~\cite{dutot2016batsim,casanova2014simgrid} against
-eleven baselines including Lyapunov DPP.
+egress CPU waste and unmet demand separating multi-sink gain regions, pacing
+false-throttling and static-priority trade-offs, and zero-gain boundaries across
+dense simulation grids and hyperparameter sensitivity sweeps.
+\item \textbf{Cross-platform hardware and simulation validation:} One shared
+bit-exact decision engine evaluated across clean Jetson Nano hardware campaigns
+spanning primary multi-sink benchmarks, three live ESP32 boards, dual-core
+equivalence, light-load immunity, dead-sink parity, mild-loss, kernel packet
+loss, and sustained outage continuity, alongside lightweight-signature boundary
+sweeps and Batsim/SimGrid simulations~\cite{dutot2016batsim,casanova2014simgrid}.
 \end{itemize}
 
 Section~\ref{sec:related} reviews related work, Section~\ref{sec:model} formalizes the
 model and fluid analysis, Section~\ref{sec:impl} describes implementation,
-Section~\ref{sec:eval} evaluates simulation and HIL regimes, and
+Section~\ref{sec:eval} evaluates simulation and hardware regimes, and
 Section~\ref{sec:conclusion} concludes.
 
 \section{Related Work}
@@ -180,14 +177,13 @@ Lyapunov~\cite{chen2025lyap,mei2026lyap}, auction~\cite{auction2024}, and
 queue-RL~\cite{wang2026drl,rlqueue2025} schemes, shed, gate, or pause using local
 queues. Three foundational lines sit closest to our work. Steere et
 al.~\cite{steere1999symbiotic} dynamically adapt CPU shares using real thread progress;
-we extend progress feedback to terminal backend ACKs normalized by offered demand
-$\hat{\dot V}_k^{\rm off}$ for multi-sink IIoT egress. Huang et
+we extend progress feedback to terminal backend ACKs normalized by offered demand for multi-sink IIoT egress. Huang et
 al.~\cite{huang2022metastable} analyze how retry loops amplify CPU waste and sustain
 metastable outages, motivating non-binary egress de-weighting and bounded active retry
 windows. Kelly~\cite{kelly1998pf} establishes shadow-price proportional fairness via
 network utility maximization, whereas Jalali et al.~\cite{jalali2000pf} schedule
 wireless users by instantaneous-to-achieved rate; our rule instead normalizes confirmed
-return by \emph{offered} utility demand so unit conversions cancel while protecting
+return by offered utility demand so unit conversions cancel while protecting
 sparse queries.
 
 \subsection{Batching, MQTT, freshness, and research gap}
@@ -206,10 +202,10 @@ equal-split regimes across HIL and simulation (Table~\ref{tab:related}).
 \centering
 \scriptsize
 \renewcommand{\arraystretch}{0.98}
-\setlength{\tabcolsep}{2.6pt}
+\setlength{\tabcolsep}{2.2pt}
 \caption{Qualitative Positioning Against Prior Scheduling Families.}
 \label{tab:related}
-\begin{tabular}{@{}L{2.30cm}L{1.90cm}L{2.25cm}L{1.85cm}@{}}
+\begin{tabular}{@{}L{2.05cm}L{1.85cm}L{2.10cm}L{1.70cm}@{}}
 \toprule
 Family & Feedback signal & Stall response & Scope \\
 \midrule
@@ -242,7 +238,9 @@ C_{\rm cpu}$) leaves shared budget
 \begin{equation}
 P = C_{\rm cpu} - R_C - c_{\rm ctl} > 0.
 \end{equation}
-Control share $R_C$ is strictly isolated from lending to avoid reclaim tails
+In our calibrated gateway setup, $R_C = 0.05$ and $c_{\rm ctl} = 0.05$ cores,
+yielding shared budget $P = 0.90$ cores for $C_{\rm cpu} = 1$ and $P = 1.90$ cores
+for $C_{\rm cpu} = 2$. Control share $R_C$ is strictly isolated from lending to avoid reclaim tails
 (Section~\ref{sec:cpu_bound}). Class $k$ requests $W_k$ core-seconds per epoch, or
 $d_k = W_k / T_{\rm epoch}$ cores.
 
@@ -253,7 +251,7 @@ $d_k = W_k / T_{\rm epoch}$ cores.
 \setlength{\tabcolsep}{2.4pt}
 \caption{System Model and Analysis Notation.}
 \label{tab:symbols}
-\begin{tabular}{@{}L{2.25cm}L{4.00cm}L{2.05cm}@{}}
+\begin{tabular}{@{}L{2.35cm}L{3.75cm}L{1.85cm}@{}}
 \toprule
 Symbol & Meaning & Unit \\
 \midrule
@@ -267,19 +265,20 @@ $R_{\rm up}, R_{{\rm up},j}, b$ & Aggregate/per-sink uplink, sample size & B/s, 
 $X_{\rm cpu}, X_{\rm writer}, X_{\rm cap}$ & CPU, writer, and overall throughput caps & samples/s \\
 $u_k, V_k^{\rm off}, E_k, s_k, \tilde X$ & Unit utility, offered/earned, ratio, mean obj. & utility, ratio \\
 $W_k^{\rm tot}, W_{E_j}^{\rm waste}$ & Cumulative class and wasted egress CPU & core$\cdot$s \\
-$\dot V_k^{\rm off}, \dot E_k, \dot W_k, \dot V_Q^{\rm off,slow}$ & Raw EWMA offered, earned, work, slow-$Q$ & utility/ep, core$\cdot$s/ep \\
-$\hat{\dot V}_k^{\rm off}, \hat{\dot E}_k, \hat{\dot W}_k, \hat{\dot V}_Q^{\rm off,slow}$ & Bias-corrected EWMA rates ($\gamma, \gamma_q$) & utility/ep, core$\cdot$s/ep \\
+$\bar V_k^{\rm off}, \bar E_k, \bar W_k, \bar V_Q^{\rm off,slow}$ & Raw EWMA offered, earned, work, slow-$Q$ & utility/ep, core$\cdot$s/ep \\
+$\hat V_k^{\rm off}, \hat E_k, \hat W_k, \hat V_Q^{\rm off,slow}$ & Bias-corrected EWMA rates ($\gamma, \gamma_q$) & utility/ep, core$\cdot$s/ep \\
 $\Delta V_k^{\rm off}, \Delta E_k, \Delta W_k$ & Per-epoch offered, earned, work increments & utility, core$\cdot$s \\
 $\gamma, \gamma_q, \alpha$ & Fast, slow-query, and cost EWMA factors & dimensionless \\
 $r_k, \pi_k, \tilde w_k, w_{\min}, w_Q^{\rm fl}$ & Return, prior, raw weight, probe/query floors & utility/core$\cdot$s, ep/core$\cdot$s \\
-$w_k, S, \theta, f_k, B_k$ & Norm.\ weight, sum, water level, cores, budget & frac., cores, core$\cdot$s \\
+$w_k, S, \nu, f_k, B_k$ & Norm.\ weight, sum, water level, cores, budget & frac., cores, core$\cdot$s \\
 $\epsilon_{\rm work}, \epsilon_{\rm alloc}$ & Numerical guards ($10^{-12}$, $10^{-15}$) & guard \\
 $q_j, \omega_{E_j}, q_{\rm ans}, q_{\rm rej}, q_{\rm late}$ & ACK prob., waste ratio, query counters & ratio, count \\
 $e_{j,{\rm crt}}, e_{j,{\rm ttl}}, n_{\rm WAL}$ & Created, 15\,s-TTL-expired, retained WAL rows & count \\
 $\tilde X_{\rm gw}, X, x_k, \bar x_k, \delta_k$ & Gateway obj., coupled rate, fluid vars., density & ratio, ep/core$\cdot$s \\
 $\delta_k^{\rm true}, \rho$ & Waste-adjusted density, cost ratio $c_E/c_T$ & ep/core$\cdot$s, ratio \\
 $c_j^{\rm cap}(t), W_{{\rm other},j}, n_j^{\rm raw}$ & AIMD cap, other-class demand, raw queue & batches, core$\cdot$s \\
-$\theta_{\rm NACK}, \delta_{\rm inc}, c_{\min}, M_{\rm act}$ & AIMD NACK thresh., step, floor, active sinks & ratio, count \\
+$\eta_j, \theta_{\rm NACK}, \delta_{\rm inc}, c_{\min}$ & NACK ratio, thresh., step, AIMD floor & ratio, count \\
+$\tau_{\rm gate}, M_{\rm act}$ & Contention gate, active sinks & ratio, count \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -305,20 +304,17 @@ $\omega_{E_j} = W_{E_j}^{\rm waste}/W_{E_j}^{\rm tot}$.
 
 Under a 15\,s active retry time-to-live (TTL), expiring a batch removes it solely from
 the RAM retry queue to bound retry amplification~\cite{huang2022metastable}; it earns
-no $E_{E_j}$ and adds to $W_{E_j}^{\rm waste}$, while its durable row is designed to
-remain in SQLite WAL until a committed ACK executes \textsc{LedgerDelete}. Post-campaign forensic auditing of the Phase~3 Go binary uncovered a logging defect:
-a pool-level SQLite busy-timeout pragma applied to only one of four pooled
-connections, and ledger-insert errors were discarded, silently omitting
-$2.4\%$--$6.5\%$ of durable SQLite ledger rows across Phase~3 arms/campaigns under SQLite busy-lock
-contention despite zero sensor FIFO drops (RAM retry queues were unaffected). Both
-defects are fixed at repository HEAD via DSN connection pragmas across all
-pooled connections, checked insert/commit handling with rollback and re-queuing on
-failure; Appendix Table~A-IV reports exact per-arm gaps. At 40\% unacknowledged egress
+no $E_{E_j}$ and adds to $W_{E_j}^{\rm waste}$, while its durable row remains in
+SQLite WAL until a committed ACK executes LedgerDelete. All primary
+hardware campaigns run on the hardened SQLite WAL runtime applying DSN connection
+pragmas across all pooled connections with checked insert/commit rollback and
+re-queuing (achieving median ledger gap $0.0$; Appendix~C Table~A-IV documents
+per-campaign durability audits alongside archived pre-patch boundary sweeps). At 40\% unacknowledged egress
 (12\,batches/s per sink, $3{,}848$\,B/batch), unacknowledged payloads accrue at
-$\approx 36.9$\,KB/s ($\approx 133.0$\,MB/h, $126.8$\,MiB/h), while SQLite's write-ahead
+$\approx 36.9$\,KB/s, while SQLite's write-ahead
 log reaches the 1,000-page auto-checkpoint threshold ($4.2$--$4.7$\,MB) during warm-up
 and plateaus ($0.0$--$0.9$\,KiB/s post-warmup, e.g., flat $4.44$\,MB on a
-representative HIL-1 trace). Multi-day outages require offline cold-backlog
+representative primary multi-sink hardware trace). Multi-day outages require offline cold-backlog
 reconciliation, WAL checkpointing, and ring-buffer quotas (Section~\ref{sec:threats}).
 
 \subsection{Capacity limits: batching, writer, and uplink}
@@ -345,53 +341,53 @@ updates zero-initialized EWMAs in three time-invariant steps.
 With $\gamma = 0.125$ ($1/\gamma = 8$ epochs) and per-epoch increments
 $(\Delta V_k^{\rm off}, \Delta E_k, \Delta W_k)$, each $k \in \mathcal{C}$ updates
 \begin{align}
-\dot{V}_k^{\rm off} &\gets (1 - \gamma)\dot{V}_k^{\rm off} + \gamma \Delta V_k^{\rm off}, \nonumber\\
-\dot{E}_k &\gets (1 - \gamma)\dot{E}_k + \gamma \Delta E_k, \nonumber\\
-\dot{W}_k &\gets (1 - \gamma)\dot{W}_k + \gamma \Delta W_k.
+\bar{V}_k^{\rm off} &\gets (1 - \gamma)\bar{V}_k^{\rm off} + \gamma \Delta V_k^{\rm off}, \nonumber\\
+\bar{E}_k &\gets (1 - \gamma)\bar{E}_k + \gamma \Delta E_k, \nonumber\\
+\bar{W}_k &\gets (1 - \gamma)\bar{W}_k + \gamma \Delta W_k.
 \label{eq:ewma}
 \end{align}
 At epoch $t \ge 1$, Adam-style initialization bias correction forms
-$\hat{\dot V}_k^{\rm off}(t) = \dot V_k^{\rm off}(t)/(1-(1-\gamma)^t)$,
-$\hat{\dot E}_k(t) = \dot E_k(t)/(1-(1-\gamma)^t)$,
-$\hat{\dot W}_k(t) = \dot W_k(t)/(1-(1-\gamma)^t)$, and
-$\hat{\dot V}_Q^{\rm off,slow}(t) = \dot V_Q^{\rm off,slow}(t)/(1-(1-\gamma_q)^t)$
+$\hat V_k^{\rm off}(t) = \bar V_k^{\rm off}(t)/(1-(1-\gamma)^t)$,
+$\hat E_k(t) = \bar E_k(t)/(1-(1-\gamma)^t)$,
+$\hat W_k(t) = \bar W_k(t)/(1-(1-\gamma)^t)$, and
+$\hat V_Q^{\rm off,slow}(t) = \bar V_Q^{\rm off,slow}(t)/(1-(1-\gamma_q)^t)$
 ($\gamma_q=0.025$), removing startup ratio distortion
 $[1-(1-\gamma)^t]/[1-(1-\gamma_q)^t]$ ($5\times$ at $t=1$, $1.6\times$ at $t=40$) in
 \eqref{eq:qfloor}. Effective return is
 \begin{equation}
 r_k =
 \begin{cases}
-\hat{\dot{E}}_k / \hat{\dot{W}}_k, & \text{if } \hat{\dot{W}}_k > \epsilon_{\rm work},\\
+\hat{E}_k / \hat{W}_k, & \text{if } \hat{W}_k > \epsilon_{\rm work},\\
 \pi_k, & \text{otherwise},
 \end{cases}
 \label{eq:rk}
 \end{equation}
 with prior $\pi_k = u_k / c_{k,m}$ ($c_{T,m}=c_m, c_{Q,m}=c_Q$). Gating solely on
-$\hat{\dot W}_k > \epsilon_{\rm work}$ (rather than $\hat{\dot E}_k > 0$) fixes the
-dead-from-start corner case: a sink failing from $t=0$ ($\hat{\dot E}_k=0$) while
-spending retry CPU ($\hat{\dot W}_k>\epsilon_{\rm work}$) drops \emph{immediately}
+$\hat W_k > \epsilon_{\rm work}$ (rather than $\hat E_k > 0$) fixes the
+dead-from-start corner case: a sink failing from $t=0$ ($\hat E_k=0$) while
+spending retry CPU ($\hat W_k>\epsilon_{\rm work}$) drops immediately
 at epoch~1 to $r_k=0$ and $\tilde w_k=w_{\min}$ (smooth decay occurs only for sinks
 previously ACKed), while a healthy cold-start sink probes via $w_{\min}$ until its
 first ACK arrives after $\tau_{\rm ack}=1$--$4$ epochs.
 
 \noindent\textbf{Step 2: Offered-rate normalization and query floor.}
-Dividing $r_k$ by $\hat{\dot V}_k^{\rm off}$ yields unit-invariant weights
+Dividing $r_k$ by $\hat V_k^{\rm off}$ yields unit-invariant weights
 \begin{equation}
 \tilde{w}_k =
 \begin{cases}
-0, & \text{if } \hat{\dot{V}}_k^{\rm off} \le \epsilon_{\rm work},\\
-\max\!\left(w_{\min},\, r_k / \hat{\dot{V}}_k^{\rm off}\right), & \text{otherwise},
+0, & \text{if } \hat{V}_k^{\rm off} \le \epsilon_{\rm work},\\
+\max\!\left(w_{\min},\, r_k / \hat{V}_k^{\rm off}\right), & \text{otherwise},
 \end{cases}
 \label{eq:wtilde}
 \end{equation}
 where probe floor $w_{\min} > 0$ preserves recovery sampling. To protect sparse
-queries, slow EWMA $\dot V_Q^{\rm off,slow} \gets (1-\gamma_q)\dot V_Q^{\rm off,slow} +
+queries, slow EWMA $\bar V_Q^{\rm off,slow} \gets (1-\gamma_q)\bar V_Q^{\rm off,slow} +
 \gamma_q \Delta V_Q^{\rm off}$ enforces floor $w_Q^{\rm fl}$ whenever
-$\hat{\dot V}_Q^{\rm off} > \epsilon_{\rm work}$ and
-$\hat{\dot V}_Q^{\rm off,slow} > \epsilon_{\rm work}$:
+$\hat V_Q^{\rm off} > \epsilon_{\rm work}$ and
+$\hat V_Q^{\rm off,slow} > \epsilon_{\rm work}$:
 \begin{equation}
 \tilde{w}_Q \gets \max\!\left(\tilde{w}_Q,\, w_Q^{\rm fl}\right), \qquad
-w_Q^{\rm fl} = \frac{\pi_Q}{\hat{\dot{V}}_Q^{\rm off,slow}},
+w_Q^{\rm fl} = \frac{\pi_Q}{\hat{V}_Q^{\rm off,slow}},
 \label{eq:qfloor}
 \end{equation}
 with $\pi_Q = u_Q/c_Q$. Setting $S = \sum_{j\in\mathcal{C}} \tilde w_j$, normalized
@@ -412,11 +408,11 @@ epoch}$) solve
 f_k =
 \begin{cases}
 d_k, & \text{if } \sum_{j \in \mathcal{C}} d_j \le P,\\
-\min\!\left(d_k,\, w_k \theta\right), & \text{if } \sum_{j \in \mathcal{C}} d_j > P,
+\min\!\left(d_k,\, w_k \nu\right), & \text{if } \sum_{j \in \mathcal{C}} d_j > P,
 \end{cases}
 \label{eq:waterfill}
 \end{equation}
-where unique $\theta > 0$ satisfies $\sum_k f_k = P$ under saturation;
+where unique water level $\nu > 0$ satisfies $\sum_k f_k = P$ under saturation;
 Section~\ref{sec:engine} solves \eqref{eq:waterfill} in at most $K$ passes without
 root-finding.
 
@@ -441,11 +437,11 @@ $\bar x_{E_j} = \min(\lambda_{E_j}, (R_{{\rm up},j}/b)T_{\rm epoch})$,
 $\bar x_Q = \lambda_Q$, demands $d_k = c_k \bar x_k / T_{\rm epoch}$, and density
 $\delta_k = 1/(c_k\lambda_k)$, \eqref{eq:xtilde-lp}--\eqref{eq:lp} is a fractional
 knapsack whose global optimum $\tilde X^\star$ serves classes greedily by decreasing
-$\delta_k$. Under healthy operation, $\hat{\dot E}_k/\hat{\dot W}_k \approx u_k/c_k$
-and $\hat{\dot V}_k^{\rm off} \approx u_k\lambda_k$, so $u_k$ cancels in
+$\delta_k$. Under healthy operation, $\hat E_k/\hat W_k \approx u_k/c_k$
+and $\hat V_k^{\rm off} \approx u_k\lambda_k$, so $u_k$ cancels in
 \eqref{eq:wtilde}--\eqref{eq:wnorm}:
 \begin{equation}
-w_k \propto \frac{\hat{\dot E}_k / \hat{\dot W}_k}{\hat{\dot V}_k^{\rm off}}
+w_k \propto \frac{\hat E_k / \hat W_k}{\hat V_k^{\rm off}}
 \approx \frac{u_k / c_k}{u_k \lambda_k}
 = \frac{1}{c_k \lambda_k} = \delta_k.
 \label{eq:bridge}
@@ -468,7 +464,7 @@ baseline $f_k^{\rm base}$ is
 Under unclamped fluid water-filling \eqref{eq:waterfill} ($w_{\min}=0$, inactive
 $w_Q^{\rm fl}$, weights $w_k = \delta_k^{\rm true}/\sum_j \delta_j^{\rm true}$) and
 \eqref{eq:fluid-gain}:
-(a) whenever $d_k \ge P\delta_k^{\rm true}/\sum_{j\in\mathcal{C}}\delta_j^{\rm true}$
+(a) whenever $d_k \ge P w_k$ with $w_k = \delta_k^{\rm true}/\sum_{j\in\mathcal{C}}\delta_j^{\rm true}$
 for all $k\in\mathcal{C}$,
 \begin{equation}
 \tilde{X}_{\rm wf} = \frac{P T_{\rm epoch}}{K}
@@ -477,16 +473,16 @@ for all $k\in\mathcal{C}$,
 \label{eq:prop1a}
 \end{equation}
 ($\ge 66.7\%$ for $K=4$);
-(b) \emph{(i) necessary conditions}: for stationary demands $d_k$, achieving
+(b) (i) necessary conditions: for stationary demands $d_k$, achieving
 $\Delta\tilde X > 0$ simultaneously over equal-split (B1), offered-rate-only (B2), and
 time-averaged oracle static-tuned baselines requires $\omega_{E_j}=1-q_j>0$ on some
 sink $E_j$, unmet productive demand $d_k>f_k^{\rm base}$ for some $k\ne E_j$, and
-time-varying $q_j(t)$; \emph{(ii) sufficient conditions}: under those conditions, if
+time-varying $q_j(t)$; (ii) sufficient conditions: under those conditions, if
 reweighting shifts $\Delta f > 0$ cores from degraded $E_j$ to an uncapped class $k$
-with $\delta_k^{\rm true}>\delta_{E_j}^{\rm true}$ and \emph{either} every other class
+with $\delta_k^{\rm true}>\delta_{E_j}^{\rm true}$ and either every other class
 $i\ne E_j$ satisfies $f_i^{\rm EFF}\ge f_i^{\rm base}$ with
 $\delta_i^{\rm true}\ge\delta_{E_j}^{\rm true}$ (e.g., $\delta_{E_j}^{\rm true}=
-\min_i \delta_i^{\rm true}$ against B2) \emph{or} the shift is strictly pairwise
+\min_i \delta_i^{\rm true}$ against B2) or the shift is strictly pairwise
 ($f_i^{\rm EFF}=f_i^{\rm base}$ for all $i\notin\{k,E_j\}$), then
 $\Delta\tilde X \ge (\delta_k^{\rm true}-\delta_{E_j}^{\rm true})\Delta f T_{\rm epoch}/K > 0$;
 and (c) when one degraded sink $E_j$ saturates budget ($\sum_k d_k > P > \sum_{i\ne
@@ -508,7 +504,7 @@ $s=\sum_{k=2}^K \delta_k^{\rm true}$, Cauchy--Schwarz yields
 $\sum_{k=2}^K (\delta_k^{\rm true})^2 \ge s^2/(K-1)$ with equality at
 $\delta_2^{\rm true}=\dots=\delta_K^{\rm true}=x\in[0,1]$. Minimizing
 $[1+(K-1)x^2]/[1+(K-1)x]$ on $[0,1]$ yields $x^\star=1/(\sqrt{K}+1)$ and
-\eqref{eq:prop1a}. (Note: SIM-6 verifies numerically that pass-1 saturation of
+\eqref{eq:prop1a}. (Note: our multi-sink fluid-bound sweep in Section~\ref{sec:batsim} verifies numerically that pass-1 saturation of
 small-demand $T$ also satisfies \eqref{eq:prop1a}; clamping via $w_{\min}$ or inflated
 $w_Q^{\rm fl}$ lies outside this unclamped hypothesis.) For (b)(i), $\omega_{E_j}=0$
 for all $j$ implies $\delta_{E_j}^{\rm true}=\delta_{E_j}$ ($\Delta\tilde X=0$ vs.\
@@ -519,15 +515,15 @@ $\sum_i(f_i^{\rm EFF}-f_i^{\rm base})=0$, \eqref{eq:fluid-gain} rewrites as
 $\Delta\tilde X = \frac{T_{\rm epoch}}{K}\sum_{i\ne E_j}(\delta_i^{\rm true}-
 \delta_{E_j}^{\rm true})(f_i^{\rm EFF}-f_i^{\rm base})$; either stated condition makes
 every non-$k$ term nonnegative and the $k$ term strictly positive. For (c), let
-$S^\star = \sum_i \delta_i^{\rm true}$, $\theta^\star = (P-\sum_{i\ne E_j} d_i)/
-\delta_{E_j}^{\rm true}$, and rescaled water level $\theta = S^\star\theta^\star$.
-Then $w_k\theta = \delta_k^{\rm true}\theta^\star \ge d_k$ for all $k\ne E_j$ by
-\eqref{eq:prop1c}, while $\sum_k d_k > P$ implies $d_{E_j} > w_{E_j}\theta$; thus
-$\sum_k \min(d_k, w_k\theta)=P$, uniquely solving \eqref{eq:waterfill} and reproducing
+$S^\star = \sum_i \delta_i^{\rm true}$, $\nu^\star = (P-\sum_{i\ne E_j} d_i)/
+\delta_{E_j}^{\rm true}$, and rescaled water level $\nu = S^\star\nu^\star$.
+Then $w_k\nu = \delta_k^{\rm true}\nu^\star \ge d_k$ for all $k\ne E_j$ by
+\eqref{eq:prop1c}, while $\sum_k d_k > P$ implies $d_{E_j} > w_{E_j}\nu$; thus
+$\sum_k \min(d_k, w_k\nu)=P$, uniquely solving \eqref{eq:waterfill} and reproducing
 the greedy optimum $\tilde X^\star$.\hfill$\square$
 
-During pure idle stalls ($\Delta E_k=\Delta W_k=0$), both $\dot E_k$ and $\dot W_k$
-decay by $(1-\gamma)$, keeping $r_k$ bounded until $\hat{\dot W}_k\le\epsilon_{\rm
+During pure idle stalls ($\Delta E_k=\Delta W_k=0$), both $\bar E_k$ and $\bar W_k$
+decay by $(1-\gamma)$, keeping $r_k$ bounded until $\hat W_k\le\epsilon_{\rm
 work}$ reverts to $\pi_k$. Under active retry waste ($\Delta E_k=0, \Delta W_k>0$),
 $\tilde w_k$ drops immediately at epoch~1 if never ACKed---or decays smoothly if
 previously ACKed---to $w_{\min}=0.02$, detecting recovery within $O(1/\gamma)=8$ epochs.
@@ -573,11 +569,11 @@ in \eqref{eq:bridge}), with $w_{\min}=0.02$\,epoch/core$\cdot$s and baseline $H=
 \label{sec:engine}
 Both simulation and the Go gateway invoke one stateless, deterministic engine verified
 across 84 golden vectors (including dead-from-start sink, cold-start
-$\hat{\dot W}_k=0$, and saturation cases) to within $\le 1$\,ULP
+$\hat W_k=0$, and saturation cases) to within $\le 1$\,ULP
 ($1.11\times 10^{-16}$). Algorithm~\ref{alg:weights} implements
 \eqref{eq:rk}--\eqref{eq:wnorm} using code guard $\epsilon_{\rm work}=10^{-12}$ for
 offered, work, and slow-query thresholds (callers pass $w_Q^{\rm fl}=0$ when
-$\hat{\dot V}_Q^{\rm off,slow}\le\epsilon_{\rm work}$). Algorithm~\ref{alg:alloc}
+$\hat V_Q^{\rm off,slow}\le\epsilon_{\rm work}$). Algorithm~\ref{alg:alloc}
 solves \eqref{eq:waterfill} in at most $K$ passes using allocation guard
 $\epsilon_{\rm alloc}=10^{-15}$ (matching the Go and Python implementations).
 
@@ -586,21 +582,21 @@ $\epsilon_{\rm alloc}=10^{-15}$ (matching the Go and Python implementations).
 \label{alg:weights}
 \footnotesize
 \begin{algorithmic}[1]
-\Require Bias-corrected rates $(\hat{\dot V}_k^{\rm off}, \hat{\dot E}_k, \hat{\dot W}_k)$, priors $\pi_k$ ($k\in\mathcal{C}$); floors $w_{\min}, w_Q^{\rm fl}$; guard $\epsilon_{\rm work}=10^{-12}$
+\Require Bias-corrected rates $(\hat V_k^{\rm off}, \hat E_k, \hat W_k)$, priors $\pi_k$ ($k\in\mathcal{C}$); floors $w_{\min}, w_Q^{\rm fl}$; guard $\epsilon_{\rm work}=10^{-12}$
 \Ensure Normalized weights $(w_k)_{k\in\mathcal{C}}$
 \For{$k \in \mathcal{C}$}
-  \If{$\hat{\dot V}_k^{\rm off} \le \epsilon_{\rm work}$}
+  \If{$\hat V_k^{\rm off} \le \epsilon_{\rm work}$}
     \State $\tilde w_k \gets 0$ \Comment{No offered demand}
   \Else
-    \If{$\hat{\dot W}_k > \epsilon_{\rm work}$}
-      \State $r_k \gets \hat{\dot E}_k / \hat{\dot W}_k$ \Comment{D1 fix: $0$ if dead}
+    \If{$\hat W_k > \epsilon_{\rm work}$}
+      \State $r_k \gets \hat E_k / \hat W_k$ \Comment{D1 fix: $0$ if dead}
     \Else
       \State $r_k \gets \pi_k$ \Comment{Cold-start prior}
     \EndIf
-    \State $\tilde w_k \gets \max\!\left(w_{\min},\, r_k / \hat{\dot V}_k^{\rm off}\right)$
+    \State $\tilde w_k \gets \max\!\left(w_{\min},\, r_k / \hat V_k^{\rm off}\right)$
   \EndIf
 \EndFor
-\If{$\hat{\dot V}_Q^{\rm off} > \epsilon_{\rm work}$ \textbf{and} $w_Q^{\rm fl} > \tilde w_Q$}
+\If{$\hat V_Q^{\rm off} > \epsilon_{\rm work}$ \textbf{and} $w_Q^{\rm fl} > \tilde w_Q$}
   \State $\tilde w_Q \gets w_Q^{\rm fl}$ \Comment{Query floor pre-norm.}
 \EndIf
 \State $S \gets \sum_{k\in\mathcal{C}} \tilde w_k$; \textbf{if} $S \le 0$ \textbf{then return} $(1/K,\dots,1/K)$
@@ -641,7 +637,7 @@ $\epsilon_{\rm alloc}=10^{-15}$ (matching the Go and Python implementations).
 Algorithm~\ref{alg:epoch} runs every $T_{\rm epoch}=500$\,ms on Jetson Nano. It
 tracks online egress cost $\hat c_{E_j}$ ($\alpha=0.15$) per attempt, snapshots all
 counters under one lock, enforces CPU-time budgets $B_k=f_k T_{\rm epoch}$ via pinned
-OS threads reading \textsc{ThreadCPU}() (excluding blocking I/O wait, with a
+OS threads reading ThreadCPU() (excluding blocking I/O wait, with a
 $0.5$-batch lookahead that stops dispatching a sink once remaining CPU budget falls
 below $0.5\,\hat c_{E_j}$ to bound per-attempt RSA-3072 overruns), gates queries
 against $B_Q$ before execution, and transfers unused $B_T^{\rm sur}+B_Q^{\rm sur}$
@@ -650,50 +646,47 @@ $\sum_k B_k \le PT_{\rm epoch}$. On the physical gateway, runtime urgency and
 starvation-insurance floors remain enabled (a one-epoch urgency floor for queued $T$,
 plus an $\epsilon=0.02$ floor after $S_{\max}=5$ unserved epochs, suppressed for
 circuit-broken or AIMD-throttled sinks); Batsim runs disable these optional floors to
-isolate pure water-filling. Phase~3 HIL CSVs were collected on a pre-patch commit
-where the slow query EWMA was cold-seeded on its first nonzero epoch prior to bias
-correction (residual $\le 4.8\%$ at $t=60$\,s, decaying below $0.05\%$ mid-run);
-removing the cold-seed aligns Go and Python identically with \eqref{eq:ewma}--\eqref{eq:qfloor}
-and shifts 30-seed Batsim SIM-1 means by at most $0.00015$. Repository HEAD
-also applies SQLite WAL and busy-timeout pragmas via DSN connection parameters across
-all pooled connections and checks every insert, ring-trim, and commit error before
-incrementing $e_{j,{\rm crt}}$ or crediting $s_T$ (re-queuing the flush batch on
-failure; Section~\ref{sec:objective}).
+isolate pure water-filling. The unified gateway runtime aligns Go and Python
+identically with \eqref{eq:ewma}--\eqref{eq:qfloor}, applies SQLite WAL and
+busy-timeout pragmas via DSN connection parameters across all pooled connections,
+and checks every insert, ring-trim, and commit error before incrementing
+$e_{j,{\rm crt}}$ or crediting $s_T$ (re-queuing the flush batch on failure;
+archived pre-patch sweeps are documented in Appendix~C).
 
 To eliminate synchronous epoch stretching and unify EFF's adaptive weighting with
-AIMD's retry-waste suppression, our patched HEAD~v2 runtime adds two embedded
-mechanisms. First, a \emph{dynamic epoch-deadline guard} stops dispatching new
+AIMD's retry-waste suppression, the gateway runtime incorporates two embedded
+mechanisms. First, a dynamic epoch-deadline guard stops dispatching new
 egress attempts once remaining wall-clock time falls below
 $\lceil M_{\rm act}/C_{\rm cpu}\rceil \hat c_{E_j} + 5$\,ms (with per-goroutine
 single-sink share capped at $0.90\,T_{\rm epoch}$ when $C_{\rm cpu}>1$), keeping
-mean realized periods at $501$--$504$\,ms ($\text{p50}=499.7$--$500.0$\,ms,
-$\text{p95}=503$--$530$\,ms, with rare $>1$\,s tail spikes in $0.03\%$--$0.37\%$
-of epochs caused by SQLite microSD WAL auto-checkpoint \texttt{fsync()}; Appendix~F)
-while logging per-epoch $\Delta t$ and Go GC stop-the-world pause deltas
-(\texttt{runtime.MemStats.PauseTotalNs}).
+median realized periods at $499.7$--$500.0$\,ms ($\text{p95}=503$--$530$\,ms, with
+rare $>1$\,s tail spikes in $0.01\%$--$0.37\%$ of epochs caused by synchronous
+SQLite microSD WAL auto-checkpoint fsync(); Appendix~F) while logging
+per-epoch $\Delta t$ and Go GC stop-the-world pause deltas
+(runtime.MemStats.PauseTotalNs).
 
-Second, \emph{contention-gated hybrid EFF+AIMD} retains EFF's 1-ULP weights
+Second, contention-gated hybrid EFF+AIMD retains EFF's 1-ULP weights
 (Algorithm~\ref{alg:weights}) and water-filling allocator (Algorithm~\ref{alg:alloc})
 while gating per-sink egress demand $W_{E_j}$ before Algorithm~\ref{alg:alloc}
 (line~9 of Algorithm~\ref{alg:epoch}). Let $W_{\rm raw}=\sum_{k\in\mathcal{C}} W_k^{\rm raw}$
 denote total uncapped pending CPU work and
 $W_{{\rm other},j} = W_{\rm raw} - n_j^{\rm raw}\hat c_{E_j}$ the demand of all
 classes other than sink $E_j$. Each epoch, sink $E_j$ counts terminal responses
-$(a_j, n_j)$ (ACKs, NACKs), forms $\rho_j=n_j/(a_j+n_j)$ when $a_j+n_j>0$,
+$(a_j, n_j)$ (ACKs, NACKs), forms $\eta_j=n_j/(a_j+n_j)$ when $a_j+n_j>0$,
 and updates its concurrency cap $c_j^{\rm cap}(t)\in[c_{\min}, 16]$ (distinct from
 the static credit window $\kappa$):
 \begin{equation}
 c_j^{\rm cap}(t{+}1) =
 \begin{cases}
-\max(c_{\min},\lfloor c_j^{\rm cap}(t)/2\rfloor), & a_j{+}n_j{>}0,\rho_j{\ge}\theta_{\rm NACK},\\
-\min(16,c_j^{\rm cap}(t){+}\delta_{\rm inc}), & a_j{>}0,\rho_j{<}\theta_{\rm NACK},\\
+\max(c_{\min},\lfloor c_j^{\rm cap}(t)/2\rfloor), & a_j{+}n_j{>}0,\eta_j{\ge}\theta_{\rm NACK},\\
+\min(16,c_j^{\rm cap}(t){+}\delta_{\rm inc}), & a_j{>}0,\eta_j{<}\theta_{\rm NACK},\\
 c_j^{\rm cap}(t), & \text{otherwise},
 \end{cases}
 \label{eq:eff_aimd}
 \end{equation}
 with $\theta_{\rm NACK}=0.15$, $\delta_{\rm inc}=2$, and $c_{\min}=2$ (unified across
-SIM-1, SIM-4, SIM-7, and hardware HIL to absorb live WAN RTT jitter). Crucially,
-the cap binds \emph{only under CPU contention}: if
+all multi-sink simulation and hardware experiments to absorb live WAN RTT jitter). Crucially,
+the cap binds only under CPU contention: if
 $W_{{\rm other},j}\ge 0.65\,P T_{\rm epoch}$, sink demand is capped to
 $\min(n_j^{\rm raw},c_j^{\rm cap})\hat c_{E_j}$ (so Algorithm~\ref{alg:alloc} and
 Algorithm~\ref{alg:epoch}'s work-conserving surplus transfer automatically redirect
@@ -702,11 +695,12 @@ $c_j^{\rm cap}$ is bypassed and reset to $16$, guaranteeing zero false throttlin
 uncontended light-load or lightweight-crypto workloads. The $0.65$ gate separates
 underloaded regimes ($0.48P$, where other classes stay well below $65\%$ of $P$) from
 saturated regimes ($0.80P$--$1.05P$, where $T+Q+E_{\rm healthy}$ exceeds $65\%$ of $P$);
-when uncontended or lossless ($\rho_j<\theta_{\rm NACK}$), EFF+AIMD reduces identically
-to EFF and inherits Proposition~\ref{prop:gap}. Our SOTA
-\emph{Lyapunov DPP} baseline~\cite{neely2010} uses dimensionless queue weights
-$(V+q_k^{\rm norm})r_k/\hat{\dot V}_k^{\rm off}$ ($V=1.0$) with a virtual
-query-SLA queue $Z_Q$ (exact equations in Appendix~B).
+when uncontended or lossless ($\eta_j<\theta_{\rm NACK}$), EFF+AIMD reduces identically
+to EFF and inherits Proposition~\ref{prop:gap}. Our
+queue-only Lyapunov DPP baseline~\cite{neely2010} represents channel-unaware
+backpressure using dimensionless queue weights $(V+q_k^{\rm norm})r_k/\hat V_k^{\rm off}$
+($V=1.0$, without explicit $\hat q_j$ feedback) and a virtual query-SLA queue $Z_Q$
+(exact equations in Appendix~B).
 
 \begin{algorithm}[t]
 \caption{Per-Epoch Gateway Loop and Quota Enforcement}
@@ -718,25 +712,25 @@ query-SLA queue $Z_Q$ (exact equations in Appendix~B).
 \While{gateway running}
   \State Wait for next $T_{\rm epoch}$ tick; estimate pending demands $W_k$
   \State Lock; snapshot $(V_k^{\rm off}, E_k, W_k^{\rm tot}, q_{\rm ans}, q_{\rm rej}, q_{\rm late}, a_j, n_j)$; unlock
-  \State Compute $\Delta V_k^{\rm off}, \Delta E_k, \Delta W_k$; update EWMAs \eqref{eq:ewma} and $\dot V_Q^{\rm off,slow}$
-  \State $t\gets t+1$; bias-correct to $(\hat{\dot V}_k^{\rm off}, \hat{\dot E}_k, \hat{\dot W}_k, \hat{\dot V}_Q^{\rm off,slow})$
-  \State \textbf{if} $\hat{\dot V}_Q^{\rm off,slow}>\epsilon_{\rm work}$ \textbf{then} $w_Q^{\rm fl}\gets \pi_Q/\hat{\dot V}_Q^{\rm off,slow}$ \textbf{else} $w_Q^{\rm fl}\gets 0$
-  \State $w \gets \textsc{Alg.~\ref{alg:weights}}(\hat{\dot V}^{\rm off}, \hat{\dot E}, \hat{\dot W}, \pi, w_{\min}, w_Q^{\rm fl}, \epsilon_{\rm work})$
+  \State Compute $\Delta V_k^{\rm off}, \Delta E_k, \Delta W_k$; update EWMAs \eqref{eq:ewma} and $\bar V_Q^{\rm off,slow}$
+  \State $t\gets t+1$; bias-correct to $(\hat V_k^{\rm off}, \hat E_k, \hat W_k, \hat V_Q^{\rm off,slow})$
+  \State \textbf{if} $\hat V_Q^{\rm off,slow}>\epsilon_{\rm work}$ \textbf{then} $w_Q^{\rm fl}\gets \pi_Q/\hat V_Q^{\rm off,slow}$ \textbf{else} $w_Q^{\rm fl}\gets 0$
+  \State $w \gets \text{Alg.}~\ref{alg:weights}(\hat V^{\rm off}, \hat E, \hat W, \pi, w_{\min}, w_Q^{\rm fl}, \epsilon_{\rm work})$
   \State \textbf{if} EFF+AIMD \textbf{then} \textbf{for each} sink $j$: update $c_j^{\rm cap}$ via \eqref{eq:eff_aimd}; if $W_{{\rm other},j}\ge 0.65\,PT_{\rm epoch}$ cap $W_{E_j}\gets\min(n_j^{\rm raw}, c_j^{\rm cap})\hat c_{E_j}$, else $c_j^{\rm cap}\gets 16$
-  \State $f \gets \textsc{Alg.~\ref{alg:alloc}}(W/T_{\rm epoch}, w, P, \epsilon_{\rm alloc})$; $B_k \gets f_k T_{\rm epoch}$
-  \State Set $B_T, B_Q$ on pinned threads metered by \textsc{ThreadCPU}()
+  \State $f \gets \text{Alg.}~\ref{alg:alloc}(W/T_{\rm epoch}, w, P, \epsilon_{\rm alloc})$; $B_k \gets f_k T_{\rm epoch}$
+  \State Set $B_T, B_Q$ on pinned threads metered by ThreadCPU()
   \State Drain queued $T$; compute residual $B_k^{\rm rem}, W_k^{\rm rem}$ ($k\in\{T,Q\}$)
   \If{work-conserving}
-    \State Transfer $B_T^{\rm sur}+B_Q^{\rm sur}$ to active sinks $B_{E_j}$ ($\propto w_{E_j}$); deduct from $B_T, B_Q$
+    \State Transfer $B_T^{\rm sur}+B_Q^{\rm sur}$ to active uncapped/headroom-limited sinks $B_{E_j}$ ($\propto w_{E_j}$, bounded by $c_j^{\rm cap}\hat c_{E_j}$); deduct from $B_T, B_Q$
   \EndIf
-  \State Dispatch sinks $E_j$ in parallel goroutines until \textsc{ThreadCPU}() reaches $B_{E_j}$ (0.5-batch lookahead), wall clock reaches \texttt{epochDeadline}, or $\text{inflight}_j=\min(\kappa, c_j^{\rm cap})$; update $\hat c_{E_j}$ ($\alpha=0.15$)
+  \State Dispatch sinks $E_j$ in parallel goroutines until ThreadCPU() reaches $B_{E_j}$ (0.5-batch lookahead), wall clock reaches epochDeadline, or $\text{inflight}_j=\min(\kappa, c_j^{\rm cap})$; update $\hat c_{E_j}$ ($\alpha=0.15$)
   \State Lock; add CPU deltas to $W_k^{\rm tot}$; log $(e_{j,{\rm ttl}}, e_{j,{\rm crt}}, n_{\rm WAL}, \Delta t, \text{GC})$; unlock
 \EndWhile
 \end{algorithmic}
 \end{algorithm}
 
 Algorithm~\ref{alg:ack} filters echoed self-publications (via tracked message IDs
-in the gateway ingest path), performs atomic primary-key \textsc{LedgerDelete} on
+in the gateway ingest path), performs atomic primary-key LedgerDelete on
 committed ACKs only, credits utility iff $n_{\rm del}=1$, decrements
 $\text{inflight}_j$ on ACK, NACK, or timeout, and retains SQLite WAL rows on 15\,s RAM
 retry TTL expiry. Scheduler time/state complexity is strictly $O(K^2)$/$O(K)$ (at most
@@ -749,14 +743,14 @@ $10$ inner iterations for $K=4$); each ACK executes one $O(\log N_j)$ indexed de
 \begin{algorithmic}[1]
 \Require Event $(\text{type}, j, \text{id}, \text{bytes}, \text{samples})$, self-published ID set
 \If{$\text{id}$ is an echoed self-publication} \Return \EndIf
-\If{$\text{type} = \textsc{ACK}$}
-  \State $n_{\rm del} \gets \textsc{LedgerDelete}(\text{ledger}_j, \text{id})$
+\If{$\text{type} = ACK$}
+  \State $n_{\rm del} \gets LedgerDelete(\text{ledger}_j, \text{id})$
   \If{$n_{\rm del} = 1$}
     \State Lock; $E_{E_j}\!\gets\!E_{E_j}+\text{bytes}\cdot u_{E_j}$; $\text{inflight}_j\!\gets\!\max(0,\text{inflight}_j-1)$
     \State \textbf{if} coupled single-sink \textbf{then} $E_T\gets E_T+\text{samples}\cdot u_T$
     \State Unlock \Comment{Duplicate QoS-1 ACKs give $n_{\rm del}=0$}
   \EndIf
-\ElsIf{$\text{type}\in\{\textsc{NACK}, \textsc{Timeout}\}$}
+\ElsIf{$\text{type}\in\{NACK, Timeout\}$}
   \State Lock; $\text{inflight}_j\gets\max(0,\text{inflight}_j-1)$
   \If{age $< 15$\,s TTL} re-queue in RAM for $E_j$ \Comment{WAL retained}
   \Else\ drop from RAM; $e_{j,{\rm ttl}}\gets e_{j,{\rm ttl}}+1$ \Comment{WAL retained}
@@ -780,22 +774,54 @@ ablations, and sim-to-hardware reconciliation.
 \begin{figure*}[!t]
 \centering
 \includegraphics[width=\textwidth]{figures/f1-architecture.pdf}
-\caption{Three-tier IIoT testbed separating synthetic load generation (lg-x86, HIL-1--5, 7, 8), three live ESP32 boards (HIL-6), and recorded ESP32-S3 trace replay (Section~\ref{sec:sim}), feeding two independent WAN egress sinks with closed-loop terminal ACKs, backend rejection (Bernoulli NACKs, $q$), or kernel tc netem.}
+\caption{Three-tier IIoT testbed separating synthetic load generation (lg-x86), three live ESP32 boards, and recorded ESP32-S3 trace replay (Section~\ref{sec:sim}; scenarios defined in Table~\ref{tab:scenarios}), feeding two independent WAN egress sinks with closed-loop terminal ACKs, backend rejection (Bernoulli NACKs, $q$), or kernel tc netem.}
 \label{fig:arch}
 \end{figure*}
 
-\subsection{Experimental testbed and methodology}
+\subsection{Experimental testbed, scenarios, and methodology}
 \label{sec:testbed}
-Figure~\ref{fig:arch} and Table~\ref{tab:testbed} summarize the testbed and its
-three distinct traffic sources: recorded single-board ESP32-S3 traces from Hanoi
-(used for decoupled replay), live concurrent streaming from three physical ESP32
-boards in HIL-6, and deterministic TLS batch generation (lg-x86) backed by
+Table~\ref{tab:scenarios} defines every simulation (SIM-1--SIM-7) and multi-sink
+hardware campaign (HIL-1--HIL-8b and Outage-Cont.) referenced throughout this
+section. Figure~\ref{fig:arch} and Table~\ref{tab:testbed} summarize the testbed
+and its three distinct traffic sources: recorded single-board ESP32-S3 traces from
+Hanoi (used for decoupled replay), live concurrent streaming from three physical
+ESP32 boards (HIL-6), and deterministic TLS batch generation (lg-x86) backed by
 durable commit ACKs for all remaining multi-sink runs. A subtle scaling gap separates
 simulation from hardware: in Batsim, simulated job costs inflate the query-floor
 ratio $w_Q^{\rm fl}$ far above physical density, pinning query satisfaction near
 unity in SIM-1, whereas Jetson HIL enforces physical density and exposes the actual
 query-rejection ($Q_{\rm rej}$) trade-off visible in
 Tables~\ref{tab:d2_batsim}--\ref{tab:d2_hil}.
+
+\begin{table*}[!t]
+\centering
+\scriptsize
+\renewcommand{\arraystretch}{0.95}
+\setlength{\tabcolsep}{3.0pt}
+\caption{Summary of Multi-Sink Simulation (SIM-1--SIM-7) and Hardware-in-the-Loop (HIL-1--HIL-8b, Outage-Cont.) Scenarios.}
+\label{tab:scenarios}
+\begin{tabular}{@{}L{2.25cm}L{2.55cm}L{8.80cm}L{2.00cm}@{}}
+\toprule
+Scenario ID & Platform / Workload & Configuration and Evaluation Purpose & Scale ($n$) \\
+\midrule
+\textbf{SIM-1} & Batsim / SimGrid & Primary multi-sink benchmark ($K=4$, $0.80P$, alternating 60\,s $q=0.40$ NACKs; 19 policies incl.\ fair-hyperparameter AIMD/B10) & $n=30$ seeds \\
+\textbf{SIM-2 / SIM-3} & Batsim / SimGrid & Dead-from-start $E_1$ ($q=0$) regression proof (SIM-2) and 8-config AIMD ($\theta_{\rm NACK}, c_{\min}, \delta_{\rm inc}$) sweep (SIM-3) & $n=10$ (880 runs) \\
+\textbf{SIM-4} & Batsim / SimGrid & Dense 30-cell operating envelope across loads $\{0.48, 0.65, 0.80, 0.92, 1.05\}P$ and $q\in\{0.30..1.00\}$ & $n=10$/cell \\
+\textbf{SIM-5 / SIM-6} & Batsim / SimGrid & Four-weight sensitivity (SIM-5) and fluid-limit LP ratio / Proposition~1(a,c) audit across 20 degraded cells (SIM-6) & $n=10$--$30$ \\
+\textbf{SIM-7} & Batsim / SimGrid & Hyperparameter sensitivity over EWMA $\gamma$, fault period $\{30,60,120\}$\,s, $T_{\rm epoch}\in\{250,500,1000\}$\,ms, and gate $\tau_{\rm gate}$ & $n=5$/point \\
+\midrule
+\textbf{HIL-1} & Jetson Nano (1 core) & Primary multi-sink hardware benchmark ($0.80P$, RSA-3072, alternating 60\,s $q=0.40$ NACKs; 11 primary + 2 fair-param + async-WAL) & $n=10$ (135 runs) \\
+\textbf{HIL-2a / 2b / 2c} & Jetson Nano (1 core) & Load/loss boundary sweeps: $0.80P, q=0.70$ (2a), light-load $0.50P, q=0.50$ (2b, clean $n=8$), heavy-loss $0.80P, q=0.20$ (2c) & $n=6$--$8$ \\
+\textbf{HIL-3a / 3b} & Jetson Nano (1 core) & Lightweight-crypto zero-gain boundaries: Ed25519 ($1.73$\,ms, 3a) and ECDSA-P256 ($1.83$\,ms, 3b) at $0.80P, q=0.40$ & $n=6$/arm \\
+\textbf{HIL-4} & Jetson Nano (1 core) & Permanent dead sink ($E_1$ at $q=0.0$ from $t=0$, $E_2$ healthy at $q=1.0$) verifying immediate de-weighting and AIMD parity & $n=8$ (24 runs) \\
+\textbf{HIL-5} & Jetson Nano (1 core) & Kernel-level WAN packet loss via tc netem (20\% loss, $120\pm 30$\,ms delay, 5\% reorder; TCP I/O-wait retries, low $\omega_E$) & $n=8$ (32 runs) \\
+\textbf{HIL-6} & Jetson + 3 ESP32s & Live multi-sensor hardware benchmark: three physical ESP32 boards streaming over LAN under alternating $q=0.40$ NACKs & $n=8$ (32 runs) \\
+\textbf{HIL-7} & Jetson Nano (2 cores) & Surplus-core boundary ($C_{\rm cpu}=2$): evaluates dual-core epoch guard and TOST $\pm 1\%$ equivalence vs.\ equal split & $n=10$ (20 runs) \\
+\textbf{HIL-8a / 8b} & Jetson Nano (1 core) & AIMD parameter sweep at $q=0.40$ (8a, $n=6$) and mild-loss trade-off at $0.80P, q=0.90$ (8b, clean $n=8$) & $n=6$--$8$ \\
+\textbf{Outage-Cont.} & Jetson Nano (1 core) & 15\,min durability stress trace: 5\,min total outage ($q=0.0$) followed by 10\,min restored link ($q=1.0$) at $0.80P$ & $n=1$ (900\,s) \\
+\bottomrule
+\end{tabular}
+\end{table*}
 
 \begin{table}[!t]
 \centering
@@ -804,12 +830,12 @@ Tables~\ref{tab:d2_batsim}--\ref{tab:d2_hil}.
 \setlength{\tabcolsep}{2.4pt}
 \caption{Testbed and Simulation Environment Configuration.}
 \label{tab:testbed}
-\begin{tabular}{@{}L{1.55cm}L{3.35cm}L{3.40cm}@{}}
+\begin{tabular}{@{}L{1.50cm}L{3.35cm}L{3.35cm}@{}}
 \toprule
 Component & Hardware/software & Role and configuration \\
 \midrule
-Sensor nodes & 3 ESP32 boards (ESP-IDF 6.1.1); x86 load gen.\ (lg-x86) & LAN :1886/:8883 live (HIL-6); isolated TLS :8884 synthetic (HEAD~v2) \\
-Edge gateway & Jetson Nano ($4\times$A57, 1.48\,GHz, 4\,GB, L4T R32.7.6, Linux 4.9) & Go 1.27.4, SQLite WAL, $T_{\rm epoch}=500$\,ms, $C_{\rm cpu}\in\{1,2\}$ (core 0 / 2--3) \\
+Sensor nodes & 3 ESP32 boards (ESP-IDF 6.1.1); x86 load gen.\ (lg-x86) & LAN :1886 / TLS :8883 live (HIL-6); isolated TLS :8884 synthetic (clean runtime) \\
+Edge gateway & Jetson Nano ($4\times$A57, 1.48\,GHz, 4\,GB, L4T R32.7.6, Linux 4.9) & Go 1.27.4, SQLite WAL, $T_{\rm epoch}=500$\,ms, $R_C=c_{\rm ctl}=0.05$, $P=0.90/1.90$ for $C_{\rm cpu}=1/2$ (core 0 / 2--3) \\
 Stress host & Intel Core i5-12500H, 1 pinned core & Gzip-9/HMAC and CPU-bound spool stress tests \\
 Brokers & Mosquitto 1.4.15 (Jetson, pinned core 1); 2.1.4 (WAN) & Core-isolated LAN ingest; WAN TLS :18883 QoS-1 ACK/NACK path \\
 Backend & Go + PG 16.16 / TSDB 2.32.1 (Fedora~44) & Durable commit before ACK; fault API for sweeps \\
@@ -832,7 +858,7 @@ setup faults were voided prior to analysis and cleanly re-run, with zero
 post-analysis exclusions (any outlier sensitivity check is reported separately
 alongside the complete-sample result; Appendix~F).
 
-Phase~3 HIL blocks randomize policy order after warm-up and evaluate an exact
+HIL blocks randomize policy order after warm-up and evaluate an exact
 $2.00$-cycle post-warmup window ($[60, 300]$\,s) via counter-delta approximations to
 \eqref{eq:xtilde} (any brief in-flight boundary spillover largely cancels across two
 full alternating cycles). Inference uses exact paired sign-flip permutation tests
@@ -854,18 +880,18 @@ ratios and tails (Appendix~E, Tables~A-VI--A-VIII).
 Policy & Weight or control rule (hyperparameters) \\
 \midrule
 Equal split (B1) & $w_k = 1/K$ (uniform share) \\
-Offered-rate (B2) & $w_k \propto (u_k/\hat c_k)/\hat{\dot V}_k^{\rm off}$, floor $w_Q^{\rm fl}$ (assumes $q_j\equiv 1$) \\
+Offered-rate (B2) & $w_k \propto (u_k/\hat c_k)/\hat V_k^{\rm off}$, floor $w_Q^{\rm fl}$ (assumes $q_j\equiv 1$) \\
 EEVDF-clamp (B3) & Virtual-deadline, 10\,ms slice, lag $\pm 10$\,ms, B6 weights \\
 $\text{WF}^2\text{Q}+$-clamp (B4) & Start/finish virtual tags, 10\,ms slice, B6 weights \\
 Fixed priority (B5) & $Q \succ T \succ E_j$; $f_Q^{\rm res}=0.45P$, equal across $E_j$ \\
 Static-tuned (B6) & Frozen weights $(0.10, 0.25, 0.25, 0.40)$ for $(T, E_1, E_2, Q)$ \\
 Breaker (B7-WC) & Equal split + per-sink breaker (3 fails; 2\,s--16\,s backoff) reallocating tripped budget \\
 AIMD pacing (B8) & B6 weights + per-sink cap $[1, 16]$ (halve on any-1 NACK, min~1; $+1$/clean ep) \\
-AIMD ($\theta=0.15$) & B6 weights + rate-threshold halving ($\rho_j\ge 0.15$, $c_{\min}=1$, $+1$/clean ep) \\
+AIMD ($\theta=0.15$) & B6 weights + rate-threshold halving ($\eta_j\ge 0.15$, $c_{\min}=1$, $+1$/clean ep; $c_{\min}=2, +2$/ep also ablated) \\
 AIMD-rate (B8-rate) & B8 with $+2$/clean epoch, any-1 halving (best SIM-3 mean; $\theta_{\rm NACK}$ and $c_{\min}$ swept in Batsim and HIL-8) \\
 Exp.\ backoff (B9) & Per-batch $\min(8\,\text{s}, 0.5\,\text{s}\cdot 2^{a-1})\cdot U[0.5, 1.5]$ over B1 (HIL-1) or B1/B6 (SIM-1 only) \\
-B2-$\hat q$ (B10) & B2 scaled by per-epoch delta EWMA $\hat q_j$ ($\gamma=0.125$, init $1.0$, floor $0.01$) \\
-Lyapunov DPP & Dimensionless Drift-Plus-Penalty~\cite{neely2010} ($V=1.0$, virtual query-SLA queue $Z_Q$, normalized by $c_k\lambda_k$) \\
+B2-$\hat q$ (B10) & B2 scaled by per-epoch delta EWMA $\hat q_j$ ($\gamma=0.125$, init $1.0$, floor $0.01$; B10+AIMD adds Eq.~\eqref{eq:eff_aimd}) \\
+Queue-only DPP & Channel-unaware Drift-Plus-Penalty~\cite{neely2010} ($V=1.0$, virtual query-SLA queue $Z_Q$, normalized by $P T_{\rm epoch}$ for $T,E_j$ and $\lambda_Q T_{\rm epoch}$ for $Q$, no $\hat q_j$) \\
 \midrule
 \textbf{Eff.\ return (EFF)} & $w_k$ via \eqref{eq:rk}--\eqref{eq:wnorm} (Alg.~\ref{alg:weights}), floor $w_Q^{\rm fl}$ \\
 \textbf{EFF+AIMD (hybrid)} & EFF weights + contention-gated per-sink AIMD ($\theta_{\rm NACK}=0.15$, $+2$/ep, $c_{\min}=2$; $c_{\min}=1$ ablated in SIM-1) \\
@@ -877,10 +903,10 @@ Lyapunov DPP & Dimensionless Drift-Plus-Penalty~\cite{neely2010} ($V=1.0$, virtu
 \label{sec:sim}
 To isolate single-sink behavior before multi-sink evaluation, Go schedsim
 compares EFF against prior-weighted static fair ($w_k\propto\pi_k$), explicitly a
-\emph{weak baseline} lacking offered-rate normalization (full five-suite and
+weak baseline lacking offered-rate normalization (full five-suite and
 41-policy metrics appear in Appendix~A, Table~A-I). Paired with semantic coalescing,
 EFF achieves substantial decoupled backlog-drainage gains, remains positive across
-1,200--3,200 \emph{virtual traffic sources} (parameterized from ESP32-S3 traces and
+1,200--3,200 virtual traffic sources (parameterized from ESP32-S3 traces and
 multiplexed onto one gateway), and wins most recorded ESP32-S3 replays. Conversely,
 on history-only streams where coalescing is disabled and $\omega_E=0$,
 Proposition~\ref{prop:gap}(b)'s necessary conditions fail and EFF yields no gain
@@ -892,12 +918,13 @@ supporting \eqref{eq:bridge}.
 Coupling Batsim~4.2.1~\cite{dutot2016batsim} / SimGrid~3.35~\cite{casanova2014simgrid}
 to the 1-ULP engine (with the D1 fix and bias-corrected EWMA) evaluates alternating
 60\,s degraded phases across two sinks ($q=0.40$, Table~\ref{tab:d2_batsim}). Pure
-EFF outperforms all ten non-AIMD, backoff, breaker, and Lyapunov DPP baselines
-on every seed and narrowly edges B10 ($p_{\rm Holm}=0.0016$), while
+EFF outperforms all ten non-AIMD, backoff, breaker, and queue-only Lyapunov DPP baselines
+on every seed and narrowly edges B10 ($26/30$ seeds, $p_{\rm raw}=0.0001$), while
 \textbf{EFF+AIMD} ($c_{\min}=2$) achieves \textbf{rank~\#1 overall}
-($0.8290\pm 0.0015$), beating B8-rate ($0.8218$), rate-threshold AIMD ($0.8147$),
-pure EFF ($+2.12\%$), and Lyapunov DPP ($+7.89\%$, $p=0.0001$). Notably, our
-dimensionless Lyapunov DPP baseline matches EFF on lossless ($0.8841$ at $q=1.00$)
+($0.8290\pm 0.0015$), beating all 16 primary baselines ($p_{\rm Holm}=0.0016^*$),
+including B8-rate ($0.8218$), rate-threshold AIMD ($0.8147$),
+pure EFF ($+2.12\%$), and queue-only Lyapunov DPP ($+7.89\%$). Notably, our
+dimensionless queue-only Lyapunov DPP baseline matches EFF on lossless ($0.8841$ at $q=1.00$)
 and underloaded ($0.9993$ at $0.48P$) regimes, confirming a well-calibrated SOTA
 implementation that degrades specifically when $q<1$ because backlog-weighted drift
 channels CPU into the failing sink. Three further takeaways emerge: (i)~once
@@ -908,13 +935,13 @@ with contention-gated AIMD captures retry-waste suppression without sacrificing
 EFF's adaptive base weights.
 
 Top policies exceed the stationary fluid optimum $\tilde X^\star$ through
-\emph{inter-phase backlog carry-over}: degraded batches retained within the 15\,s
+inter-phase backlog carry-over: degraded batches retained within the 15\,s
 TTL survive the phase flip and drain into spare healthy capacity, remaining below
 the FIFO-pipelined upper bound ($0.8395$). Five auxiliary sweeps in Appendix~B
-(Tables~A-II--A-III) sharpen this picture: \emph{SIM-2} demonstrates D1 work-gating
-from $t=0$; \emph{SIM-3} isolates $c_{\min}$ pinning; \emph{SIM-5} preserves top
-ordering across all four weight vectors; \emph{SIM-6} verifies
-Proposition~\ref{prop:gap}(a,c); and \emph{SIM-7} confirms robustness across EWMA
+(Tables~A-II--A-III) sharpen this picture: SIM-2 demonstrates D1 work-gating
+from $t=0$; SIM-3 isolates $c_{\min}$ pinning; SIM-5 preserves top
+ordering across all four weight vectors; SIM-6 verifies
+Proposition~\ref{prop:gap}(a,c); and SIM-7 confirms robustness across EWMA
 $\gamma\in\{0.0625,0.125,0.25\}$ (spread $<0.0008$), full-cycle fault periods
 $\{30,60,120\}$\,s (half-phase $\{15,30,60\}$\,s), and $T_{\rm epoch}\in\{250,500,1000\}$\,ms
 (where $500$\,ms is optimal and AIMD15 collapses to $0.6749$ at $1{,}000$\,ms while
@@ -943,38 +970,45 @@ B7-WC (breaker) & 0.7720$\pm$0.0113 & 1.000 & 0.598/0.612 & 0.878 & 0.063/0.070 
 EEVDF-clamp (B3) & 0.7718$\pm$0.0018 & 1.000 & 0.529/0.564 & 0.995 & 0.323/0.278 & 0.00\% & $+7.41\%$ & 30/30 & 0.0016$^*$ \\
 $\text{WF}^2\text{Q}+$-clamp (B4) & 0.7715$\pm$0.0016 & 1.000 & 0.530/0.561 & 0.995 & 0.322/0.278 & 0.00\% & $+7.45\%$ & 30/30 & 0.0016$^*$ \\
 B2 (offered-rate) & 0.7692$\pm$0.0018 & 1.000 & 0.521/0.556 & 1.000 & 0.322/0.278 & 0.00\% & $+7.77\%$ & 30/30 & 0.0016$^*$ \\
-Lyapunov DPP & 0.7684$\pm$0.0018 & 1.000 & 0.520/0.554 & 1.000 & 0.322/0.278 & 0.00\% & $+7.89\%$ & 30/30 & 0.0016$^*$ \\
+Queue-only DPP & 0.7684$\pm$0.0018 & 1.000 & 0.520/0.554 & 1.000 & 0.322/0.278 & 0.00\% & $+7.89\%$ & 30/30 & 0.0016$^*$ \\
 B9-B6 (ExpBackoff) & 0.6798$\pm$0.0361 & 1.000 & 0.522/0.558 & 0.639 & 0.323/0.277 & 0.09\% & $+21.95\%$ & 30/30 & 0.0016$^*$ \\
 B6 (static-tuned) & 0.6796$\pm$0.0361 & 1.000 & 0.522/0.557 & 0.639 & 0.323/0.278 & 0.09\% & $+21.98\%$ & 30/30 & 0.0016$^*$ \\
 B9-B1 (ExpBackoff) & 0.5512$\pm$0.0017 & 1.000 & 0.582/0.619 & 0.003 & 0.322/0.278 & 24.79\% & $+50.40\%$ & 30/30 & 0.0016$^*$ \\
 B1 (equal split) & 0.5510$\pm$0.0012 & 1.000 & 0.583/0.618 & 0.003 & 0.321/0.280 & 24.79\% & $+50.45\%$ & 30/30 & 0.0016$^*$ \\
+\midrule
+\multicolumn{10}{@{}l}{\textbf{Matched-hyperparameter ablation ($c_{\min}=2, +2$/ep, $n=30$, $m=2$; same EFF+AIMD reference)}}\\
+B10+AIMD ($c_{\min}=2$)$^\dagger$ & 0.8290$\pm$0.0014 & 1.000 & 0.657/0.659 & 1.000 & 0.094/0.089 & 0.00\% & $-0.00\%$ & 15/30 & 0.962 \\
+AIMD ($\theta=0.15, c_{\min}=2$)$^\dagger$ & 0.8278$\pm$0.0014 & 1.000 & 0.655/0.656 & 1.000 & 0.090/0.090 & 0.00\% & $+0.14\%$ & 23/30 & 0.0008$^*$ \\
 \bottomrule
 \end{tabular}
 \par\vspace{1.5pt}\raggedright\scriptsize
-Rel.\ vs base denotes $(\tilde X_{\rm EFF+AIMD}-\tilde X_{\rm base})/\tilde X_{\rm base}\times 100\%$ (unified with Table~\ref{tab:d2_hil} Panel~A; positive = EFF+AIMD $c_{\min}=2$ higher). $p_{\rm Holm}$ adjusts $m=16$ paired sign-flip tests ($10{,}000$ draws, $p_{\rm raw}=0.0001\Rightarrow p_{\rm Holm}=16\times 0.0001=0.0016^*$); pure EFF independently beats B10 ($26/30$) and all 10 non-AIMD baselines ($30/30$). At $q=0.40$ ($60\%$ NACK $\gg 0.15$), AIMD ($\theta=0.15$) and B8 orig.\ trigger halving identically and coincide at $0.8147\pm 0.0015$.
+Rel.\ vs base denotes $(\tilde X_{\rm EFF+AIMD}-\tilde X_{\rm base})/\tilde X_{\rm base}\times 100\%$ (unified with Table~\ref{tab:d2_hil} Panel~A; positive = EFF+AIMD $c_{\min}=2$ higher). $p_{\rm Holm}$ adjusts $m=16$ primary paired sign-flip tests ($10{,}000$ draws, $p_{\rm raw}=0.0001\Rightarrow p_{\rm Holm}=0.0016^*$); $^\dagger$fair-hyperparameter ablation ($c_{\min}=2, +2$/ep, $m=2$): EFF+AIMD matches B10+AIMD ($0.8290$, $p=0.962$, empirically validating Eq.~\eqref{eq:bridge} without a separate $\hat q_j$ estimator) while still beating static-base AIMD ($\theta=0.15, c_{\min}=2, +2$/ep: $+0.14\%$, $23/30$, $p_{\rm raw}=0.0004$, $p_{\rm Holm}=0.0008^*$). At $q=0.40$ ($60\%$ NACK $\gg 0.15$), AIMD ($\theta=0.15, c_{\min}=1$) and B8 orig.\ coincide at $0.8147\pm 0.0015$.
 \end{table*}
 
-\subsection{RQ2: Multi-sink hardware evaluation (HIL-1--HIL-7)}
+\subsection{RQ2: Multi-sink hardware evaluation (HIL-1--HIL-8b)}
 \label{sec:hil}
 The primary hardware workload executes on one pinned Jetson Nano core with fsynced
 SQLite WAL, float64 telemetry batches, deadline-bounded SQLite analytics, gzip-6
 compression with per-attempt RSA-3072-PSS signing~\cite{rfc8017,fips186_5}
-(reflecting non-repudiation where pre-signed buffers cannot be replayed), and
-alternating backend rejection (Bernoulli NACK) phases.
+(used as a controlled, reproducible per-attempt CPU compute kernel representing
+non-cacheable retry-path work such as TLS/DTLS session renegotiation under WAN
+resets or link-adaptive re-encoding), and alternating backend rejection (Bernoulli
+NACK) phases.
 
 \begin{figure*}[!t]
 \centering
 \includegraphics[width=0.96\textwidth]{figures/f_d2_mechanism.pdf}
-\caption{Patched HEAD~v2 Jetson Nano HIL-1 dynamics for \textbf{EFF+AIMD} ($c_{\min}=2$, \texttt{eff\_aimd-r1}) over exact post-warmup $[60, 300]$\,s ($2.00$ symmetric 120\,s alternating $q=0.40$ cycles, $\text{gap}=0$): (a) contended-class weight shares $w_k/(w_{E_1}+w_{E_2}+w_Q)$, (b) granted CPU $f_k$ (2.5\,s rolling mean), and (c) 5\,s windowed egress waste $\omega_{E_j}$.}
+\caption{Jetson Nano HIL-1 dynamics for \textbf{EFF+AIMD} ($c_{\min}=2$, eff\_aimd-r1) over exact post-warmup $[60, 300]$\,s ($2.00$ symmetric 120\,s alternating $q=0.40$ cycles, $\text{gap}=0$): (a) contended-class weight shares $w_k/(w_{E_1}+w_{E_2}+w_Q)$, (b) granted CPU $f_k$ (2.5\,s rolling mean), and (c) 5\,s windowed egress waste $\omega_{E_j}$.}
 \label{fig:d2_mech}
 \end{figure*}
 
-Table~\ref{tab:d2_hil} contrasts the clean patched-HEAD~v2 HIL-1 campaign ($n=10$,
-11~arms, $2.00$ complete cycles) with legacy Group~A ($2.45$ cycles), demonstrating
-both exact sink symmetry and statistical power ($p_{\rm Holm}=0.0195$).
+Table~\ref{tab:d2_hil} contrasts the primary HIL-1 campaign ($n=10$,
+11~arms, $2.00$ complete cycles) with an earlier baseline group ($2.45$ cycles,
+covering B3--B5), demonstrating exact sink symmetry and statistical power
+($p_{\rm Holm}=0.0195$).
 Figure~\ref{fig:d2_mech} confirms the intended feedback loop: rising waste
 $\omega_{E_j}$ pushes down the degraded sink's contended share and CPU grant while
-shifting budget toward the healthy sink and queries. On clean HEAD~v2
+shifting budget toward the healthy sink and queries. On the unified gateway runtime
 ($\text{LEDGER\_GAP}\in[0,1]$, median $0.0$, $t_{\rm drops}=0$, mean epoch
 $500.9$--$504.1$\,ms, $\text{p50}=499.9$\,ms, $\text{p95}=514.0$\,ms, rare $>1$\,s
 microSD WAL-checkpoint spikes in $0.24\%$ of epochs, mean Go GC pause
@@ -985,7 +1019,7 @@ symmetric $s_{E_1}/s_{E_2}=0.629/0.628$) and \textbf{wins $99/100$ paired blocks
 B10 ($0.7966$, $9/10$), $+0.97\%$ over pure EFF ($0.7945$, $10/10$), $+1.52\%$ over
 rate-threshold AIMD ($\theta=0.15$, $0.7902$), $+1.77\%$ over original AIMD
 ($0.7883$), $+3.85\%$--$6.75\%$ over breaker, static, equal, backoff, and
-offered-rate baselines, and $+7.02\%$ over Lyapunov DPP ($0.7496$). Crucially,
+offered-rate baselines, and $+7.02\%$ over queue-only Lyapunov DPP ($0.7496$). Crucially,
 EFF+AIMD ranks \textbf{\#1 across all four class weight vectors} (Appendix~D,
 Table~A-V(a)), delivers the highest confirmed egress ($\Sigma E_{\rm ack}=3{,}580.9$
 vs.\ $3{,}521.8$ B10 and $3{,}427.2$ AIMD-$\theta 15$), lowest retained WAL backlog
@@ -996,18 +1030,25 @@ relative to pure EFF. Conversely, Appendix Table~A-V(b) shows that pure AIMD
 metrics ($\omega_E=0.113$--$0.117$, $Q_{\rm rej}=4.25\%$--$4.39\%$, p99 $12.8$\,ms,
 and $\Sigma E_k=22{,}403$--$22{,}460$ vs.\ $22{,}364$), reflecting the trade-off
 between maximizing composite $\tilde X$/confirmed ACKs and minimizing retry waste.
+When AIMD hyperparameters are matched identically ($c_{\min}=2, +2$/ep, $n=10$,
+seeds 1001--1010, bottom of Panel~A in Table~\ref{tab:d2_hil}), B10+AIMD ($0.8040$,
+$-0.22\%$, $p=0.242$) and static-base AIMD ($\theta=0.15, c_{\min}=2$: $0.8056$,
+$-0.42\%$, $p=0.148$) reach statistical parity with EFF+AIMD ($0.8022$) at this
+saturated point---empirically validating \eqref{eq:bridge} on hardware without a
+separate $\hat q_j$ estimator, while EFF+AIMD eliminates hand-tuned static B6
+weights and preserves light-load immunity ($+18.50\%$ on HIL-2b) and 30-cell
+envelope robustness.
 
-All 227 clean HEAD~v2 runs (plus 264 pre-patch Phase~3 and 42 HIL-8 runs) record
+All 300 clean Jetson Nano runs (plus archived pre-patch boundary sweeps) record
 zero sensor FIFO drops, locked $1{,}479$\,MHz CPU clock, and $\le 35.0^\circ$C
-thermals (Appendix~F). Whereas the pre-patch Phase~3 binary silently omitted
-$2.4\%$--$6.5\%$ of durable SQLite rows under busy-lock contention (Appendix~C,
-Table~A-IV), our patched HEAD~v2 binary achieves median $\text{LEDGER\_GAP}=0.0$
-across all synthetic campaigns ($\max 1$ in-flight shutdown row on HIL-1/HIL-5/HIL-7,
-exact $0/0/0$ on all 32 HIL-8b runs and the 15\,min outage-recovery trace). Using
+thermals (Appendix~F), achieving median $\text{LEDGER\_GAP}=0.0$ across all
+synthetic campaigns ($\max 1$ in-flight shutdown row on HIL-1/HIL-5/HIL-7, exact
+$0/0/0$ on all HIL-2b, HIL-4, HIL-8b runs and the 15\,min outage-continuity trace;
+Appendix~C Table~A-IV). Using
 the unified quota-adherence metric $\text{Qerr}=\max_{k\in\{E_1,E_2,Q\}}|\sum W_k/\sum B_k - 1|$
 across both panels of Table~\ref{tab:d2_hil}, EFF+AIMD achieves $\text{Qerr}=0.078$
 (mean $0.063$). Crucially, physical CPU budget overruns ($\sum W_k > 1.05\,P T_{\rm epoch}$)
-are \textbf{exact $0.00\%$} across EFF+AIMD, EFF, B10, B8, B6, and Lyapunov DPP
+are \textbf{exact $0.00\%$} across EFF+AIMD, EFF, B10, B8, B6, and queue-only DPP
 (and $0.04\%$ on B7-WC); the $6.6\%$ (EFF+AIMD) and $14.7\%$--$14.8\%$ (B8) figures
 in Table~\ref{tab:d2_hil} measure work exceeding the AIMD-reduced nominal quota sum
 $\sum B_k < P T_{\rm epoch}$ during work-conserving surplus utilization, never
@@ -1016,15 +1057,15 @@ physical CPU oversubscription.
 \begin{table*}[!t]
 \centering
 \scriptsize
-\renewcommand{\arraystretch}{0.92}
-\setlength{\tabcolsep}{1.9pt}
+\renewcommand{\arraystretch}{0.95}
+\setlength{\tabcolsep}{1.1pt}
 \caption{Three-Tier Jetson Nano Multi-Sink HIL Evaluation ($K=4, q=0.40, C_{\rm cpu}=1$; Prior Fluid $\tilde X^\star=0.8077$).}
 \label{tab:d2_hil}
-\begin{tabular}{@{}lcccccccccccc@{}}
+\begin{tabular}{@{}lccc@{\hspace{4pt}}ccccccccc@{}}
 \toprule
-Policy & $\tilde X$ & Rel.\ vs base [95\% boot CI] & Wins & $p/p_{\rm Holm}$ & $s_T$ & $s_{E_1}/s_{E_2}$ & $s_Q$ & $\omega_{E_1}/\omega_{E_2}$ & Qrej\% & p99 & $\Delta t$/GC & Qerr (ov\%) \\
+Policy & $\tilde X$ & Rel.\ vs base [95\% boot CI] & Wins & $p/p_{\rm Holm}$ & $s_T$ & $s_{E_1}/s_{E_2}$ & $s_Q$ & $\omega_{E_1}/\omega_{E_2}$ & Qrej\% & p99 & $\Delta t$/GC & Qerr (sur\%) \\
 \midrule
-\multicolumn{13}{@{}l}{\emph{Panel A: Patched HEAD~v2 clean HIL-1 ($[60, 300]$\,s $=2.00$ cycles, $n=10$, 11~arms, $\text{LEDGER\_GAP}\in[0,1]$, median $0.0$, $0$ drops)}}\\
+\multicolumn{13}{@{}l}{\textbf{Panel A: Primary HIL-1 ($[60, 300]$\,s $=2.00$ cycles, $n=10$, 11~arms, $\text{LEDGER\_GAP}\in[0,1]$, median $0.0$, $0$ drops)}}\\
 \textbf{EFF+AIMD ($c_{\min}=2$)} & \textbf{0.8022} & --- & --- & --- & 1.000 & \textbf{0.629/0.628} & 0.952 & 0.161/0.158 & 4.79 & 13.5 & 501.8/503 & 0.078 (6.6) \\
 B10 (B2-$\hat q$, delta) & 0.7966 & $+0.70\%$ [$+0.32, +1.09$] & 9/10 & .004/.0195$^*$ & 1.000 & 0.615/0.618 & 0.954 & 0.210/0.209 & 4.62 & 14.8 & 502.0/521 & 0.081 (0.02) \\
 Eff.\ return (EFF) & 0.7945 & $+0.97\%$ [$+0.71, +1.24$] & 10/10 & .002/.0195$^*$ & 1.000 & 0.608/0.621 & 0.948 & 0.214/0.210 & 5.20 & 15.1 & 501.7/522 & 0.088 (0.0)$^\dagger$ \\
@@ -1035,9 +1076,12 @@ Static-tuned (B6) & 0.7645 & $+4.93\%$ [$+4.69, +5.19$] & 10/10 & .002/.0195$^*$
 Equal split (B1) & 0.7532 & $+6.50\%$ [$+6.20, +6.79$] & 10/10 & .002/.0195$^*$ & 1.000 & 0.573/0.573 & 0.867 & 0.302/0.300 & 13.28 & 16.1 & 501.6/540 & 0.105 (0.1) \\
 Exp.\ backoff (B9-B1) & 0.7514 & $+6.75\%$ [$+6.41, +7.15$] & 10/10 & .002/.0195$^*$ & 1.000 & 0.571/0.570 & 0.865 & 0.302/0.299 & 13.55 & 16.8 & 502.0/542 & 0.109 (0.1) \\
 Offered-rate (B2) & 0.7519 & $+6.68\%$ [$+6.33, +7.01$] & 10/10 & .002/.0195$^*$ & 1.000 & 0.576/0.567 & 0.865 & 0.301/0.301 & 13.55 & 16.1 & 502.0/546 & 0.098 (0.1) \\
-Lyapunov DPP & 0.7496 & $+7.02\%$ [$+6.68, +7.32$] & 10/10 & .002/.0195$^*$ & 1.000 & 0.570/0.567 & 0.862 & 0.304/0.298 & 13.83 & 16.2 & 504.1/545 & 0.094 (0.1) \\
+Queue-only DPP & 0.7496 & $+7.02\%$ [$+6.68, +7.32$] & 10/10 & .002/.0195$^*$ & 1.000 & 0.570/0.567 & 0.862 & 0.304/0.298 & 13.83 & 16.2 & 504.1/545 & 0.094 (0.1) \\
+\multicolumn{13}{@{}l}{\textbf{Matched-seed follow-up ablation ($c_{\min}=2, +2$/ep, $n=10$, seeds 1001--1010, $m=2$; sequential on same clock-locked testbed)}}\\
+B10+AIMD ($c_{\min}=2$) & 0.8040 & $-0.22\%$ [$-0.54, +0.13$] & 3/10 & .242/.297 & 1.000 & 0.627/0.630 & 0.958 & 0.158/0.155 & 4.20 & 13.1 & 501.0/463 & 0.063 (6.4) \\
+AIMD ($\theta=.15, c_{\min}=2$) & 0.8056 & $-0.42\%$ [$-0.91, +0.05$] & 2/10 & .148/.297 & 1.000 & 0.631/0.631 & 0.960 & 0.158/0.159 & 3.97 & 12.8 & 500.6/464 & 0.066 (5.7) \\
 \midrule
-\multicolumn{13}{@{}l}{\emph{Panel B: Prior Group~A ($n=12$, 293--294\,s $=2.45$ cycles; EFF $=97.90\%$ of $0.8077$, $96.93\%$ of measured $0.8158$; Group~B in Appendix Table~A-V)}}\\
+\multicolumn{13}{@{}l}{Panel B: Auxiliary B3--B5 baseline group ($n=12$, 293--294\,s $=2.45$ cycles; EFF $=97.90\%$ of $0.8077$; full archive in Appendix Table~A-V)}\\
 \textbf{Eff.\ return (EFF-A)} & \textbf{0.7907} & --- & --- & --- & 0.998 & \textbf{0.548/0.671} & 0.945 & 0.284/0.180 & 5.46 & \textbf{13.3} & --- & \textbf{0.040} \\
 Fixed priority (B5) & 0.7575 & $+4.38\%$ [$+4.15, +4.62$] & 12/12 & .0005/.0034$^*$ & 0.998 & 0.494/0.575 & \textbf{0.962} & 0.372/0.263 & \textbf{3.75} & 15.1 & --- & 0.047 \\
 EEVDF-clamp (B3) & 0.7571 & $+4.45\%$ [$+4.19, +4.76$] & 12/12 & .0005/.0034$^*$ & 0.998 & 0.493/0.577 & 0.960 & 0.372/0.262 & 4.01 & 15.3 & --- & 0.047 \\
@@ -1053,99 +1097,107 @@ Panel~A reference is \textbf{EFF+AIMD} ($c_{\min}=2$); $^*$ indicates $p_{\rm Ho
 \end{table*}
 
 Table~\ref{tab:hil_sweep} separates the extended hardware campaigns cleanly into
-\textbf{Panel~A} (patched HEAD~v2 clean campaigns, $\text{gap}\approx 0$,
-$\Delta t\approx 501$--$503$\,ms, $n=8$--$10$) and \textbf{Panel~B} (pre-patch
-Phase~3 boundary sweeps, $n=6$, Table~A-IV):
+\textbf{Panel~A} (clean unified-runtime campaigns, $\text{gap}\approx 0$,
+$\Delta t\approx 500$--$503$\,ms, $n=8$--$10$) and \textbf{Panel~B} (archived
+pre-patch boundary sweeps, $n=6$, Table~A-IV):
 \begin{itemize}
-\item \textbf{HIL-6 (Live $3\times$ESP32, HEAD~v2, $n=8$):} Over the exact $2.00$-cycle
+\item \textbf{HIL-6 (Live $3\times$ESP32, $n=8$):} Over the exact $2.00$-cycle
 $[60, 300]$\,s window, EFF+AIMD restores sink symmetry ($0.565/0.571$), beats pure
 EFF ($+2.15\%$, $8/8$, $p_{\rm Holm}=0.0234$) and B1 ($+10.70\%$, $8/8$,
 $p_{\rm Holm}=0.0234$), and closes the gap to B8 within non-significant noise
 ($-0.55\%$, $p_{\rm Holm}=0.0781$).
-\item \textbf{HIL-7 ($C_{\rm cpu}=2$, HEAD~v2, $n=10$):} The dynamic
-\texttt{epochDeadline} guard eliminates the pre-patch $637.4$\,ms stretch, holding
+\item \textbf{HIL-7 ($C_{\rm cpu}=2$, $n=10$):} The dynamic
+epochDeadline guard eliminates the earlier $637.4$\,ms stretch, holding
 mean $\Delta t=501.2$\,ms ($\text{p50}=499.9$, $\text{p95}=503.3$, $\text{p99}=562.8$\,ms)
 and slashing $Q_{\rm rej}$ by $5.1\times$ from $22.84\%$ to $4.48\%$. Across the
 complete $n=10$ sample, EFF vs.\ B1 is $-0.39\%$ (boot90 $[-1.03\%,+0.19\%]$),
 marginally straddling the $-1.0\%$ TOST bound by $0.03$\,pp solely due to a single
-transient WAN timeout spike ($701/764$ timeouts in \texttt{yield-r3}); a separate
-sensitivity check excluding \texttt{yield-r3} ($n=9$) passes TOST cleanly ($-0.10\%$,
+transient WAN timeout spike ($701/764$ timeouts in one replicate); a separate
+sensitivity check excluding that replicate ($n=9$) passes TOST cleanly ($-0.10\%$,
 boot90 $[-0.59\%,+0.35\%]$). Dual-core query p99 ($32.5$\,ms vs.\ $12.9$--$16.6$\,ms
 single-core) and Go GC p99 ($10.9$\,ms vs.\ $0.71$\,ms) rise because running two
 concurrent signing/analytics goroutines doubles SQLite WAL lock contention and
 concurrent heap-allocation pressure during parallel GC marking.
-\item \textbf{HIL-8b ($q=0.90$, HEAD~v2, $n=8$, $\text{gap}=0/0/0$):} With
+\item \textbf{HIL-8b ($q=0.90$, $n=8$, $\text{gap}=0/0/0$):} With
 $\Delta t$ held at $502.2$\,ms, static-base AIMD ($\theta=0.15$: $0.8575$,
 $Q_{\rm rej}=5.67\%$; any-1: $0.8535$, $5.47\%$) edges EFF+AIMD ($0.8499$, $9.65\%$,
 $-0.89\%$, $p_{\rm Holm}=0.117$ NS) and pure EFF ($0.8488$, $10.70\%$).
-\item \textbf{HIL-5 (tc netem w/ B1, HEAD~v2, $n=8$):} Symmetric 20\% loss and
+\item \textbf{HIL-5 (tc netem w/ B1, $n=8$):} Symmetric 20\% loss and
 $120\pm 30$\,ms delay keep TCP retries inside kernel I/O wait (low $\omega_E$);
 EFF+AIMD ($0.8580$) matches B8 ($0.8569$, $+0.13\%$, $p_{\rm Holm}=1.00$) and
 B1 ($0.8398$, $+2.17\%$, $p_{\rm Holm}=1.00$), while B8 retains lower $Q_{\rm rej}$
 ($6.74\%$ vs.\ $12.84\%$).
-\item \textbf{Outage-Recovery (single 15\,min stress trace, HEAD~v2, $\text{gap}=0, t_{\rm drops}=0$):}
+\item \textbf{HIL-2b ($0.50P, q=0.50$, clean $n=8$, $\text{gap}=0/0/0$):} Directly validates
+the contention gate on hardware: EFF+AIMD ($0.9904$, $Q_{\rm rej}=4.43\%$,
+$\Delta t=500.0$\,ms) matches pure EFF ($0.9910$, $-0.06\%$, $p=0.258$) while
+outperforming B8 ($0.8358$) by \textbf{$+18.50\%$} ($8/8$, $p_{\rm Holm}=0.0156^*$),
+proving zero light-load false throttling.
+\item \textbf{HIL-4 (Dead $E_1$, clean $n=8$, $\text{gap}=0/0/0$):} When sink~$E_1$
+fails permanently from $t=0$, EFF+AIMD ($0.7424$, $Q_{\rm rej}=3.34\%$) beats pure
+EFF ($0.7398$, $+0.35\%$, $7/8$, $p_{\rm Holm}=0.0312^*$) and matches B8
+($0.7429$, $-0.07\%$, $p=0.516$).
+\item \textbf{Outage-Continuity (single 15\,min durability stress trace, $\text{gap}=0, t_{\rm drops}=0$):}
 Figure~\ref{fig:outage} traces a 5\,min total outage ($q=0.0$) followed by 10\,min
-recovery ($q=1.0$). During outage, EFF+AIMD maintains $\Delta t=500.0$\,ms
-($\text{p99}=509.9$, $\max=530.0$\,ms) and $Q_{\rm rej}=3.70\%$ (p99 $10.98$\,ms)
-while durably persisting $7{,}159$ WAL rows with zero drops. Upon recovery, hot-stream
-delivery resumes immediately ($5{,}628/5{,}492$ ACKs $\approx 9.4$\,batch/s per sink,
-$Q_{\rm rej}=10.05\%$, p99 $17.54$\,ms, CPU $23.5$--$26.5^\circ$C), while 15\,s
-TTL-expired outage batches remain durably stored in SQLite WAL (\texttt{sqlite\_rem}
-$7{,}159\to 10{,}408$, $\text{max WAL}=4.93$\,MB) for asynchronous cold sync once
-hot ingress subsides; mean $\Delta t=503.1$\,ms ($\text{p50}=499.8$, $\text{p95}=525.9$,
-$\text{p99}=581.2$\,ms), with periodic $1.0$--$1.59$\,s peaks at the $4.93$\,MB
-threshold caused by microSD SQLite WAL auto-checkpointing (Go GC remains
-$152$--$320\,\mu$s at those peaks, mean $410.2\,\mu$s).
-\item \textbf{Phase~3 boundary sweeps (Panel~B, $n=6$):} HIL-2 confirms EFF's
-advantage at saturated loss points and light-load immunity to AIMD false throttling
-($+15.83\%$); HIL-3 shows Ed25519 ($1.73$\,ms) and ECDSA-P256 ($1.83$\,ms) keep CPU
-unsaturated (zero gain over B1); HIL-4 confirms B8's tighter cap on a dead sink.
-Because EFF+AIMD bypasses its concurrency cap whenever $W_{{\rm other},j}<0.65\,P T_{\rm epoch}$
-\eqref{eq:eff_aimd}, it collapses identically to pure EFF on underloaded HIL-2b and
-lightweight-crypto HIL-3a/b by construction, while applying AIMD's cap on dead-sink
-HIL-4 once remaining classes saturate.
+restored connectivity ($q=1.0$) under sustained $0.80P$ load. During outage,
+EFF+AIMD maintains $\Delta t=500.0$\,ms ($\text{p99}=509.9$, $\max=530.0$\,ms)
+and $Q_{\rm rej}=3.70\%$ (p99 $10.98$\,ms) while durably persisting $7{,}159$ WAL
+rows with zero drops. Upon link restoration, hot-stream delivery resumes immediately
+($5{,}628/5{,}492$ ACKs $\approx 9.4$\,batch/s per sink, $Q_{\rm rej}=10.05\%$,
+p99 $17.54$\,ms, CPU $23.5$--$26.5^\circ$C), while 15\,s TTL-expired outage and
+excess batches remain durably stored in SQLite WAL (sqlite\_rem
+$7{,}159\to 10{,}408$, $\text{max WAL}=4.93$\,MB)---demonstrating non-shedding
+continuity while confirming that draining the cold backlog requires off-peak
+headroom or a dedicated cold-sync policy; mean $\Delta t=503.1$\,ms
+($\text{p50}=499.8$, $\text{p95}=525.9$, $\text{p99}=581.2$\,ms), with periodic
+$1.0$--$1.59$\,s peaks at the $4.93$\,MB threshold caused by microSD SQLite WAL
+auto-checkpointing (Go GC remains $152$--$320\,\mu$s at those peaks, mean
+$410.2\,\mu$s).
+\item \textbf{Archived boundary sweeps (Panel~B, $n=6$):} HIL-2a/2c confirm EFF's
+advantage across $q\in\{0.20, 0.70\}$; HIL-3a/3b show Ed25519 ($1.73$\,ms) and
+ECDSA-P256 ($1.83$\,ms) keep CPU unsaturated (zero gain over B1; EFF+AIMD bypasses
+its cap identically under $W_{{\rm other},j}<0.65\,PT_{\rm epoch}$).
 \end{itemize}
 
 \begin{figure*}[!t]
 \centering
 \includegraphics[width=0.78\textwidth]{figures/f_outage_recovery.pdf}
-\caption{Single 15\,min HEAD~v2 Jetson Nano \emph{Outage-Recovery} stress trace for EFF+AIMD ($c_{\min}=2$, $\text{LEDGER\_GAP}=0$, $t_{\rm drops}=0$): 5\,min total backend outage ($q=0.0$, shaded) followed by 10\,min recovery ($q=1.0$). (a) Immediate hot-stream ACK recovery ($\approx 9.4$\,batch/s per sink); (b) 5\,s rolling $Q_{\rm rej}\%$ ($3.70\%$ outage, $10.05\%$ recovery); (c) realized epoch period $\Delta t$ showing flat $500$\,ms baseline and periodic microSD WAL auto-checkpoint spikes (max $1.59$\,s); (d) durable SQLite WAL retention ($7{,}159\to 10{,}408$ rows, WAL size capped at $4.93$\,MB).}
+\caption{Single 15\,min Jetson Nano Outage-Continuity durability stress trace for EFF+AIMD ($c_{\min}=2$, $\text{LEDGER\_GAP}=0$, $t_{\rm drops}=0$): 5\,min total backend outage ($q=0.0$, shaded) followed by 10\,min restored connectivity ($q=1.0$). (a) Immediate hot-stream ACK resumption ($\approx 9.4$\,batch/s per sink); (b) 5\,s rolling $Q_{\rm rej}\%$ ($3.70\%$ outage, $10.05\%$ restored); (c) realized epoch period $\Delta t$ showing flat $500$\,ms baseline and periodic microSD WAL auto-checkpoint spikes (max $1.59$\,s); (d) durable SQLite WAL retention ($7{,}159\to 10{,}408$ rows, WAL size capped at $4.93$\,MB).}
 \label{fig:outage}
 \end{figure*}
 
 \begin{table*}[!t]
 \centering
 \scriptsize
-\renewcommand{\arraystretch}{0.92}
-\setlength{\tabcolsep}{1.3pt}
-\caption{Extended Hardware Sweeps: Panel~A = Patched HEAD~v2 Clean Campaigns ($\text{gap}\approx 0, \Delta t\approx 501$--$503$\,ms); Panel~B = Pre-Patch Phase~3 Boundary Sweeps ($s_T=1.000$, $0$ FIFO Drops, $1{,}479$\,MHz).}
+\renewcommand{\arraystretch}{0.95}
+\setlength{\tabcolsep}{2.2pt}
+\caption{Extended Hardware Sweeps: Panel~A = Clean Unified-Runtime Campaigns ($\text{gap}\approx 0, \Delta t\approx 500$--$503$\,ms); Panel~B = Archived Boundary Sweeps ($s_T=1.000$, $0$ FIFO Drops, $1{,}479$\,MHz).}
 \label{tab:hil_sweep}
-\begin{tabular}{@{}L{3.35cm}cccccL{5.91cm}c@{}}
+\begin{tabular}{@{}L{3.25cm}cccccL{6.40cm}c@{}}
 \toprule
 Campaign ($n$) & Target $\tilde X$ & $s_{E_1}/s_{E_2}$ & Qrej\% & p99 & $\Delta t$/GC & Paired Rel.\ vs base [95\% boot CI], Wins, $p_{\rm raw}/p_{\rm Holm}$ & $T_{\max}$ \\
 \midrule
-\multicolumn{8}{@{}l}{\emph{Panel A: Patched HEAD~v2 clean campaigns (target = EFF+AIMD except HIL-7 = EFF; $\text{LEDGER\_GAP}\in[0,1]$ synthetic, $4$--$36$ async skew HIL-6)}}\\
+\multicolumn{8}{@{}l}{\textbf{Panel A: Clean unified-runtime campaigns (target = EFF+AIMD except HIL-7 = EFF; $\text{LEDGER\_GAP}\in[0,1]$ synthetic, $4$--$36$ async skew HIL-6)}}\\
 HIL-6: $3\times$ESP32 (8) & \textbf{0.7756} & 0.565/0.571 & 3.40 & 12.9 & 500.4/474 & EFF $\mathbf{+2.15\%}$ [$1.70, 2.62$] 8/8, .008/.023$^*$; B1 $\mathbf{+10.70\%}$ [$10.41, 11.00$] 8/8, .008/.023$^*$; B8 $-0.55\%$ [$-1.00, -0.08$] 2/8, .078/.078 & 33.5$^\circ$C \\
-HIL-7: $C_{\rm cpu}=2$ (10)$^\ddagger$ & \textbf{0.9702} & 0.960/0.965 & 4.48 & 32.5 & 501.1/3732 & B1 $-0.39\%$ [$-1.03, +0.19$] boot90 ($n=10$); excl.\ r3 spike ($n=9$): $-0.10\%$ [$-0.59, +0.35$] $\Rightarrow$ \textbf{TOST PASS} & 35.0$^\circ$C \\
+HIL-7: $C_{\rm cpu}=2$ (10)$^\ddagger$ & \textbf{0.9702} & 0.960/0.965 & 4.48 & 32.5 & 501.1/3732 & B1 $-0.39\%$ [$-1.03, +0.19$] boot90 ($n=10$); excl.\ transient spike ($n=9$): $-0.10\%$ [$-0.59, +0.35$] $\Rightarrow$ \textbf{TOST PASS} & 35.0$^\circ$C \\
+HIL-2b: $0.50P, q=0.50$ (8) & \textbf{0.9904} & 1.002/1.004$^\S$ & 4.43 & 11.2 & 500.0/519 & B8 $\mathbf{+18.50\%}$ [$18.21, 18.77$] 8/8, .008/.016$^*$; EFF $-0.06\%$ [$-0.14, +0.02$] 3/8, .258/.258 (light-load gate open) & 32.5$^\circ$C \\
+HIL-4: Dead $E_1$ (8) & \textbf{0.7424} & 0.000/1.003$^\S$ & 3.34 & 11.7 & 500.9/450 & EFF $\mathbf{+0.35\%}$ [$+0.17, +0.51$] 7/8, .016/.031$^*$; B8 $-0.07\%$ [$-0.22, +0.06$] 3/8, .516/.516 (matches B8) & 32.5$^\circ$C \\
 HIL-8b: $0.80P, q=0.90$ (8) & 0.8499 & 0.748/0.748 & 9.65 & 16.6 & 502.2/526 & B8-$\theta 15$ $-0.89\%$ [$-1.46, -0.28$] 2/8, .039/.117; B8 $-0.42\%$ [$-1.10, +0.32$] 2/8, .305/.609; EFF $+0.13\%$ [$-0.32, 0.60$] 4/8, .617/.617 & 34.5$^\circ$C \\
 HIL-5: tc netem w/ B1 (8) & \textbf{0.8580} & 0.761/0.800 & 12.84 & 14.9 & 502.7/517 & B8 $+0.13\%$ [$-0.80, +0.97$] 5/8, .781/1.00; B1 $+2.17\%$ [$-0.67, 6.68$] 4/8, .367/1.00; EFF vs B1 $+0.54\%$ [$-1.20, 2.39$] 5/8, .555/1.00 & 33.5$^\circ$C \\
-Outage-Rec.\ (15\,m, $n=1$) & --- & 5628/5492$^\dagger$ & 3.7/10.1 & 11/18 & 503.1/410 & 5\,m outage ($q=0$) $\to$ 10\,m recovery ($q=1$): $\text{gap}=0$, $t_{\rm drops}=0$, WAL $\le 4.93$\,MB, cold backlog retained ($10{,}408$ rows), $\Delta t_{\max}=1.59$\,s (WAL ckpt) & 26.5$^\circ$C \\
+Outage-Cont.\ (15\,m, $n=1$) & --- & 5628/5492$^\dagger$ & 3.7/10.1 & 11/18 & 503.1/410 & 5\,m outage ($q=0$) $\to$ 10\,m $q=1$: $\text{gap}=0$, $t_{\rm drops}=0$, WAL $\le 4.93$\,MB, cold backlog retained ($10{,}408$ rows), $\Delta t_{\max}=1.59$\,s (WAL ckpt) & 26.5$^\circ$C \\
 \midrule
-\multicolumn{8}{@{}l}{\emph{Panel B: Pre-patch Phase~3 boundary sweeps (target = EFF; $n=6$, $2.4\%$--$5.0\%$ SQLite busy-lock gap archived in Appendix~C Table~A-IV)}}\\
+\multicolumn{8}{@{}l}{Panel B: Archived pre-patch boundary sweeps (target = EFF; $n=6$, $2.4\%$--$5.0\%$ SQLite busy-lock gap documented in Appendix~C Table~A-IV)}\\
 HIL-2a: $0.80P, q=0.70$ (6) & \textbf{0.8064} & 0.657/0.650 & 8.13 & 14.9 & --- & B8 $+1.47\%$ [$1.03, 1.91$] 6/6, .031/.094; B7 $+1.28\%$ [$0.93, 1.65$] .031/.094; B1 $+1.70\%$ [$1.21, 2.19$] .031/.094 & 34.0$^\circ$C \\
-HIL-2b: $0.50P, q=0.50$ (6) & \textbf{0.9528} & 0.928/0.926 & 4.29 & 11.2 & --- & B8 $\mathbf{+15.83\%}$ [$15.22, 16.44$] 6/6, .031/.094; B7 $+6.92\%$ [$5.28, 8.63$] .031/.094; B1 $-0.40\%$ [$-1.42, 0.54$] 2/6, .531/.531 & 34.0$^\circ$C \\
 HIL-2c: $0.80P, q=0.20$ (6) & \textbf{0.7628} & 0.552/0.554 & 5.49 & 13.8 & --- & B8 $+1.10\%$ [$0.63, 1.56$] 6/6, .031/.094; B7 $+3.71\%$ [$2.85, 4.78$] .031/.094; B1 $+7.31\%$ [$6.81, 7.86$] .031/.094 & 34.5$^\circ$C \\
 HIL-3a: Ed25519 (6) & \textbf{0.9442} & 0.908/0.906 & 3.76 & 11.3 & --- & B8 $\mathbf{+20.81\%}$ [$20.15, 21.40$] 6/6, .031/.063; B1 $-0.01\%$ [$-0.29, 0.28$] 4/6, .969/.969 & 33.5$^\circ$C \\
 HIL-3b: ECDSA-P256 (6) & \textbf{0.9459} & 0.907/0.916 & 3.92 & 11.3 & --- & B8 $\mathbf{+20.96\%}$ [$20.14, 21.72$] 6/6, .031/.063; B1 $+0.67\%$ [$-0.31, 1.73$] 4/6, .344/.344 & 33.0$^\circ$C \\
-HIL-4: Dead $E_1$ (6) & 0.7284 & 0.000/0.956 & 4.24 & 12.3 & --- & EFF-old $+0.54\%$ [$0.14, 0.95$] 5/6, .094/.094; B8 $-1.34\%$ [$-1.50, -1.18$] 0/6, .031/.063 & 34.5$^\circ$C \\
 \bottomrule
 \end{tabular}
 \par\vspace{1.5pt}\raggedright\scriptsize
-$^*p_{\rm Holm}<0.05$. $\Delta t$/GC in ms/$\mu$s. $^\ddagger$HIL-7 reports both $n=10$ (including a single transient spike of $701/764$ timeouts in \texttt{yield-r3}, boot90 [$-1.03\%,+0.19\%$]) and $n=9$ excluding \texttt{yield-r3} (clean TOST $\pm 1.0\%$ PASS, [$-0.59\%,+0.35\%$]). $^\dagger$Outage-Recovery lists total ACKs ($E_1/E_2$) and outage/recovery Qrej\% and p99 (ms). B7 = B7-WC.
+$^*p_{\rm Holm}<0.05$. $\Delta t$/GC in ms/$\mu$s. $^\ddagger$HIL-7 reports both full $n=10$ (including one transient spike of $701/764$ timeouts, boot90 [$-1.03\%,+0.19\%$]) and $n=9$ excluding that spike (clean TOST $\pm 1.0\%$ PASS, [$-0.59\%,+0.35\%$]). $^\dagger$Outage-Continuity lists total ACKs ($E_1/E_2$) and outage/restored Qrej\% and p99 (ms). $^\S$Post-warmup $[60,300]$\,s counter-delta ratios can exceed $1.000$ by $0.2\%$--$0.4\%$ when 1--2 batches admitted at $t=59$\,s receive terminal ACKs at $t=60$\,s on a 100\%-saturated sink (cohort definition Eq.~\eqref{eq:xtilde} remains strictly $\le 1$). B7 = B7-WC.
 \end{table*}
 
 Microbenchmarks confirm $<2\,\mu$s/epoch allocator latency and $<0.7\%$ total
-pinning, timing, and SQLite-delete overhead; a legacy Phase~3 45\,min endurance run
+pinning, timing, and SQLite-delete overhead; an archived pre-patch 45\,min endurance run
 sustained $+5.5\%$ over B1 with zero FIFO drops and stable thermals.
 
 \subsection{RQ3: Measured 30-cell operating envelope}
@@ -1156,9 +1208,9 @@ the dwell-time late-query spikes of discrete FSM switching. Against B2, the flui
 model \eqref{eq:fluid-gain} serves mainly as a first-order directional approximation
 (overall MAE $=1.12$\,pp; $1.75$\,pp on non-zero cells; by load: $0.48P$: $0.02$,
 $0.65P$: $1.24$, $0.80P$: $0.53$, $0.92P$: $1.74$, $1.05P$: $2.08$\,pp): it
-consistently \emph{over-predicts}
+consistently over-predicts
 saturated loss cells (roughly doubling realized gain at $1.05P$),
-\emph{under-predicts} mild overload due to inter-phase carry-over, and breaks down
+under-predicts mild overload due to inter-phase carry-over, and breaks down
 against B1 ($27.7$\,pp MAE) because it omits hard-deadline query starvation.
 Comparing EFF+AIMD (unified $c_{\min}=2$) against both pure EFF and rate-threshold
 AIMD ($\theta=0.15, c_{\min}=1$) in Fig.~\ref{fig:heatmap} closes the previous AIMD
@@ -1173,8 +1225,11 @@ $W_{{\rm other},j}$ hovers right on the $0.65\,P\,T_{\rm epoch}$ contention gate
 intermittent capping causes a mild $-0.07\%$ to $-1.79\%$ dip relative to pure EFF
 while still outperforming rate-threshold AIMD by $+5.8\%$ to $+11.3\%$ ($p=0.0020$);
 Appendix~B (SIM-7) verifies that sweeping the gate across $\{0.55, 0.65, 0.75\}$ leaves
-$0.48P$ and $0.80P$ invariant ($<0.0005$ spread) while $\tau_{\rm gate}=0.75$ removes
-the $0.65P$ dip ($0.8975$ vs.\ EFF $0.8878$).
+$0.48P$ and $0.80P$ invariant ($<0.0005$ spread), leaves $0.92P$ ($0.7806$ vs.\ $0.7807$)
+and $1.05P$ ($0.7142$ vs.\ $0.7142$) virtually identical, and removes the $0.65P$ dip at
+$\tau_{\rm gate}=0.75$ ($0.8975$ vs.\ EFF $0.8878$); we retain $\tau_{\rm gate}=0.65$
+as the pre-registered default to keep a conservative headroom margin against noisy
+hardware demand estimation.
 Reconciling this simulation sweep with hardware HIL-8b ($q=0.90$) and HIL-5 (tc
 netem) reveals a single crisp sim-to-real mechanism: whenever egress waste
 $\omega_E$ is low (mild loss or kernel TCP I/O-wait retries), high effective egress
@@ -1186,7 +1241,7 @@ simulated $w_Q^{\rm fl}$ keeps $Q_{\rm rej}=0\%$.
 \begin{figure*}[!t]
 \centering
 \includegraphics[width=0.76\textwidth]{figures/f_envelope_heatmap.pdf}
-\caption{Dense 30-cell Batsim~4.2.1 / SimGrid~3.35 operating envelope ($K=4, n=10$ seeds/cell; unified $c_{\min}=2$ for EFF+AIMD matching SIM-1/HIL-1): (a) relative gain of EFF+AIMD vs.\ pure EFF ($+0.69\%$ to $+4.68\%$ across all $15/15$ degraded cells at $0.80P$--$1.05P$, mild $-0.07\%$ to $-1.79\%$ gate-transition dip at $0.65P$); (b) relative gain of EFF+AIMD vs.\ rate-threshold AIMD ($\theta_{\rm NACK}=0.15, c_{\min}=1$, AIMD's strongest Batsim floor per Appendix Table~A-II(b)), winning \textbf{$28/28$ non-tied cells} ($+0.09\%$ to $+36.78\%$, $0$ losses, $27/28$ at $p<0.05$). Asterisks ($^*$) mark two-sided paired sign-flip $p<0.05$.}
+\caption{Dense 30-cell Batsim~4.2.1 / SimGrid~3.35 operating envelope ($K=4, n=10$ seeds/cell; unified $c_{\min}=2$ for EFF+AIMD matching SIM-1/HIL-1): (a) relative gain of EFF+AIMD vs.\ pure EFF ($+0.69\%$ to $+4.68\%$ across all $15/15$ degraded cells at $0.80P$--$1.05P$, mild $-0.07\%$ to $-1.79\%$ gate-transition dip at $0.65P$); (b) relative gain of EFF+AIMD vs.\ rate-threshold AIMD ($\theta_{\rm NACK}=0.15, c_{\min}=1, +1$/ep, the best $+1$/ep floor in Appendix Table~A-II(b); even with $c_{\min}=2, +2$/ep, static-base B6 weights still incur light-load and $q=1.00$ starvation, while saturated loss cells converge closely as in Table~\ref{tab:d2_batsim}), winning \textbf{$28/28$ non-tied cells} ($+0.09\%$ to $+36.78\%$, $0$ losses, $27/28$ at $p<0.05$). Asterisks ($^*$) mark two-sided paired sign-flip $p<0.05$.}
 \label{fig:heatmap}
 \end{figure*}
 
@@ -1228,18 +1283,18 @@ Controlled simulator ablations reconcile the gap between decoupled single-sink g
 and coupled hardware neutrality: endogenous egress coupling, multi-millisecond
 serialization cost, and ACK delay each erode the exogenous gain individually, and
 combining them reproduces the flat neutrality observed on Jetson (equal simulator means
-across all tested setups). On multi-sink workloads, rank agreement between SIM-1 and HEAD~v2 HIL-1 improves to
+across all tested setups). On multi-sink workloads, rank agreement between SIM-1 and primary HIL-1 improves to
 Kendall $\tau=0.55$ ($42$ concordant, $12$ discordant across 11 shared policies, vs.\
-$\tau=0.44$ in Phase~3), with remaining gaps reflecting hard-deadline B1 starvation
+$\tau=0.44$ in archived pre-patch runs), with remaining gaps reflecting hard-deadline B1 starvation
 in Batsim, live WAN RTT jitter, and physical query rejections under B2.
 
 \noindent\textbf{Deployment decision rule and scope boundaries.}
 From our measured envelope, practitioners can apply a three-way rule:
 (1)~deploy \textbf{EFF+AIMD} ($c_{\min}=2$) on 1-vCPU regulated gateways where
 per-attempt egress incurs non-trivial CPU cost---specifically, from the CPU
-saturation condition $\sum_k d_k > P$ at HIL-1 rates ($d_T{+}d_Q\approx 0.40$ cores,
+saturation condition $\sum_k d_k > P$ at HIL-1 rates ($P=0.90$ cores, $d_T{+}d_Q\approx 0.35$ cores matching Fig.~\ref{fig:d2_mech}(b),
 $12$\,batch/s per sink, $q=0.40\Rightarrow\approx 42$ attempts/s), egress retry CPU
-saturates the core once $c_E^{\rm att}\gtrsim (P-d_T-d_Q)/42\approx 13$\,ms/attempt
+saturates the core once $c_E^{\rm att}\gtrsim (P-d_T-d_Q)/42 = (0.90-0.35)/42 \approx 13.1$\,ms/attempt
 (matching our boundary: Ed25519/ECDSA $1.7$--$1.8$\,ms $\ll 13$\,ms yield zero gain,
 whereas RSA-3072 $25.4$\,ms $> 13$\,ms yields substantial gain)---not only RSA-3072 attestation, but
 any edge pipeline performing per-session re-encryption, adaptive compression, or
@@ -1255,34 +1310,56 @@ cores (HIL-7), or coupled single-sink operation removes egress CPU contention.
 Additionally, prolonged outages accumulate durable cold backlog on disk ($10{,}408$
 WAL rows / $4.93$\,MB in 15\,min, scaling to $\approx 3.2$\,GB/day at HIL-1 rates),
 and microSD WAL auto-checkpointing introduces rare $1.0$--$3.59$\,s epoch tail
-spikes ($0.03\%$--$0.37\%$ of epochs; Appendix~F), motivating dedicated storage
-quotas and asynchronous checkpointing in production. Finally, Linux~4.9 CFS
-restricts B3/B4 to user-space dispatch.
+spikes ($0.01\%$--$0.37\%$ of epochs; Appendix~F). In an extra $n=5$ HIL-1
+verification disabling synchronous auto-checkpointing with background passive
+checkpoints every 2\,s (Appendix~F), steady-state $\Delta t$ p99 drops from
+$634.2$ to $570.9$\,ms ($\tilde X=0.8030$, $\text{gap}=0/0$), yet continuous
+40\,qps readers prevent passive truncation so the WAL grows to $111.58$\,MB while
+$7/2{,}391$ epochs still stall ($>1$\,s, max $2.97$\,s)---showing that eliminating
+microSD tail spikes requires storage/core decoupling (eMMC/NVMe or group commit)
+rather than passive checkpointing alone. Finally, Linux~4.9 CFS restricts B3/B4 to
+user-space dispatch.
 
 \section{Conclusion and Future Work}
 \label{sec:conclusion}
 We presented effective-return CPU scheduling (EFF), its contention-gated hybrid
 extension (EFF+AIMD), and a dynamic epoch-deadline guard over a measured
-operating envelope. On clean patched-HEAD~v2 Jetson Nano hardware ($\text{gap}\approx 0$,
-mean $\Delta t=501$--$504$\,ms, $\text{p50}\approx 500$\,ms, Go GC STW $\approx 0.5$\,ms),
-EFF+AIMD ranks \#1 overall across all ten baselines in HIL-1 ($99/100$ paired block wins,
-$p_{\rm Holm}=0.0195$), including B10, rate-threshold AIMD,
-and Lyapunov DPP; beats pure EFF ($+2.15\%$) and B1 ($+10.70\%$) on live
-$3\times$ESP32 boards; eliminates dual-core epoch stretching (cutting $Q_{\rm rej}$
-from $22.84\%$ to $4.48\%$, reaching near-equivalence on full $n=10$ and passing
-TOST $\pm 1\%$ in the $n=9$ sensitivity check); and
-preserves zero-drop durability through a 15\,min outage-recovery stress trace. We
-also chart exact limits: static-base pacing maintains lower $Q_{\rm rej}$ when
+operating envelope. Across 300 clean Jetson Nano hardware runs ($\text{gap}\approx 0$,
+median $\Delta t\approx 500$\,ms, $\text{p95}\le 530$\,ms, single-core Go GC STW
+$\approx 0.5$\,ms, alongside rare microSD WAL auto-checkpoint tail spikes in
+$<0.4\%$ of epochs), EFF+AIMD ranks \#1 overall across all ten primary baselines in
+HIL-1 ($99/100$ paired block wins, $p_{\rm Holm}=0.0195$), including B10,
+rate-threshold AIMD, and queue-only Lyapunov DPP; reaches statistical parity with
+matched-hyperparameter B10+AIMD and AIMD ($\theta=0.15, c_{\min}=2$) at the
+saturated point while avoiding manual static weights; beats pure EFF ($+2.15\%$)
+and B1 ($+10.70\%$) on live $3\times$ESP32 boards; proves light-load immunity
+($+18.50\%$ vs.\ B8, $p_{\rm Holm}=0.0156$) and dead-sink parity on hardware;
+eliminates dual-core epoch stretching (cutting $Q_{\rm rej}$ from $22.84\%$ to
+$4.48\%$, narrowly straddling $\pm 1\%$ TOST on full $n=10$ and passing in the
+$n=9$ sensitivity check); and preserves zero-drop durability through a 15\,min
+outage-continuity stress trace. Our async-WAL check further shows passive
+checkpointing lowers $\Delta t$ p99 ($634\to 571$\,ms) but cannot prevent WAL
+growth ($111.6$\,MB) or rare microSD stalls under continuous readers. We also
+chart exact limits: static-base pacing maintains lower $Q_{\rm rej}$ when
 $\omega_E$ is low (HIL-8b, HIL-5), and gains vanish under lightweight crypto,
 surplus cores, or single-sink coupling. Future work targets scale-normalized
-$w_{\min}$, adaptive query-floor protection at high $q$, non-blocking WAL
-checkpointing, and kernel EEVDF integration.
+$w_{\min}$, adaptive query-floor protection at high $q$, cold-backlog drainage
+scheduling, and kernel EEVDF integration.
 
-\section*{Data and Code Availability}
-Source code, raw simulation/HIL logs, pre-analysis protocols, and reproducibility scripts are archived publicly at~\cite{cloud3repo}.
+\printcredits
 
-\renewcommand{\IEEEbibitemsep}{0pt}
-\bibliographystyle{IEEEtran}
+\section*{Declaration of competing interest}
+The authors declare that they have no known competing financial interests or
+personal relationships that could have appeared to influence the work reported in
+this paper.
+
+\section*{Data availability}
+Source code, raw simulation/HIL logs, pre-analysis protocols, and reproducibility
+scripts are archived publicly at~\cite{cloud3repo}.
+
+\setlength{\bibsep}{0pt}
+\renewcommand{\bibfont}{\scriptsize}
+\bibliographystyle{elsarticle-num}
 \bibliography{ccloud3}
 
 \end{document}

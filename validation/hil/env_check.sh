@@ -3,8 +3,8 @@
 # output with the result, so a run can be reproduced and an environment change
 # cannot be mistaken for a policy effect.
 set -u
-JETSON=root@100.80.1.14
-BROKER=100.80.1.14
+JETSON=root@<GATEWAY_IP>
+BROKER=<GATEWAY_IP>
 CA=/tmp/c3certs/ca.crt
 HOMESERVER=homeserver
 

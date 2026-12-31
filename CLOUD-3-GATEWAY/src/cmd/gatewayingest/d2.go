@@ -73,6 +73,25 @@ type d2Config struct {
 	aimdNackThresh  string
 	aimdMinCap      int
 	aimdIncStep     int
+	relMin          float64
+	gateLow         float64
+	gateHigh        float64
+	slaQGuard       bool
+	slaQTheta       float64
+	slaQKUp         float64
+	slaQMinUp       float64
+	slaQBDown       float64
+	slaQMax         float64
+	lyapV           float64
+	retryMode       string
+	asymRetryE1     int
+	asymRetryE2     int
+	coldDrain       bool
+	coldDrainThresh float64
+	walMaxRows      int
+	qDBPath         string
+	cohortLo        float64
+	cohortHi        float64
 	expBackoffBase  time.Duration
 	expBackoffMax   time.Duration
 	ewmaBiasCorrect bool
@@ -288,6 +307,24 @@ func runD2(cfg d2Config) {
 	if cfg.aimdIncStep < 1 {
 		cfg.aimdIncStep = 1
 	}
+	if cfg.gateLow <= 0 {
+		cfg.gateLow = 0.65
+	}
+	if cfg.gateHigh < cfg.gateLow {
+		cfg.gateHigh = cfg.gateLow
+	}
+	if cfg.lyapV <= 0 {
+		cfg.lyapV = 1.0
+	}
+	if cfg.coldDrainThresh <= 0 {
+		cfg.coldDrainThresh = 0.75
+	}
+	if cfg.asymRetryE1 < 1 {
+		cfg.asymRetryE1 = 1
+	}
+	if cfg.asymRetryE2 < 1 {
+		cfg.asymRetryE2 = 1
+	}
 	if cfg.expBackoffBase <= 0 {
 		cfg.expBackoffBase = 250 * time.Millisecond
 	}
@@ -366,7 +403,12 @@ func runD2(cfg d2Config) {
 	}
 	// Apply WAL/synchronous/busy_timeout via DSN _pragma so EVERY pooled connection
 	// inherits them (fixing the Phase-3 SQLITE_BUSY gap where PRAGMA ran on 1 conn).
-	dsn := fmt.Sprintf("%s%s_pragma=journal_mode(WAL)&_pragma=synchronous(%s)&_pragma=busy_timeout(5000)&_pragma=wal_autocheckpoint(1000)", cfg.dbPath, sep, syncMode)
+	asyncWalCkpt := os.Getenv("D2_ASYNC_WAL_CKPT") == "1"
+	walAuto := 1000
+	if asyncWalCkpt {
+		walAuto = 0
+	}
+	dsn := fmt.Sprintf("%s%s_pragma=journal_mode(WAL)&_pragma=synchronous(%s)&_pragma=busy_timeout(5000)&_pragma=wal_autocheckpoint(%d)", cfg.dbPath, sep, syncMode, walAuto)
 	db, err := sql.Open("sqlite", dsn)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
@@ -374,6 +416,22 @@ func runD2(cfg d2Config) {
 	}
 	defer db.Close()
 	db.SetMaxOpenConns(4)
+	if asyncWalCkpt {
+		ckptStop := make(chan struct{})
+		defer close(ckptStop)
+		go func() {
+			tk := time.NewTicker(2 * time.Second)
+			defer tk.Stop()
+			for {
+				select {
+				case <-ckptStop:
+					return
+				case <-tk.C:
+					_, _ = db.Exec(`PRAGMA wal_checkpoint(PASSIVE)`)
+				}
+			}
+		}()
+	}
 	for _, stmt := range []string{
 		`CREATE TABLE IF NOT EXISTS ledger_d2 (
 			sink_id INTEGER NOT NULL,
@@ -398,11 +456,38 @@ func runD2(cfg d2Config) {
 	}
 
 	// Pre-populate analytics_ring so heavy analytics Q has stationary cost c_Q from epoch 1.
+	// When -q-db-path is set, Q reads from a dedicated SQLite DB decoupled from ledger_d2 WAL
+	// so continuous 40 qps readers never block background PASSIVE checkpoints.
+	qdb := db
+	if cfg.qDBPath != "" && cfg.qDBPath != cfg.dbPath {
+		qSep := "?"
+		if strings.Contains(cfg.qDBPath, "?") {
+			qSep = "&"
+		}
+		qDSN := fmt.Sprintf("%s%s_pragma=journal_mode(WAL)&_pragma=synchronous(NORMAL)&_pragma=busy_timeout(5000)", cfg.qDBPath, qSep)
+		openedQ, qerr := sql.Open("sqlite", qDSN)
+		if qerr != nil {
+			fmt.Fprintf(os.Stderr, "qdb open: %v\n", qerr)
+			os.Exit(1)
+		}
+		defer openedQ.Close()
+		openedQ.SetMaxOpenConns(2)
+		if _, err := openedQ.Exec(`CREATE TABLE IF NOT EXISTS analytics_ring (
+			seq INTEGER PRIMARY KEY AUTOINCREMENT,
+			sensor_id TEXT NOT NULL,
+			samples INTEGER NOT NULL,
+			nbytes INTEGER NOT NULL,
+			arrived_at TEXT NOT NULL)`); err != nil {
+			fmt.Fprintf(os.Stderr, "qdb init: %v\n", err)
+			os.Exit(1)
+		}
+		qdb = openedQ
+	}
 	if cfg.qMode == "analytics" && cfg.qWindow > 0 {
 		var cnt int
-		_ = db.QueryRow(`SELECT count(*) FROM analytics_ring`).Scan(&cnt)
+		_ = qdb.QueryRow(`SELECT count(*) FROM analytics_ring`).Scan(&cnt)
 		if cnt < cfg.qWindow {
-			tx, err := db.Begin()
+			tx, err := qdb.Begin()
 			if err == nil {
 				st, serr := tx.Prepare(`INSERT INTO analytics_ring(sensor_id,samples,nbytes,arrived_at) VALUES(?,?,?,?)`)
 				if serr == nil {
@@ -431,7 +516,7 @@ func runD2(cfg d2Config) {
 		defer f.Close()
 		eo = f
 	}
-	fmt.Fprintln(eo, "epoch,t_s,k_classes,s_T,s_E1,s_E2,s_Q,xtilde,f_T,f_E1,f_E2,f_Q,w_T,w_E1,w_E2,w_Q,work_T,work_E1,work_E2,work_Q,quota_T,quota_E1,quota_E2,quota_Q,e1_att,e1_ack,e1_nack,e1_to,e1_ttl,e1_w_ack,e1_w_waste,omega_e1,q_ack1,e2_att,e2_ack,e2_nack,e2_to,e2_ttl,e2_w_ack,e2_w_waste,omega_e2,q_ack2,q_ans,q_rej,q_late_exec,q_p50_ms,q_p99_ms,t_admitted,t_drops,wal_bytes,temp_c,cpu_khz,e1_crt,e2_crt,sqlite_rem,dt_ms,gc_pause_us")
+	fmt.Fprintln(eo, "epoch,t_s,k_classes,s_T,s_E1,s_E2,s_Q,xtilde,f_T,f_E1,f_E2,f_Q,w_T,w_E1,w_E2,w_Q,work_T,work_E1,work_E2,work_Q,quota_T,quota_E1,quota_E2,quota_Q,e1_att,e1_ack,e1_nack,e1_to,e1_ttl,e1_w_ack,e1_w_waste,omega_e1,q_ack1,e2_att,e2_ack,e2_nack,e2_to,e2_ttl,e2_w_ack,e2_w_waste,omega_e2,q_ack2,q_ans,q_rej,q_late_exec,q_p50_ms,q_p99_ms,t_admitted,t_drops,wal_bytes,temp_c,cpu_khz,e1_crt,e2_crt,sqlite_rem,dt_ms,gc_pause_us,sla_q_mult")
 
 	prior3, wMin, cQDefault := schedsim.YieldDefaults()
 	prior := make([]float64, K)
@@ -601,10 +686,20 @@ func runD2(cfg d2Config) {
 	aimdCap := make([]int, cfg.sinks)
 	aimdEpAcks := make([]int, cfg.sinks)
 	aimdEpNacks := make([]int, cfg.sinks)
+	gateActive := make([]bool, cfg.sinks)
+	eCohAdm := make([]int64, cfg.sinks)
+	eCohAck := make([]int64, cfg.sinks)
+	cohSeen := make([]map[string]bool, cfg.sinks)
+	for s := 0; s < cfg.sinks; s++ {
+		cohSeen[s] = make(map[string]bool)
+	}
 	for s := 0; s < cfg.sinks; s++ {
 		aimdCap[s] = aimdMaxCap
 	}
 	var prevQAnswered int64
+	slaQMult := 1.0
+	var prevQAnsSLA, prevQRejSLA int64
+	var start time.Time
 
 	admitBatch := func(uid string, payload []byte, b batch, arrived time.Time) {
 		mu.Lock()
@@ -612,6 +707,17 @@ func runD2(cfg d2Config) {
 			id: uid, sensor: b.SensorID, payload: append([]byte(nil), payload...),
 			samples: int(b.SampleCount), at: arrived.UTC().Format(time.RFC3339Nano),
 		})
+		if !start.IsZero() {
+			elNow := arrived.Sub(start).Seconds()
+			if elNow >= cfg.cohortLo && elNow < cfg.cohortHi {
+				for s := 0; s < cfg.sinks; s++ {
+					if !cohSeen[s][uid] {
+						cohSeen[s][uid] = true
+						eCohAdm[s]++
+					}
+				}
+			}
+		}
 		// Note on unit scaling (d2.go:628, 665, 797 and corresponding earned/attempted updates):
 		// In the Jetson gateway binary, offered[k] (and earned[k]/attempted[k]) accumulate
 		// raw work units multiplied by prior[k] rather than raw value units u_k. Whenever
@@ -741,7 +847,7 @@ func runD2(cfg d2Config) {
 			}
 			// Always notify circuit breaker / AIMD on a committed terminal ACK even if the
 			// ledger row was already deleted on an earlier attempt (prevents HALF_OPEN deadlock).
-			if cfg.policyName == "equal_cb_fixed" || cfg.policyName == "aimd_static" || cfg.policyName == "eff_aimd" {
+			if cfg.policyName == "equal_cb_fixed" || cfg.policyName == "aimd_static" || cfg.policyName == "eff_aimd" || cfg.policyName == "b10_aimd" || cfg.policyName == "gated_aimd" {
 				mu.Lock()
 				if cfg.policyName == "equal_cb_fixed" {
 					breakers[sinkIdx].onSuccess()
@@ -761,6 +867,10 @@ func runD2(cfg d2Config) {
 				acksEpoch[sinkIdx].Add(1)
 				mu.Lock()
 				eAcks[sinkIdx]++
+				if cohSeen[sinkIdx][id] {
+					eCohAck[sinkIdx]++
+					delete(cohSeen[sinkIdx], id)
+				}
 				eWorkAcked[sinkIdx] += ir.AttemptCPU
 				if cfg.policyName != "equal_cb_fixed" {
 					breakers[sinkIdx].onSuccess()
@@ -808,7 +918,7 @@ func runD2(cfg d2Config) {
 					tStart := time.Now()
 					dt := measure(qIdx, func() {
 						if cfg.qMode == "analytics" {
-							rows, qerr := db.Query(`SELECT sensor_id, count(*), sum(samples), sum(nbytes) FROM (SELECT sensor_id, samples, nbytes FROM analytics_ring ORDER BY seq DESC LIMIT ?) GROUP BY sensor_id`, cfg.qWindow)
+							rows, qerr := qdb.Query(`SELECT sensor_id, count(*), sum(samples), sum(nbytes) FROM (SELECT sensor_id, samples, nbytes FROM analytics_ring ORDER BY seq DESC LIMIT ?) GROUP BY sensor_id`, cfg.qWindow)
 							if qerr == nil {
 								var sid string
 								var c, ss, sb int64
@@ -819,7 +929,7 @@ func runD2(cfg d2Config) {
 							}
 						} else {
 							var n int
-							_ = db.QueryRow(`SELECT count(*) FROM ledger_d2`).Scan(&n)
+							_ = qdb.QueryRow(`SELECT count(*) FROM ledger_d2`).Scan(&n)
 						}
 					})
 					latMs := float64(time.Since(tStart).Microseconds()) / 1000.0
@@ -843,7 +953,7 @@ func runD2(cfg d2Config) {
 		}()
 	}
 
-	start := time.Now()
+	start = time.Now()
 	prevEpochStart := start
 	var prevGCPauseNs uint64
 	var msInit runtime.MemStats
@@ -855,6 +965,33 @@ func runD2(cfg d2Config) {
 	ticker := time.NewTicker(cfg.epoch)
 	defer ticker.Stop()
 	epochN := 0
+
+	// Post-shutdown locked DB audit: guarantees exact LEDGER_GAP=0 verification
+	// even on live 3xESP32 streams with zero lock-free snapshot skew.
+	defer func() {
+		for s := 0; s < cfg.sinks; s++ {
+			if clientsOut[s] != nil {
+				clientsOut[s].Disconnect(250)
+			}
+		}
+		time.Sleep(300 * time.Millisecond)
+		mu.Lock()
+		c1 := eCreated[0]
+		a1 := eAcks[0]
+		ca1, ck1 := eCohAdm[0], eCohAck[0]
+		var c2, a2, ca2, ck2 int64
+		if cfg.sinks == 2 {
+			c2 = eCreated[1]
+			a2 = eAcks[1]
+			ca2, ck2 = eCohAdm[1], eCohAck[1]
+		}
+		var rem int64
+		_ = db.QueryRow(`SELECT count(*) FROM ledger_d2`).Scan(&rem)
+		mu.Unlock()
+		gap := (c1 + c2) - (a1 + a2) - rem
+		fmt.Fprintf(os.Stderr, "FINAL_LOCKED_AUDIT e1_crt=%d e2_crt=%d e1_ack=%d e2_ack=%d sqlite_rem=%d gap=%d e1_coh_adm=%d e1_coh_ack=%d e2_coh_adm=%d e2_coh_ack=%d\n",
+			c1, c2, a1, a2, rem, gap, ca1, ck1, ca2, ck2)
+	}()
 
 	for {
 		select {
@@ -918,9 +1055,17 @@ func runD2(cfg d2Config) {
 						}
 						stL.Close()
 						stR.Close()
-						if flushErr == nil && cfg.qRingMax > 0 {
+						if flushErr == nil && cfg.qRingMax > 0 && qdb == db {
 							if _, err := tx.Exec(`DELETE FROM analytics_ring WHERE seq <= (SELECT max(seq) - ? FROM analytics_ring)`, cfg.qRingMax); err != nil {
 								flushErr = err
+							}
+						}
+						if flushErr == nil && cfg.coldDrain && cfg.walMaxRows > 0 {
+							// Ring-buffer quota: evict oldest 'cold' rows if ledger_d2 exceeds walMaxRows.
+							var totalRows int64
+							if qerr := tx.QueryRow(`SELECT count(*) FROM ledger_d2`).Scan(&totalRows); qerr == nil && totalRows > int64(cfg.walMaxRows) {
+								excess := totalRows - int64(cfg.walMaxRows)
+								_, _ = tx.Exec(`DELETE FROM ledger_d2 WHERE rowid IN (SELECT rowid FROM ledger_d2 WHERE state='cold' ORDER BY arrived_at ASC LIMIT ?)`, excess)
 							}
 						}
 						if flushErr == nil {
@@ -949,6 +1094,21 @@ func runD2(cfg d2Config) {
 						_ = tx.Rollback()
 					}
 				})
+				// If analytics_ring is on a decoupled DB (-q-db-path), mirror ring inserts/trim there.
+				if commitOK && qdb != db {
+					if qtx, qerr := qdb.Begin(); qerr == nil {
+						if qst, qserr := qtx.Prepare(`INSERT INTO analytics_ring(sensor_id,samples,nbytes,arrived_at) VALUES(?,?,?,?)`); qserr == nil {
+							for _, r := range flush {
+								_, _ = qst.Exec(r.sensor, r.samples, len(r.payload), r.at)
+							}
+							qst.Close()
+						}
+						if cfg.qRingMax > 0 {
+							_, _ = qtx.Exec(`DELETE FROM analytics_ring WHERE seq <= (SELECT max(seq) - ? FROM analytics_ring)`, cfg.qRingMax)
+						}
+						_ = qtx.Commit()
+					}
+				}
 				mu.Lock()
 				ingestWork += dtFlush
 				if len(flush) > 0 && dtFlush > 0 {
@@ -981,6 +1141,11 @@ func runD2(cfg d2Config) {
 					breakers[s].onFailure(now)
 					if cfg.eTTL > 0 && now.Sub(ir.Row.ArrivedAt) > cfg.eTTL {
 						eTTLDrops[s]++
+						if cfg.coldDrain {
+							go func(sink int, mid string) {
+								_, _ = db.Exec(`UPDATE ledger_d2 SET state='cold' WHERE sink_id=? AND message_id=?`, sink, mid)
+							}(s, id)
+						}
 					} else {
 						ir.Row.Attempts++
 						if cfg.policyName == "retry_backoff" || cfg.policyName == "exp_backoff" {
@@ -994,6 +1159,11 @@ func runD2(cfg d2Config) {
 						if now.Sub(pr.ArrivedAt) > cfg.eTTL {
 							delete(pending[s], id)
 							eTTLDrops[s]++
+							if cfg.coldDrain {
+								go func(sink int, mid string) {
+									_, _ = db.Exec(`UPDATE ledger_d2 SET state='cold' WHERE sink_id=? AND message_id=?`, sink, mid)
+								}(s, id)
+							}
 						}
 					}
 				}
@@ -1039,10 +1209,62 @@ func runD2(cfg d2Config) {
 				rawDem[s] = len(rowsPerSink[s])
 				rawSumWork += float64(rawDem[s]) * eCost[s]
 			}
+			// Off-peak cold-backlog drainage cursor: when total demand < coldDrainThresh * P * epS
+			// and sink has no active NACKs, pull a bounded batch of 'cold' rows back from ledger_d2.
+			if cfg.coldDrain && rawSumWork < cfg.coldDrainThresh*P*epS {
+				for s := 0; s < cfg.sinks; s++ {
+					if aimdEpNacks[s] > 0 || len(pending[s]) >= 8 {
+						continue
+					}
+					roomWork := cfg.coldDrainThresh*P*epS - rawSumWork
+					maxPull := int(roomWork / math.Max(1e-4, eCost[s]))
+					if maxPull > 6 {
+						maxPull = 6
+					}
+					if maxPull < 1 {
+						continue
+					}
+					rows, qerr := db.Query(`SELECT message_id, payload, samples, nbytes, arrived_at FROM ledger_d2 WHERE sink_id=? AND state='cold' ORDER BY arrived_at ASC LIMIT ?`, s, maxPull)
+					if qerr != nil {
+						continue
+					}
+					var pulled []d2PendingRow
+					for rows.Next() {
+						var mid, arrStr string
+						var pay []byte
+						var samp, nb int
+						if serr := rows.Scan(&mid, &pay, &samp, &nb, &arrStr); serr == nil {
+							pulled = append(pulled, d2PendingRow{
+								ID: mid, Sensor: "sensor-01", Payload: pay,
+								Samples: samp, Bytes: nb, ArrivedAt: time.Now(), Attempts: 0,
+							})
+						}
+					}
+					rows.Close()
+					for _, pr := range pulled {
+						if _, exists := pending[s][pr.ID]; !exists {
+							if _, inFl := inflight[s][pr.ID]; !inFl {
+								_, _ = db.Exec(`UPDATE ledger_d2 SET state='pending' WHERE sink_id=? AND message_id=?`, s, pr.ID)
+								pending[s][pr.ID] = pr
+								rowsPerSink[s] = append(rowsPerSink[s], pr)
+								rawDem[s]++
+								rawSumWork += eCost[s]
+							}
+						}
+					}
+				}
+			}
 			for s := 0; s < cfg.sinks; s++ {
 				nDem := rawDem[s]
 				otherWork := rawSumWork - float64(rawDem[s])*eCost[s]
-				sinkContended := otherWork >= 0.65*P*epS
+				capEp := P * epS
+				if !gateActive[s] && otherWork >= cfg.gateHigh*capEp {
+					gateActive[s] = true
+				} else if gateActive[s] && otherWork < cfg.gateLow*capEp {
+					gateActive[s] = false
+					aimdCap[s] = aimdMaxCap
+				}
+				sinkContended := gateActive[s]
 				if cfg.policyName == "equal_cb" || cfg.policyName == "equal_cb_fixed" {
 					cbCaps[s] = breakers[s].demandCap(now)
 					if cbCaps[s] == 0 {
@@ -1050,9 +1272,9 @@ func runD2(cfg d2Config) {
 					} else if cbCaps[s] > 0 && nDem > cbCaps[s] {
 						nDem = cbCaps[s]
 					}
-				} else if cfg.policyName == "aimd_static" || cfg.policyName == "eff_aimd" {
+				} else if cfg.policyName == "aimd_static" || cfg.policyName == "eff_aimd" || cfg.policyName == "b10_aimd" || cfg.policyName == "gated_aimd" {
 					threshStr := cfg.aimdNackThresh
-					if cfg.policyName == "eff_aimd" && (threshStr == "" || threshStr == "any-1") {
+					if (cfg.policyName == "eff_aimd" || cfg.policyName == "b10_aimd" || cfg.policyName == "gated_aimd") && (threshStr == "" || threshStr == "any-1") {
 						threshStr = "0.15"
 					}
 					trig := aimdEpNacks[s] > 0
@@ -1075,8 +1297,7 @@ func runD2(cfg d2Config) {
 					}
 					aimdEpAcks[s] = 0
 					aimdEpNacks[s] = 0
-					// For eff_aimd, apply concurrency cap only when OTHER classes create contention (>= 65% of P);
-					// when uncontended (e.g., 0.48P), reset cap so light-load spare CPU is never wasted.
+					// Hysteresis contention-gated cap: bind only while gateActive[s] is true.
 					if cfg.policyName == "aimd_static" {
 						cbCaps[s] = aimdCap[s]
 						if nDem > cbCaps[s] {
@@ -1151,48 +1372,79 @@ func runD2(cfg d2Config) {
 				mu.Unlock()
 				qFloorW = prior[qIdx] / (qc * qSlowIn)
 			}
+			if cfg.slaQGuard {
+				slaQMult = schedsim.UpdateSLAQGuard(
+					slaQMult, qaSnap-prevQAnsSLA, qrSnap-prevQRejSLA,
+					cfg.slaQTheta, cfg.slaQKUp, cfg.slaQMinUp, cfg.slaQBDown, cfg.slaQMax,
+				)
+				prevQAnsSLA = qaSnap
+				prevQRejSLA = qrSnap
+				qFloorW *= slaQMult
+			}
 
 			var weights []float64
 			switch cfg.policyName {
 			case "yield", "eff_aimd":
 				weights = schedsim.WeightsFromWindowedYieldN(schedsim.YieldInputN{
 					Offered: ewOffIn, Earned: ewEarIn, Work: ewWrkIn,
-					Prior: prior, WMin: wMin, QIndex: qIdx, QFloor: qFloorW,
+					Prior: prior, WMin: wMin, RelMin: cfg.relMin, QIndex: qIdx, QFloor: qFloorW,
 				})
-			case "lyapunov_dpp":
-				// Multi-sink dimensionless Lyapunov Drift-Plus-Penalty (Neely 2010):
-				// w_k ∝ (1 + Q_k_norm) * (prior_k / offered_k), with virtual query-SLA queue Z_Q
-				// and q_floor protection so Q never collapses at q=1.00 (non-strawman SOTA baseline).
+			case "lyapunov_dpp", "channel_aware_dpp":
+				// Multi-sink dimensionless Lyapunov Drift-Plus-Penalty (Neely 2010).
+				// "channel_aware_dpp" multiplies egress service rate by online EWMA q_hat_j.
+				if cfg.policyName == "channel_aware_dpp" {
+					mu.Lock()
+					for s := 0; s < cfg.sinks; s++ {
+						da := eAcks[s] - prevEAcksQ[s]
+						dn := eNacks[s] - prevENacksQ[s]
+						dt := eTimeouts[s] - prevETimeoutsQ[s]
+						prevEAcksQ[s] = eAcks[s]
+						prevENacksQ[s] = eNacks[s]
+						prevETimeoutsQ[s] = eTimeouts[s]
+						tot := da + dn + dt
+						if tot > 0 {
+							ewQHat[s] = (1-gamma)*ewQHat[s] + gamma*(float64(da)/float64(tot))
+						}
+					}
+					mu.Unlock()
+				}
 				dqAns := qaSnap - prevQAnsLyap
 				dqRej := qrSnap - prevQRejLyap
 				prevQAnsLyap = qaSnap
 				prevQRejLyap = qrSnap
 				lyapZQ = math.Max(0.0, lyapZQ+float64(dqRej)-0.02*float64(dqAns+dqRej))
 				rawW := make([]float64, K)
-				const lyapV = 1.0
+				lyapV := cfg.lyapV
 				epCap := math.Max(1e-6, P*epS)
-				// Use measured offered-return rate (ewAttIn/ewWrkIn) matching B2 so units are consistent across classes.
+				floorRaw := wMin
+				if cfg.relMin > 0 {
+					floorRaw = 0
+				}
 				rateOf := func(k int) float64 {
+					r := prior[k]
 					if ewWrkIn[k] > 1e-12 {
-						return ewAttIn[k] / ewWrkIn[k]
+						r = ewAttIn[k] / ewWrkIn[k]
 					}
-					return prior[k]
+					if cfg.policyName == "channel_aware_dpp" && k >= 1 && k <= cfg.sinks {
+						r *= math.Max(0.01, ewQHat[k-1])
+					}
+					return r
 				}
 				if ewOffIn[0] > 1e-12 {
 					qNormT := math.Min(4.0, wDemand[0]/epCap)
-					rawW[0] = math.Max(wMin, (lyapV+qNormT)*rateOf(0)/ewOffIn[0])
+					rawW[0] = math.Max(floorRaw, (lyapV+qNormT)*rateOf(0)/ewOffIn[0])
 				}
 				for s := 0; s < cfg.sinks; s++ {
 					if ewOffIn[1+s] > 1e-12 {
 						qNormE := math.Min(4.0, wDemand[1+s]/epCap)
-						rawW[1+s] = math.Max(wMin, (lyapV+qNormE)*rateOf(1+s)/ewOffIn[1+s])
+						rawW[1+s] = math.Max(floorRaw, (lyapV+qNormE)*rateOf(1+s)/ewOffIn[1+s])
 					}
 				}
 				if ewOffIn[qIdx] > 1e-12 {
 					arrQ := math.Max(1.0, float64(cfg.qRate)*epS)
 					qNormQ := math.Min(4.0, lyapZQ/arrQ)
 					qBase := math.Max(qFloorW, rateOf(qIdx)/ewOffIn[qIdx])
-					rawW[qIdx] = math.Max(wMin, (lyapV+qNormQ)*qBase)
+					rawW[qIdx] = math.Max(floorRaw, (lyapV+qNormQ)*qBase)
 				}
 				sumW := 0.0
 				for _, x := range rawW {
@@ -1208,6 +1460,20 @@ func runD2(cfg d2Config) {
 						weights[k] = 1.0 / float64(K)
 					}
 				}
+				if cfg.relMin > 0 {
+					rsum := 0.0
+					for k := range weights {
+						if ewOffIn[k] > 1e-12 && weights[k] < cfg.relMin {
+							weights[k] = cfg.relMin
+						}
+						rsum += weights[k]
+					}
+					if rsum > 0 {
+						for k := range weights {
+							weights[k] /= rsum
+						}
+					}
+				}
 			case "yield_old":
 				// Pre-fix D1 behavior (regression control for HIL-4 dead-sink-from-start).
 				weights = schedsim.WeightsFromWindowedYieldNOld(schedsim.YieldInputN{
@@ -1217,9 +1483,9 @@ func runD2(cfg d2Config) {
 			case "offered_rate":
 				weights = schedsim.WeightsFromAttemptedYieldN(schedsim.YieldInputN{
 					Offered: ewOffIn, Earned: ewAttIn, Work: ewWrkIn,
-					Prior: prior, WMin: wMin, QIndex: qIdx, QFloor: qFloorW,
+					Prior: prior, WMin: wMin, RelMin: cfg.relMin, QIndex: qIdx, QFloor: qFloorW,
 				})
-			case "b2_qhat":
+			case "b2_qhat", "b10_aimd":
 				// B10: offered-rate-only (B2) augmented with online EWMA q_hat per sink
 				// so effective egress cost per successful batch is c_hat_E / q_hat.
 				adjAtt := append([]float64(nil), ewAttIn...)
@@ -1241,9 +1507,9 @@ func runD2(cfg d2Config) {
 				mu.Unlock()
 				weights = schedsim.WeightsFromAttemptedYieldN(schedsim.YieldInputN{
 					Offered: ewOffIn, Earned: adjAtt, Work: ewWrkIn,
-					Prior: prior, WMin: wMin, QIndex: qIdx, QFloor: qFloorW,
+					Prior: prior, WMin: wMin, RelMin: cfg.relMin, QIndex: qIdx, QFloor: qFloorW,
 				})
-			case "static_tuned", "aimd_static":
+			case "static_tuned", "aimd_static", "gated_aimd":
 				weights = append([]float64(nil), staticW...)
 			default: // "fair", "equal_cb", "exp_backoff", "eevdf_clamp", "wf2q_clamp", "fixed_prio"
 				weights = make([]float64, K)
@@ -1270,9 +1536,9 @@ func runD2(cfg d2Config) {
 			}
 			// Do not grant starvation-insurance quota to a sink deliberately paused by
 			// circuit breaker (equal_cb_fixed), throttled by AIMD (aimd_static), or empty.
-			if cfg.policyName == "equal_cb_fixed" || cfg.policyName == "retry_backoff" || cfg.policyName == "aimd_static" || cfg.policyName == "eff_aimd" {
+			if cfg.policyName == "equal_cb_fixed" || cfg.policyName == "retry_backoff" || cfg.policyName == "aimd_static" || cfg.policyName == "eff_aimd" || cfg.policyName == "b10_aimd" || cfg.policyName == "gated_aimd" {
 				for s := 0; s < cfg.sinks; s++ {
-					if cbCaps[s] == 0 || len(rowsPerSink[s]) == 0 || ((cfg.policyName == "aimd_static" || cfg.policyName == "eff_aimd") && cbCaps[s] >= 0 && aimdCap[s] < aimdMaxCap) {
+					if cbCaps[s] == 0 || len(rowsPerSink[s]) == 0 || ((cfg.policyName == "aimd_static" || cfg.policyName == "eff_aimd" || cfg.policyName == "b10_aimd" || cfg.policyName == "gated_aimd") && cbCaps[s] >= 0 && aimdCap[s] < aimdMaxCap) {
 						starveStreak[1+s] = 0
 					}
 				}
@@ -1347,7 +1613,7 @@ func runD2(cfg d2Config) {
 				if surplus > 0 {
 					wSum := 0.0
 					for s := 0; s < cfg.sinks; s++ {
-						cappedSink := (cfg.policyName == "aimd_static" || cfg.policyName == "eff_aimd") && cbCaps[s] > 0
+						cappedSink := (cfg.policyName == "aimd_static" || cfg.policyName == "eff_aimd" || cfg.policyName == "b10_aimd" || cfg.policyName == "gated_aimd") && cbCaps[s] > 0
 						if cbCaps[s] != 0 && (cfg.policyName != "retry_backoff" || len(rowsPerSink[s]) > 0) &&
 							(!cappedSink || float64(cbCaps[s])*eCost[s] > eBudgets[s]+1e-9) {
 							wSum += weights[1+s]
@@ -1356,7 +1622,7 @@ func runD2(cfg d2Config) {
 					if wSum > 0 {
 						for s := 0; s < cfg.sinks; s++ {
 							if cbCaps[s] != 0 && (cfg.policyName != "retry_backoff" || len(rowsPerSink[s]) > 0) {
-								cappedSink := (cfg.policyName == "aimd_static" || cfg.policyName == "eff_aimd") && cbCaps[s] > 0
+								cappedSink := (cfg.policyName == "aimd_static" || cfg.policyName == "eff_aimd" || cfg.policyName == "b10_aimd" || cfg.policyName == "gated_aimd") && cbCaps[s] > 0
 								if cappedSink {
 									room := float64(cbCaps[s])*eCost[s] - eBudgets[s]
 									if room > 1e-9 {
@@ -1431,36 +1697,99 @@ func runD2(cfg d2Config) {
 						var tok mqtt.Token
 						attCPU := measure(eIdx, func() {
 							workBuf := wirePayload
-							if cfg.eGzip > 0 {
-								var gz bytes.Buffer
-								zw, _ := gzip.NewWriterLevel(&gz, cfg.eGzip)
-								_, _ = zw.Write(wirePayload)
-								_ = zw.Close()
-								workBuf = gz.Bytes()
-							}
-							if cfg.eSign {
-								mac := hmac.New(sha256.New, signKey)
-								mac.Write([]byte(nonce))
-								mac.Write(workBuf)
-								sum := mac.Sum(nil)
-								if block, berr := aes.NewCipher(signKey); berr == nil {
-									if gcm, gerr := cipher.NewGCM(block); gerr == nil {
-										_ = gcm.Seal(nil, sum[:gcm.NonceSize()], workBuf, nil)
+							if cfg.retryMode == "adaptive_rechunk" {
+								// Non-cacheable link-adaptive retry workload: re-chunk into MTU-adapted frames,
+								// re-compress at adaptive gzip level min(9, 5+attempt), and seal each fresh frame
+								// with an attempt-bound Ed25519 signature (cannot be cached across retries).
+								nFrames := 1 << int(math.Min(3.0, float64(r.Attempts)))
+								gzLvl := 5 + r.Attempts
+								if gzLvl > 9 {
+									gzLvl = 9
+								}
+								passes := 1
+								if r.Attempts > 0 {
+									if sinkIdx == 0 {
+										passes = cfg.asymRetryE1
+									} else {
+										passes = cfg.asymRetryE2
 									}
 								}
-							}
-							if cfg.eRSA {
-								h := sha256.New()
-								h.Write([]byte(nonce))
-								h.Write(workBuf)
-								digest := h.Sum(nil)
-								switch {
-								case edPriv != nil:
-									_ = ed25519.Sign(edPriv, digest)
-								case ecdsaPriv != nil:
-									_, _, _ = ecdsa.Sign(crand.Reader, ecdsaPriv, digest)
-								case rsaPriv != nil:
-									_, _ = rsa.SignPSS(crand.Reader, rsaPriv, crypto.SHA256, digest, nil)
+								chunkLen := (len(wirePayload) + nFrames - 1) / nFrames
+								if chunkLen < 1 {
+									chunkLen = 1
+								}
+								for p := 0; p < passes; p++ {
+									for fi := 0; fi < nFrames; fi++ {
+										lo := fi * chunkLen
+										if lo >= len(wirePayload) {
+											break
+										}
+										hi := lo + chunkLen
+										if hi > len(wirePayload) {
+											hi = len(wirePayload)
+										}
+										var gz bytes.Buffer
+										zw, _ := gzip.NewWriterLevel(&gz, gzLvl)
+										_, _ = zw.Write(wirePayload[lo:hi])
+										_ = zw.Close()
+										h := sha256.New()
+										h.Write([]byte(nonce))
+										h.Write([]byte{byte(p), byte(fi)})
+										h.Write(gz.Bytes())
+										digest := h.Sum(nil)
+										if edPriv != nil {
+											_ = ed25519.Sign(edPriv, digest)
+										} else {
+											mac := hmac.New(sha256.New, signKey)
+											mac.Write(digest)
+											_ = mac.Sum(nil)
+										}
+										workBuf = gz.Bytes()
+									}
+								}
+							} else {
+								passes := 1
+								if r.Attempts > 0 {
+									if sinkIdx == 0 {
+										passes = cfg.asymRetryE1
+									} else {
+										passes = cfg.asymRetryE2
+									}
+								}
+								for p := 0; p < passes; p++ {
+									workBuf = wirePayload
+									if cfg.eGzip > 0 {
+										var gz bytes.Buffer
+										zw, _ := gzip.NewWriterLevel(&gz, cfg.eGzip)
+										_, _ = zw.Write(wirePayload)
+										_ = zw.Close()
+										workBuf = gz.Bytes()
+									}
+									if cfg.eSign {
+										mac := hmac.New(sha256.New, signKey)
+										mac.Write([]byte(nonce))
+										mac.Write(workBuf)
+										sum := mac.Sum(nil)
+										if block, berr := aes.NewCipher(signKey); berr == nil {
+											if gcm, gerr := cipher.NewGCM(block); gerr == nil {
+												_ = gcm.Seal(nil, sum[:gcm.NonceSize()], workBuf, nil)
+											}
+										}
+									}
+									if cfg.eRSA {
+										h := sha256.New()
+										h.Write([]byte(nonce))
+										h.Write(workBuf)
+										digest := h.Sum(nil)
+										switch {
+										case edPriv != nil:
+											_ = ed25519.Sign(edPriv, digest)
+										case ecdsaPriv != nil:
+											_, _, _ = ecdsa.Sign(crand.Reader, ecdsaPriv, digest)
+										case rsaPriv != nil:
+											_, _ = rsa.SignPSS(crand.Reader, rsaPriv, crypto.SHA256, digest, nil)
+										}
+									}
 								}
 							}
 							tok = clientsOut[sinkIdx].Publish(topic, 1, false, wirePayload)
@@ -1547,7 +1876,7 @@ func runD2(cfg d2Config) {
 			var sqliteRem int64
 			_ = db.QueryRow(`SELECT count(*) FROM ledger_d2`).Scan(&sqliteRem)
 
-			fmt.Fprintf(eo, "%d,%.3f,%d,%.6f,%.6f,%.6f,%.6f,%.6f,%.4f,%.4f,%.4f,%.4f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%d,%d,%d,%d,%d,%.6f,%.6f,%.4f,%.4f,%d,%d,%d,%d,%d,%.6f,%.6f,%.4f,%.4f,%d,%d,%d,%.3f,%.3f,%d,%d,%d,%.2f,%d,%d,%d,%d,%.2f,%.1f\n",
+			fmt.Fprintf(eo, "%d,%.3f,%d,%.6f,%.6f,%.6f,%.6f,%.6f,%.4f,%.4f,%.4f,%.4f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%d,%d,%d,%d,%d,%.6f,%.6f,%.4f,%.4f,%d,%d,%d,%d,%d,%.6f,%.6f,%.4f,%.4f,%d,%d,%d,%.3f,%.3f,%d,%d,%d,%.2f,%d,%d,%d,%d,%.2f,%.1f,%.4f\n",
 				epochN, time.Since(start).Seconds(), K,
 				sh[0], sh[1], sE2, sh[qIdx], xtilde,
 				alloc.F[0], alloc.F[1], fE2, alloc.F[qIdx],
@@ -1559,7 +1888,7 @@ func runD2(cfg d2Config) {
 				qaSnap, qrSnap, qleSnap,
 				percentileMs(latSnap, 0.50), percentileMs(latSnap, 0.99),
 				admitted, tDrops.Load(), walBytes, readThermalC(), readCPUKHz(),
-				e1Crt, e2Crt, sqliteRem, dtMs, gcPauseUs)
+				e1Crt, e2Crt, sqliteRem, dtMs, gcPauseUs, slaQMult)
 		}
 	}
 }

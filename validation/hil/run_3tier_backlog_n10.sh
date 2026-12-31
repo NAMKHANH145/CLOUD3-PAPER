@@ -15,10 +15,10 @@ for rep in $(seq 1 10); do
     elif [ "$arm" = "fair" ]; then
       extra="-wc"
     fi
-    ssh -o BatchMode=yes root@100.80.1.14 "
+    ssh -o BatchMode=yes root@<GATEWAY_IP> "
       cp /tmp/bk2_seed.db /tmp/bk2_run.db
       rm -f /tmp/bk2_run.db-shm /tmp/bk2_run.db-wal /tmp/bk2_run.csv
-      taskset -c 0 /tmp/gw-arm64 -broker-in ssl://127.0.0.1:8883 -broker-out ssl://100.72.161.110:18883 \
+      taskset -c 0 /tmp/gw-arm64 -broker-in ssl://127.0.0.1:8883 -broker-out ssl://<BACKEND_IP>:18883 \
         -ca /home/long/c3-hil/certs/ca.crt -user gateway -pass \"${MQTT_PASS:-<SET_MQTT_PASS>}\" -gateway gw-test \
         -policy $arm $extra -q-rate 260 -ccpu 1 -ce 0.0004 -egzip 9 -esign -inflight-max 64 \
         -duration 20s -epoch-out /tmp/bk2_run.csv -db /tmp/bk2_run.db -fsync=false >/tmp/bk2_run.log 2>&1 &
@@ -29,9 +29,9 @@ for rep in $(seq 1 10); do
       wait \$GP
     "
     if [ "$rep" -eq 1 ]; then
-      scp -q root@100.80.1.14:/tmp/bk2_run.csv "validation/hil/data/backlog-3tier-epoch/${arm}-r1.csv"
+      scp -q root@<GATEWAY_IP>:/tmp/bk2_run.csv "validation/hil/data/backlog-3tier-epoch/${arm}-r1.csv"
     fi
-    ssh -o BatchMode=yes root@100.80.1.14 "python3 -c '
+    ssh -o BatchMode=yes root@<GATEWAY_IP> "python3 -c '
 import csv, json
 r = list(csv.DictReader(open(\"/tmp/bk2_run.csv\")))[3:]
 qa = int(r[-1][\"q_answered\"])
