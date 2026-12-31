@@ -2,7 +2,7 @@
 
 - **Repository công khai:** `https://github.com/NAMKHANH145/CLOUD3-PAPER`
 - **Nhánh gốc (đóng băng đối chiếu gói cũ):** `main` @ `1459c3e` (`2026-12-23T18:01:43+07:00`) — giữ nguyên tuyệt đối, không chỉnh sửa.
-- **Nhánh sửa đổi (gói minh chứng này):** `jsa-major-revision` (đã đẩy lên nhánh `origin/jsa-major-revision`, giữ nguyên nhánh `main` sạch để chờ thầy duyệt).
+- **Nhánh sửa đổi (gói minh chứng này):** `jsa-major-revision` @ `3fb2c0f` (đã đẩy lên `origin/jsa-major-revision`, giữ nguyên nhánh `main` @ `1459c3e` sạch để chờ thầy duyệt).
 - **Mốc thời gian chạy thực nghiệm (giữ nguyên toàn bộ log cũ, không ghi đè):**
   - *Legacy Group A/B:* trước `2026-12-23` (`A3_legacy_groupAB/`).
   - *Phase 2 Batsim (`SIM-1..6`):* `2026-12-24` (`B1_batsim/`).
