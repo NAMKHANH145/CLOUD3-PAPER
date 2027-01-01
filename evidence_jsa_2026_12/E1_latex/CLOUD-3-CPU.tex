@@ -71,11 +71,12 @@ boards and non-cacheable retry compute) and calibrated Batsim/SimGrid
 simulations, ESLA ranks first among primary multi-sink baselines, satisfies the
 5\% query-rejection bound across the simulated operating envelope, and avoids
 the query starvation suffered by static-base pacing without SLA protection
-under shifted load, while microSD lock contention sets a 6.5\%--7.3\% rejection
-floor under mild and kernel packet loss. Finally,
-we map honest operating boundaries where gains persist under costly retries and
-where they vanish under lightweight signatures, surplus cores, or tightly coupled
-single-sink pipelines.
+under shifted load, although hardware rejections stay at 6.5\%--7.3\% under mild and kernel
+packet loss. With non-cacheable retries at 307\,MHz, ESLA misses the 5\% target in
+every run once late answers count as violations (11.6\%, versus 95.6\% for equal
+split). Finally, we map operating boundaries where gains persist under costly
+retries and where they vanish under lightweight signatures, surplus cores, or
+tightly coupled single-sink pipelines.
 \end{abstract}
 
 \begin{keywords}[Code \& Data]
@@ -118,8 +119,8 @@ circuit-breaker, pacing, and Lyapunov baselines, pure effective return tracks
 the fluid optimum without manual tuning. Layering contention-gated concurrency pacing and a
 closed-loop query service-level-agreement guard onto effective-return weights
 yields our primary controller, ESLA. ESLA ranks first on the primary multi-sink
-hardware benchmarks, preserves light-load and dead-sink parity, protects query
-deadlines under shifted workloads, and outperforms static-weight pacing when
+hardware benchmarks, preserves light-load and dead-sink parity, limits query
+rejections under shifted workloads, and outperforms static-weight pacing when
 sink retry costs are asymmetric. Equally importantly, our evaluation maps honest
 deployment boundaries where gains vanish under lightweight cryptographic
 signatures, surplus CPU cores, or tightly coupled single-sink pipelines.
@@ -268,7 +269,8 @@ $R_{\rm up}, R_{{\rm up},j}, b$ & Aggregate/per-sink uplink, sample size & B/s, 
 $X_{\rm writer}, X_{\rm cap}$ & Writer and overall throughput caps & samples/s \\
 $u_k, V_k^{\rm off}, E_k, s_k, \tilde X$ & Unit utility, offered/earned, ratio, mean obj. & utility, ratio \\
 $W_k^{\rm tot}, W_{E_j}^{\rm waste}$ & Cumulative class and wasted egress CPU & core$\cdot$s \\
-$q_j, \omega_{E_j}, q_{\rm ans}, q_{\rm rej}, q_{\rm late}$ & ACK prob., waste ratio, query counters & ratio, count \\
+$q_j, \omega_{E_j}, q_{\rm ans}, q_{\rm rej}, q_{\rm late}$ & ACK prob., waste ratio, on-time/rejected/late queries & ratio, count \\
+$Q_{\rm viol}, Q_{\rm rej}$ & SLA violation rate (rejected or late), rejection rate & \% \\
 $e_{j,{\rm crt}}, e_{j,{\rm ttl}}, n_{\rm WAL}$ & Created, TTL-expired, retained WAL rows & count \\
 $\tilde X_{\rm gw}, X, x_k, \bar x_k, \delta_k$ & Gateway obj., coupled rate, fluid vars., density & ratio, ep/core$\cdot$s \\
 $\delta_k^{\rm true}, \rho$ & Waste-adjusted density, cost ratio $c_E/c_T$ & ep/core$\cdot$s, ratio \\
@@ -315,6 +317,16 @@ Under an active retry time-to-live (TTL), expiring a batch removes it solely fro
 the in-memory retry queue to bound retry amplification~\cite{huang2022metastable};
 it earns no $E_{E_j}$ and adds to $W_{E_j}^{\rm waste}$, while its durable row
 remains in persistent WAL storage until a committed ACK executes deletion.
+
+A query violates its SLA if it is rejected at admission or answered after its
+deadline. The SLA violation rate is therefore
+\[
+Q_{\rm viol}=\frac{q_{\rm rej}+q_{\rm late}}{q_{\rm ans}+q_{\rm rej}+q_{\rm late}},
+\]
+where $q_{\rm ans}$ counts on-time answers only, so $s_Q=1-Q_{\rm viol}$. We also
+report the rejection rate $Q_{\rm rej}=q_{\rm rej}/(q_{\rm ans}+q_{\rm rej})$,
+which is the signal the SLA guard observes. The two coincide whenever no admitted
+query finishes late.
 
 \subsection{Capacity limits: batching, writer, and uplink}
 \label{sec:capacity}
@@ -390,7 +402,9 @@ enforcing the floor
 $\tilde{w}_Q \gets \max(\tilde{w}_Q, m_Q w_Q^{\rm fl})$,
 where $w_Q^{\rm fl} = \pi_Q / \hat{V}_Q^{\rm off,slow}$, whenever $\hat V_Q^{\rm off}$
 and $\hat V_Q^{\rm off,slow}$ exceed $\epsilon_{\rm work}$. When $\eta_Q \le \theta_Q$, $m_Q(t)$ decays toward $1$, recovering the baseline
-floor. Because $\eta_Q$ is quantized in steps of $1/\Delta q_Q$, brief violation
+floor. The guard reacts to rejections only: a query that is admitted but finishes
+late does not raise $\eta_Q$, so the guard cannot correct lateness
+(Section~\ref{sec:hil}, HIL-NonCache). Because $\eta_Q$ is quantized in steps of $1/\Delta q_Q$, brief violation
 bursts amplify $m_Q(t)$ asymmetrically against slow $\beta_{\rm down}$ decay;
 once water-filling \eqref{eq:waterfill} grants $f_Q=d_Q$, further growth toward
 $M_{\max}$ saturates control authority without altering the relative ratio
@@ -657,7 +671,7 @@ Each epoch snapshots counters under one lock, enforces CPU-time budgets via pinn
 OS threads reading ThreadCPU() with lookahead before dispatch, gates queries
 against $B_Q$, and transfers a-priori $B_T$ and $B_Q$ surplus (above nominal
 epoch demand for $T$ and $Q$) unidirectionally to active egress sinks while
-live analytics queries run asynchronously on the decoupled reader goroutine,
+live analytics queries run asynchronously on a separate reader goroutine,
 cooperatively multiplexed with egress on one pinned core and keeping
 $\sum_k B_k \le PT_{\rm epoch}$. The dynamic
 epoch-deadline guard halts new egress dispatches once remaining wall-clock time
@@ -681,12 +695,20 @@ across all pooled connections, and checks every insert, ring-trim, and commit
 error before crediting $s_T$ or incrementing $e_{j,{\rm crt}}$; gating $e_{j,{\rm crt}}$ on
 RowsAffected $=1$ would remove this accounting offset in production without
 altering durability, while ID-based cohort deduplication leaves $\tilde X$ and
-$s_{E_j}$ unaffected. To relieve read-lock contention and hold analytics tail
-latency below the query SLA while preserving full power-loss durability,
-analytics queries open a decoupled read-only SQLite connection (flag -q-db-path)
-against the WAL-backed database rather than sharing the writer handle;
-synchronous writer fsync during microSD WAL auto-checkpointing remains the
-primary source of rare $>1$\,s epoch tails (Section~\ref{sec:threats}). During
+$s_{E_j}$ unaffected. Analytics queries do not read the durable ledger. They read a rolling table
+of recent batch metadata (analytics\_ring) held in a second, writable SQLite
+database (flag -q-db-path), opened in WAL mode with synchronous$=$NORMAL. After each
+successful ledger commit, the gateway copies the metadata of the committed batches
+into this mirror and trims it to its 5{,}000 most recent rows; each query scans the latest
+2{,}500. The separation keeps queries off the ledger's locks and
+leaves ledger durability unchanged, but it has three costs. First, the
+mirror write runs outside the CPU meter, so its CPU time is charged neither to $T$ nor to
+any other class, and we have not measured it. Second, errors in the mirror write are ignored, so the
+mirror can silently lag the ledger after a failed write, and an analytics answer may
+then omit recent batches. Third, the ledger database keeps its own copy of the
+table, which is not trimmed in this mode. The mirror holds no telemetry payloads and
+its loss does not affect durability. Rare $>1$\,s epoch tails remain and are
+discussed in Section~\ref{sec:threats}. During
 sustained post-outage recovery, an optional off-peak cold-backlog drainer (flag
 -cold-drain) pulls retained expired rows back into egress dispatch in sink order
 ($E_1$ first in the prototype; configurable to round-robin or oldest-row-first
@@ -808,7 +830,7 @@ Table~\ref{tab:scenarios}).
 Scenario ID & Platform / Workload & Configuration and Evaluation Purpose & Scale ($n$) \\
 \midrule
 \textbf{SIM-1} & Batsim / SimGrid & Calibrated multi-sink benchmark ($K=4$, $0.80P$, alternating 60\,s $q=0.40$ NACKs; unified $\theta_Q=0.05$; 17 policies incl.\ Channel-aware DPP and matched-hyperparameter Gated-AIMD, BSLA) & $n=30$ seeds \\
-\textbf{SIM-QShift} & Batsim / SimGrid & Shifted query-heavy load ($d_Q=0.60P$, $d_{E_1}=d_{E_2}=0.20P$, $q\in\{0.40, 0.90, 1.00\}$; isolates tuning-free SLA guard vs.\ static B6 weights) & $n=10$/point \\
+\textbf{SIM-QShift} & Batsim / SimGrid & Shifted query-heavy load ($d_Q=0.60P$, $d_{E_1}=d_{E_2}=0.20P$, $q\in\{0.40, 0.90, 1.00\}$; isolates SLA guard vs.\ static B6 weights) & $n=10$/point \\
 \textbf{SIM-EAsym} & Batsim / SimGrid & Saturated 4:1 asymmetric-cost sinks ($d_T=0.05P$, $d_Q=0.35P$, $d_{E_1}=0.40P$, $d_{E_2}=1.60P$, $c_{E_2}=4c_{E_1}$; separates dynamic EFF from static B6 with identical SLA guard) & $n=10$/point \\
 \textbf{SIM-2 / SIM-3} & Batsim / SimGrid & Dead-from-start $E_1$ ($q=0$) regression proof (SIM-2) and 8-config AIMD ($\theta_{\rm NACK}, c_{\min}, \delta_{\rm inc}$) sweep (SIM-3) & $n=10$ (880 runs) \\
 \textbf{SIM-4} & Batsim / SimGrid & Dense 30-cell operating envelope across nominal ingest and egress loads $\{0.48, 0.65, 0.80, 0.92, 1.05\}P$ ($0.78P$ nominal ingest and egress, labeled $0.80P$; $1.18P$ total with $d_Q=0.40P$) and $q\in\{0.30..1.00\}$ & $n=10$/cell \\
@@ -816,7 +838,7 @@ Scenario ID & Platform / Workload & Configuration and Evaluation Purpose & Scale
 \textbf{SIM-7} & Batsim / SimGrid & Hyperparameter sensitivity over EWMA $\gamma$, fault period, $T_{\rm epoch}$, SLA guard $(k_{\rm up}, \beta_{\rm down}, M_{\max})$, pre-hysteresis threshold, and hysteresis band $[\tau_{\rm low}, \tau_{\rm high}]$ & $n=5$/point \\
 \midrule
 \textbf{HIL-1} & Jetson Nano (1 core) & Primary multi-sink hardware benchmark ($0.80P$, RSA-3072, alternating 60\,s $q=0.40$ NACKs; all 17 policies incl.\ ESLA, BSLA, Gated-AIMD, Channel-aware DPP) & $n=10$ (170 runs) \\
-\textbf{HIL-QShift} & Jetson Nano (1 core) & Shifted query-heavy load ($d_Q=0.60P$, $d_{E_1}=d_{E_2}=0.20P$, $q=0.90$; hardware test of tuning-free SLA guard vs.\ static B6 weights) & $n=8$ (32 runs) \\
+\textbf{HIL-QShift} & Jetson Nano (1 core) & Shifted query-heavy load ($d_Q=0.60P$, $d_{E_1}=d_{E_2}=0.20P$, $q=0.90$; hardware test of SLA guard vs.\ static B6 weights) & $n=8$ (32 runs) \\
 \textbf{HIL-2b} & Jetson Nano (1 core) & Light-load immunity boundary ($0.50P, q=0.50$; verifies hysteresis gate suppresses false throttling) & $n=8$ (40 runs) \\
 \textbf{HIL-3a / 3b} & Jetson Nano (1 core) & Lightweight-crypto zero-gain boundaries: Ed25519 (3a) and ECDSA-P256 (3b) at $0.80P, q=0.40$ & $n=8$/arm (48 runs) \\
 \textbf{HIL-4} & Jetson Nano (1 core) & Permanent dead sink ($E_1$ at $q=0.0$ from $t=0$, $E_2$ healthy at $q=1.0$) verifying immediate de-weighting and parity & $n=8$ (32 runs) \\
@@ -824,9 +846,9 @@ Scenario ID & Platform / Workload & Configuration and Evaluation Purpose & Scale
 \textbf{HIL-6} & Jetson, 3 ESP32s & Live multi-sensor hardware benchmark: three physical ESP32 boards streaming over LAN under alternating $q=0.40$ NACKs & $n=8$ (48 runs) \\
 \textbf{HIL-7} & Jetson Nano (2 cores) & Surplus-core boundary ($C_{\rm cpu}=2$): evaluates dual-core epoch guard and TOST $\pm 1\%$ equivalence vs.\ equal split & $n=12$ (36 runs) \\
 \textbf{HIL-8b} & Jetson Nano (1 core) & Mild-loss trade-off at $0.80P, q=0.90$ evaluating ESLA vs.\ static-base AIMD and pure EFF & $n=8$ (40 runs) \\
-\textbf{HIL-NonCache} & Jetson Nano (307\,MHz) & Non-cacheable retry compute (1$\times$ adaptive re-chunking, no RSA-3072, 12\,batches/s/sink, 40\,qps target / 14.3\,qps actual closed-loop) at $307$\,MHz DVFS & $n=8$ (32 runs) \\
+\textbf{HIL-NonCache} & Jetson Nano (307\,MHz) & Non-cacheable retry compute (1$\times$ adaptive re-chunking, no RSA-3072, 12\,batches/s/sink, 40\,qps nominal / 15.6\,qps recorded under ESLA) at $307$\,MHz DVFS & $n=8$ (32 runs) \\
 \textbf{Outage-Drain.} & Jetson Nano (1 core) & 20\,min durability and drainage trace: 5\,min outage ($q=0.0$), 5\,min hot recovery ($q=1.0$), 10\,min off-peak cold-drain ($q=1.0$) & $n=1$ (1{,}200\,s) \\
-\textbf{Storage-Iso.} & Jetson Nano (1 core) & Storage-isolation ablation comparing microSD plus decoupled reader vs.\ RAM-backed tmpfs under ESLA & $n=3$/mode (6 runs) \\
+\textbf{Storage-Iso.} & Jetson Nano (1 core) & Storage ablation under ESLA: ledger on microSD with separate analytics database vs.\ ledger and analytics table in one tmpfs database (two factors change together) & $n=3$/mode (6 runs) \\
 \bottomrule
 \end{tabular}
 \end{table*}
@@ -843,7 +865,7 @@ Scenario ID & Platform / Workload & Configuration and Evaluation Purpose & Scale
 Component & Hardware/software & Role and configuration \\
 \midrule
 Sensor nodes & 3 ESP32 boards (ESP-IDF 6.1.1); x86 load gen.\ (lg-x86) & LAN :1886 / TLS :8883 live (HIL-6); isolated TLS :8884 synthetic (clean runtime) \\
-Edge gateway & Jetson Nano ($4\times$A57, 1.48\,GHz / 307\,MHz DVFS, 4\,GB, L4T R32.7.6, Linux 4.9) & Go 1.27.4, microSD SQLite WAL with decoupled reader, $T_{\rm epoch}=500$\,ms, $R_C=c_{\rm ctl}=0.05$, $P=0.90/1.90$ for $C_{\rm cpu}=1/2$ (core 0 / 2--3) \\
+Edge gateway & Jetson Nano ($4\times$A57, 1.48\,GHz / 307\,MHz DVFS, 4\,GB, L4T R32.7.6, Linux 4.9) & Go 1.27.4, microSD SQLite WAL ledger with separate analytics database, $T_{\rm epoch}=500$\,ms, $R_C=c_{\rm ctl}=0.05$, $P=0.90/1.90$ for $C_{\rm cpu}=1/2$ (core 0 / 2--3) \\
 Stress host & Intel Core i5-12500H, 1 pinned core & Gzip-9/HMAC and CPU-bound spool stress tests \\
 Brokers & Mosquitto 1.4.15 (Jetson, pinned core 1); 2.1.4 (WAN) & Core-isolated LAN ingest; WAN TLS :18883 QoS-1 ACK/NACK path \\
 Backend & Go and PG 16.16 / TSDB 2.32.1 (Fedora~44) & Durable commit before ACK; fault API for sweeps \\
@@ -866,15 +888,40 @@ isolated cpusets, and burst ceilings map to cpu.max (left for future
 kernel-level validation on Linux~6.6 and later). Executing water-filling and
 SLA-guard updates in user space over pinned OS threads avoids per-packet syscall
 overhead and preserves work-conserving surplus transfer without rewriting kernel
-EEVDF~\cite{kernelEEVDF} or deploying containerized real-time and eBPF/sched\_ext sub-core hooks~\cite{sasiain2026evaluating,lin2026uslice}. Independently at the storage layer, separating the durable write-ahead ledger
-from analytics reads relieves read-lock contention (holding $q_{p99}$ near
-$9$\,ms) without eliminating synchronous writer fsync checkpoint stalls.
+EEVDF~\cite{kernelEEVDF} or deploying containerized real-time and eBPF/sched\_ext sub-core hooks~\cite{sasiain2026evaluating,lin2026uslice}. At the storage layer, moving analytics reads to a separate database coincided with
+lower worst-epoch query latency than in our earlier campaign (EFF on HIL-1:
+$73$\,ms versus $167$\,ms), while the median per-epoch p99 ($9.0$ versus $9.2$\,ms) and
+the rejection rate ($5.11\%$ versus $5.20\%$) barely moved. The two campaigns used
+different gateway builds, so this comparison is indicative only (Appendix~G).
 Prior calibration froze B5/B6 and the fluid bounds analyzed in
 Section~\ref{sec:batsim} and Appendix Table~A-III (using measured RSA-3072
 signing cost $\approx 27.8$\,ms/attempt on HIL-1), while node drops count sensor
-FIFO overflows. Under commit-tagged pre-analysis protocols~\cite{cloud3repo},
-all infrastructure and setup faults were voided prior to analysis and cleanly
-re-run, with zero post-analysis exclusions.
+FIFO overflows. Runs with infrastructure or setup faults were voided before analysis and re-run, and
+none of the 517 reported runs was excluded after analysis.
+
+\textbf{Status of the hardware evidence.} The reported campaign follows two earlier multi-sink campaigns
+(besides preliminary runs archived in the repository) and should be read as an evaluation after tuning, not as a pre-registered test. The
+protocol archived in the repository~\cite{cloud3repo} was written for the first
+campaign. It fixes the warm-up, the
+measurement window, the paired block design, the tests, and the $\pm1.0\%$
+equivalence margin of HIL-7, but it does not mention ESLA, the SLA guard, or
+$\theta_Q$. A second campaign of 300 runs evaluated the hybrid without an SLA guard;
+it exceeded 5\% rejections under mild loss ($9.64\%$) and packet loss
+($12.83\%$), and AIMD (B8) outperformed it on live ESP32 traffic by
+$0.76\%$ ($p_{\rm Holm}=0.031$). We then added the guard, the relative weight floor $\epsilon_{\min}$, the gate hysteresis,
+and the separate analytics database, and ran the campaign reported here.
+Appendix~G reports the second campaign in full.
+
+\textbf{Choice of $\theta_Q$.} The guard was first piloted with $\theta_Q=0.02$. In the
+300\,s microSD pilot run, ESLA rejected $4.70\%$ of queries with a median
+$m_Q$ of $11.6$ against the cap of $12$: the target was unreachable and the guard sat near saturation.
+We then set $\theta_Q=0.05$, just above the observed level, for all reported runs.
+Counts of runs meeting the 5\% target are therefore descriptive. On HIL-1 they are also sensitive to
+the cut-off: ESLA meets $4.5\%$, $5.0\%$, and $5.5\%$ in $3$, $9$, and $10$ of $10$
+runs. In simulation the choice matters little: over the 30-cell grid, ESLA obtains
+a mean $\tilde X$ of $0.8584$ at $\theta_Q=0.02$ ($n=5$ per cell) and $0.8581$ at $0.05$
+($n=10$), with maximum rejection $1.06\%$ and $1.21\%$. The Lyapunov baselines keep a tighter
+$0.02$ virtual-queue target (Appendix~A).
 
 HIL blocks randomize policy order after warm-up and evaluate exact cohort
 accounting over the post-warmup arrival window $[60, 300)$\,s (tracking
@@ -882,9 +929,15 @@ per-batch admission and terminal ACK counters with identical admission counts
 across sinks, so $s_k \le 1.000$ strictly by construction), followed by a locked
 post-shutdown durability audit (exact $\mathrm{gap}=0$ on all 469 deterministic
 runs; live $3\times$ESP32 HIL-6 reports its measured QoS-1 duplicate-ID
-deduplication offset in Appendix~C Table~A-VI). Inference uses exact paired sign-flip permutation
-tests with Holm correction and 10{,}000-resample paired bootstrap CIs for
-confirmatory multi-sink campaigns (with $\pm 1.0\%$ TOST equivalence testing
+deduplication offset in Appendix~C Table~A-VI). Query latency is measured from the start of SQL execution and excludes any wait
+before the worker picks up the query. The gateway logs the p50 and p99 of each
+epoch, not individual latencies, and an epoch holds at most about 36 queries, so the per-epoch p99 is that
+epoch's slowest query. We report two summaries: $q_{p99}^{\rm med}$, the median of the
+per-epoch p99 within a run, averaged over runs, and $q^{\max}$, the slowest query in
+any run. Neither is the p99 of a whole run, which the logs only bound (Appendix~H).
+A run meets the SLA if $Q_{\rm viol}\le 5\%$ and $q_{p99}^{\rm med}\le 200$\,ms.
+
+Inference uses exact paired sign-flip permutation tests with Holm correction and 10{,}000-resample paired bootstrap CIs for the multi-sink campaigns (with $\pm 1.0\%$ TOST equivalence testing
 across parity and zero-gain regimes);
 for exploratory single-sink runs ($n=10$), paired Student-$t$ tests apply to
 symmetric batch counts and non-parametric Wilcoxon signed-rank tests ($p_{\rm W}$)
@@ -1088,48 +1141,53 @@ variants.
 \label{tab:d2_hil}
 \begin{tabular}{@{}lcccccccccc@{}}
 \toprule
-Policy & $\tilde X$ & $s_{E_1}/s_{E_2}$ & $s_Q$ & Qrej\% & p99 & $\Delta t$ p99 & SLA & ESLA vs.\ base [95\% boot CI] & Wins & $p_{\rm Holm}$ / TOST \\
+Policy & $\tilde X$ & $s_{E_1}/s_{E_2}$ & $s_Q$ & Qrej\% & $q_{p99}^{\rm med}/q^{\max}$ & $\Delta t$ p99 & SLA & ESLA vs.\ base [95\% boot CI] & Wins & $p_{\rm Holm}$ / TOST \\
 \midrule
-\textbf{ESLA ($c_{\min}=2$)} & \textbf{0.7943} & 0.597/0.626 & 0.954 & 4.60 & 9.0 & 571.0 & 9/10 & --- & --- & --- \\
-Gated-AIMD (B6 base)$^\dagger$ & 0.7939 & 0.599/0.624 & 0.953 & 4.71 & 9.0 & 574.9 & 8/10 & $+0.05\%$ [$-0.30, +0.36$] & 6/10 & 1.000 / PASS \\
-BSLA (B10 base)$^\dagger$ & 0.7937 & 0.597/0.624 & 0.953 & 4.66 & 9.0 & 610.9 & 8/10 & $+0.08\%$ [$-0.33, +0.47$] & 5/10 & 1.000 / PASS \\
-B8-rate (step 2/ep) & 0.7884 & 0.589/0.612 & 0.953 & 4.70 & 9.1 & 569.8 & 7/10 & $+0.74\%$ [$+0.36, +1.14$] & 9/10 & 0.0312$^*$ \\
-B2-$\hat q$ (B10) & 0.7870 & 0.586/0.610 & 0.952 & 4.83 & 8.9 & 554.8 & 6/10 & $+0.92\%$ [$+0.52, +1.26$] & 9/10 & 0.0312$^*$ \\
-Eff.\ return (EFF) & 0.7849 & 0.583/0.608 & 0.949 & 5.11 & 9.0 & 592.9 & 2/10 & $+1.19\%$ [$+0.91, +1.46$] & 10/10 & 0.0312$^*$ \\
-Channel-aware DPP & 0.7834 & 0.581/0.605 & 0.948 & 5.16 & 9.0 & 638.1 & 5/10 & $+1.39\%$ [$+1.02, +1.76$] & 10/10 & 0.0312$^*$ \\
-AIMD orig.\ (B8) & 0.7832 & 0.575/0.602 & 0.956 & 4.40 & 9.1 & 539.2 & 10/10 & $+1.42\%$ [$+1.04, +1.80$] & 10/10 & 0.0312$^*$ \\
-AIMD ($\theta=0.15$) & 0.7821 & 0.571/0.602 & 0.956 & 4.44 & 9.1 & 593.7 & 10/10 & $+1.55\%$ [$+1.24, +1.86$] & 10/10 & 0.0312$^*$ \\
-Breaker (B7-WC) & 0.7621 & 0.534/0.576 & 0.939 & 6.12 & 9.0 & 548.8 & 2/10 & $+4.23\%$ [$+3.41, +5.09$] & 10/10 & 0.0312$^*$ \\
-$\text{WF}^2\text{Q}$-clamp (B4) & 0.7586 & 0.538/0.549 & 0.948 & 5.25 & 9.0 & 602.8 & 5/10 & $+4.70\%$ [$+4.23, +5.21$] & 10/10 & 0.0312$^*$ \\
-Fixed priority (B5) & 0.7584 & 0.535/0.548 & 0.951 & 4.95 & 9.0 & 586.5 & 5/10 & $+4.72\%$ [$+4.42, +4.99$] & 10/10 & 0.0312$^*$ \\
-EEVDF-clamp (B3) & 0.7582 & 0.535/0.549 & 0.948 & 5.20 & 9.0 & 625.2 & 4/10 & $+4.77\%$ [$+4.41, +5.11$] & 10/10 & 0.0312$^*$ \\
-Static-tuned (B6) & 0.7542 & 0.536/0.548 & 0.932 & 6.77 & 8.9 & 649.9 & 0/10 & $+5.31\%$ [$+4.92, +5.72$] & 10/10 & 0.0312$^*$ \\
-Queue-only DPP & 0.7439 & 0.550/0.554 & 0.871 & 12.90 & 8.9 & 601.7 & 0/10 & $+6.78\%$ [$+6.43, +7.14$] & 10/10 & 0.0312$^*$ \\
-Equal split (B1) & 0.7433 & 0.544/0.562 & 0.867 & 13.29 & 8.8 & 652.4 & 0/10 & $+6.86\%$ [$+6.52, +7.20$] & 10/10 & 0.0312$^*$ \\
-Offered-rate (B2) & 0.7427 & 0.547/0.556 & 0.868 & 13.23 & 8.9 & 603.1 & 0/10 & $+6.95\%$ [$+6.42, +7.48$] & 10/10 & 0.0312$^*$ \\
+\textbf{ESLA ($c_{\min}=2$)} & \textbf{0.7943} & 0.597/0.626 & 0.954 & 4.60 & 9.0/73 & 571.0 & 9/10 & --- & --- & --- \\
+Gated-AIMD (B6 base)$^\dagger$ & 0.7939 & 0.599/0.624 & 0.953 & 4.71 & 9.0/78 & 574.9 & 8/10 & $+0.05\%$ [$-0.30, +0.36$] & 6/10 & 1.000 / PASS \\
+BSLA (B10 base)$^\dagger$ & 0.7937 & 0.597/0.624 & 0.953 & 4.66 & 9.0/150 & 610.9 & 8/10 & $+0.08\%$ [$-0.33, +0.47$] & 5/10 & 1.000 / PASS \\
+B8-rate (step 2/ep) & 0.7884 & 0.589/0.612 & 0.953 & 4.70 & 9.1/91 & 569.8 & 7/10 & $+0.74\%$ [$+0.36, +1.14$] & 9/10 & 0.0312$^*$ \\
+B2-$\hat q$ (B10) & 0.7870 & 0.586/0.610 & 0.952 & 4.83 & 8.9/89 & 554.8 & 6/10 & $+0.92\%$ [$+0.52, +1.26$] & 9/10 & 0.0312$^*$ \\
+Eff.\ return (EFF) & 0.7849 & 0.583/0.608 & 0.949 & 5.11 & 9.0/73 & 592.9 & 2/10 & $+1.19\%$ [$+0.91, +1.46$] & 10/10 & 0.0312$^*$ \\
+Channel-aware DPP & 0.7834 & 0.581/0.605 & 0.948 & 5.16 & 9.0/89 & 638.1 & 5/10 & $+1.39\%$ [$+1.02, +1.76$] & 10/10 & 0.0312$^*$ \\
+AIMD orig.\ (B8) & 0.7832 & 0.575/0.602 & 0.956 & 4.40 & 9.1/69 & 539.2 & 10/10 & $+1.42\%$ [$+1.04, +1.80$] & 10/10 & 0.0312$^*$ \\
+AIMD ($\theta=0.15$) & 0.7821 & 0.571/0.602 & 0.956 & 4.44 & 9.1/69 & 593.7 & 10/10 & $+1.55\%$ [$+1.24, +1.86$] & 10/10 & 0.0312$^*$ \\
+Breaker (B7-WC) & 0.7621 & 0.534/0.576 & 0.939 & 6.12 & 9.0/79 & 548.8 & 2/10 & $+4.23\%$ [$+3.41, +5.09$] & 10/10 & 0.0312$^*$ \\
+$\text{WF}^2\text{Q}$-clamp (B4) & 0.7586 & 0.538/0.549 & 0.948 & 5.25 & 9.0/86 & 602.8 & 5/10 & $+4.70\%$ [$+4.23, +5.21$] & 10/10 & 0.0312$^*$ \\
+Fixed priority (B5) & 0.7584 & 0.535/0.548 & 0.951 & 4.95 & 9.0/96 & 586.5 & 5/10 & $+4.72\%$ [$+4.42, +4.99$] & 10/10 & 0.0312$^*$ \\
+EEVDF-clamp (B3) & 0.7582 & 0.535/0.549 & 0.948 & 5.20 & 9.0/80 & 625.2 & 4/10 & $+4.77\%$ [$+4.41, +5.11$] & 10/10 & 0.0312$^*$ \\
+Static-tuned (B6) & 0.7542 & 0.536/0.548 & 0.932 & 6.77 & 8.9/81 & 649.9 & 0/10 & $+5.31\%$ [$+4.92, +5.72$] & 10/10 & 0.0312$^*$ \\
+Queue-only DPP & 0.7439 & 0.550/0.554 & 0.871 & 12.90 & 8.9/118 & 601.7 & 0/10 & $+6.78\%$ [$+6.43, +7.14$] & 10/10 & 0.0312$^*$ \\
+Equal split (B1) & 0.7433 & 0.544/0.562 & 0.867 & 13.29 & 8.8/85 & 652.4 & 0/10 & $+6.86\%$ [$+6.52, +7.20$] & 10/10 & 0.0312$^*$ \\
+Offered-rate (B2) & 0.7427 & 0.547/0.556 & 0.868 & 13.23 & 8.9/94 & 603.1 & 0/10 & $+6.95\%$ [$+6.42, +7.48$] & 10/10 & 0.0312$^*$ \\
 \bottomrule
 \end{tabular}
 \par\vspace{1.5pt}\raggedright\scriptsize
-$s_T=1.000$, $\mathrm{gap}=0$, and $e_{1,\mathrm{coh}}=e_{2,\mathrm{coh}}$ on all 170/170 runs $^*p_{\rm Holm}<0.05$ ($m=16$: 13 external baselines and pure EFF swept). $^\dagger$Internal ESLA ablation. Positive values indicate higher ESLA $\tilde X$. Exact cohort truncation at $t=300$\,s produces a small $s_{E_1}<s_{E_2}$ offset ($\approx 0.025$--$0.030$) because $E_1$'s final degraded phase $[240,300)$\,s lacks a subsequent healthy phase to drain its 15\,s TTL backlog. Secondary metrics appear in Appendix~D Table~A-VII.
+$s_T=1.000$, $\mathrm{gap}=0$, and $e_{1,\mathrm{coh}}=e_{2,\mathrm{coh}}$ on all 170/170 runs. Late answers add at most $0.01$ points to Qrej\% and change no SLA count. $q_{p99}^{\rm med}/q^{\max}$ (ms): median per-epoch p99 and slowest query (Section~\ref{sec:testbed}). $^*p_{\rm Holm}<0.05$ ($m=16$: 13 external baselines and pure EFF swept). $^\dagger$Internal ESLA ablation. Positive values indicate higher ESLA $\tilde X$. Exact cohort truncation at $t=300$\,s produces a small $s_{E_1}<s_{E_2}$ offset ($\approx 0.025$--$0.030$) because $E_1$'s final degraded phase $[240,300)$\,s lacks a subsequent healthy phase to drain its 15\,s TTL backlog. Secondary metrics appear in Appendix~D Table~A-VII.
 \end{table*}
 
 Table~\ref{tab:hil_sweep} consolidates all extended hardware campaigns
 (exact $\mathrm{gap}=0$ and cohort parity on every synthetic run; live
-multi-sensor deduplication details in Appendix~C, Table~A-VI; all $1.48$\,GHz
-single-core campaigns hold $q_{p99}\le 9.5$\,ms, dual-core HIL-7 $27.8$\,ms, and
-$307$\,MHz HIL-NonCache $121.9$\,ms). On live
+multi-sensor deduplication details in Appendix~C, Table~A-VI; for ESLA, $q_{p99}^{\rm med}$ is at most $9.5$\,ms in every $1.48$\,GHz
+single-core campaign, $27.8$\,ms on dual-core HIL-7, and $121.9$\,ms on $307$\,MHz
+HIL-NonCache, while the slowest queries take $117$, $374$, and $604$\,ms).
+Outside HIL-NonCache, late answers are at most $0.03\%$ of recorded queries, so
+$Q_{\rm viol}$ and $Q_{\rm rej}$ agree to within $0.03$ points. On live
 three-board traffic, ESLA significantly beats equal split and pure EFF while
 remaining statistically indistinguishable from BSLA, Gated-AIMD, and B8 orig.\
 ($p_{\rm Holm}\ge 0.445$); Wi-Fi burst jitter pushes unguarded EFF
-past query saturation, whereas $m_Q(t)$ preserves ESLA's SLA
-($q_{p99}=9.5$\,ms). Under shifted
-query-heavy load, static-base Gated-AIMD violates SLA while ESLA holds query
-rejections below target ($q_{p99}=9.3$\,ms) and matches BSLA via TOST. Under mild loss (HIL-8b), ESLA cuts rejections substantially relative to
+past query saturation, whereas ESLA meets the 5\% target in 8/8 runs. Under shifted
+query-heavy load, static-base Gated-AIMD violates SLA while ESLA holds the violation rate of recorded queries at $2.98\%$ and matches BSLA
+via TOST. This protection costs $7.49\%$ of $\tilde X$ against Gated-AIMD and
+$7.95\%$ against equal split. It also does not extend to the full nominal load: the
+single query worker skips timer ticks while it is busy, and these ticks appear in no
+counter. ESLA records $64.9$ of the nominal $72$ queries/s, so $12.6\%$ of nominal
+queries receive no on-time answer (Gated-AIMD $28.9\%$, B1 $28.7\%$; Appendix~H). Under mild loss (HIL-8b), ESLA cuts rejections substantially relative to
 unguarded EFF ($10.69\%$ to $6.49\%$) and matches static-base AIMD via TOST;
 under kernel-level packet loss (HIL-5), ESLA achieves the lowest rejection rate
 ($7.25\%$ vs.\ $13.83\%$ for B1) while remaining statistically indistinguishable
-from B8 ($p_{\rm Holm}=0.820$), though microSD lock contention imposes a shared
-physical rejection floor across all controllers.
+from B8 ($p_{\rm Holm}=0.820$). No controller reaches 5\% in either campaign, and
+Section~\ref{sec:threats} examines where these residual rejections occur.
 
 Removing RSA-3072 altogether, the non-cacheable retry regime executes
 link-adaptive re-chunking on each retry attempt $i\ge 1$---splitting the payload
@@ -1137,14 +1195,23 @@ into $2^{\min(3,i)}$ MTU-adapted frames, re-compressing at gzip level
 $\min(9,5+i)$,
 and sealing each frame with an attempt-bound Ed25519 signature that cannot be
 pre-cached before WAL ($7.7$--$11.3$\,ms/attempt at $307$\,MHz DVFS simulating
-low-clock industrial gateways; the closed-loop analytics worker self-throttles
-from the $40$\,qps target to $14.3$\,qps actual, keeping $f_Q\approx 0.73$\,cores)---where ESLA cuts rejections sharply over B1,
-keeps $q_{p99}=121.9$\,ms under the 200\,ms deadline (vs.\ $>214$\,ms for B1 and
-EFF), and matches Gated-AIMD via TOST. Light-load immunity, dead-sink parity, and lightweight-signature
+low-clock industrial gateways; $f_Q\approx 0.73$\,cores). This is the one campaign in which late answers matter. Per run, ESLA
+answers $3{,}302$ queries on time, rejects $141$, and answers $290$ late. Its
+violation rate is thus $11.6\%$ ($9.4\%$--$14.1\%$ across runs) although its rejection
+rate is only $4.07\%$, and no scheduler meets the 5\% target in any run. The guard
+does not respond because it observes rejections only. ESLA still reduces violations
+sharply relative to B1 ($95.6\%$) and EFF ($93.5\%$), improves $\tilde X$ over them by $11.23\%$ and
+$10.72\%$, and matches Gated-AIMD ($11.7\%$) via TOST. These figures cover recorded
+queries. The worker skips ticks while busy, so ESLA records $15.6$
+of the nominal $40$ queries/s, and B1 and EFF about $6.5$. Measured against the
+nominal load, ESLA leaves $65.5\%$ of queries without an on-time answer (B1
+$99.3\%$, EFF $98.9\%$), and the ranking on $\tilde X$ reverses: ESLA falls
+$6.64\%$ below B1 and $6.48\%$ below EFF, because the CPU it spends on queries lowers
+egress completion. Whether ESLA is preferable in this regime therefore depends on
+the value placed on answering queries on time. Light-load immunity, dead-sink parity, and lightweight-signature
 neutrality all hold on the unified runtime. On dual cores, ESLA remains TOST
 equivalent to B1 and EFF: because $W_{{\rm other},j}$ never crosses the
-contention gate, AIMD stays inactive, and the microSD query-rejection floor
-keeps $m_Q$ slightly elevated, trimming burst-epoch egress grants while keeping
+contention gate, AIMD stays inactive, and residual query rejections keep $m_Q$ elevated, trimming burst-epoch egress grants while keeping
 $s_Q$ and GC pauses unchanged across arms (gating upward $m_Q$ updates on CPU
 contention, $\sum d_k>P$ or $g_j=1$, avoids this under surplus cores). In the twenty-minute outage-drainage
 trace (Fig.~\ref{fig:outage}), after $5.3\%$ outage and $8.3\%$ hot-recovery
@@ -1152,8 +1219,8 @@ rejections, off-peak rejections fall to $1.80\%$ as the drainer clears
 $2{,}468$ of $9{,}068$ peak rows down to $6{,}600$ ($6{,}594$ locked
 post-shutdown, $73\%$ remaining, max WAL $4.68$\,MB), prioritizing $E_1$ first
 in sink order.
-Finally, storage-isolation ablation isolates microSD fsync as the sole cause of
-$>1$\,s epoch stalls.
+Finally, no $>1$\,s epoch occurs in the three tmpfs runs of the storage ablation,
+against six epochs in the three microSD runs.
 
 \begin{figure*}[!t]
 \centering
@@ -1171,7 +1238,7 @@ $>1$\,s epoch stalls.
 \label{tab:hil_sweep}
 \begin{tabular}{@{}L{3.25cm}ccccL{2.05cm}L{3.00cm}L{1.85cm}@{}}
 \toprule
-Campaign ($n$) & $\tilde X$ & $s_{E_1}/s_{E_2}$ & Qrej\% & SLA / $\Delta t_{p99}$ & Comparison & ESLA vs.\ base [95\% CI] & $p_{\rm Holm}$ / TOST \\
+Campaign ($n$) & $\tilde X$ & $s_{E_1}/s_{E_2}$ & $Q_{\rm viol}$\% & SLA / $\Delta t_{p99}$ & Comparison & ESLA vs.\ base [95\% CI] & $p_{\rm Holm}$ / TOST \\
 \midrule
 HIL-6: $3\times$ESP32 (8)$^\S$ & 0.7914 & 0.595/0.612 & \textbf{4.12} & 8/8 / 532.1 & vs.\ B1 (8/8) & $+9.69\%$ [$+7.46, +11.13$] & 0.0391$^*$ (19.8\% rej) \\
  & & & & & vs.\ EFF (8/8) & $+10.06\%$ [$+8.26, +12.32$] & 0.0391$^*$ (19.0\% rej) \\
@@ -1183,9 +1250,9 @@ HIL-QShift: $Q=.60P, q=.90$ (8) & 0.8820 & 0.772/0.786 & \textbf{2.98} & 8/8 / 6
  & & & & & vs.\ B1 (0/8) & $-7.95\%$ [$-8.31, -7.60$] & 0.0234$^*$ (16.6\% rej) \\
  & & & & & vs.\ BSLA (2/8) & $-0.33\%$ [$-0.75, +0.10$] & 0.195 / PASS \\
 \addlinespace[1.5pt]
-HIL-NonCache: 307\,MHz (8) & \textbf{0.8048} & 0.610/0.650 & \textbf{4.07} & 8/8 / 560.9 & vs.\ B1 (8/8) & $+6.45\%$ [$+4.84, +7.70$] & 0.0234$^*$ (75.7\% rej) \\
- & & & & & vs.\ EFF (6/8) & $+3.36\%$ [$+1.33, +5.30$] & 0.0625 (65.8\% rej) \\
- & & & & & vs.\ Gated-AIMD (5/8) & $-0.10\%$ [$-0.55, +0.34$] & 0.836 / PASS \\
+HIL-NonCache: 307\,MHz (8)$^\P$ & 0.7859 & 0.610/0.650 & 11.60 & 0/8 / 560.9 & vs.\ B1 (8/8) & $+11.23\%$ [$+10.35, +12.08$] & 0.0234$^*$ (95.6\% viol) \\
+ & & & & & vs.\ EFF (8/8) & $+10.72\%$ [$+10.04, +11.36$] & 0.0234$^*$ (93.5\% viol) \\
+ & & & & & vs.\ Gated-AIMD (3/8) & $-0.21\%$ [$-0.76, +0.37$] & 0.484 / PASS (11.7\% viol) \\
 \addlinespace[1.5pt]
 HIL-8b: $0.80P, q=0.90$ (8) & 0.8457 & 0.723/0.724 & 6.49 & 0/8 / 605.1 & vs.\ B8-$\theta 15$ (4/8) & $-0.12\%$ [$-0.54, +0.30$] & 0.938 / PASS \\
  & & & & & vs.\ BSLA (3/8) & $-0.26\%$ [$-0.70, +0.18$] & 0.938 / PASS \\
@@ -1207,7 +1274,7 @@ HIL-4: Dead $E_1$ (8) & \textbf{0.7413} & 0.000/1.000 & \textbf{3.48} & 8/8 / 51
 HIL-3a: Ed25519 (8) & 0.9865 & 0.996/0.996 & 4.63 & 8/8 / 510.0 & vs.\ B1 (3/8) / B8 (8/8) & $-0.06\%$ / $+25.46\%$ & PASS / 0.0156$^*$ \\
 HIL-3b: ECDSA-P256 (8) & 0.9861 & 0.995/0.996 & 4.60 & 7/8 / 510.0 & vs.\ B1 (5/8) / B8 (8/8) & $-0.03\%$ / $+25.47\%$ & PASS / 0.0156$^*$ \\
 \addlinespace[1.5pt]
-HIL-7: $C_{\rm cpu}=2$ (12)$^\ddagger$ & 0.9681 & 0.954/0.960 & 4.20 & 12/12 / 553.5 & vs.\ B1 (2/12) & $-0.51\%$ [$-0.73, -0.29$] & 0.0054$^*$ / PASS \\
+HIL-7: $C_{\rm cpu}=2$ (12)$^\ddagger$ & 0.9681 & 0.954/0.960 & 4.23 & 12/12 / 553.5 & vs.\ B1 (2/12) & $-0.51\%$ [$-0.73, -0.29$] & 0.0054$^*$ / PASS \\
  & & & & & vs.\ EFF (1/12) & $-0.51\%$ [$-0.72, -0.31$] & 0.0029$^*$ / PASS \\
 \addlinespace[1.5pt]
 Outage-Drain.\ (20\,m, $n=1$) & --- & 7454/5076$^\dagger$ & 5.3/8.3/1.8 & 4.4\% avg / 559.4 & off-peak $\Delta$WAL & $-2{,}468$ rows (9068$\to$6600; 6594 locked) & $\mathrm{gap}=0$ \\
@@ -1216,7 +1283,7 @@ Storage-Iso.: tmpfs (3) & 0.8068 & 0.608/0.644 & 2.49 & 3/3 / 509.8 & $\Delta t_
 \bottomrule
 \end{tabular}
 \par\vspace{1.5pt}\raggedright\scriptsize
-$^*p_{\rm Holm}<0.05$. Positive values indicate higher ESLA $\tilde X$. $\Delta t_{p99}$ in ms. $^\ddagger$90\% bootstrap CI for TOST ($\pm 1.0\%$); HIL-4 and HIL-7 pair small statistically nonzero differences ($p_{\rm Holm}<0.05$) with TOST-PASS because their 90\% CIs lie wholly inside $\pm 1.0\%$. $^\dagger$Total ACKs ($E_1/E_2$) and per-phase outage/hot/off-peak Qrej\% (avg $4.4\%$: $5.3\%$ outage, $8.3\%$ hot recovery, $1.8\%$ off-peak). $^\S$Live Wi-Fi QoS-1 duplicate-ID deduplication offset: med $0.50\%$ ($7/37.5/85$ rows, $t_{\rm drops}=0$, $e_{1,\mathrm{crt}}=e_{2,\mathrm{crt}}$ on $48/48$; Appendix~C Table~A-VI).
+$^*p_{\rm Holm}<0.05$. Positive values indicate higher ESLA $\tilde X$. $\Delta t_{p99}$ in ms. $^\ddagger$90\% bootstrap CI for TOST ($\pm 1.0\%$); HIL-4 and HIL-7 pair small statistically nonzero differences ($p_{\rm Holm}<0.05$) with TOST-PASS because their 90\% CIs lie wholly inside $\pm 1.0\%$. $^\dagger$Total ACKs ($E_1/E_2$) and per-phase outage/hot/off-peak Qrej\% (avg $4.4\%$: $5.3\%$ outage, $8.3\%$ hot recovery, $1.8\%$ off-peak). $^\P$Includes late answers ($290$ per ESLA run); $Q_{\rm rej}$ alone is $4.07\%$. Counts and results on the nominal query load are in Appendix~H. $^\S$Live Wi-Fi QoS-1 duplicate-ID deduplication offset: med $0.50\%$ ($7/37.5/85$ rows, $t_{\rm drops}=0$, $e_{1,\mathrm{crt}}=e_{2,\mathrm{crt}}$ on $48/48$; Appendix~C Table~A-VI).
 \end{table*}
 
 Microbenchmarks confirm $<2\,\mu$s/epoch allocator latency and $<0.7\%$ total
@@ -1268,9 +1335,9 @@ single-sink pipelines.
 \label{fig:hil}
 \end{figure*}
 
-\begin{figure}[!htb]
+\begin{figure}[!t]
 \centering
-\includegraphics[width=0.80\columnwidth]{figures/f16-durability-w.pdf}
+\includegraphics[width=0.78\columnwidth]{figures/f16-durability-w.pdf}
 \caption{Weight evolution across a 15\,s idle ACK stall on Jetson Nano.}
 \label{fig:durw}
 \end{figure}
@@ -1291,7 +1358,7 @@ serialization cost, and ACK delay each erode the exogenous gain individually, an
 combining them reproduces the flat neutrality observed on Jetson. On multi-sink workloads, calibrated Batsim raises rank agreement with primary
 HIL-1 to Kendall $\tau=0.809$ across all 17 matched arms (up from $0.556$
 uncalibrated and $0.682$ on the earlier 10-arm calibration), with remaining gaps
-reflecting live WAN RTT jitter and hardware SQLite lock contention.
+possibly reflecting live WAN RTT jitter and hardware storage effects that Batsim does not model.
 
 From our measured envelope, practitioners can follow a three-way deployment rule.
 First, deploy ESLA on single-core regulated gateways whenever per-attempt egress
@@ -1302,34 +1369,41 @@ nominal clock, and lower under downclocking as $d_T{+}d_Q$ grows). This separate
 signatures (zero gain) from costly RSA-3072 and non-cacheable adaptive
 re-chunking, both of which show clear gains over equal sharing and unguarded
 baselines. Second, avoid unguarded EFF under mild loss or non-cacheable
-overload where query rejections degrade sharply; enabling ESLA resolves this
-directly on hardware. Third, use equal split (B1) whenever lightweight
+overload where query violations rise sharply; ESLA lowers them substantially on hardware but
+does not reach the 5\% target in either regime. Third, use equal split (B1) whenever lightweight
 signatures, surplus cores, or coupled single-sink operation removes egress CPU
 contention.
 
-Two storage findings govern long-running deployments. Prolonged outages
+Three storage and query-path findings matter for long-running deployments. Prolonged outages
 accumulate durable cold backlog on disk, which the off-peak drainer
 (-cold-drain) actively reduces whenever shared demand drops below $0.75\,P$.
-Meanwhile, the decoupled reader (-q-db-path) holds query tail latency well under
-the SLA but does not eliminate rare $>1$\,s epoch tails caused by synchronous
-writer fsync during microSD WAL auto-checkpointing: $0.20\%$ of all
+Second, rare $>1$\,s epochs persist with the separate analytics database. They
+are consistent with synchronous writer fsync during microSD WAL auto-checkpointing:
+$0.20\%$ of all
 249{,}136 pooled steady-state epochs exceed $1$\,s ($\Delta t_{p50}=499.9$\,ms,
 $\Delta t_{p99}=584.9$\,ms, Appendix~F Table~A-XII). Replacing synchronous
 auto-checkpointing with passive 2\,s checkpoints (PRAGMA
 wal\_autocheckpoint=0, SQLITE\_CHECKPOINT\_PASSIVE; $n=5$ on HIL-1) lowers
 steady-state $\Delta t_{p99}$ from $634.2$ to $570.9$\,ms ($\tilde X=0.8030$,
-$\mathrm{gap}=0$), but continuous 40\,qps readers block WAL truncation so the
-WAL swells to $111.58$\,MB while $>1$\,s stalls persist---confirming that
-software checkpoint deferral cannot substitute for eMMC or NVMe media. On concurrent mild-loss and
-packet-loss runs, microSD SQLite lock contention creates a shared rejection floor
-across all controllers that Batsim does not model. Storage-isolation ablation
-confirms that moving WAL off microSD onto tmpfs removes every $>1$\,s stall,
-showing that sub-second worst-case guarantees require eMMC or NVMe media rather
-than scheduler tuning alone; storage acceleration is orthogonal to CPU
-scheduling and does not replace retry-waste pacing or query protection. Finally, Linux~4.9 CFS restricts B3/B4 to user-space dispatch. Remaining
-hardware scope limits---on-device validation of GAS and asymmetric-cost egress,
-direct RowsAffected $=1$ live tracking on HIL-6, eMMC or NVMe media migration,
-long-horizon round-robin cold-backlog drainage, and native Linux~6.6 and later EEVDF/cgroups~v2 evaluation---are left to future work (Section~\ref{sec:conclusion}).
+$\mathrm{gap}=0$), but the WAL swells to $111.58$\,MB while $>1$\,s stalls persist, so deferring
+checkpoints in software did not remove them. A follow-up $2\times 2$ storage factorial ($n=5$ per cell, 20 runs; Appendix~I, Table~A-XVII) isolates the medium from the separate analytics database: both tmpfs cells eliminate $>1$\,s epochs ($0.00\%$, $\Delta t_{p99}\approx 510$\,ms, $Q_{\rm viol}=2.30\%$--$2.65\%$), whereas both microSD cells retain $0.34\%$ $>1$\,s epochs ($Q_{\rm viol}=4.47\%$--$5.00\%$) and adding -q-db-path on microSD raises $\Delta t_{p99}$ by $+65.7$\,ms, confirming that bounding worst-case epochs requires faster media.
+
+Third, ESLA rejects about $3\%$--$5\%$ of queries in every microSD campaign, rising to $6.49\%$
+in HIL-8b and $7.25\%$ in HIL-5. The logs do not
+support SQLite lock contention as its main cause. Queries never read the
+ledger. The level also appears at light load ($4.53\%$), with Ed25519 ($4.63\%$), and on two cores ($4.20\%$). Epochs within one epoch of a stall longer than $600$\,ms contain only $5.5\%$ of
+ESLA's rejections in HIL-8b and $5.6\%$ in HIL-5. On tmpfs the rate is lower ($2.49\%$)
+but $49\%$ of epochs still reject a query. Instead, outside HIL-6 ($73\%$) and HIL-QShift ($34\%$), $95\%$--$100\%$ of ESLA's rejections
+fall in epochs in which $Q$ was already granted at least $97\%$ of its estimated demand,
+and $74\%$--$99\%$ of the epochs with a rejection reject exactly one query (Appendix~H). This
+points to the admission rule: the epoch budget equals the
+expected number of queries times the estimated query cost, any surplus is passed to
+egress, and a query is admitted only if a full estimated cost remains. With no
+slack, small cost variations can turn away the last query of an epoch. A
+minimal simulation of this rule with $2\%$--$5\%$ cost noise rejects about $2.5\%$ of
+queries, close to the tmpfs level. This explanation is a hypothesis that we have not
+tested on the device, and it leaves the additional $2$--$5$ points on microSD unexplained. It does imply that raising $m_Q$ cannot remove rejections in fully granted epochs,
+which agrees with the high guard level on HIL-2b and HIL-8b (median $m_Q$ of $10$--$12$). Finally, Linux~4.9 CFS restricts B3/B4 to user-space dispatch. In a 72-run follow-up attribution campaign (Appendix~I, Table~A-XVI), on-device GAS matches ESLA within $\pm 1.0\%$ TOST on both HIL-1 ($0.7944$ vs.\ $0.7943$, $p_{\rm Holm}=0.961$) and HIL-QShift ($0.8818$ vs.\ $0.8833$, $p_{\rm Holm}=0.445$, both $8/8$ SLA), while under a $10\times$ asymmetric-cost sink split (Ed25519 vs.\ RSA-3072) ESLA adapts weights $10.9{:}1$ ($0.1439$ vs.\ $0.0132$) yet ties GAS ($-0.19\%$, $p_{\rm Holm}=0.805$) and trails B1 ($-2.64\%$) because the lightweight sink leaves total load below heavy saturation while the guard pins $m_Q\approx 10.2$ against the microSD rejection floor. Remaining hardware scope limits---direct RowsAffected $=1$ live tracking on HIL-6, eMMC or NVMe media migration, long-horizon cold-backlog drainage, and native Linux~6.6 and later EEVDF/cgroups~v2 evaluation---are left to future work (Section~\ref{sec:conclusion}).
 
 \vspace{-4pt}
 \section{Conclusion and Future Work}
@@ -1342,15 +1416,16 @@ by confirmed progress per unit of CPU time---and extended it with closed-loop
 query SLA protection, contention-gated per-sink AIMD pacing, and a dynamic
 epoch-deadline guard, forming ESLA. Validated through fluid-limit analysis,
 calibrated multi-sink simulations, and Jetson Nano hardware-in-the-loop
-campaigns, ESLA leads primary multi-sink baselines, preserves query deadlines
-under shifted workloads, and maintains light-load, dead-sink, and dual-core
-parity. Equally importantly, our operating envelope maps honest deployment
-limits: microSD lock contention and write-ahead log checkpointing constrain
-storage-side tail latency and query-rejection floor, and gains over equal sharing vanish when lightweight
+campaigns, ESLA leads primary multi-sink baselines, keeps recorded
+query violations below 5\% under shifted workloads at a cost in $\tilde X$, and maintains light-load, dead-sink, and dual-core
+parity. Equally importantly, our operating envelope maps deployment limits: no
+scheduler meets the 5\% query target under mild loss, packet loss, or
+non-cacheable retries at $307$\,MHz, long epochs persist on microSD storage, and gains over equal sharing vanish when lightweight
 cryptography, surplus cores, or tightly coupled single-sink pipelines eliminate
 egress CPU contention.
 
-Future work will extend this framework toward long-horizon cold-backlog
+Future work will let the SLA guard observe late answers as well as rejections, test
+an admission budget with slack, and extend this framework toward long-horizon cold-backlog
 synchronization, migration from microSD to eMMC or NVMe media to remove
 checkpoint stalls, native integration with kernel proportional-share mechanisms
 such as EEVDF and cgroups~v2, and coordinated scheduling across fleets of edge
@@ -1370,8 +1445,8 @@ personal relationships that could have appeared to influence the work reported
 in this paper.
 
 \section*{Data availability}
-Source code, raw simulation and HIL logs, pre-analysis protocols, and
-reproducibility scripts are archived publicly at~\cite{cloud3repo}.
+Source code, raw simulation and HIL logs (including the second
+campaign and the pilots), the protocol of the first campaign, and reproducibility scripts are archived publicly at~\cite{cloud3repo}.
 
 \begingroup
 \setlength{\bibsep}{0.5pt}

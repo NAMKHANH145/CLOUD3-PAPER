@@ -1,0 +1,12 @@
+cost CV=0.00 slack=0 query-costs -> rejection 0.00%
+cost CV=0.00 slack=0.5 query-costs -> rejection 0.00%
+cost CV=0.00 slack=1.0 query-costs -> rejection 0.00%
+cost CV=0.02 slack=0 query-costs -> rejection 2.45%
+cost CV=0.02 slack=0.5 query-costs -> rejection 0.00%
+cost CV=0.02 slack=1.0 query-costs -> rejection 0.00%
+cost CV=0.05 slack=0 query-costs -> rejection 2.45%
+cost CV=0.05 slack=0.5 query-costs -> rejection 0.44%
+cost CV=0.05 slack=1.0 query-costs -> rejection 0.02%
+cost CV=0.10 slack=0 query-costs -> rejection 2.83%
+cost CV=0.10 slack=0.5 query-costs -> rejection 1.30%
+cost CV=0.10 slack=1.0 query-costs -> rejection 0.47%

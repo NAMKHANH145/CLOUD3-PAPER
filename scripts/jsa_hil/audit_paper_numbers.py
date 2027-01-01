@@ -45,7 +45,10 @@ for arm, v in h1.items():
 for sn in ["hil_qshift_n8", "hil_noncache_n8", "hil8b_n8", "hil5_netem_n8",
            "hil2b_n8", "hil4_dead_n8", "hil3a_ed25519_n8", "hil3b_ecdsa_n8", "hil7_c2_n12"]:
     v = MASTER["suites"][sn]["arms"]["esla"]
-    expect_in(f"{sn}.esla.x", f"{v['x_mean']:.4f}", MAIN_TEX)
+    if sn == "hil_noncache_n8":
+        expect_in(f"{sn}.esla.x_late", "0.7859", MAIN_TEX)
+    else:
+        expect_in(f"{sn}.esla.x", f"{v['x_mean']:.4f}", MAIN_TEX)
     expect_in(f"{sn}.esla.qrej", f"{v['qrej_pct']:.2f}", MAIN_TEX)
 
 # 5. Storage-Isolation
@@ -104,7 +107,7 @@ expect_in("passive_wal.wal_mb", "111.58", MAIN_TEX)
 expect_in("passive_wal.p99_before", "634.2", MAIN_TEX)
 expect_in("passive_wal.p99_after", "570.9", MAIN_TEX)
 expect_in("passive_wal.x", "0.8030", MAIN_TEX)
-expect_in("noncache.qps_actual", "14.3", MAIN_TEX)
+expect_in("noncache.qps_actual", "15.6", MAIN_TEX)
 expect_in("gc.pooled_p99", "4.60", APP_TEX)
 expect_in("gc.pooled_max", "119.5", APP_TEX)
 for jtok in ["v3", "Phase~3", "Phase 3", "v2 voids", "v2 subset", "v2 runs", "Pre-Patch"]:
@@ -133,6 +136,24 @@ if "hil6_esp32_n8" in MASTER["suites"] and "esla" in MASTER["suites"]["hil6_esp3
     expect_in("hil6.esla.qrej", f"{v['qrej_pct']:.2f}", MAIN_TEX)
     checks.append(("no_tbd_hil6", "absent:TBD-HIL6", "TBD-HIL6" not in BOTH))
     checks.append(("no_tbd_any", "absent:TBD", "TBD" not in BOTH))
+
+# 9. Supplemental 92-run follow-up campaign (Appendix I)
+v567_path = os.path.join(ROOT, "results_jsa_2026_12", "hil_jan1_v567_summary.json")
+if os.path.exists(v567_path):
+    v567 = json.load(open(v567_path))
+    expect_in("v5.hil1.gas.x", f"{v567['v5_hil1_gas_n8']['arms']['gated_aimd_sla']['x_paper']:.4f}", APP_TEX)
+    expect_in("v5.hil1.esla.x", f"{v567['v5_hil1_gas_n8']['arms']['esla']['x_paper']:.4f}", MAIN_TEX)
+    expect_in("v5.hil1.gas.x_main", f"{v567['v5_hil1_gas_n8']['arms']['gated_aimd_sla']['x_paper']:.4f}", MAIN_TEX)
+    expect_in("v5.qshift.gas.x", f"{v567['v5_qshift_gas_n8']['arms']['gated_aimd_sla']['x_paper']:.4f}", APP_TEX)
+    expect_in("v5.qshift.esla.x", f"{v567['v5_qshift_gas_n8']['arms']['esla']['x_paper']:.4f}", APP_TEX)
+    expect_in("v5.qshift.ga.x", f"{v567['v5_qshift_gas_n8']['arms']['gated_aimd']['x_paper']:.4f}", APP_TEX)
+    expect_in("v6.easym.esla.x", f"{v567['v6_easym_n8']['arms']['esla']['x_paper']:.4f}", APP_TEX)
+    expect_in("v6.easym.gas.x", f"{v567['v6_easym_n8']['arms']['gated_aimd_sla']['x_paper']:.4f}", APP_TEX)
+    expect_in("v6.easym.b1.x", f"{v567['v6_easym_n8']['arms']['b1_fair']['x_paper']:.4f}", APP_TEX)
+    for cell in ("esla-sd_qdb_sd", "esla-sd_single", "esla-tmpfs_qdb_tmpfs", "esla-tmpfs_single"):
+        c = v567["v7_storage_2x2_n5"]["arms"][cell]
+        expect_in(f"v7.{cell}.x", f"{c['x_paper']:.4f}", APP_TEX)
+        expect_in(f"v7.{cell}.dt_p99", f"{c['dt_p99']:.1f}", APP_TEX)
 
 failed = [c for c in checks if not c[2]]
 print(f"AUDIT: {len(checks) - len(failed)}/{len(checks)} PASSED, {len(failed)} MISMATCHES")

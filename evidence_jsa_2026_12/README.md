@@ -8,18 +8,20 @@
   - *Phase 2 Batsim (`SIM-1..6`):* `2026-12-24` (`B1_batsim/`).
   - *Phase 3 HIL (`HIL-1..7`, 264 run) + `HIL-8` (42 run):* `2026-12-24..26` (`A3_phase3_hil/`).
   - *Unified Clean v3 HIL (517 run) + Calibrated Batsim (`θ_Q = 0.05`, Tier-1):* `2026-12-28..31` (`A3_v3_hil_517runs/` và `B1_batsim/sim_v3/`).
+  - *Follow-up Attribution & Storage Factorial (92 run, Việc 5–7 review-Jan1):* `2027-01-01` (`A3_v3b_hil_92runs/`, `gap = 0` trên `92/92` lượt).
 - **Bảo mật & Tình trạng công bố (E3):** Đã ẩn danh IP phòng thí nghiệm (`<HOMESERVER_IP>`, `<JETSON_IP>`), không chứa mật khẩu/khóa TLS/token. Bài báo và mọi phần nội dung liên quan **chưa từng nộp tại bất kỳ hội nghị/tạp chí nào và chưa từng đăng lên arXiv**.
 
 ---
 
 ## Nhóm A — A1 đến A6
 
-- **A1–A2 — Mã nguồn & bảng ánh xạ commit:** Toàn bộ mã nguồn Go (`CLOUD-3-GATEWAY/`), engine Python/Batsim (`validation/batsim/`), script HIL/phân tích (`scripts/jsa_hil/`), và bài báo (`paper/`). Ánh xạ chi tiết cho `Tables 1–8`, `Tables A-I–A-XII`, `Figs. 1–6`, `Algs. 1–4`, `CLOUD-3-CPU.pdf` (14 tr.), và `APPENDIX.pdf` (4 tr.) nằm tại `A2_commit_map.csv`.
+- **A1–A2 — Mã nguồn & bảng ánh xạ commit:** Toàn bộ mã nguồn Go (`CLOUD-3-GATEWAY/`), engine Python/Batsim (`validation/batsim/`), script HIL/phân tích (`scripts/jsa_hil/`), và bài báo (`paper/`). Ánh xạ chi tiết cho `Tables 1–8`, `Tables A-I–A-XVII`, `Figs. 1–6`, `Algs. 1–4`, `CLOUD-3-CPU.pdf` (16 tr., đã gộp sửa đổi Việc 1–7 của review-Jan1), và `APPENDIX.pdf` (7 tr., gồm Appendix I với Tables A-XVI–A-XVII và nguyên nhân gốc Q6) nằm tại `A2_commit_map.csv`.
 - **A3 — Log thô (v3 mới nhất + lưu trữ nguyên bản Phase 3 & Legacy):**
   - **`A3_v3_hil_517runs/` (517 CSV + log `.log` + `MASTER_NUMBERS.json`):** Toàn bộ 13 bộ thực nghiệm chính thức trên binary v3 thống nhất (`gatewayingest-jsa-v3-arm64`, microSD thật + `-q-db-path`):
     - `hil1_n10` (170), `hil_qshift_n8` (32), `hil_noncache_n8` (32, 307 MHz DVFS), `hil8b_n8` (40), `hil5_netem_n8` (32), `hil2b_n8` (40), `hil4_dead_n8` (32), `hil3a_ed25519_n8` (24), `hil3b_ecdsa_n8` (24), `hil7_c2_n12` (36, 2 nhân), `storage_iso_n3` (6, SD vs. tmpfs), `outage_drain_20m` (1, 1.200 s), `hil6_esp32_n8` (48, 3 bo ESP32 thật).
     - **469/469 lượt tất định đạt `FINAL_LOCKED_AUDIT gap = 0` tuyệt đối**; **48/48 lượt `HIL-6` live** đạt `t_drops = 0`, `e1_crt = e2_crt`, với độ lệch khử trùng lặp Wi-Fi QoS-1 (`INSERT OR IGNORE`) `7 / 37.5 / 85` dòng (trung vị `0.50%`).
     - Căn chỉnh pha đối xứng `E1/E2` đúng **2.00 chu kỳ nguyên 120 s** trên cửa sổ hậu-warmup `[60, 300) s`.
+  - **`A3_v3b_hil_92runs/` (92 CSV + `jsa_jan1_v567.log` + `hil_jan1_v567_summary.json`):** Chiến dịch bổ sung Việc 5–7 (`v5_hil1_gas_n8` 24, `v5_qshift_gas_n8` 24, `v6_easym_n8` 24, `v7_storage_2x2_n5` 20); **92/92 lượt đạt `gap = 0`, `t_drops = 0`, `cpu_khz = 1,479,000`**.
   - **`A3_phase3_hil/` (lưu trữ):** 264 CSV Phase 3 + 42 CSV `HIL-8` (để đối chiếu minh bạch lịch sử sửa lỗi SQLite `86a39a2`).
   - **`A3_legacy_groupAB/` (lưu trữ):** `A3_groupA/` (`n=12`), `A3_groupA_initial_B7/` (B7 lỗi cũ), `A3_groupB/` (*post-hoc*, `n=7`).
 - **A4 — Kiểm toán TTL 15 s, SQLite WAL & `ledger_d2` — `A4_ttl_ledger_audit.csv`:**
@@ -40,7 +42,7 @@
   - `th05_attribution_n10.json` (**Table A-V(a,c)**): `SIM-QShift` (`GAS` giữ SLA ≤ 5%, `Gated-AIMD` không SLA vỡ 13.42%/6.34%) và `SIM-EAsym 4:1` (ESLA thắng `GAS` `+3.87%` đến `+7.32%` trên 10/10 seeds).
   - `th05_cdpp_extra_n10.json` (**Table A-IV(b)**): gồm cả **`V=1.0 (AIMD, SLA)`** = **`0.8261 ± 0.0009, Q_rej = 1.16%`** (vẫn thua nhẹ ESLA `0.8278 / 0.53%`).
   - `th05_sim7_n5.json` (**Table A-IV(a)**): gồm quét **`m_up^min ∈ {1.10, 1.25, 1.50}`** (`.8280 / .8285 / .8285`, `Q_rej = 0.52% / 0.51% / 0.47%`) và lưu ý sụt `-3.9%` tại `[0.60, 0.70]` (`0.65P`).
-  - Kèm script tái lập trong `B1_batsim/sim_v3/scripts/`: `run_stage3_batsim_th05.py`, `run_final_batsim_extras.py`, `run_tier1_batsim.py`, `build_master_v3.py`, `audit_paper_numbers.py` (`112/112 PASSED`).
+  - Kèm script tái lập trong `B1_batsim/sim_v3/scripts/`: `run_stage3_batsim_th05.py`, `run_final_batsim_extras.py`, `run_tier1_batsim.py`, `build_master_v3.py`, `audit_paper_numbers.py` (**`143/143 PASSED, 0 MISMATCHES`** sau khi gộp đầy đủ Việc 1–7 của review-Jan1).
   - Các file Phase 2 lưu trữ (`SIM-2`, `SIM-3`, `SIM-6`) giữ nguyên tại `B1_batsim/`.
 - **B2 — Hiệu chuẩn mô hình fluid — `B2_fluid_calib/`:** `SIM-1` tĩnh `X̃* = 0.8020` (`d_T=0.03P, d_Q=0.40P, d_E1=d_E2=0.375P`), cận trên FIFO-pipelined `X̃_pipe = 0.8395`.
 - **B3 — Single-sink Go `schedsim` (**Table A-I**) — `B3_schedsim_tableV/`:** Giữ nguyên dữ liệu và định nghĩa nguồn tải ảo `1,200–3,200`.
@@ -68,8 +70,8 @@
 ## Nhóm E — Bản thảo & tài liệu tham khảo
 
 - **E1 — `E1_latex/` (khớp bit với `paper/`):**
-  - `CLOUD-3-CPU.{tex,pdf}`: **đúng 14 trang** (`cas-dc` Elsevier JSA, `661K`, `0` lỗi, `0` `[?]`, `0` `??`), **Tables 1–8**, **Figs. 1–6**, **Algs. 1–4** (hiển thị đủ `c_{E,0}=2.0 ms`, `κ=∞`, `m_up^min=1.25`), đủ 3 mục *CRediT*, *Declaration of competing interest*, *Data availability*.
-  - `APPENDIX.{tex,pdf}`: **đúng 4 trang** (`291K`, `0` lỗi, `0` `??`), **Tables A-I–A-XII**.
+  - `CLOUD-3-CPU.{tex,pdf}`: **16 trang** (`cas-dc` Elsevier JSA, `675K`, `0` lỗi, `0` `[?]`, `0` `??`), **Tables 1–8**, **Figs. 1–6** (`Figure 6` đặt `[!t]` `0.78\columnwidth`), **Algs. 1–4** (hiển thị đủ `c_{E,0}=2.0 ms`, `κ=∞`, `m_up^min=1.25`), đủ 3 mục *CRediT*, *Declaration of competing interest*, *Data availability*; đã gộp sửa đổi Việc 1–7 từ `paper/review-Jan1/`.
+  - `APPENDIX.{tex,pdf}`: **7 trang** (`312K`, `0` lỗi, `0` `??`), gồm `Tables A-I–A-XVII` (bao gồm Appendix I báo cáo đầy đủ 92 lượt Việc 5–7 và nguyên nhân gốc Q6 `-rel-min 0.01`).
   - `ccloud3.bib`, `compile.sh`, `figures/*.pdf`.
 - **E2 — `E2_bib_doi_audit.csv`:** Khớp **1:1 đúng 40 tài liệu `[1]..[40]`** trong `CLOUD-3-CPU.bbl` (**21/40 = 52.5%** từ `2024–2026`, **25/40 = 62.5%** từ `2022–2026`).
 - **E3 — Tình trạng công bố:** Chưa nộp ở bất kỳ hội nghị/tạp chí nào, chưa đăng arXiv.

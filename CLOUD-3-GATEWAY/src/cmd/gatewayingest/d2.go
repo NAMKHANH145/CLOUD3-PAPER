@@ -70,6 +70,7 @@ type d2Config struct {
 	eRSA            bool
 	eRSABits        int
 	signAlg         string
+	signAlgE2       string
 	aimdNackThresh  string
 	aimdMinCap      int
 	aimdIncStep     int
@@ -530,37 +531,63 @@ func runD2(cfg d2Config) {
 	var rsaPriv *rsa.PrivateKey
 	var ecdsaPriv *ecdsa.PrivateKey
 	var edPriv ed25519.PrivateKey
+	var rsaPriv2 *rsa.PrivateKey
+	var ecdsaPriv2 *ecdsa.PrivateKey
+	var edPriv2 ed25519.PrivateKey
 	signAlg := strings.ToLower(strings.TrimSpace(cfg.signAlg))
 	if signAlg == "" {
 		signAlg = "rsa3072"
 	}
-	if cfg.eRSA {
-		switch signAlg {
+	initSignKey := func(alg string, defaultBits int) (*rsa.PrivateKey, *ecdsa.PrivateKey, ed25519.PrivateKey) {
+		switch alg {
 		case "ed25519":
 			_, priv, eerr := ed25519.GenerateKey(crand.Reader)
 			if eerr != nil {
 				fmt.Fprintln(os.Stderr, "ed25519 keygen:", eerr)
 				os.Exit(1)
 			}
-			edPriv = priv
+			return nil, nil, priv
 		case "ecdsa-p256", "ecdsa":
 			priv, eerr := ecdsa.GenerateKey(elliptic.P256(), crand.Reader)
 			if eerr != nil {
 				fmt.Fprintln(os.Stderr, "ecdsa keygen:", eerr)
 				os.Exit(1)
 			}
-			ecdsaPriv = priv
+			return nil, priv, nil
+		case "rsa3072":
+			priv, rerr := rsa.GenerateKey(crand.Reader, 3072)
+			if rerr != nil {
+				fmt.Fprintln(os.Stderr, "rsa3072 keygen:", rerr)
+				os.Exit(1)
+			}
+			return priv, nil, nil
+		case "rsa2048":
+			priv, rerr := rsa.GenerateKey(crand.Reader, 2048)
+			if rerr != nil {
+				fmt.Fprintln(os.Stderr, "rsa2048 keygen:", rerr)
+				os.Exit(1)
+			}
+			return priv, nil, nil
 		default:
-			bits := cfg.eRSABits
+			bits := defaultBits
 			if bits < 2048 {
 				bits = 2048
 			}
-			var rerr error
-			rsaPriv, rerr = rsa.GenerateKey(crand.Reader, bits)
+			priv, rerr := rsa.GenerateKey(crand.Reader, bits)
 			if rerr != nil {
 				fmt.Fprintln(os.Stderr, "rsa keygen:", rerr)
 				os.Exit(1)
 			}
+			return priv, nil, nil
+		}
+	}
+	if cfg.eRSA {
+		rsaPriv, ecdsaPriv, edPriv = initSignKey(signAlg, cfg.eRSABits)
+		signAlgE2 := strings.ToLower(strings.TrimSpace(cfg.signAlgE2))
+		if signAlgE2 != "" {
+			rsaPriv2, ecdsaPriv2, edPriv2 = initSignKey(signAlgE2, cfg.eRSABits)
+		} else {
+			rsaPriv2, ecdsaPriv2, edPriv2 = rsaPriv, ecdsaPriv, edPriv
 		}
 	}
 
@@ -847,7 +874,7 @@ func runD2(cfg d2Config) {
 			}
 			// Always notify circuit breaker / AIMD on a committed terminal ACK even if the
 			// ledger row was already deleted on an earlier attempt (prevents HALF_OPEN deadlock).
-			if cfg.policyName == "equal_cb_fixed" || cfg.policyName == "aimd_static" || cfg.policyName == "eff_aimd" || cfg.policyName == "b10_aimd" || cfg.policyName == "gated_aimd" {
+			if cfg.policyName == "equal_cb_fixed" || cfg.policyName == "aimd_static" || cfg.policyName == "eff_aimd" || cfg.policyName == "b10_aimd" || cfg.policyName == "gated_aimd" || cfg.policyName == "gated_aimd_sla" {
 				mu.Lock()
 				if cfg.policyName == "equal_cb_fixed" {
 					breakers[sinkIdx].onSuccess()
@@ -1272,9 +1299,9 @@ func runD2(cfg d2Config) {
 					} else if cbCaps[s] > 0 && nDem > cbCaps[s] {
 						nDem = cbCaps[s]
 					}
-				} else if cfg.policyName == "aimd_static" || cfg.policyName == "eff_aimd" || cfg.policyName == "b10_aimd" || cfg.policyName == "gated_aimd" {
+				} else if cfg.policyName == "aimd_static" || cfg.policyName == "eff_aimd" || cfg.policyName == "b10_aimd" || cfg.policyName == "gated_aimd" || cfg.policyName == "gated_aimd_sla" {
 					threshStr := cfg.aimdNackThresh
-					if (cfg.policyName == "eff_aimd" || cfg.policyName == "b10_aimd" || cfg.policyName == "gated_aimd") && (threshStr == "" || threshStr == "any-1") {
+					if (cfg.policyName == "eff_aimd" || cfg.policyName == "b10_aimd" || cfg.policyName == "gated_aimd" || cfg.policyName == "gated_aimd_sla") && (threshStr == "" || threshStr == "any-1") {
 						threshStr = "0.15"
 					}
 					trig := aimdEpNacks[s] > 0
@@ -1509,6 +1536,20 @@ func runD2(cfg d2Config) {
 					Offered: ewOffIn, Earned: adjAtt, Work: ewWrkIn,
 					Prior: prior, WMin: wMin, RelMin: cfg.relMin, QIndex: qIdx, QFloor: qFloorW,
 				})
+			case "gated_aimd_sla":
+				weights = append([]float64(nil), staticW...)
+				if cfg.slaQGuard && qIdx >= 0 && qIdx < len(weights) {
+					weights[qIdx] *= slaQMult
+					var wSum float64
+					for _, x := range weights {
+						wSum += x
+					}
+					if wSum > 0 {
+						for k := range weights {
+							weights[k] /= wSum
+						}
+					}
+				}
 			case "static_tuned", "aimd_static", "gated_aimd":
 				weights = append([]float64(nil), staticW...)
 			default: // "fair", "equal_cb", "exp_backoff", "eevdf_clamp", "wf2q_clamp", "fixed_prio"
@@ -1536,9 +1577,9 @@ func runD2(cfg d2Config) {
 			}
 			// Do not grant starvation-insurance quota to a sink deliberately paused by
 			// circuit breaker (equal_cb_fixed), throttled by AIMD (aimd_static), or empty.
-			if cfg.policyName == "equal_cb_fixed" || cfg.policyName == "retry_backoff" || cfg.policyName == "aimd_static" || cfg.policyName == "eff_aimd" || cfg.policyName == "b10_aimd" || cfg.policyName == "gated_aimd" {
+			if cfg.policyName == "equal_cb_fixed" || cfg.policyName == "retry_backoff" || cfg.policyName == "aimd_static" || cfg.policyName == "eff_aimd" || cfg.policyName == "b10_aimd" || cfg.policyName == "gated_aimd" || cfg.policyName == "gated_aimd_sla" {
 				for s := 0; s < cfg.sinks; s++ {
-					if cbCaps[s] == 0 || len(rowsPerSink[s]) == 0 || ((cfg.policyName == "aimd_static" || cfg.policyName == "eff_aimd" || cfg.policyName == "b10_aimd" || cfg.policyName == "gated_aimd") && cbCaps[s] >= 0 && aimdCap[s] < aimdMaxCap) {
+					if cbCaps[s] == 0 || len(rowsPerSink[s]) == 0 || ((cfg.policyName == "aimd_static" || cfg.policyName == "eff_aimd" || cfg.policyName == "b10_aimd" || cfg.policyName == "gated_aimd" || cfg.policyName == "gated_aimd_sla") && cbCaps[s] >= 0 && aimdCap[s] < aimdMaxCap) {
 						starveStreak[1+s] = 0
 					}
 				}
@@ -1613,7 +1654,7 @@ func runD2(cfg d2Config) {
 				if surplus > 0 {
 					wSum := 0.0
 					for s := 0; s < cfg.sinks; s++ {
-						cappedSink := (cfg.policyName == "aimd_static" || cfg.policyName == "eff_aimd" || cfg.policyName == "b10_aimd" || cfg.policyName == "gated_aimd") && cbCaps[s] > 0
+						cappedSink := (cfg.policyName == "aimd_static" || cfg.policyName == "eff_aimd" || cfg.policyName == "b10_aimd" || cfg.policyName == "gated_aimd" || cfg.policyName == "gated_aimd_sla") && cbCaps[s] > 0
 						if cbCaps[s] != 0 && (cfg.policyName != "retry_backoff" || len(rowsPerSink[s]) > 0) &&
 							(!cappedSink || float64(cbCaps[s])*eCost[s] > eBudgets[s]+1e-9) {
 							wSum += weights[1+s]
@@ -1622,7 +1663,7 @@ func runD2(cfg d2Config) {
 					if wSum > 0 {
 						for s := 0; s < cfg.sinks; s++ {
 							if cbCaps[s] != 0 && (cfg.policyName != "retry_backoff" || len(rowsPerSink[s]) > 0) {
-								cappedSink := (cfg.policyName == "aimd_static" || cfg.policyName == "eff_aimd" || cfg.policyName == "b10_aimd" || cfg.policyName == "gated_aimd") && cbCaps[s] > 0
+								cappedSink := (cfg.policyName == "aimd_static" || cfg.policyName == "eff_aimd" || cfg.policyName == "b10_aimd" || cfg.policyName == "gated_aimd" || cfg.policyName == "gated_aimd_sla") && cbCaps[s] > 0
 								if cappedSink {
 									room := float64(cbCaps[s])*eCost[s] - eBudgets[s]
 									if room > 1e-9 {
@@ -1781,13 +1822,17 @@ func runD2(cfg d2Config) {
 										h.Write([]byte(nonce))
 										h.Write(workBuf)
 										digest := h.Sum(nil)
+										rp, ep, edp := rsaPriv, ecdsaPriv, edPriv
+										if sinkIdx == 1 {
+											rp, ep, edp = rsaPriv2, ecdsaPriv2, edPriv2
+										}
 										switch {
-										case edPriv != nil:
-											_ = ed25519.Sign(edPriv, digest)
-										case ecdsaPriv != nil:
-											_, _, _ = ecdsa.Sign(crand.Reader, ecdsaPriv, digest)
-										case rsaPriv != nil:
-											_, _ = rsa.SignPSS(crand.Reader, rsaPriv, crypto.SHA256, digest, nil)
+										case edp != nil:
+											_ = ed25519.Sign(edp, digest)
+										case ep != nil:
+											_, _, _ = ecdsa.Sign(crand.Reader, ep, digest)
+										case rp != nil:
+											_, _ = rsa.SignPSS(crand.Reader, rp, crypto.SHA256, digest, nil)
 										}
 									}
 								}

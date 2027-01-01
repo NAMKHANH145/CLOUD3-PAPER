@@ -297,6 +297,7 @@ func main() {
 	eRSA := flag.Bool("ersa", false, "real egress work in -d2-mode: per-attempt RSA-PSS non-repudiation signature over SHA-256(nonce||payload)")
 	eRSABits := flag.Int("ersa-bits", 2048, "RSA key size in bits when -ersa is enabled (e.g. 2048 or 3072 for NIST 128-bit security)")
 	signAlg := flag.String("sign-alg", "rsa3072", "per-attempt egress attestation algorithm in -d2-mode: rsa3072|ecdsa-p256|ed25519")
+	signAlgE2 := flag.String("sign-alg-e2", "", "optional per-attempt signing algorithm override for sink E2: rsa3072|rsa2048|ecdsa-p256|ed25519")
 	aimdNackThresh := flag.String("aimd-nack-thresh", "any-1", "B8 AIMD NACK trigger per epoch: any-1 or float rate threshold (e.g. 0.15, 0.30, 0.50)")
 	aimdMinCap := flag.Int("aimd-min-cap", 1, "B8 AIMD minimum inflight cap per sink (1, 2, 4)")
 	aimdIncStep := flag.Int("aimd-inc-step", 1, "B8 AIMD additive increase step per clean ACK epoch (1, 2, 4)")
@@ -354,7 +355,7 @@ func main() {
 			yieldGamma: *yieldGamma, qFloor: *qFloor, fromBackend: *fromBackendTopic,
 			qRate: *qRate, qDeadline: *qDeadline, qMode: *qMode, qWindow: *qWindow,
 			qRingMax: *qRingMax, wc: *wc, floors: *floors, eGzip: *eGzip, eSign: *eSign,
-			eRSA: *eRSA, eRSABits: *eRSABits, signAlg: *signAlg,
+			eRSA: *eRSA, eRSABits: *eRSABits, signAlg: *signAlg, signAlgE2: *signAlgE2,
 			aimdNackThresh: *aimdNackThresh, aimdMinCap: *aimdMinCap, aimdIncStep: *aimdIncStep,
 			relMin: *relMin, gateLow: *gateLow, gateHigh: *gateHigh, lyapV: *lyapV,
 			slaQGuard: *slaQGuard, slaQTheta: *slaQTheta, slaQKUp: *slaQKUp,

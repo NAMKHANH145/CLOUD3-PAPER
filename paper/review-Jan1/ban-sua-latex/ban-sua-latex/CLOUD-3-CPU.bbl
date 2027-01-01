@@ -1,0 +1,278 @@
+\begin{thebibliography}{10}
+\expandafter\ifx\csname url\endcsname\relax
+  \def\url#1{\texttt{#1}}\fi
+\expandafter\ifx\csname urlprefix\endcsname\relax\def\urlprefix{URL }\fi
+\expandafter\ifx\csname href\endcsname\relax
+  \def\href#1#2{#2} \def\path#1{#1}\fi
+
+\bibitem{luo2021}
+Q.~Luo, S.~Hu, C.~Li, G.~Li, W.~Shi, Resource scheduling in edge computing: A
+  survey, IEEE Commun. Surveys Tuts. 23~(4) (2021) 2131--2165.
+\newblock \href {https://doi.org/10.1109/COMST.2021.3106401}
+  {\path{doi:10.1109/COMST.2021.3106401}}.
+
+\bibitem{dag2024}
+Y.~Chen, X.~Luo, P.~Liang, J.~Han, Z.~Xu, Priority-based {DAG} task offloading
+  and secondary resource allocation in {IoT} edge computing environments,
+  Computing 106~(10) (2024) 3229--3254.
+\newblock \href {https://doi.org/10.1007/s00607-024-01327-5}
+  {\path{doi:10.1007/s00607-024-01327-5}}.
+
+\bibitem{jiang2025het}
+Q.~Jiang, X.~Xin, T.~Zhang, K.~Chen, Energy-efficient task scheduling and
+  resource allocation in edge-heterogeneous computing systems using
+  multiobjective optimization, IEEE Internet Things J. 12~(17) (2025)
+  36747--36764.
+\newblock \href {https://doi.org/10.1109/JIOT.2025.3584183}
+  {\path{doi:10.1109/JIOT.2025.3584183}}.
+
+\bibitem{jiang2025drl}
+T.~Jiang, Z.~Chen, Z.~Zhao, M.~Feng, J.~Zhou, Deep-reinforcement-learning-based
+  task offloading and resource allocation in mobile edge computing network with
+  heterogeneous tasks, IEEE Internet Things J. 12~(8) (2025) 10899--10906.
+\newblock \href {https://doi.org/10.1109/JIOT.2024.3514108}
+  {\path{doi:10.1109/JIOT.2024.3514108}}.
+
+\bibitem{li2025mappo}
+H.~Li, K.~Xiong, Y.~Lu, W.~Chen, P.~Fan, K.~B. Letaief, Collaborative task
+  offloading and resource allocation in small-cell {MEC}: A multi-agent
+  {PPO}-based scheme, IEEE Trans. Mobile Comput. 24~(3) (2025) 2346--2359.
+\newblock \href {https://doi.org/10.1109/TMC.2024.3496536}
+  {\path{doi:10.1109/TMC.2024.3496536}}.
+
+\bibitem{fairqueue2024}
+D.~Shan, G.~Peng, S.~Ren, J.~Ma, S.~Long, Y.~Tang, Adaptive approximate fair
+  queueing for shared-memory programmable switches, IEEE Trans. Netw. Sci. Eng.
+  11~(4) (2024) 3563--3576.
+\newblock \href {https://doi.org/10.1109/TNSE.2024.3377814}
+  {\path{doi:10.1109/TNSE.2024.3377814}}.
+
+\bibitem{neely2010}
+M.~J. Neely, Stochastic Network Optimization with Application to Communication
+  and Queueing Systems, Morgan \& Claypool, 2010.
+\newblock \href {https://doi.org/10.2200/S00271ED1V01Y201006CNT007}
+  {\path{doi:10.2200/S00271ED1V01Y201006CNT007}}.
+
+\bibitem{chen2025lyap}
+J.~Chen, X.~Li, L.~Pan, S.~Liu, A {Lyapunov} optimization-based online
+  algorithm for scheduling cloud-edge collaborative real-time video stream
+  analytics tasks, IEEE Internet Things J. 12~(14) (2025) 27713--27727.
+\newblock \href {https://doi.org/10.1109/JIOT.2025.3563576}
+  {\path{doi:10.1109/JIOT.2025.3563576}}.
+
+\bibitem{welsh2001}
+M.~Welsh, D.~Culler, E.~Brewer, {SEDA}: An architecture for well-conditioned,
+  scalable internet services, in: Proc. ACM SOSP, 2001, pp. 230--243.
+\newblock \href {https://doi.org/10.1145/502034.502057}
+  {\path{doi:10.1145/502034.502057}}.
+
+\bibitem{xing2025}
+J.~Xing, A.~Giannoukos, P.~Loh, S.~Wang, J.~Qiu, H.~M. Demoulin, K.~Kallas,
+  B.~C. Lee,
+  \href{https://www.usenix.org/conference/nsdi25/presentation/xing}{Rajomon:
+  Decentralized and coordinated overload control for latency-sensitive
+  microservices}, in: Proc. USENIX NSDI, 2025, pp. 21--36.
+\newline\urlprefix\url{https://www.usenix.org/conference/nsdi25/presentation/xing}
+
+\bibitem{wang2026drl}
+J.~Wang, S.~Lin, Q.~Pan, K.~Zhao, S.~Chen, Z.~Kuang, X.~Deng, B.~Ai, Deep
+  reinforcement learning based task scheduling with queue dynamics for edge
+  computing load balance, IEEE Internet Things J. 13~(17) (2026) 38653--38662.
+\newblock \href {https://doi.org/10.1109/JIOT.2026.3704359}
+  {\path{doi:10.1109/JIOT.2026.3704359}}.
+
+\bibitem{dutot2016batsim}
+P.-F. Dutot, M.~Mercier, M.~Poquet, O.~Richard, Batsim: A realistic
+  language-independent resources and jobs management systems simulator, in:
+  Proc. JSSPP, 2016, pp. 178--197.
+\newblock \href {https://doi.org/10.1007/978-3-319-61756-5_10}
+  {\path{doi:10.1007/978-3-319-61756-5_10}}.
+
+\bibitem{casanova2014simgrid}
+H.~Casanova, A.~Giersch, A.~Legrand, M.~Quinson, F.~Suter, Versatile, scalable,
+  and accurate simulation of distributed applications and platforms, J.
+  Parallel Distrib. Comput. 74~(10) (2014) 2899--2917.
+\newblock \href {https://doi.org/10.1016/j.jpdc.2014.06.008}
+  {\path{doi:10.1016/j.jpdc.2014.06.008}}.
+
+\bibitem{invar2024}
+B.~Wang, D.~E. Irwin, P.~J. Shenoy, D.~Towsley, {INVAR}: Inversion aware
+  resource provisioning and workload scheduling for edge computing, in: Proc.
+  IEEE INFOCOM, 2024, pp. 1511--1520.
+\newblock \href {https://doi.org/10.1109/INFOCOM52122.2024.10621417}
+  {\path{doi:10.1109/INFOCOM52122.2024.10621417}}.
+
+\bibitem{casini2025managing}
+D.~Casini, P.~Pazzaglia, M.~Becker, Managing real-time constraints through
+  monitoring and analysis-driven edge orchestration, J. Syst. Archit. 163
+  (2025) 103403.
+\newblock \href {https://doi.org/10.1016/j.sysarc.2025.103403}
+  {\path{doi:10.1016/j.sysarc.2025.103403}}.
+
+\bibitem{tong2025maddpg}
+Z.~Tong, X.~Deng, Y.~Zhang, J.~Mei, C.~Wang, K.~Li, {MADDPG}-based task
+  offloading and resource pricing in edge collaboration environment, J. Syst.
+  Archit. 165 (2025) 103433.
+\newblock \href {https://doi.org/10.1016/j.sysarc.2025.103433}
+  {\path{doi:10.1016/j.sysarc.2025.103433}}.
+
+\bibitem{zhang2025jsa_heterscale}
+R.~Zhang, W.~Liu, Z.~Zhu, Y.~Zu, X.~Zhang, {HeterScale}: A hierarchical task
+  scheduling framework for intelligent edge collaboration in {IIoT}, J. Syst.
+  Archit. 168 (2025) 103536.
+\newblock \href {https://doi.org/10.1016/j.sysarc.2025.103536}
+  {\path{doi:10.1016/j.sysarc.2025.103536}}.
+
+\bibitem{awada2023jsa_iov}
+U.~Awada, J.~Zhang, S.~Chen, S.~Li, S.~Yang, Resource-aware multi-task
+  offloading and dependency-aware scheduling for integrated edge-enabled {IoV},
+  J. Syst. Archit. 141 (2023) 102923.
+\newblock \href {https://doi.org/10.1016/j.sysarc.2023.102923}
+  {\path{doi:10.1016/j.sysarc.2023.102923}}.
+
+\bibitem{zhang2023jsa_dvfs}
+Y.~Zhang, {DVFS}-based energy-aware scheduling of imprecise mixed-criticality
+  real-time tasks, J. Syst. Archit. 137 (2023) 102849.
+\newblock \href {https://doi.org/10.1016/j.sysarc.2023.102849}
+  {\path{doi:10.1016/j.sysarc.2023.102849}}.
+
+\bibitem{tamimipour2025jsa_mcedh}
+M.~Tamimipour, H.~Beitollahi, M.~Chetto, {MCED-H}: An efficient scheduling
+  policy for energy harvesting mixed-criticality real-time systems, J. Syst.
+  Archit. 167 (2025) 103505.
+\newblock \href {https://doi.org/10.1016/j.sysarc.2025.103505}
+  {\path{doi:10.1016/j.sysarc.2025.103505}}.
+
+\bibitem{sasiain2026evaluating}
+J.~Sasiain, J.~Astorga, M.~Higuero, D.~Franco, A.~Atutxa, E.~Jacob, Evaluating
+  real-time and time-sensitive networking performance of containerized
+  applications in {Linux} systems, J. Syst. Archit. 180 (2026) 103954.
+\newblock \href {https://doi.org/10.1016/j.sysarc.2026.103954}
+  {\path{doi:10.1016/j.sysarc.2026.103954}}.
+
+\bibitem{bennett1996wf2q}
+J.~C.~R. Bennett, H.~Zhang, {WF$^2$Q}: Worst-case fair weighted fair queueing,
+  in: Proc. IEEE INFOCOM, 1996, pp. 120--128.
+\newblock \href {https://doi.org/10.1109/INFCOM.1996.497885}
+  {\path{doi:10.1109/INFCOM.1996.497885}}.
+
+\bibitem{stoica1995eevdf}
+I.~Stoica, H.~Abdel-Wahab, K.~Jeffay, S.~K. Baruah, J.~E. Gehrke, C.~G.
+  Plaxton, A proportional share resource allocation algorithm for real-time,
+  time-shared systems, in: Proc. IEEE RTSS, 1996, pp. 288--299.
+\newblock \href {https://doi.org/10.1109/REAL.1996.563725}
+  {\path{doi:10.1109/REAL.1996.563725}}.
+
+\bibitem{kernelEEVDF}
+{The Linux Kernel Developers},
+  \href{https://docs.kernel.org/scheduler/sched-eevdf.html}{{EEVDF} scheduler},
+  Linux kernel documentation, accessed Dec. 2026 (2026).
+\newline\urlprefix\url{https://docs.kernel.org/scheduler/sched-eevdf.html}
+
+\bibitem{lelli2016deadline}
+J.~Lelli, C.~Scordino, L.~Abeni, D.~Faggioli, Deadline scheduling in the
+  {Linux} kernel, Softw., Pract. Exper. 46~(6) (2016) 821--839.
+\newblock \href {https://doi.org/10.1002/spe.2335}
+  {\path{doi:10.1002/spe.2335}}.
+
+\bibitem{fried2020caladan}
+J.~Fried, Z.~Ruan, A.~Ousterhout, A.~Belay,
+  \href{https://www.usenix.org/conference/osdi20/presentation/fried}{Caladan:
+  Mitigating interference at microsecond timescales}, in: Proc. USENIX OSDI,
+  2020, pp. 281--297.
+\newline\urlprefix\url{https://www.usenix.org/conference/osdi20/presentation/fried}
+
+\bibitem{humphries2021ghost}
+J.~T. Humphries, N.~Natu, A.~Chaugule, O.~Weisse, B.~Rhoden, J.~Don, L.~Rizzo,
+  O.~Rombakh, P.~Turner, C.~Kozyrakis, {ghOSt}: Fast \& flexible user-space
+  delegation of {Linux} scheduling, in: Proc. ACM SOSP, 2021, pp. 588--604.
+\newblock \href {https://doi.org/10.1145/3477132.3483542}
+  {\path{doi:10.1145/3477132.3483542}}.
+
+\bibitem{lin2026uslice}
+C.~Lin, M.~Shahrad, {$\mu$slice}: Toward accurate sub-core allocation with
+  {eBPF}, in: Proc. 4th Workshop on eBPF and Kernel Extensions (eBPF '26), ACM,
+  2026.
+\newblock \href {https://doi.org/10.1145/3837779.3838168}
+  {\path{doi:10.1145/3837779.3838168}}.
+
+\bibitem{park2024topfull}
+J.~Park, J.~Park, Y.~Jung, H.~Lim, H.~Yeo, D.~Han, {TopFull}: An adaptive
+  top-down overload control for {SLO}-oriented microservices, in: Proc. ACM
+  SIGCOMM, 2024, pp. 876--890.
+\newblock \href {https://doi.org/10.1145/3651890.3672253}
+  {\path{doi:10.1145/3651890.3672253}}.
+
+\bibitem{steere1999symbiotic}
+D.~C. Steere, A.~Goel, J.~Gruenberg, D.~McNamee, C.~Pu, J.~Walpole,
+  \href{https://www.usenix.org/conference/osdi-99/feedback-driven-proportion-allocator-real-rate-scheduling}{A
+  feedback-driven proportion allocator for real-rate scheduling}, in: Proc.
+  USENIX OSDI, 1999, pp. 145--158.
+\newline\urlprefix\url{https://www.usenix.org/conference/osdi-99/feedback-driven-proportion-allocator-real-rate-scheduling}
+
+\bibitem{huang2022metastable}
+L.~Huang, M.~Magnusson, A.~B. Muralikrishna, S.~Estyak, R.~Isaacs, A.~Aghayev,
+  T.~Zhu, A.~Charapko,
+  \href{https://www.usenix.org/conference/osdi22/presentation/huang-lexiang}{Metastable
+  failures in the wild}, in: Proc. USENIX OSDI, 2022, pp. 73--90.
+\newline\urlprefix\url{https://www.usenix.org/conference/osdi22/presentation/huang-lexiang}
+
+\bibitem{kelly1998pf}
+F.~P. Kelly, A.~K. Maulloo, D.~K.~H. Tan, Rate control for communication
+  networks: shadow prices, proportional fairness and stability, J. Oper. Res.
+  Soc. 49~(3) (1998) 237--252.
+\newblock \href {https://doi.org/10.1057/palgrave.jors.2600523}
+  {\path{doi:10.1057/palgrave.jors.2600523}}.
+
+\bibitem{wang2024batchit}
+G.~Wang, R.~Hildebrant, A.~Chio, S.~Mehrotra, N.~Venkatasubramanian, {BatchIT}:
+  Intelligent and efficient batching for {IoT} workloads at the edge, in: Proc.
+  IEEE/IFIP NOMS, 2024, pp. 1--7.
+\newblock \href {https://doi.org/10.1109/NOMS59830.2024.10575298}
+  {\path{doi:10.1109/NOMS59830.2024.10575298}}.
+
+\bibitem{mqtt5}
+{OASIS},
+  \href{https://docs.oasis-open.org/mqtt/mqtt/v5.0/mqtt-v5.0.html}{{MQTT}
+  version 5.0}, Tech. rep., OASIS Standard (2019).
+\newline\urlprefix\url{https://docs.oasis-open.org/mqtt/mqtt/v5.0/mqtt-v5.0.html}
+
+\bibitem{yates2021}
+R.~D. Yates, Y.~Sun, D.~R. Brown, S.~K. Kaul, E.~Modiano, S.~Ulukus, Age of
+  information: An introduction and survey, IEEE J. Sel. Areas Commun. 39~(5)
+  (2021) 1183--1210.
+\newblock \href {https://doi.org/10.1109/JSAC.2021.3065072}
+  {\path{doi:10.1109/JSAC.2021.3065072}}.
+
+\bibitem{kim2024aoi}
+Y.~Kim, Y.~Kyung, {AoI}-aware retained message policy in {MQTT}-based {IoT}
+  networks, IEEE Sensors J. 24~(21) (2024) 35809--35819.
+\newblock \href {https://doi.org/10.1109/JSEN.2024.3465025}
+  {\path{doi:10.1109/JSEN.2024.3465025}}.
+
+\bibitem{botirov2026aoi}
+K.~Botirov, A.~Zakeri, M.~Katz, {AoI}-aware duty-cycle scheduling for
+  batteryless light-based {IoT} sensor networks, IEEE Internet Things J.
+  13~(20) (2026) 46813--46824.
+\newblock \href {https://doi.org/10.1109/JIOT.2026.3719857}
+  {\path{doi:10.1109/JIOT.2026.3719857}}.
+
+\bibitem{cloud3repo}
+K.~Dang-Nam, T.~Tran-Vinh, V.~Tran-Quang,
+  \href{https://github.com/NAMKHANH145/CLOUD3-PAPER}{{CLOUD3-PAPER}: Sources
+  and reproducibility artifacts} (2026).
+\newline\urlprefix\url{https://github.com/NAMKHANH145/CLOUD3-PAPER}
+
+\bibitem{rfc8017}
+K.~Moriarty, B.~Kaliski, J.~Jonsson, A.~Rusch, {PKCS \#1}: {RSA} cryptography
+  specifications version 2.2, Tech. Rep. RFC 8017, IETF (2016).
+\newblock \href {https://doi.org/10.17487/RFC8017}
+  {\path{doi:10.17487/RFC8017}}.
+
+\bibitem{fips186_5}
+{NIST}, Digital signature standard ({DSS}), Tech. Rep. FIPS PUB 186-5, NIST
+  (2023).
+\newblock \href {https://doi.org/10.6028/NIST.FIPS.186-5}
+  {\path{doi:10.6028/NIST.FIPS.186-5}}.
+
+\end{thebibliography}

@@ -1,0 +1,206 @@
+Jetson clock: 1479000
+[DISK] After pre-all: 89G free (20% used)
+=== BATCH 5a: HIL-1 GAS comparison (n=8 x 3 arms = 24 runs) ===
+[10:36:02] [RUN ] gated_aimd_sla-r1 (arm=gated_aimd_sla, pol=gated_aimd_sla, rate=12, q=40, db=sd_qdb_sd, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=3575 e2_crt=3575 e1_ack=1925 e2_ack=2478 sqlite_rem=2747 gap=0 e1_coh_adm=2855 e1_coh_ack=1699 e2_coh_adm=2855 e2_coh_ack=1787
+[10:41:08] [RUN ] gated_aimd-r1 (arm=gated_aimd, pol=gated_aimd, rate=12, q=40, db=sd_qdb_sd, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=3554 e2_crt=3554 e1_ack=1925 e2_ack=2471 sqlite_rem=2712 gap=0 e1_coh_adm=2834 e1_coh_ack=1703 e2_coh_adm=2834 e2_coh_ack=1793
+[10:46:15] [RUN ] esla-r1 (arm=esla, pol=eff_aimd, rate=12, q=40, db=sd_qdb_sd, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=3575 e2_crt=3575 e1_ack=1895 e2_ack=2496 sqlite_rem=2759 gap=0 e1_coh_adm=2871 e1_coh_ack=1696 e2_coh_adm=2871 e2_coh_ack=1806
+[10:51:19] [RUN ] gated_aimd_sla-r2 (arm=gated_aimd_sla, pol=gated_aimd_sla, rate=12, q=40, db=sd_qdb_sd, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=3485 e2_crt=3485 e1_ack=2035 e2_ack=2394 sqlite_rem=2541 gap=0 e1_coh_adm=2765 e1_coh_ack=1730 e2_coh_adm=2765 e2_coh_ack=1767
+[10:56:32] [RUN ] gated_aimd-r2 (arm=gated_aimd, pol=gated_aimd, rate=12, q=40, db=sd_qdb_sd, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=3575 e2_crt=3575 e1_ack=1923 e2_ack=2421 sqlite_rem=2806 gap=0 e1_coh_adm=2865 e1_coh_ack=1705 e2_coh_adm=2865 e2_coh_ack=1722
+[11:01:37] [RUN ] esla-r2 (arm=esla, pol=eff_aimd, rate=12, q=40, db=sd_qdb_sd, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=3575 e2_crt=3575 e1_ack=1956 e2_ack=2473 sqlite_rem=2721 gap=0 e1_coh_adm=2856 e1_coh_ack=1718 e2_coh_adm=2856 e2_coh_ack=1784
+[11:06:42] [RUN ] gated_aimd_sla-r3 (arm=gated_aimd_sla, pol=gated_aimd_sla, rate=12, q=40, db=sd_qdb_sd, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=3563 e2_crt=3563 e1_ack=1904 e2_ack=2457 sqlite_rem=2765 gap=0 e1_coh_adm=2842 e1_coh_ack=1677 e2_coh_adm=2842 e2_coh_ack=1765
+[11:11:48] [RUN ] gated_aimd-r3 (arm=gated_aimd, pol=gated_aimd, rate=12, q=40, db=sd_qdb_sd, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=3570 e2_crt=3570 e1_ack=1916 e2_ack=2463 sqlite_rem=2761 gap=0 e1_coh_adm=2851 e1_coh_ack=1697 e2_coh_adm=2851 e2_coh_ack=1778
+[11:16:54] [RUN ] esla-r3 (arm=esla, pol=eff_aimd, rate=12, q=40, db=sd_qdb_sd, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=3554 e2_crt=3554 e1_ack=1934 e2_ack=2432 sqlite_rem=2742 gap=0 e1_coh_adm=2840 e1_coh_ack=1712 e2_coh_adm=2840 e2_coh_ack=1749
+[11:22:01] [RUN ] gated_aimd_sla-r4 (arm=gated_aimd_sla, pol=gated_aimd_sla, rate=12, q=40, db=sd_qdb_sd, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=3575 e2_crt=3575 e1_ack=1910 e2_ack=2451 sqlite_rem=2789 gap=0 e1_coh_adm=2858 e1_coh_ack=1678 e2_coh_adm=2858 e2_coh_ack=1770
+[11:27:07] [RUN ] gated_aimd-r4 (arm=gated_aimd, pol=gated_aimd, rate=12, q=40, db=sd_qdb_sd, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=3562 e2_crt=3562 e1_ack=1917 e2_ack=2453 sqlite_rem=2754 gap=0 e1_coh_adm=2838 e1_coh_ack=1665 e2_coh_adm=2838 e2_coh_ack=1767
+[11:32:14] [RUN ] esla-r4 (arm=esla, pol=eff_aimd, rate=12, q=40, db=sd_qdb_sd, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=3575 e2_crt=3575 e1_ack=1901 e2_ack=2476 sqlite_rem=2773 gap=0 e1_coh_adm=2860 e1_coh_ack=1686 e2_coh_adm=2860 e2_coh_ack=1783
+[DISK] After b5a-b4: 88G free (20% used)
+[11:37:21] [RUN ] gated_aimd_sla-r5 (arm=gated_aimd_sla, pol=gated_aimd_sla, rate=12, q=40, db=sd_qdb_sd, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=3571 e2_crt=3571 e1_ack=1884 e2_ack=2470 sqlite_rem=2788 gap=0 e1_coh_adm=2872 e1_coh_ack=1685 e2_coh_adm=2872 e2_coh_ack=1779
+[11:42:25] [RUN ] gated_aimd-r5 (arm=gated_aimd, pol=gated_aimd, rate=12, q=40, db=sd_qdb_sd, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=3557 e2_crt=3557 e1_ack=1910 e2_ack=2459 sqlite_rem=2745 gap=0 e1_coh_adm=2837 e1_coh_ack=1694 e2_coh_adm=2837 e2_coh_ack=1775
+[11:47:32] [RUN ] esla-r5 (arm=esla, pol=eff_aimd, rate=12, q=40, db=sd_qdb_sd, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=3575 e2_crt=3575 e1_ack=1892 e2_ack=2461 sqlite_rem=2797 gap=0 e1_coh_adm=2860 e1_coh_ack=1696 e2_coh_adm=2860 e2_coh_ack=1768
+[11:52:37] [RUN ] gated_aimd_sla-r6 (arm=gated_aimd_sla, pol=gated_aimd_sla, rate=12, q=40, db=sd_qdb_sd, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=3575 e2_crt=3575 e1_ack=1943 e2_ack=2496 sqlite_rem=2711 gap=0 e1_coh_adm=2857 e1_coh_ack=1721 e2_coh_adm=2857 e2_coh_ack=1795
+[11:57:42] [RUN ] gated_aimd-r6 (arm=gated_aimd, pol=gated_aimd, rate=12, q=40, db=sd_qdb_sd, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=3549 e2_crt=3549 e1_ack=1947 e2_ack=2440 sqlite_rem=2711 gap=0 e1_coh_adm=2829 e1_coh_ack=1719 e2_coh_adm=2829 e2_coh_ack=1759
+[12:02:50] [RUN ] esla-r6 (arm=esla, pol=eff_aimd, rate=12, q=40, db=sd_qdb_sd, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=3479 e2_crt=3479 e1_ack=2017 e2_ack=2384 sqlite_rem=2557 gap=0 e1_coh_adm=2759 e1_coh_ack=1729 e2_coh_adm=2759 e2_coh_ack=1768
+[12:08:03] [RUN ] gated_aimd_sla-r7 (arm=gated_aimd_sla, pol=gated_aimd_sla, rate=12, q=40, db=sd_qdb_sd, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=3549 e2_crt=3549 e1_ack=1915 e2_ack=2461 sqlite_rem=2722 gap=0 e1_coh_adm=2829 e1_coh_ack=1686 e2_coh_adm=2829 e2_coh_ack=1778
+[12:13:11] [RUN ] gated_aimd-r7 (arm=gated_aimd, pol=gated_aimd, rate=12, q=40, db=sd_qdb_sd, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=3575 e2_crt=3575 e1_ack=1914 e2_ack=2478 sqlite_rem=2758 gap=0 e1_coh_adm=2865 e1_coh_ack=1695 e2_coh_adm=2865 e2_coh_ack=1782
+[12:18:15] [RUN ] esla-r7 (arm=esla, pol=eff_aimd, rate=12, q=40, db=sd_qdb_sd, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=3553 e2_crt=3553 e1_ack=1941 e2_ack=2446 sqlite_rem=2719 gap=0 e1_coh_adm=2833 e1_coh_ack=1703 e2_coh_adm=2833 e2_coh_ack=1759
+[12:23:23] [RUN ] gated_aimd_sla-r8 (arm=gated_aimd_sla, pol=gated_aimd_sla, rate=12, q=40, db=sd_qdb_sd, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=3538 e2_crt=3538 e1_ack=1937 e2_ack=2455 sqlite_rem=2684 gap=0 e1_coh_adm=2818 e1_coh_ack=1712 e2_coh_adm=2818 e2_coh_ack=1782
+[12:28:31] [RUN ] gated_aimd-r8 (arm=gated_aimd, pol=gated_aimd, rate=12, q=40, db=sd_qdb_sd, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=3575 e2_crt=3575 e1_ack=1888 e2_ack=2491 sqlite_rem=2771 gap=0 e1_coh_adm=2857 e1_coh_ack=1680 e2_coh_adm=2857 e2_coh_ack=1793
+[12:33:36] [RUN ] esla-r8 (arm=esla, pol=eff_aimd, rate=12, q=40, db=sd_qdb_sd, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=3570 e2_crt=3570 e1_ack=1910 e2_ack=2498 sqlite_rem=2732 gap=0 e1_coh_adm=2850 e1_coh_ack=1695 e2_coh_adm=2850 e2_coh_ack=1803
+[DISK] After b5a-b8: 88G free (20% used)
+
+=== BATCH 5b: HIL-QShift GAS comparison (n=8 x 3 arms = 24 runs) ===
+[12:38:45] [RUN ] gated_aimd_sla-r1 (arm=gated_aimd_sla, pol=gated_aimd_sla, rate=7, q=72, db=sd_qdb_sd, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=2068 e2_crt=2068 e1_ack=1576 e2_ack=1607 sqlite_rem=953 gap=0 e1_coh_adm=1648 e1_coh_ack=1283 e2_coh_adm=1648 e2_coh_ack=1297
+[12:43:53] [RUN ] gated_aimd-r1 (arm=gated_aimd, pol=gated_aimd, rate=7, q=72, db=sd_qdb_sd, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=2085 e2_crt=2085 e1_ack=2066 e2_ack=2063 sqlite_rem=41 gap=0 e1_coh_adm=1673 e1_coh_ack=1654 e2_coh_adm=1673 e2_coh_ack=1651
+[12:48:57] [RUN ] esla-r1 (arm=esla, pol=eff_aimd, rate=7, q=72, db=sd_qdb_sd, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=2085 e2_crt=2085 e1_ack=1621 e2_ack=1705 sqlite_rem=844 gap=0 e1_coh_adm=1670 e1_coh_ack=1279 e2_coh_adm=1670 e2_coh_ack=1315
+[12:54:02] [RUN ] gated_aimd_sla-r2 (arm=gated_aimd_sla, pol=gated_aimd_sla, rate=7, q=72, db=sd_qdb_sd, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=2084 e2_crt=2084 e1_ack=1590 e2_ack=1606 sqlite_rem=972 gap=0 e1_coh_adm=1664 e1_coh_ack=1293 e2_coh_adm=1664 e2_coh_ack=1275
+[12:59:08] [RUN ] gated_aimd-r2 (arm=gated_aimd, pol=gated_aimd, rate=7, q=72, db=sd_qdb_sd, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=2072 e2_crt=2072 e1_ack=2056 e2_ack=2072 sqlite_rem=16 gap=0 e1_coh_adm=1652 e1_coh_ack=1636 e2_coh_adm=1652 e2_coh_ack=1652
+[13:04:15] [RUN ] esla-r2 (arm=esla, pol=eff_aimd, rate=7, q=72, db=sd_qdb_sd, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=2085 e2_crt=2085 e1_ack=1696 e2_ack=1686 sqlite_rem=788 gap=0 e1_coh_adm=1667 e1_coh_ack=1339 e2_coh_adm=1667 e2_coh_ack=1293
+[13:09:20] [RUN ] gated_aimd_sla-r3 (arm=gated_aimd_sla, pol=gated_aimd_sla, rate=7, q=72, db=sd_qdb_sd, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=2073 e2_crt=2073 e1_ack=1576 e2_ack=1615 sqlite_rem=955 gap=0 e1_coh_adm=1653 e1_coh_ack=1267 e2_coh_adm=1653 e2_coh_ack=1292
+[13:14:27] [RUN ] gated_aimd-r3 (arm=gated_aimd, pol=gated_aimd, rate=7, q=72, db=sd_qdb_sd, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=2080 e2_crt=2080 e1_ack=2067 e2_ack=2080 sqlite_rem=13 gap=0 e1_coh_adm=1661 e1_coh_ack=1655 e2_coh_adm=1661 e2_coh_ack=1661
+[13:19:33] [RUN ] esla-r3 (arm=esla, pol=eff_aimd, rate=7, q=72, db=sd_qdb_sd, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=2085 e2_crt=2085 e1_ack=1633 e2_ack=1707 sqlite_rem=830 gap=0 e1_coh_adm=1665 e1_coh_ack=1301 e2_coh_adm=1665 e2_coh_ack=1334
+[13:24:38] [RUN ] gated_aimd_sla-r4 (arm=gated_aimd_sla, pol=gated_aimd_sla, rate=7, q=72, db=sd_qdb_sd, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=2083 e2_crt=2083 e1_ack=1578 e2_ack=1618 sqlite_rem=970 gap=0 e1_coh_adm=1664 e1_coh_ack=1277 e2_coh_adm=1664 e2_coh_ack=1298
+[13:29:44] [RUN ] gated_aimd-r4 (arm=gated_aimd, pol=gated_aimd, rate=7, q=72, db=sd_qdb_sd, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=2085 e2_crt=2085 e1_ack=2077 e2_ack=2085 sqlite_rem=8 gap=0 e1_coh_adm=1665 e1_coh_ack=1657 e2_coh_adm=1665 e2_coh_ack=1665
+[13:34:49] [RUN ] esla-r4 (arm=esla, pol=eff_aimd, rate=7, q=72, db=sd_qdb_sd, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=2083 e2_crt=2083 e1_ack=1626 e2_ack=1681 sqlite_rem=859 gap=0 e1_coh_adm=1675 e1_coh_ack=1289 e2_coh_adm=1675 e2_coh_ack=1299
+[DISK] After b5b-b4: 88G free (20% used)
+[13:39:55] [RUN ] gated_aimd_sla-r5 (arm=gated_aimd_sla, pol=gated_aimd_sla, rate=7, q=72, db=sd_qdb_sd, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=2071 e2_crt=2071 e1_ack=1597 e2_ack=1624 sqlite_rem=921 gap=0 e1_coh_adm=1651 e1_coh_ack=1283 e2_coh_adm=1651 e2_coh_ack=1275
+[13:45:02] [RUN ] gated_aimd-r5 (arm=gated_aimd, pol=gated_aimd, rate=7, q=72, db=sd_qdb_sd, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=2083 e2_crt=2083 e1_ack=2068 e2_ack=2080 sqlite_rem=18 gap=0 e1_coh_adm=1675 e1_coh_ack=1658 e2_coh_adm=1675 e2_coh_ack=1670
+[13:50:06] [RUN ] esla-r5 (arm=esla, pol=eff_aimd, rate=7, q=72, db=sd_qdb_sd, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=2083 e2_crt=2083 e1_ack=1626 e2_ack=1672 sqlite_rem=868 gap=0 e1_coh_adm=1675 e1_coh_ack=1285 e2_coh_adm=1675 e2_coh_ack=1294
+[13:55:10] [RUN ] gated_aimd_sla-r6 (arm=gated_aimd_sla, pol=gated_aimd_sla, rate=7, q=72, db=sd_qdb_sd, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=2074 e2_crt=2074 e1_ack=1617 e2_ack=1636 sqlite_rem=895 gap=0 e1_coh_adm=1655 e1_coh_ack=1281 e2_coh_adm=1655 e2_coh_ack=1271
+[14:00:17] [RUN ] gated_aimd-r6 (arm=gated_aimd, pol=gated_aimd, rate=7, q=72, db=sd_qdb_sd, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=2085 e2_crt=2085 e1_ack=2070 e2_ack=2082 sqlite_rem=18 gap=0 e1_coh_adm=1670 e1_coh_ack=1656 e2_coh_adm=1670 e2_coh_ack=1667
+[14:05:21] [RUN ] esla-r6 (arm=esla, pol=eff_aimd, rate=7, q=72, db=sd_qdb_sd, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=2085 e2_crt=2085 e1_ack=1652 e2_ack=1665 sqlite_rem=853 gap=0 e1_coh_adm=1666 e1_coh_ack=1311 e2_coh_adm=1666 e2_coh_ack=1284
+[14:10:27] [RUN ] gated_aimd_sla-r7 (arm=gated_aimd_sla, pol=gated_aimd_sla, rate=7, q=72, db=sd_qdb_sd, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=2084 e2_crt=2084 e1_ack=1603 e2_ack=1651 sqlite_rem=914 gap=0 e1_coh_adm=1674 e1_coh_ack=1277 e2_coh_adm=1674 e2_coh_ack=1297
+[14:15:31] [RUN ] gated_aimd-r7 (arm=gated_aimd, pol=gated_aimd, rate=7, q=72, db=sd_qdb_sd, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=2085 e2_crt=2085 e1_ack=2069 e2_ack=2078 sqlite_rem=23 gap=0 e1_coh_adm=1671 e1_coh_ack=1655 e2_coh_adm=1671 e2_coh_ack=1664
+[14:20:35] [RUN ] esla-r7 (arm=esla, pol=eff_aimd, rate=7, q=72, db=sd_qdb_sd, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=2085 e2_crt=2085 e1_ack=1646 e2_ack=1694 sqlite_rem=830 gap=0 e1_coh_adm=1666 e1_coh_ack=1295 e2_coh_adm=1666 e2_coh_ack=1299
+[14:25:40] [RUN ] gated_aimd_sla-r8 (arm=gated_aimd_sla, pol=gated_aimd_sla, rate=7, q=72, db=sd_qdb_sd, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=2085 e2_crt=2085 e1_ack=1589 e2_ack=1628 sqlite_rem=953 gap=0 e1_coh_adm=1671 e1_coh_ack=1284 e2_coh_adm=1671 e2_coh_ack=1304
+[14:30:45] [RUN ] gated_aimd-r8 (arm=gated_aimd, pol=gated_aimd, rate=7, q=72, db=sd_qdb_sd, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=2084 e2_crt=2084 e1_ack=2073 e2_ack=2081 sqlite_rem=14 gap=0 e1_coh_adm=1664 e1_coh_ack=1655 e2_coh_adm=1664 e2_coh_ack=1661
+[14:35:50] [RUN ] esla-r8 (arm=esla, pol=eff_aimd, rate=7, q=72, db=sd_qdb_sd, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=2085 e2_crt=2085 e1_ack=1628 e2_ack=1714 sqlite_rem=828 gap=0 e1_coh_adm=1670 e1_coh_ack=1285 e2_coh_adm=1670 e2_coh_ack=1333
+[DISK] After b5b-b8: 88G free (20% used)
+
+=== BATCH 6: Asymmetric 2-sink cost (E1: ed25519, E2: rsa3072, n=8 x 3 arms = 24 runs) ===
+[14:40:57] [RUN ] gated_aimd_sla-r1 (arm=gated_aimd_sla, pol=gated_aimd_sla, rate=16, q=40, db=sd_qdb_sd, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=4767 e2_crt=4767 e1_ack=4727 e2_ack=4125 sqlite_rem=682 gap=0 e1_coh_adm=3807 e1_coh_ack=3768 e2_coh_adm=3807 e2_coh_ack=3229
+[14:46:03] [RUN ] b1_fair-r1 (arm=b1_fair, pol=fair, rate=16, q=40, db=sd_qdb_sd, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=4767 e2_crt=4767 e1_ack=4767 e2_ack=3958 sqlite_rem=809 gap=0 e1_coh_adm=3816 e1_coh_ack=3816 e2_coh_adm=3816 e2_coh_ack=3144
+[14:51:07] [RUN ] esla-r1 (arm=esla, pol=eff_aimd, rate=16, q=40, db=sd_qdb_sd, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=4764 e2_crt=4764 e1_ack=4626 e2_ack=4068 sqlite_rem=834 gap=0 e1_coh_adm=3829 e1_coh_ack=3698 e2_coh_adm=3829 e2_coh_ack=3199
+[14:56:11] [RUN ] gated_aimd_sla-r2 (arm=gated_aimd_sla, pol=gated_aimd_sla, rate=16, q=40, db=sd_qdb_sd, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=4728 e2_crt=4728 e1_ack=4586 e2_ack=4010 sqlite_rem=860 gap=0 e1_coh_adm=3768 e1_coh_ack=3627 e2_coh_adm=3768 e2_coh_ack=3155
+[15:01:19] [RUN ] b1_fair-r2 (arm=b1_fair, pol=fair, rate=16, q=40, db=sd_qdb_sd, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=4767 e2_crt=4767 e1_ack=4767 e2_ack=4164 sqlite_rem=603 gap=0 e1_coh_adm=3812 e1_coh_ack=3812 e2_coh_adm=3812 e2_coh_ack=3258
+[15:06:25] [RUN ] esla-r2 (arm=esla, pol=eff_aimd, rate=16, q=40, db=sd_qdb_sd, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=4695 e2_crt=4695 e1_ack=4621 e2_ack=4162 sqlite_rem=607 gap=0 e1_coh_adm=3735 e1_coh_ack=3661 e2_coh_adm=3735 e2_coh_ack=3242
+[15:11:35] [RUN ] gated_aimd_sla-r3 (arm=gated_aimd_sla, pol=gated_aimd_sla, rate=16, q=40, db=sd_qdb_sd, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=4762 e2_crt=4762 e1_ack=4199 e2_ack=3698 sqlite_rem=1627 gap=0 e1_coh_adm=3802 e1_coh_ack=3387 e2_coh_adm=3802 e2_coh_ack=2926
+[15:16:40] [RUN ] b1_fair-r3 (arm=b1_fair, pol=fair, rate=16, q=40, db=sd_qdb_sd, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=4739 e2_crt=4739 e1_ack=4739 e2_ack=4164 sqlite_rem=575 gap=0 e1_coh_adm=3779 e1_coh_ack=3779 e2_coh_adm=3779 e2_coh_ack=3289
+[15:21:47] [RUN ] esla-r3 (arm=esla, pol=eff_aimd, rate=16, q=40, db=sd_qdb_sd, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=4764 e2_crt=4764 e1_ack=4220 e2_ack=3692 sqlite_rem=1616 gap=0 e1_coh_adm=3804 e1_coh_ack=3313 e2_coh_adm=3804 e2_coh_ack=2845
+[15:26:53] [RUN ] gated_aimd_sla-r4 (arm=gated_aimd_sla, pol=gated_aimd_sla, rate=16, q=40, db=sd_qdb_sd, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=4767 e2_crt=4767 e1_ack=4156 e2_ack=3821 sqlite_rem=1557 gap=0 e1_coh_adm=3824 e1_coh_ack=3376 e2_coh_adm=3824 e2_coh_ack=3013
+[15:31:57] [RUN ] b1_fair-r4 (arm=b1_fair, pol=fair, rate=16, q=40, db=sd_qdb_sd, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=4756 e2_crt=4756 e1_ack=4729 e2_ack=4075 sqlite_rem=708 gap=0 e1_coh_adm=3796 e1_coh_ack=3771 e2_coh_adm=3796 e2_coh_ack=3197
+[15:37:03] [RUN ] esla-r4 (arm=esla, pol=eff_aimd, rate=16, q=40, db=sd_qdb_sd, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=4767 e2_crt=4767 e1_ack=4506 e2_ack=4070 sqlite_rem=958 gap=0 e1_coh_adm=3825 e1_coh_ack=3758 e2_coh_adm=3825 e2_coh_ack=3158
+[DISK] After b6-b4: 88G free (20% used)
+[15:42:11] [RUN ] gated_aimd_sla-r5 (arm=gated_aimd_sla, pol=gated_aimd_sla, rate=16, q=40, db=sd_qdb_sd, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=4765 e2_crt=4765 e1_ack=4719 e2_ack=4020 sqlite_rem=791 gap=0 e1_coh_adm=3805 e1_coh_ack=3759 e2_coh_adm=3805 e2_coh_ack=3142
+[15:47:16] [RUN ] b1_fair-r5 (arm=b1_fair, pol=fair, rate=16, q=40, db=sd_qdb_sd, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=4725 e2_crt=4725 e1_ack=4725 e2_ack=4180 sqlite_rem=545 gap=0 e1_coh_adm=3765 e1_coh_ack=3765 e2_coh_adm=3765 e2_coh_ack=3269
+[15:52:24] [RUN ] esla-r5 (arm=esla, pol=eff_aimd, rate=16, q=40, db=sd_qdb_sd, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=4746 e2_crt=4746 e1_ack=4694 e2_ack=4161 sqlite_rem=637 gap=0 e1_coh_adm=3787 e1_coh_ack=3735 e2_coh_adm=3787 e2_coh_ack=3271
+[15:57:31] [RUN ] gated_aimd_sla-r6 (arm=gated_aimd_sla, pol=gated_aimd_sla, rate=16, q=40, db=sd_qdb_sd, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=4715 e2_crt=4715 e1_ack=4595 e2_ack=4059 sqlite_rem=776 gap=0 e1_coh_adm=3755 e1_coh_ack=3635 e2_coh_adm=3755 e2_coh_ack=3180
+[16:02:39] [RUN ] b1_fair-r6 (arm=b1_fair, pol=fair, rate=16, q=40, db=sd_qdb_sd, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=4760 e2_crt=4760 e1_ack=4732 e2_ack=3967 sqlite_rem=821 gap=0 e1_coh_adm=3801 e1_coh_ack=3775 e2_coh_adm=3801 e2_coh_ack=3191
+[16:07:45] [RUN ] esla-r6 (arm=esla, pol=eff_aimd, rate=16, q=40, db=sd_qdb_sd, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=4734 e2_crt=4734 e1_ack=4472 e2_ack=4002 sqlite_rem=994 gap=0 e1_coh_adm=3774 e1_coh_ack=3515 e2_coh_adm=3774 e2_coh_ack=3135
+[16:12:52] [RUN ] gated_aimd_sla-r7 (arm=gated_aimd_sla, pol=gated_aimd_sla, rate=16, q=40, db=sd_qdb_sd, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=4747 e2_crt=4747 e1_ack=4582 e2_ack=4191 sqlite_rem=721 gap=0 e1_coh_adm=3787 e1_coh_ack=3622 e2_coh_adm=3787 e2_coh_ack=3277
+[16:17:59] [RUN ] b1_fair-r7 (arm=b1_fair, pol=fair, rate=16, q=40, db=sd_qdb_sd, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=4767 e2_crt=4767 e1_ack=4767 e2_ack=4070 sqlite_rem=697 gap=0 e1_coh_adm=3816 e1_coh_ack=3816 e2_coh_adm=3816 e2_coh_ack=3191
+[16:23:04] [RUN ] esla-r7 (arm=esla, pol=eff_aimd, rate=16, q=40, db=sd_qdb_sd, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=4744 e2_crt=4744 e1_ack=4591 e2_ack=4076 sqlite_rem=821 gap=0 e1_coh_adm=3785 e1_coh_ack=3632 e2_coh_adm=3785 e2_coh_ack=3201
+[16:28:11] [RUN ] gated_aimd_sla-r8 (arm=gated_aimd_sla, pol=gated_aimd_sla, rate=16, q=40, db=sd_qdb_sd, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=4749 e2_crt=4749 e1_ack=4347 e2_ack=3679 sqlite_rem=1472 gap=0 e1_coh_adm=3789 e1_coh_ack=3415 e2_coh_adm=3789 e2_coh_ack=2779
+[16:33:17] [RUN ] b1_fair-r8 (arm=b1_fair, pol=fair, rate=16, q=40, db=sd_qdb_sd, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=4767 e2_crt=4767 e1_ack=4736 e2_ack=4072 sqlite_rem=726 gap=0 e1_coh_adm=3816 e1_coh_ack=3785 e2_coh_adm=3816 e2_coh_ack=3183
+[16:38:22] [RUN ] esla-r8 (arm=esla, pol=eff_aimd, rate=16, q=40, db=sd_qdb_sd, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=4767 e2_crt=4767 e1_ack=3876 e2_ack=3671 sqlite_rem=1987 gap=0 e1_coh_adm=3824 e1_coh_ack=2936 e2_coh_adm=3824 e2_coh_ack=2778
+[DISK] After b6-b8: 88G free (20% used)
+
+=== BATCH 7: 2x2 Storage x Reader-DB matrix (HIL-1 ESLA, n=5 x 4 modes = 20 runs) ===
+[16:43:28] [RUN ] esla-tmpfs_single-r1 (arm=esla, pol=eff_aimd, rate=12, q=40, db=tmpfs_single, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=3519 e2_crt=3519 e1_ack=2015 e2_ack=2488 sqlite_rem=2535 gap=0 e1_coh_adm=2798 e1_coh_ack=1749 e2_coh_adm=2798 e2_coh_ack=1839
+[16:48:38] [RUN ] esla-tmpfs_qdb_tmpfs-r1 (arm=esla, pol=eff_aimd, rate=12, q=40, db=tmpfs_qdb_tmpfs, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=3570 e2_crt=3570 e1_ack=1969 e2_ack=2532 sqlite_rem=2639 gap=0 e1_coh_adm=2849 e1_coh_ack=1746 e2_coh_adm=2849 e2_coh_ack=1837
+[16:53:44] [RUN ] esla-sd_single-r1 (arm=esla, pol=eff_aimd, rate=12, q=40, db=sd_single, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=3550 e2_crt=3550 e1_ack=1936 e2_ack=2498 sqlite_rem=2666 gap=0 e1_coh_adm=2829 e1_coh_ack=1705 e2_coh_adm=2829 e2_coh_ack=1820
+[16:58:51] [RUN ] esla-sd_qdb_sd-r1 (arm=esla, pol=eff_aimd, rate=12, q=40, db=sd_qdb_sd, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=3575 e2_crt=3575 e1_ack=1895 e2_ack=2487 sqlite_rem=2768 gap=0 e1_coh_adm=2864 e1_coh_ack=1700 e2_coh_adm=2864 e2_coh_ack=1794
+[DISK] After b7-b1: 88G free (20% used)
+[17:03:57] [RUN ] esla-tmpfs_single-r2 (arm=esla, pol=eff_aimd, rate=12, q=40, db=tmpfs_single, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=3575 e2_crt=3575 e1_ack=1966 e2_ack=2498 sqlite_rem=2686 gap=0 e1_coh_adm=2865 e1_coh_ack=1721 e2_coh_adm=2865 e2_coh_ack=1807
+[17:09:02] [RUN ] esla-tmpfs_qdb_tmpfs-r2 (arm=esla, pol=eff_aimd, rate=12, q=40, db=tmpfs_qdb_tmpfs, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=3575 e2_crt=3575 e1_ack=1956 e2_ack=2498 sqlite_rem=2696 gap=0 e1_coh_adm=2858 e1_coh_ack=1709 e2_coh_adm=2858 e2_coh_ack=1801
+[17:14:07] [RUN ] esla-sd_single-r2 (arm=esla, pol=eff_aimd, rate=12, q=40, db=sd_single, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=3575 e2_crt=3575 e1_ack=1903 e2_ack=2474 sqlite_rem=2773 gap=0 e1_coh_adm=2868 e1_coh_ack=1684 e2_coh_adm=2868 e2_coh_ack=1775
+[17:19:11] [RUN ] esla-sd_qdb_sd-r2 (arm=esla, pol=eff_aimd, rate=12, q=40, db=sd_qdb_sd, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=3575 e2_crt=3575 e1_ack=1859 e2_ack=2472 sqlite_rem=2819 gap=0 e1_coh_adm=2866 e1_coh_ack=1630 e2_coh_adm=2866 e2_coh_ack=1773
+[DISK] After b7-b2: 88G free (20% used)
+[17:24:15] [RUN ] esla-tmpfs_single-r3 (arm=esla, pol=eff_aimd, rate=12, q=40, db=tmpfs_single, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=3573 e2_crt=3573 e1_ack=1968 e2_ack=2526 sqlite_rem=2652 gap=0 e1_coh_adm=2853 e1_coh_ack=1720 e2_coh_adm=2853 e2_coh_ack=1828
+[17:29:21] [RUN ] esla-tmpfs_qdb_tmpfs-r3 (arm=esla, pol=eff_aimd, rate=12, q=40, db=tmpfs_qdb_tmpfs, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=3575 e2_crt=3575 e1_ack=1976 e2_ack=2530 sqlite_rem=2644 gap=0 e1_coh_adm=2861 e1_coh_ack=1737 e2_coh_adm=2861 e2_coh_ack=1834
+[17:34:26] [RUN ] esla-sd_single-r3 (arm=esla, pol=eff_aimd, rate=12, q=40, db=sd_single, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=3575 e2_crt=3575 e1_ack=1938 e2_ack=2486 sqlite_rem=2726 gap=0 e1_coh_adm=2861 e1_coh_ack=1709 e2_coh_adm=2861 e2_coh_ack=1792
+[17:39:31] [RUN ] esla-sd_qdb_sd-r3 (arm=esla, pol=eff_aimd, rate=12, q=40, db=sd_qdb_sd, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=3575 e2_crt=3575 e1_ack=1927 e2_ack=2470 sqlite_rem=2753 gap=0 e1_coh_adm=2863 e1_coh_ack=1702 e2_coh_adm=2863 e2_coh_ack=1774
+[DISK] After b7-b3: 88G free (20% used)
+[17:44:37] [RUN ] esla-tmpfs_single-r4 (arm=esla, pol=eff_aimd, rate=12, q=40, db=tmpfs_single, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=3512 e2_crt=3512 e1_ack=2034 e2_ack=2483 sqlite_rem=2507 gap=0 e1_coh_adm=2792 e1_coh_ack=1749 e2_coh_adm=2792 e2_coh_ack=1837
+[17:49:48] [RUN ] esla-tmpfs_qdb_tmpfs-r4 (arm=esla, pol=eff_aimd, rate=12, q=40, db=tmpfs_qdb_tmpfs, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=3575 e2_crt=3575 e1_ack=1943 e2_ack=2541 sqlite_rem=2666 gap=0 e1_coh_adm=2868 e1_coh_ack=1723 e2_coh_adm=2868 e2_coh_ack=1846
+[17:54:52] [RUN ] esla-sd_single-r4 (arm=esla, pol=eff_aimd, rate=12, q=40, db=sd_single, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=3565 e2_crt=3565 e1_ack=1929 e2_ack=2495 sqlite_rem=2706 gap=0 e1_coh_adm=2846 e1_coh_ack=1696 e2_coh_adm=2846 e2_coh_ack=1807
+[17:59:58] [RUN ] esla-sd_qdb_sd-r4 (arm=esla, pol=eff_aimd, rate=12, q=40, db=sd_qdb_sd, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=3575 e2_crt=3575 e1_ack=1897 e2_ack=2492 sqlite_rem=2761 gap=0 e1_coh_adm=2867 e1_coh_ack=1695 e2_coh_adm=2867 e2_coh_ack=1806
+[DISK] After b7-b4: 88G free (20% used)
+[18:05:04] [RUN ] esla-tmpfs_single-r5 (arm=esla, pol=eff_aimd, rate=12, q=40, db=tmpfs_single, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=3565 e2_crt=3565 e1_ack=1981 e2_ack=2494 sqlite_rem=2655 gap=0 e1_coh_adm=2844 e1_coh_ack=1736 e2_coh_adm=2844 e2_coh_ack=1811
+[18:10:10] [RUN ] esla-tmpfs_qdb_tmpfs-r5 (arm=esla, pol=eff_aimd, rate=12, q=40, db=tmpfs_qdb_tmpfs, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=3575 e2_crt=3575 e1_ack=1975 e2_ack=2502 sqlite_rem=2673 gap=0 e1_coh_adm=2854 e1_coh_ack=1746 e2_coh_adm=2854 e2_coh_ack=1810
+[18:15:16] [RUN ] esla-sd_single-r5 (arm=esla, pol=eff_aimd, rate=12, q=40, db=sd_single, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=3573 e2_crt=3573 e1_ack=1925 e2_ack=2474 sqlite_rem=2747 gap=0 e1_coh_adm=2851 e1_coh_ack=1699 e2_coh_adm=2851 e2_coh_ack=1782
+[18:20:21] [RUN ] esla-sd_qdb_sd-r5 (arm=esla, pol=eff_aimd, rate=12, q=40, db=sd_qdb_sd, dur=300s)
+FINAL_LOCKED_AUDIT e1_crt=3541 e2_crt=3541 e1_ack=1954 e2_ack=2442 sqlite_rem=2686 gap=0 e1_coh_adm=2821 e1_coh_ack=1708 e2_coh_adm=2821 e2_coh_ack=1775
+[DISK] After b7-b5: 88G free (20% used)
+
+[ALL DONE] Completed 92 runs in /root/cloud3-hil/results_jsa_jan1_v567 at Fri Jan  1 06:25:30 PM +07 2027
