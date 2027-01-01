@@ -241,7 +241,7 @@ Positive values denote higher EFF objective. Load labels denote nominal ingest p
 \begin{table*}[!t]
 \centering
 \scriptsize
-\renewcommand{\arraystretch}{0.80}
+\renewcommand{\arraystretch}{0.74}
 \setlength{\tabcolsep}{3.4pt}
 \caption{Hyperparameter Sensitivity (SIM-7) and Channel-Aware DPP $V$-Sweep.}
 \label{tab:a_sim7_cdpp}
@@ -268,7 +268,7 @@ Both panels use the calibrated model ($\theta_Q=0.05$). In (a), $\tau_{\rm gate}
 \begin{table*}[!t]
 \centering
 \scriptsize
-\renewcommand{\arraystretch}{0.80}
+\renewcommand{\arraystretch}{0.74}
 \setlength{\tabcolsep}{1.6pt}
 \caption{Query-Shift Attribution (SIM-QShift), 30-Cell SLA Summary (SIM-4), and Asymmetric Egress (SIM-EAsym), $\theta_Q=0.05$.}
 \label{tab:a_qshift_sim4}
@@ -316,7 +316,7 @@ $e_{1,{\rm crt}}=e_{2,{\rm crt}}$ on $48/48$). Pre-fix SQLite pooling rows appea
 \begin{table*}[!t]
 \centering
 \scriptsize
-\renewcommand{\arraystretch}{0.76}
+\renewcommand{\arraystretch}{0.70}
 \setlength{\tabcolsep}{2.4pt}
 \caption{Per-Sink TTL, WAL Retention, and Ledger-Gap Audit (Mean per Run).}
 \label{tab:a_ttl}
@@ -661,10 +661,14 @@ even before waiting time is included.
 ``fully granted'' if the CPU quota of $Q$ is at least $97\%$ of the nominal query count times a
 running estimate of query cost rebuilt from the logs. HIL-NonCache is omitted because dropped ticks and late answers dominate there.
 
-\begin{table*}[!t]
+\section{Supplemental Hardware Attribution and Storage Factorial}
+\label{app:supplemental}
+To close the remaining attribution and storage-isolation questions on hardware, we ran 92 additional paired Jetson Nano runs using the same gateway codebase extended with on-device GAS and a per-sink signing flag (-sign-alg-e2). All 92 runs executed at locked $1{,}479$\,MHz CPU clock with zero ingest drops ($t_{\rm drops}=0$) and exact post-shutdown ledger durability ($\mathrm{gap}=0$ on $92/92$ runs). Table~\ref{tab:a_v56} reports the 72-run attribution campaign covering on-device GAS on HIL-1 and HIL-QShift plus a $10\times$ asymmetric-cost sink split (HIL-EAsym). Table~\ref{tab:a_v7} reports the 20-run $2\times 2$ storage and analytics-database factorial under ESLA.
+
+\begin{table*}[!p]
 \centering
 \scriptsize
-\renewcommand{\arraystretch}{0.80}
+\renewcommand{\arraystretch}{0.74}
 \setlength{\tabcolsep}{3.0pt}
 \caption{Query Outcomes and Latency on Recorded and Nominal Query Load (Third Campaign, Means per Run).}
 \label{tab:a_query}
@@ -699,16 +703,14 @@ HIL-7 (40/s) & ESLA & 9,001/395/2.4 & 39.2 & 4.20 & 4.23 & 12/12 & 0.9681 & 6.0 
 HIL-2b (25/s) & ESLA & 5,714/271/0.2 & 25.0 & 4.53 & 4.53 & 8/8 & 0.9881 & 4.4 & 0.9883 & 9.2 & 9.8--12.8 & 84 \\
 \bottomrule
 \end{tabular}
-\end{table*}
 
-\begin{table}[!t]
-\centering
-\scriptsize
-\renewcommand{\arraystretch}{0.82}
+\vspace{4pt}
+\renewcommand{\arraystretch}{0.78}
 \setlength{\tabcolsep}{2.2pt}
 \caption{Location of ESLA's Query Rejections (\%).}
 \label{tab:a_floor}
-\begin{tabular}{@{}lcccccc@{}}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}[t]{@{}lcccccc@{}}
 \toprule
  & & Epochs & exactly & Fully & Rejections & Rejections \\
  & & with a & one & granted & in fully & near \\
@@ -720,6 +722,14 @@ HIL-3a & 4.63 & 68.8 & 93.1 & 99.8 & 99.8 & 0.5 \\
 HIL-3b & 4.60 & 63.7 & 92.1 & 99.8 & 99.8 & 0.5 \\
 HIL-4 & 3.48 & 44.7 & 89.1 & 100.0 & 100.0 & 2.0 \\
 HIL-5 & 7.25 & 59.2 & 74.0 & 94.5 & 95.1 & 5.6 \\
+\bottomrule
+\end{tabular}\hspace{8pt}
+\begin{tabular}[t]{@{}lcccccc@{}}
+\toprule
+ & & Epochs & exactly & Fully & Rejections & Rejections \\
+ & & with a & one & granted & in fully & near \\
+Campaign & $Q_{\rm rej}$ & rejection & rejected$^\dagger$ & epochs & granted & stalls$^\ddagger$ \\
+\midrule
 HIL-6 & 4.12 & 57.8 & 88.2 & 81.2 & 73.2 & 0.2 \\
 HIL-7 & 4.20 & 45.8 & 80.7 & 96.5 & 97.5 & 1.5 \\
 HIL-8b & 6.50 & 60.7 & 76.0 & 94.9 & 96.2 & 5.5 \\
@@ -727,19 +737,14 @@ HIL-QShift & 2.97 & 27.8 & 43.1 & 36.8 & 33.5 & 15.2 \\
 Storage, microSD & 4.66 & 44.4 & 83.0 & 100.0 & 100.0 & 2.7 \\
 Storage, tmpfs & 2.48 & 49.0 & 98.7 & 99.7 & 99.0 & 0.0 \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \par\vspace{1.5pt}\raggedright\scriptsize
 $^\dagger$Share of the epochs with a rejection. $^\ddagger$In or adjacent to an epoch longer than $600$\,ms. First and last steady-state epochs are trimmed for the 3-epoch stall window, shifting $Q_{\rm rej}$ by $\le 0.01$ pp relative to main Tables~7--8.
-\end{table}
 
-\section{Supplemental Hardware Attribution and Storage Factorial}
-\label{app:supplemental}
-To close the remaining attribution and storage-isolation questions on hardware, we ran 92 additional paired Jetson Nano runs using the same gateway codebase extended with on-device GAS and a per-sink signing flag (-sign-alg-e2). All 92 runs executed at locked $1{,}479$\,MHz CPU clock with zero ingest drops ($t_{\rm drops}=0$) and exact post-shutdown ledger durability ($\mathrm{gap}=0$ on $92/92$ runs). Table~\ref{tab:a_v56} reports the 72-run attribution campaign covering on-device GAS on HIL-1 and HIL-QShift plus a $10\times$ asymmetric-cost sink split (HIL-EAsym). Table~\ref{tab:a_v7} reports the 20-run $2\times 2$ storage and analytics-database factorial under ESLA.
-
-\begin{table*}[!t]
+\vspace{4pt}
 \centering
-\scriptsize
-\renewcommand{\arraystretch}{0.82}
+\renewcommand{\arraystretch}{0.78}
 \setlength{\tabcolsep}{2.6pt}
 \caption{On-Device GAS Attribution and Asymmetric-Cost Egress (72 Runs, $n=8$ Blocks, Exact Cohort Accounting).}
 \label{tab:a_v56}
@@ -764,12 +769,10 @@ HIL-EAsym (40/s) & ESLA & 0.9188 & 0.931/0.818 & 7.32 & 0/8 & 8.9 [9.5--35.5] & 
 }
 \par\vspace{1.5pt}\raggedright\scriptsize
 HIL-EAsym uses Ed25519 on $E_1$ ($2.44$\,ms/att) and RSA-3072 on $E_2$ ($27.84$\,ms/att, $10.0\times$ work ratio); ESLA adapts mean weights to $w_{E_1}=0.1439$ vs.\ $w_{E_2}=0.0132$ ($10.9{:}1$), whereas GAS holds symmetric $0.0559/0.0559$ and B1 holds $0.2500/0.2500$. Positive values favor ESLA; paired sign-flip tests with Holm correction and $\pm 1.0\%$ TOST; $^*p_{\rm Holm}<0.05$.
-\end{table*}
 
-\begin{table*}[!t]
+\vspace{4pt}
 \centering
-\scriptsize
-\renewcommand{\arraystretch}{0.82}
+\renewcommand{\arraystretch}{0.78}
 \setlength{\tabcolsep}{3.0pt}
 \caption{Two-by-Two Storage and Analytics-Database Factorial Under ESLA (20 Runs, $n=5$ per Cell, HIL-1 Load).}
 \label{tab:a_v7}
